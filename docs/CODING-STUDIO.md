@@ -5,19 +5,26 @@ ConfigKit Coding Studio is an in-site visual programming workspace at
 
 ## What it includes
 
-- Blockly visual programming with Logic, Loops, Math, Text, Lists, Colour, Variables and Functions.
-- JavaScript and Python code generation from the same block workspace.
-- A JavaScript runner isolated in a sandboxed iframe with a restrictive Content Security Policy and a five-second run limit.
+- Blockly visual programming with Logic, Loops, Math, Text, Lists, Colour, Variables and Functions, plus ConfigKit stage and sprite blocks.
+- Two additional extension packs with 11 blocks: **Project Data** (set, increment, read, check, delete and clear keyed values) and **Geometry & Utilities** (distance, angle, move-toward, random decimal and clamp).
+- JavaScript and Python code generation from the same block workspace. Python is generated for export; it is not executed in the browser.
+- A JavaScript runner isolated in a sandboxed iframe with a restrictive Content Security Policy and a five-second run limit. Stage-specific blocks are routed to the built-in sprite stage runtime.
+- A 400 × 300 sprite stage with costumes, sound uploads, drawing, collision checks, movement, scoring, health, lives and simple physics.
 - Program output, code copy and code download.
-- Browser-local project save/open and portable JSON import/export.
-- Starter project and responsive layout for desktop and mobile.
+- Browser-local project save/open, portable JSON import/export, and optional private ConfigKit Drive save/open.
+- Multi-file HTML/CSS/JavaScript editing with a sandboxed preview, snapshots and short learning challenges.
+- Starter projects and a responsive layout for desktop and mobile.
 
 ## Project storage and privacy
 
-The editor stores saved projects in the browser's local storage on the current device and browser profile. It does not upload block workspaces to ConfigKit Drive or Supabase. Export a JSON project file to back it up or move it to another browser. Clearing site data can remove locally saved projects.
+Projects are saved locally in this browser when you use Save. You can export a portable JSON project file for backup or transfer. If you explicitly choose **Save to Drive**, the project is uploaded to your private ConfigKit Drive; **Open from Drive** retrieves it again. Live collaboration uses a temporary Supabase Realtime room, and anyone with its invite link can edit while connected. Share room links only with intended collaborators. Clearing browser site data can remove local-only projects.
+
+Project Data values are part of the stage snapshot, so they travel with a saved or exported project. Keys are limited to 80 characters and stored string values to 2,000 characters.
 
 The Blockly library is loaded from the unpkg CDN. An internet connection is required for the editor to initialize.
 
-## Scope
+## Scope and runtime notes
 
-Coding Studio is an original ConfigKit workspace powered by Blockly, rather than a fork of Scratch. It provides block-based programming and text-code generation. It does not currently run Python in the browser, implement Scratch sprites/stage/audio, or synchronize saved workspaces to a ConfigKit account.
+Coding Studio is an original ConfigKit workspace powered by Blockly, not a fork of Scratch. JavaScript stage blocks control the built-in sprite stage. Ordinary JavaScript projects run in a sandboxed iframe; stage-specific scripts use the stage runtime so they can access sprites, drawing and game state. HTML/CSS/JavaScript previews run in a sandboxed iframe.
+
+Python is code-generation only and is not executed in the browser. Some stage-specific Python generators are illustrative placeholders rather than a complete Python game runtime. The workspace does not currently provide Scratch's full event scheduler, sprite costume editor, or audio engine parity.
