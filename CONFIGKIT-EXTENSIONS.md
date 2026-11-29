@@ -9,7 +9,7 @@ ConfigKit Extensions lets a developer publish an integration and lets an app own
 3. The owner discovers an extension, chooses the registered client app and approves only the requested permissions they want to grant.
 4. The owner creates an API token for that connection and shares it securely with the extension developer/operator.
 5. The extension calls the API. Every request checks the token, extension status, app status, grant status, grant expiry and exact permission scope.
-6. The owner can inspect API activity, revoke an individual token or revoke the whole grant.
+6. The owner can change the approved scope set later, inspect API activity, revoke an individual token or revoke the whole grant. The extension creator can update its requested permissions; newly requested scopes require explicit owner approval.
 
 Open <https://huynhw19.github.io/extensions.html>.
 
@@ -28,7 +28,7 @@ The web manager calls these actions using the owner's normal Supabase access tok
 - `revoke_token` — revoke a specific token.
 - `list_api_audit` — view recent API calls for a connection.
 
-Tokens expire after 90 days by default. The owner can issue a token with a maximum lifetime of 365 days. Grant revocation, app disabling or extension disabling automatically revokes all tokens for the affected connection; token revocation or expiry also blocks subsequent calls.
+Tokens expire after 90 days by default. The owner can issue a token with a maximum lifetime of 365 days. Each token is limited to 120 API requests per minute. Grant revocation, app disabling or extension disabling automatically revokes all tokens for the affected connection; token revocation or expiry also blocks subsequent calls.
 
 **Never put an extension token in browser JavaScript, a mobile app bundle, a public repository, logs, or a prompt.** Store it in the extension's server-side secret manager. A leaked token should be revoked and replaced.
 
