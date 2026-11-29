@@ -127,6 +127,30 @@
         <p><a href="privacy.html">Read ConfigKit's privacy information</a></p>
         <p class="muted">Cookie and analytics choices are managed separately through the site's cookie controls. This page does not claim to disable server-side processing or revoke consent on its own.</p>
       </section>
+      <section class="card" aria-labelledby="human-verification-title">
+        <h2 id="human-verification-title">ConfigKit Human Verification</h2>
+        <p class="muted">Create API credentials for apps that use ConfigKit's human-verification endpoint. Site keys identify your integration; secret keys stay on your server and are shown only once.</p>
+        <div class="notice"><strong>Provider setup required</strong><p>Verification is powered by Cloudflare Turnstile. The Supabase Edge Function needs the Turnstile secret configured as <code>TURNSTILE_SECRET_KEY</code>. Never put that provider secret or an API secret in browser code.</p></div>
+        <form id="hv-key-form">
+          <div class="field"><label for="hv-key-name">Key name</label><input id="hv-key-name" maxlength="80" required placeholder="My website"></div>
+          <div class="field"><label for="hv-key-domains">Allowed domains (optional)</label><input id="hv-key-domains" placeholder="example.com, app.example.com"><p class="muted">Comma-separated hostnames. Leave blank to allow any hostname.</p></div>
+          <button id="hv-key-create" type="submit">Create human verification API key</button>
+        </form>
+        <div id="hv-key-created" class="notice" hidden aria-live="polite">
+          <strong>Copy your secret key now</strong><p>This is the only time ConfigKit will display the secret.</p>
+          <p><label for="hv-new-site-key">Site key (public identifier)</label><input id="hv-new-site-key" readonly></p>
+          <p><label for="hv-new-secret-key">Secret key (server only)</label><input id="hv-new-secret-key" readonly></p>
+          <button type="button" class="secondary" id="hv-copy-credentials">Copy credentials</button>
+        </div>
+        <h3>API keys</h3>
+        <div id="hv-key-list" aria-live="polite" class="muted">Loading your human-verification keys…</div>
+        <p id="hv-key-status" class="muted" role="status" aria-live="polite"></p>
+        <details><summary>Integration endpoint and request format</summary>
+          <p><strong>POST</strong> <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification</code></p>
+          <p>Send JSON with <code>action: "verify"</code> and <code>token</code>, plus headers <code>x-configkit-site-key</code> and <code>x-configkit-secret-key</code>. Call this endpoint from your server only. It returns <code>success: true</code> only after Turnstile validates the single-use challenge token.</p>
+          <p>Use your Cloudflare Turnstile site key in the browser widget; keep its matching provider secret in Supabase Edge Function secrets. ConfigKit API secrets must also remain server-side.</p>
+        </details>
+      </section>
       <section class="card" aria-labelledby="connected-apps-title"><h2 id="connected-apps-title">Connected applications</h2><p class="muted">Review and revoke third-party applications that you have authorized to access your ConfigKit account.</p><a href="connected-apps.html">Manage connected apps →</a></section>
       <section class="card" aria-labelledby="profile-title">
         <h2 id="profile-title">Profile</h2>
@@ -1784,6 +1808,69 @@
           setStatus(`Could not delete your account: ${error.message || 'Please try again.'}`, true);
         }
       });
+
+      // ConfigKit Human Verification API credentials are managed server-side.
+      const hvForm = document.getElementById('hv-key-form');
+      const hvList = document.getElementById('hv-key-list');
+      const hvStatus = document.getElementById('hv-key-status');
+      const hvCreated = document.getElementById('hv-key-created');
+      const hvFunction = 'configkit-human-verification';
+      const renderHvKeys = async () => {
+        hvList.textContent = 'Loading API keys…';
+        try {
+          const {data,error} = await client.functions.invoke(hvFunction,{body:{action:'list'}});
+          if (error) throw error;
+          const keys = data?.keys || [];
+          hvList.replaceChildren();
+          if (!keys.length) { hvList.textContent='No human-verification API keys yet.'; return; }
+          for (const key of keys) {
+            const item=document.createElement('div'); item.className='provider';
+            const details=document.createElement('div');
+            const title=document.createElement('strong'); title.textContent=key.name;
+            const site=document.createElement('p'); site.className='muted'; site.textContent=key.site_key;
+            const meta=document.createElement('small'); meta.className='muted';
+            meta.textContent=(key.is_active?'Active':'Revoked')+' · '+(key.allowed_domains?.length?key.allowed_domains.join(', '):'All domains')+' · Created '+new Date(key.created_at).toLocaleDateString();
+            details.append(title,site,meta); item.append(details);
+            if(key.is_active) {
+              const revoke=document.createElement('button'); revoke.type='button'; revoke.className='danger'; revoke.textContent='Revoke';
+              revoke.addEventListener('click',async()=>{
+                if(!window.confirm('Revoke this human-verification API key? Apps using it will stop verifying challenges.')) return;
+                revoke.disabled=true;
+                try {
+                  const {error}=await client.functions.invoke(hvFunction,{body:{action:'revoke',id:key.id}});
+                  if(error) throw error;
+                  hvStatus.textContent='API key revoked.'; await renderHvKeys();
+                } catch(err) { revoke.disabled=false; hvStatus.textContent=err.message||'Could not revoke this key.'; }
+              });
+              item.append(revoke);
+            }
+            hvList.append(item);
+          }
+        } catch(error) { hvList.textContent='Could not load API keys: '+(error.message||'Please try again.'); }
+      };
+      hvForm.addEventListener('submit',async event=>{
+        event.preventDefault(); if(!hvForm.reportValidity()) return;
+        const button=document.getElementById('hv-key-create');
+        const name=document.getElementById('hv-key-name').value.trim();
+        const domains=document.getElementById('hv-key-domains').value.split(',').map(x=>x.trim()).filter(Boolean);
+        button.disabled=true; hvStatus.textContent='Creating your API key…'; hvCreated.hidden=true;
+        try {
+          const {data,error}=await client.functions.invoke(hvFunction,{body:{action:'create',name,allowed_domains:domains}});
+          if(error) throw error;
+          if(!data?.key||!data?.secret_key) throw new Error(data?.error||'The API key could not be created.');
+          document.getElementById('hv-new-site-key').value=data.key.site_key;
+          document.getElementById('hv-new-secret-key').value=data.secret_key;
+          hvCreated.hidden=false; hvStatus.textContent='API key created. Copy the secret now; it cannot be retrieved later.';
+          hvForm.reset(); await renderHvKeys();
+        } catch(error) { hvStatus.textContent=error.message||'Could not create this API key.'; }
+        finally { button.disabled=false; }
+      });
+      document.getElementById('hv-copy-credentials').addEventListener('click',async()=>{
+        const text='Site key: '+document.getElementById('hv-new-site-key').value+'\nSecret key: '+document.getElementById('hv-new-secret-key').value;
+        try { await navigator.clipboard.writeText(text); hvStatus.textContent='Credentials copied. Store the secret securely.'; }
+        catch(_) { hvStatus.textContent='Clipboard access unavailable. Copy the two fields manually and store the secret securely.'; }
+      });
+      renderHvKeys();
 
       // Export only records visible to this signed-in user through Supabase RLS.
       const exportButton = document.getElementById('export-account-data');
