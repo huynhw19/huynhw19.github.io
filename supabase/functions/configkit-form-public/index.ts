@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
   // Private forms are available only to authenticated ConfigKit accounts.
   if (form.settings?.accessMode === "signed_in") {
     const authorization = req.headers.get("authorization") || "";
-    const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
     if (!bearer) return reply({ error: "Sign in to ConfigKit to access this private form." }, 401);
     const { data: authData, error: authError } = await admin.auth.getUser(bearer);
     if (authError || !authData.user) return reply({ error: "Your sign-in session is invalid or expired. Please sign in again." }, 401);
