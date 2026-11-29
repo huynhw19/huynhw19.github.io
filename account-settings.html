@@ -17,6 +17,19 @@
     body.ck-readable-font p,body.ck-readable-font li{line-height:1.85}
     body.ck-underline-links a:not(.brand){text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px}
     body.ck-reduce-motion *,body.ck-reduce-motion *::before,body.ck-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    body.ck-accent-blue{--green:#2458a6;--green-dark:#173e7b;--mint:#e8f0ff}
+    body.ck-accent-purple{--green:#7042a8;--green-dark:#512d82;--mint:#f0e8fb}
+    body.ck-accent-orange{--green:#a64d12;--green-dark:#783609;--mint:#fff0e3}
+    body.ck-accent-rose{--green:#a33c64;--green-dark:#782544;--mint:#fbeaf1}
+    body.ck-compact .card{padding:15px;margin:12px 0}
+    body.ck-compact .field{margin:8px 0}
+    body.ck-dyslexia-font{font-family:Verdana,Arial,sans-serif;letter-spacing:.035em;word-spacing:.12em;line-height:1.9}
+    body.ck-strong-focus :focus-visible{outline:4px solid #e09b00!important;outline-offset:4px!important}
+    body.ck-large-cursor,body.ck-large-cursor button,body.ck-large-cursor a,body.ck-large-cursor input,body.ck-large-cursor select{cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-7 5 10 4-2-5-10h9z' fill='black' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 4 2,auto}
+    body.ck-reading-wide main{max-width:1100px}
+    body.ck-reading-narrow main{max-width:650px}
+    body.ck-enhanced-keyboard :focus-visible{scroll-margin:90px}
+    body.ck-colorblind .status,body.ck-colorblind .notice{border-width:2px}
     .access-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .access-options .field{margin:4px 0}
     .access-options input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);flex:0 0 auto}
@@ -70,6 +83,49 @@
           <div class="field"><label><input type="checkbox" id="ck-reduce-motion"> Reduce animations and motion</label></div>
         </div>
         <p id="ck-accessibility-status" class="muted" role="status" aria-live="polite">Accessibility settings are stored on this device.</p>
+      </section>
+      <section class="card" aria-labelledby="personalization-title">
+        <h2 id="personalization-title">Personalization</h2>
+        <p class="muted">Choose how ConfigKit looks and which area you prefer to start from. These preferences are stored in this browser; individual pages may adopt them as support is added.</p>
+        <div class="field"><label for="ck-accent-color">Accent color</label><select id="ck-accent-color"><option value="green">ConfigKit green</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option></select></div>
+        <div class="field"><label for="ck-density">Interface spacing</label><select id="ck-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div class="field"><label for="ck-language">Preferred language</label><select id="ck-language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="zh">中文</option><option value="ja">日本語</option></select><p class="muted">This saves your preference; translated page content depends on each page's language support.</p></div>
+        <div class="field"><label for="ck-landing-page">Preferred starting page</label><select id="ck-landing-page"><option value="dashboard.html">Dashboard</option><option value="coding-studio.html">Coding Studio</option><option value="scratch-studio.html">Scratch Studio</option><option value="community.html">Community</option><option value="education.html">Education</option></select><p class="muted">Saved as a preference. Sign-in redirects may continue to use the site's default destination.</p></div>
+        <p id="ck-personalization-status" class="muted" role="status" aria-live="polite">Personalization is stored on this device.</p>
+      </section>
+      <section class="card" aria-labelledby="notifications-title">
+        <h2 id="notifications-title">Notifications</h2>
+        <p class="muted">Choose the types of updates you want ConfigKit to remember as your notification preferences. These selections do not yet subscribe you to email or browser push delivery.</p>
+        <div class="access-options">
+          <div class="field"><label><input type="checkbox" id="ck-notify-security"> Security and sign-in notices</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-notify-collaboration"> Collaboration invitations</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-notify-projects"> Project activity</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-notify-product"> Product announcements</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-notify-weekly"> Weekly ConfigKit summary</label></div>
+        </div>
+        <p id="ck-notifications-status" class="muted" role="status" aria-live="polite">Notification preferences are stored on this device.</p>
+      </section>
+      <section class="card" aria-labelledby="advanced-accessibility-title">
+        <h2 id="advanced-accessibility-title">More accessibility options</h2>
+        <p class="muted">Additional display and navigation preferences. Browser and assistive-technology settings remain available alongside these options.</p>
+        <div class="field"><label for="ck-reading-width">Reading width</label><select id="ck-reading-width"><option value="normal">Standard</option><option value="wide">Wider reading area</option><option value="narrow">Narrow reading area</option></select></div>
+        <div class="access-options">
+          <div class="field"><label><input type="checkbox" id="ck-dyslexia-font"> Dyslexia-friendly font</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-strong-focus"> Strong keyboard focus outline</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-large-cursor"> Larger pointer</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-enhanced-keyboard"> Enhanced keyboard navigation</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-screenreader"> Extra screen-reader announcements</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-colorblind"> Color-independent status indicators</label></div>
+        </div>
+        <p id="ck-advanced-accessibility-status" class="muted" role="status" aria-live="polite">Accessibility preferences are stored on this device.</p>
+      </section>
+      <section class="card" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy &amp; data controls</h2>
+        <p class="muted">Manage profile discovery, cookie choices, and your account data. Export and account deletion controls are available further down this page.</p>
+        <div class="actions"><a href="#visibility-title">Profile visibility</a><a href="#export-data-title">Download my data</a><a href="#delete-account-title">Delete my account</a></div>
+        <p><a href="connected-apps.html">Review connected app permissions</a></p>
+        <p><a href="privacy.html">Read ConfigKit's privacy information</a></p>
+        <p class="muted">Cookie and analytics choices are managed separately through the site's cookie controls. This page does not claim to disable server-side processing or revoke consent on its own.</p>
       </section>
       <section class="card" aria-labelledby="connected-apps-title"><h2 id="connected-apps-title">Connected applications</h2><p class="muted">Review and revoke third-party applications that you have authorized to access your ConfigKit account.</p><a href="connected-apps.html">Manage connected apps →</a></section>
       <section class="card" aria-labelledby="profile-title">
@@ -418,6 +474,8 @@
       const readableFontToggle = document.getElementById('ck-readable-font');
       const underlineLinksToggle = document.getElementById('ck-underline-links');
       const reduceMotionToggle = document.getElementById('ck-reduce-motion');
+      const extraPreferenceIds = ['ck-accent-color','ck-density','ck-language','ck-landing-page','ck-reading-width','ck-dyslexia-font','ck-strong-focus','ck-large-cursor','ck-enhanced-keyboard','ck-screenreader','ck-colorblind','ck-notify-security','ck-notify-collaboration','ck-notify-projects','ck-notify-product','ck-notify-weekly'];
+      const extraPreferenceControls = Object.fromEntries(extraPreferenceIds.map(id=>[id,document.getElementById(id)]));
       const accessibilityStatus = document.getElementById('ck-accessibility-status');
       const applyAccessibility = prefs => {
         document.body.classList.toggle('ck-text-large', prefs.textSize === 'large');
@@ -446,10 +504,29 @@
       reduceMotionToggle.checked = !!savedPreferences.reduceMotion;
       applyTheme(themeSelect.value);
       applyAccessibility(savedPreferences);
+      const extraDefaults = {'ck-accent-color':'green','ck-density':'comfortable','ck-language':'en','ck-landing-page':'dashboard.html','ck-reading-width':'normal'};
+      for (const [id,control] of Object.entries(extraPreferenceControls)) {
+        const value=savedPreferences[id];
+        if (control.type==='checkbox') control.checked=!!value;
+        else control.value=control.querySelector('option[value="'+CSS.escape(value||extraDefaults[id]||'')+'"]') ? value : (extraDefaults[id]||control.options[0]?.value);
+      }
+      const applyExtendedPreferences = prefs => {
+        for (const name of ['blue','purple','orange','rose']) document.body.classList.toggle('ck-accent-'+name,prefs['ck-accent-color']===name);
+        document.body.classList.toggle('ck-compact',prefs['ck-density']==='compact');
+        document.body.classList.toggle('ck-dyslexia-font',!!prefs['ck-dyslexia-font']);
+        document.body.classList.toggle('ck-strong-focus',!!prefs['ck-strong-focus']);
+        document.body.classList.toggle('ck-large-cursor',!!prefs['ck-large-cursor']);
+        document.body.classList.toggle('ck-enhanced-keyboard',!!prefs['ck-enhanced-keyboard']);
+        document.body.classList.toggle('ck-colorblind',!!prefs['ck-colorblind']);
+        document.body.classList.toggle('ck-reading-wide',prefs['ck-reading-width']==='wide');
+        document.body.classList.toggle('ck-reading-narrow',prefs['ck-reading-width']==='narrow');
+      };
+      applyExtendedPreferences(savedPreferences);
       const savePreferences = () => {
         const next = {theme:themeSelect.value,timeZone:zoneSelect.value,dateFormat:dateSelect.value,
           textSize:textSizeSelect.value,highContrast:highContrastToggle.checked,readableFont:readableFontToggle.checked,
           underlineLinks:underlineLinksToggle.checked,reduceMotion:reduceMotionToggle.checked};
+        for (const [id,control] of Object.entries(extraPreferenceControls)) next[id]=control.type==='checkbox'?control.checked:control.value;
         try {
           localStorage.setItem(preferenceKey,JSON.stringify(next));
           preferenceStatus.textContent='Saved on this device.';
@@ -460,7 +537,12 @@
         }
         applyTheme(next.theme);
         applyAccessibility(next);
+        applyExtendedPreferences(next);
+        document.getElementById('ck-personalization-status').textContent='Personalization saved on this device.';
+        document.getElementById('ck-notifications-status').textContent='Notification preferences saved on this device; delivery is not enabled by these selections.';
+        document.getElementById('ck-advanced-accessibility-status').textContent='Accessibility preferences saved on this device. Some options apply only on pages that support them.';
       };
+      for (const control of Object.values(extraPreferenceControls)) control.addEventListener('change',savePreferences);
       themeSelect.addEventListener('change',savePreferences);
       zoneSelect.addEventListener('change',savePreferences);
       dateSelect.addEventListener('change',savePreferences);
