@@ -28,7 +28,7 @@ The web manager calls these actions using the owner's normal Supabase access tok
 - `revoke_token` — revoke a specific token.
 - `list_api_audit` — view recent API calls for a connection.
 
-Tokens expire after 90 days by default. The owner can issue a token with a maximum lifetime of 365 days. Grant revocation, app disabling, extension disabling, token revocation or expiry blocks subsequent calls.
+Tokens expire after 90 days by default. The owner can issue a token with a maximum lifetime of 365 days. Grant revocation, app disabling or extension disabling automatically revokes all tokens for the affected connection; token revocation or expiry also blocks subsequent calls.
 
 **Never put an extension token in browser JavaScript, a mobile app bundle, a public repository, logs, or a prompt.** Store it in the extension's server-side secret manager. A leaked token should be revoked and replaced.
 
