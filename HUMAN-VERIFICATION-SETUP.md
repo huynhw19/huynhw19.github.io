@@ -27,7 +27,8 @@ Render Cloudflare Turnstile in your browser using the public site key configured
 `POST https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification`
 
 Headers:
-- `apikey: YOUR_SUPABASE_PUBLISHABLE_KEY`\n- `Content-Type: application/json`
+- `apikey: YOUR_SUPABASE_PUBLISHABLE_KEY`
+- `Content-Type: application/json`
 - `x-configkit-site-key: ck_hv_site_...`
 - `x-configkit-secret-key: ck_hv_secret_...`
 
