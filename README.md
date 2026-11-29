@@ -54,6 +54,7 @@ Get the right package from the [ConfigKit Downloads page](https://huynhw19.githu
 | [Template Marketplace](https://huynhw19.github.io/template-marketplace.html) | Discover, preview, download and publish reusable templates for documents, slides, mobileconfig profiles and more. |
 | [Creator Profiles](https://huynhw19.github.io/creators.html) | Discover ConfigKit creators and open public portfolios of their published work and community contributions. |
 | [Collaboration Studio](https://huynhw19.github.io/collaboration.html) | Co-edit shared documents and slide decks live, invite members, discuss work and save checkpoints. See [COLLABORATION.md](COLLABORATION.md). |
+| [ConfigKit Extensions](https://huynhw19.github.io/extensions.html) | Create extension listings for ConfigKit, external apps and AI agents; review permission requests and manage owner-approved grants. Current registry and consent records do not yet provide a general-purpose data API. |
 | [Money Centre](https://huynhw19.github.io/money-centre.html) | Keep manually entered money records, accounts, bills and activity. |
 | [Kids Zone](https://huynhw19.github.io/kids-zone.html) | Explore age-friendly games, stories, videos and learning resources. |
 | [Kids Messages](https://huynhw19.github.io/kids-messages.html) | Use parent-supervised messaging with approved contacts. |
