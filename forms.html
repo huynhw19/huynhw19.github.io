@@ -116,7 +116,7 @@ async function publicRequest(payload,timeoutMs=15000){
 }
 function showPublicError(message){
  const el=$('public-content');
- el.innerHTML='<div class="empty"><h1>We couldn’t load this form</h1><p>'+esc(message)+'</p><button type="button" class="primary" id="retry-public-form">Try again</button></div>';
+ const signInNeeded=/sign in to ConfigKit|session is invalid or expired/i.test(message);el.innerHTML='<div class="empty"><h1>'+(signInNeeded?'Sign in required':'We couldn’t load this form')+'</h1><p>'+esc(message)+'</p>'+(signInNeeded?'<a class="button primary" href="login.html?next='+encodeURIComponent('forms.html?p='+token)+'">Sign in to continue</a>':'<button type="button" class="primary" id="retry-public-form">Try again</button>')+'</div>';
  $('retry-public-form')?.addEventListener('click',()=>loadPublic().catch(err=>showPublicError(err.message||'Please try again.')));
 }
 async function loadPublic(){
