@@ -147,7 +147,7 @@
         <p id="hv-key-status" class="muted" role="status" aria-live="polite"></p>
         <details><summary>Integration endpoint and request format</summary>
           <p><strong>POST</strong> <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification</code></p>
-          <p>Send JSON with <code>action: "verify"</code> and <code>token</code>, plus headers <code>x-configkit-site-key</code> and <code>x-configkit-secret-key</code>. Call this endpoint from your server only. It returns <code>success: true</code> only after Turnstile validates the single-use challenge token.</p>
+          <p>Send JSON with <code>action: "verify"</code> and <code>token</code>, plus the Supabase publishable <code>apikey</code> header and <code>x-configkit-site-key</code> and <code>x-configkit-secret-key</code> headers. Call this endpoint from your server only. It returns <code>success: true</code> only after Turnstile validates the single-use challenge token.</p>
           <p>Use your Cloudflare Turnstile site key in the browser widget; keep its matching provider secret in Supabase Edge Function secrets. ConfigKit API secrets must also remain server-side.</p>
         </details>
       </section>
