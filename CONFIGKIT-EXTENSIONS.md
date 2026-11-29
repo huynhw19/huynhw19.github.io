@@ -17,7 +17,7 @@ Open <https://huynhw19.github.io/extensions.html>.
 
 `https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-extensions-api`
 
-All requests use HTTPS and POST with JSON.
+All requests use HTTPS and POST with JSON. Include your ConfigKit project's publishable/anon key in the `apikey` header; it is a public project identifier, not a secret. The extension bearer token remains the credential that authorizes data access.
 
 ### Owner management actions
 
