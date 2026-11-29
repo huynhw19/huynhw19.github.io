@@ -130,7 +130,7 @@
       <section class="card" aria-labelledby="human-verification-title">
         <h2 id="human-verification-title">ConfigKit Human Verification</h2>
         <p class="muted">Create API credentials for apps that use ConfigKit's human-verification endpoint. Site keys identify your integration; secret keys stay on your server and are shown only once.</p>
-        <div class="notice"><strong>Provider setup required</strong><p>Verification is powered by Cloudflare Turnstile. The Supabase Edge Function needs the Turnstile secret configured as <code>TURNSTILE_SECRET_KEY</code>. Never put that provider secret or an API secret in browser code.</p></div>
+        <div class="notice"><strong>Provider setup required</strong><p>Verification is powered by Cloudflare Turnstile. Set the provider secret in Supabase Edge Function Secrets as <code>CONFIGKIT_TURNSTILE_SECRET_KEY</code>. The legacy <code>TURNSTILE_SECRET_KEY</code> name is supported as a temporary fallback. Your generated <code>ck_hv_site_…</code> and <code>ck_hv_secret_…</code> credentials are per-app API keys, not project-wide secrets. Never put any secret in browser code.</p></div>
         <form id="hv-key-form">
           <div class="field"><label for="hv-key-name">Key name</label><input id="hv-key-name" maxlength="80" required placeholder="My website"></div>
           <div class="field"><label for="hv-key-domains">Allowed domains (optional)</label><input id="hv-key-domains" placeholder="example.com, app.example.com"><p class="muted">Comma-separated hostnames. Leave blank to allow any hostname.</p></div>
