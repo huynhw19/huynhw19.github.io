@@ -9,12 +9,14 @@ The existing ConfigKit login flow uses the public Turnstile site key in `auth-co
 Set the secret in the Supabase project as an Edge Function secret (never commit it):
 
 ```sh
-supabase secrets set TURNSTILE_SECRET_KEY=your_cloudflare_turnstile_secret
+supabase secrets set CONFIGKIT_TURNSTILE_SECRET_KEY=your_cloudflare_turnstile_secret
 ```
 
-Or add `TURNSTILE_SECRET_KEY` under Supabase Dashboard → Edge Functions → Secrets. The function uses the project-level secret.
+Or add `CONFIGKIT_TURNSTILE_SECRET_KEY` under Supabase Dashboard → Edge Functions → Secrets. The function uses the project-level secret. For backwards compatibility, it temporarily falls back to the legacy `TURNSTILE_SECRET_KEY` if the new name is not set; migrate the secret and then remove the old one.
 
 ## 2. Create API credentials
+
+The `ck_hv_site_...` and `ck_hv_secret_...` values are generated per API key in Account Settings. They are not Supabase project environment variables. Store each customer's secret in that customer's server-side secret manager.
 
 Sign in to ConfigKit and open Account Settings → ConfigKit Human Verification. Create a named key and optionally restrict it to hostnames. The site key is an identifier; the secret key is shown only once. Store the secret in your app server's secret manager. Revoke and replace keys if they are exposed.
 
