@@ -25,7 +25,7 @@ Render Cloudflare Turnstile in your browser using the public site key configured
 `POST https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification`
 
 Headers:
-- `Content-Type: application/json`
+- `apikey: YOUR_SUPABASE_PUBLISHABLE_KEY`\n- `Content-Type: application/json`
 - `x-configkit-site-key: ck_hv_site_...`
 - `x-configkit-secret-key: ck_hv_secret_...`
 
@@ -34,7 +34,7 @@ Body:
 { "action": "verify", "token": "TURNSTILE_TOKEN_FROM_BROWSER" }
 ```
 
-Only trust `success: true` from this server-to-server response. Never call the verification endpoint with the secret key from browser JavaScript. Challenge tokens are single-use and expire; request a fresh challenge after failure.
+Only trust `success: true` from this server-to-server response. Include the project publishable key in the `apikey` header so the Supabase Functions gateway accepts the request. Never call the verification endpoint with the secret key from browser JavaScript. Challenge tokens are single-use and expire; request a fresh challenge after failure.
 
 ## API management
 
