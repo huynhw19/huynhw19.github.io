@@ -39,6 +39,8 @@ function validateAnswers(fields: any[], answers: unknown): string | null {
     if (type === "page") continue;
     const value = answers[field.id];
     const options = Array.isArray(field.options) ? field.options.filter((x: unknown) => typeof x === "string") : [];
+    const condition = field.condition;
+    if (condition && typeof condition.fieldId === "string" && String(answers[condition.fieldId] ?? "") !== String(condition.value ?? "")) continue;
     const missing = value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
     if (field.required && (missing || (type === "checkbox" && value !== true))) return "Please complete all required questions.";
     if (missing) continue;
