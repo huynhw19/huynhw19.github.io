@@ -6,7 +6,8 @@ ConfigKit Coding Studio is an in-site visual programming workspace at
 ## What it includes
 
 - Blockly visual programming with Logic, Loops, Math, Text, Lists, Colour, Variables and Functions, plus ConfigKit stage and sprite blocks.
-- Two additional extension packs with 11 blocks: **Project Data** (set, increment, read, check, delete and clear keyed values) and **Geometry & Utilities** (distance, angle, move-toward, random decimal and clamp).
+- Extension packs for **Project Data**, **Geometry & Utilities**, **Broadcast Events+** and **Sound Lab**, alongside motion, pointer, collision, cloning, platformer physics, health/lives, scoring, drawing, animation and timing tools.
+- **Sound Lab** adds seven JavaScript stage blocks: play a frequency tone, play a named note, set tempo, choose a waveform, set volume, rest for beats and stop generated tones. It uses the browser Web Audio API and creates audio only when a project runs.
 - JavaScript and Python code generation from the same block workspace. Python is generated for export; it is not executed in the browser.
 - A JavaScript runner isolated in a sandboxed iframe with a restrictive Content Security Policy and a five-second run limit. Stage-specific blocks are routed to the built-in sprite stage runtime.
 - A 400 × 300 sprite stage with costumes, sound uploads, drawing, collision checks, movement, scoring, health, lives and simple physics.
