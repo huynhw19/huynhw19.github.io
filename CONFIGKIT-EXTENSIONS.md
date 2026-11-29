@@ -71,12 +71,12 @@ curl -X POST 'https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-ex
 | `forms` | `list`, `get` (includes up to 100 submissions) | `forms.read` |
 | `forms` | `create`, `update` | `forms.write` |
 | `drive.files` | `list`, `get` metadata | `drive.files.read` |
-| `drive.files` | `create`, `update`, `delete` (soft delete) metadata | `drive.files.write` |
+| `drive.files` | `create` folders, `update` metadata, `delete` (soft delete) | `drive.files.write` |
 | `security.events` | `list`, `get` | `security.events.read` |
 
 Use `data.id` for `get`, `update` and `delete` operations. Create/update operations accept only the documented fields for each resource. Results are restricted to the approving owner's account; a token cannot supply or override an owner ID.
 
-**Drive limitation:** the current API exposes Drive item metadata only. It does not expose binary file contents, signed download URLs or upload operations.
+**Drive limitation:** the current API exposes Drive item metadata and folder operations only. It does not expose binary file contents, signed download URLs, file creation or upload operations.
 
 ### Example: create a note
 
