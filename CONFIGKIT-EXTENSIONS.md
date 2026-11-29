@@ -8,7 +8,7 @@ The first release provides:
 
 - Signed-in users can create and publish extension listings.
 - Creators declare which supported permissions an extension may request.
-- App owners can discover published extensions and explicitly approve a selected subset of those permissions.
+- Users can register multiple app identities they own. Each extension grant targets one specific app, and that app's owner explicitly approves a selected subset of the requested permissions.
 - Owners can review active connections and revoke them.
 - Permission requests, approvals, changes and revocations are written to an audit table.
 - Database row-level security limits extension listings, grants and audit records to the relevant creator and owner.
@@ -31,7 +31,7 @@ Read and write are separate permissions. A grant can contain only a subset of th
 
 ## Important runtime limitation
 
-**A registry entry and an active grant do not, by themselves, grant access to application data.** The current release records the extension's requested permissions and the owner's decision. It does not yet issue integration access tokens or expose a general-purpose data API.
+**A registry entry and an active grant do not, by themselves, grant access to application data.** The current release records app identities, the extension's requested permissions and each app owner's decision. It does not yet issue integration access tokens or expose a general-purpose data API.
 
 Before a resource can be accessed, it must be connected through a server-side adapter that:
 
@@ -48,7 +48,7 @@ Do not treat browser-supplied extension IDs, owner IDs, scopes or status values 
 
 The Supabase project stores:
 
-- `configkit_extensions` — extension registry and declared permissions.
+- `configkit_extension_apps` — app identities registered by their owners.\n- `configkit_extensions` — extension registry and declared permissions.
 - `configkit_extension_grants` — owner-approved permissions and grant status.
 - `configkit_extension_audit` — append-only history of requests and permission decisions.
 
