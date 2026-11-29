@@ -34,11 +34,12 @@ Tokens expire after 90 days by default. The owner can issue a token with a maxim
 
 ### Extension requests
 
-Use the token as a bearer credential:
+Use the token as a bearer credential. Also include the ConfigKit project's public publishable/anon key in the `apikey` header; it identifies the project but does not grant data access:
 
 ```http
 POST /functions/v1/configkit-extensions-api
 Authorization: Bearer ckext_live_REDACTED
+apikey: YOUR_CONFIGKIT_PUBLISHABLE_KEY
 Content-Type: application/json
 ```
 
@@ -58,6 +59,7 @@ Example cURL (replace the token with a server-side secret):
 ```bash
 curl -X POST 'https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-extensions-api' \
   -H 'Authorization: Bearer ckext_live_REDACTED' \
+  -H 'apikey: YOUR_CONFIGKIT_PUBLISHABLE_KEY' \
   -H 'Content-Type: application/json' \
   -d '{"action":"request","resource":"notes","operation":"list","data":{}}'
 ```
