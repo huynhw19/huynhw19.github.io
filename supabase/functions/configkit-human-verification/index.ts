@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
       .select("id,secret_hash,allowed_domains,is_active").eq("site_key", siteKey).maybeSingle();
     if (error || !key || !key.is_active || !safeEqual(await sha256(secretKey), key.secret_hash))
       return json({ success: false, error: "Invalid or revoked API credentials." }, 401);
-    const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
+    const secret = Deno.env.get("CONFIGKIT_TURNSTILE_SECRET_KEY") || Deno.env.get("TURNSTILE_SECRET_KEY");
     if (!secret) return json({ success: false, error: "Human verification is not configured on this ConfigKit project yet." }, 503);
     const form = new URLSearchParams({ secret, response: token });
     const remoteIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
