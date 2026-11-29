@@ -9,6 +9,19 @@
     :root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--white:#fff;--green:#226b51;--green-dark:#174b39;--mint:#e8f4ed;--red:#9b3030;--gold:#fff7e8;--shadow:0 12px 32px #17231f12}
     body.ck-dark{--ink:#e8eee9;--muted:#aab8af;--line:#34463c;--paper:#111a15;--white:#1b2820;--green:#65b58d;--green-dark:#9bd7b6;--mint:#263e30;--gold:#342d1d;--shadow:0 12px 32px #0005;color-scheme:dark}body.ck-dark input,body.ck-dark select,body.ck-dark textarea{background:#142019;color:var(--ink);border-color:#465b4d}body.ck-dark .secondary{background:#294536;color:#d9f0e1}body.ck-dark .notice{background:#302b1e;color:var(--ink)}body.ck-dark .status.error{background:#321f1f}body.ck-dark .card{background:var(--white);border-color:var(--line)}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header,main,footer{width:min(100% - 32px,820px);margin-inline:auto}header{padding:22px 0}header a,footer a{color:var(--green-dark);font-weight:650}main{padding:20px 0 56px}h1{font-size:clamp(2rem,5vw,2.7rem);line-height:1.15;margin:8px 0}h2{font-size:1.3rem;margin:0 0 12px}.muted{color:var(--muted)}.status,.notice{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--white)}.status{margin:20px 0}.status.error{color:var(--red);border-color:#e7bcbc;background:#fff8f8}.notice{background:var(--gold);margin:14px 0}.notice p{margin:5px 0 0}.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0;box-shadow:var(--shadow)}.field{margin:16px 0}label{display:block;font-weight:650;margin-bottom:6px}input,select{width:100%;padding:11px 12px;border:1px solid #cbd6d0;border-radius:9px;background:#fff;color:var(--ink);font:inherit}#work-days input{width:auto}#work-days label{display:inline-flex;align-items:center;gap:6px;font-weight:500}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #83bca2;outline-offset:2px}button{border:0;border-radius:9px;padding:11px 16px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}button:hover{background:var(--green-dark)}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#edf4ef;color:var(--green-dark)}.secondary:hover{background:#dcebe1}.danger{background:#9b3030}.danger:hover{background:#762424}.provider{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.field{margin:12px 0}.notice[hidden]{display:none!important}.provider:last-child{border-bottom:0}.actions{display:flex;flex-wrap:wrap;gap:10px}footer{padding:18px 0 30px;border-top:1px solid var(--line)}[hidden]{display:none!important}
+    body.ck-text-large{font-size:19px}
+    body.ck-text-larger{font-size:21px}
+    body.ck-high-contrast{--ink:#000;--muted:#252525;--line:#555;--paper:#fff;--white:#fff;--green:#004b2c;--green-dark:#00351f;--mint:#d7f5df;--gold:#fff2b8;color-scheme:light}
+    body.ck-dark.ck-high-contrast{--ink:#fff;--muted:#f0f0f0;--line:#aaa;--paper:#000;--white:#080808;--green:#8fffc0;--green-dark:#b4ffd6;--mint:#173c28;--gold:#453800;color-scheme:dark}
+    body.ck-readable-font{font-family:Verdana,Arial,sans-serif;letter-spacing:.015em;word-spacing:.04em}
+    body.ck-readable-font p,body.ck-readable-font li{line-height:1.85}
+    body.ck-underline-links a:not(.brand){text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px}
+    body.ck-reduce-motion *,body.ck-reduce-motion *::before,body.ck-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    .access-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .access-options .field{margin:4px 0}
+    .access-options input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);flex:0 0 auto}
+    .access-options label{display:flex;align-items:center;gap:10px;margin:0;font-weight:550}
+    @media(max-width:560px){.access-options{grid-template-columns:1fr}}
   </style>
   <link rel="stylesheet" href="brand.css?v=1">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -45,6 +58,18 @@
         <div class="field"><label for="ck-timezone">Time zone</label><select id="ck-timezone"></select></div>
         <div class="field"><label for="ck-date-format">Date format</label><select id="ck-date-format"><option value="locale">Device default</option><option value="dmy">Day / month / year</option><option value="mdy">Month / day / year</option><option value="ymd">Year-month-day</option></select></div>
         <p id="ck-preferences-status" class="muted" role="status" aria-live="polite">Preferences are stored on this device.</p>
+      </section>
+      <section class="card" aria-labelledby="accessibility-title">
+        <h2 id="accessibility-title">Accessibility</h2>
+        <p class="muted">Adjust text, contrast, links, and motion to make ConfigKit more comfortable to use. These settings are saved on this browser.</p>
+        <div class="field"><label for="ck-text-size">Text size</label><select id="ck-text-size"><option value="normal">Default</option><option value="large">Large</option><option value="larger">Extra large</option></select></div>
+        <div class="access-options">
+          <div class="field"><label><input type="checkbox" id="ck-high-contrast"> High contrast</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-readable-font"> Use a more readable font</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-underline-links"> Always underline links</label></div>
+          <div class="field"><label><input type="checkbox" id="ck-reduce-motion"> Reduce animations and motion</label></div>
+        </div>
+        <p id="ck-accessibility-status" class="muted" role="status" aria-live="polite">Accessibility settings are stored on this device.</p>
       </section>
       <section class="card" aria-labelledby="connected-apps-title"><h2 id="connected-apps-title">Connected applications</h2><p class="muted">Review and revoke third-party applications that you have authorized to access your ConfigKit account.</p><a href="connected-apps.html">Manage connected apps →</a></section>
       <section class="card" aria-labelledby="profile-title">
@@ -388,6 +413,20 @@
       const zoneSelect = document.getElementById('ck-timezone');
       const dateSelect = document.getElementById('ck-date-format');
       const preferenceStatus = document.getElementById('ck-preferences-status');
+      const textSizeSelect = document.getElementById('ck-text-size');
+      const highContrastToggle = document.getElementById('ck-high-contrast');
+      const readableFontToggle = document.getElementById('ck-readable-font');
+      const underlineLinksToggle = document.getElementById('ck-underline-links');
+      const reduceMotionToggle = document.getElementById('ck-reduce-motion');
+      const accessibilityStatus = document.getElementById('ck-accessibility-status');
+      const applyAccessibility = prefs => {
+        document.body.classList.toggle('ck-text-large', prefs.textSize === 'large');
+        document.body.classList.toggle('ck-text-larger', prefs.textSize === 'larger');
+        document.body.classList.toggle('ck-high-contrast', !!prefs.highContrast);
+        document.body.classList.toggle('ck-readable-font', !!prefs.readableFont);
+        document.body.classList.toggle('ck-underline-links', !!prefs.underlineLinks);
+        document.body.classList.toggle('ck-reduce-motion', !!prefs.reduceMotion);
+      };
       const applyTheme = value => {
         const dark = value === 'dark' || (value === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
         document.body.classList.toggle('ck-dark', !!dark);
@@ -400,16 +439,36 @@
       themeSelect.value = ['system','light','dark'].includes(savedPreferences.theme) ? savedPreferences.theme : 'system';
       zoneSelect.value = zones.includes(savedPreferences.timeZone) ? savedPreferences.timeZone : (zones.includes(detectedZone) ? detectedZone : 'UTC');
       dateSelect.value = ['locale','dmy','mdy','ymd'].includes(savedPreferences.dateFormat) ? savedPreferences.dateFormat : 'locale';
+      textSizeSelect.value = ['normal','large','larger'].includes(savedPreferences.textSize) ? savedPreferences.textSize : 'normal';
+      highContrastToggle.checked = !!savedPreferences.highContrast;
+      readableFontToggle.checked = !!savedPreferences.readableFont;
+      underlineLinksToggle.checked = !!savedPreferences.underlineLinks;
+      reduceMotionToggle.checked = !!savedPreferences.reduceMotion;
       applyTheme(themeSelect.value);
+      applyAccessibility(savedPreferences);
       const savePreferences = () => {
-        const next = {theme:themeSelect.value,timeZone:zoneSelect.value,dateFormat:dateSelect.value};
-        try { localStorage.setItem(preferenceKey,JSON.stringify(next)); preferenceStatus.textContent='Saved on this device.'; }
-        catch (_) { preferenceStatus.textContent='Your browser blocked local storage; these preferences will reset when you leave this page.'; }
+        const next = {theme:themeSelect.value,timeZone:zoneSelect.value,dateFormat:dateSelect.value,
+          textSize:textSizeSelect.value,highContrast:highContrastToggle.checked,readableFont:readableFontToggle.checked,
+          underlineLinks:underlineLinksToggle.checked,reduceMotion:reduceMotionToggle.checked};
+        try {
+          localStorage.setItem(preferenceKey,JSON.stringify(next));
+          preferenceStatus.textContent='Saved on this device.';
+          accessibilityStatus.textContent='Accessibility settings saved on this device.';
+        } catch (_) {
+          preferenceStatus.textContent='Your browser blocked local storage; these preferences will reset when you leave this page.';
+          accessibilityStatus.textContent='Your browser blocked local storage; accessibility settings will reset when you leave this page.';
+        }
         applyTheme(next.theme);
+        applyAccessibility(next);
       };
       themeSelect.addEventListener('change',savePreferences);
       zoneSelect.addEventListener('change',savePreferences);
       dateSelect.addEventListener('change',savePreferences);
+      textSizeSelect.addEventListener('change',savePreferences);
+      highContrastToggle.addEventListener('change',savePreferences);
+      readableFontToggle.addEventListener('change',savePreferences);
+      underlineLinksToggle.addEventListener('change',savePreferences);
+      reduceMotionToggle.addEventListener('change',savePreferences);
       if (themeSelect.value === 'system' && window.matchMedia) {
         const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
         const updateSystemTheme = () => { if (themeSelect.value === 'system') applyTheme('system'); };
