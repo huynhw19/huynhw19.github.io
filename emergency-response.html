@@ -30,6 +30,7 @@
 </div>
 <h3>Organization members</h3><div id="member-list" aria-live="polite">Select a workspace to load members.</div>
 </section>
+<section class="card wide" id="audit-area" hidden><h2>Organization audit log</h2><p class="muted">Administrative actions such as staff invitations, role changes and removals. Visible to organization members.</p><div id="audit-list">Select a workspace to view audit entries.</div></section>
 <section class="card wide" id="activity-area" hidden><h2>Incident activity timeline</h2><p class="muted">A chronological audit trail of incident creation, status changes, assignment and severity changes. No dispatch or live monitoring.</p><div id="activity-list">Select a workspace to view activity.</div></section>
 <section class="card wide"><h2>Partner onboarding and integrations</h2><p>Organization verification and official integrations are disabled by default. The workspace records verification as <strong>unverified</strong> and integration as <strong>disabled</strong> until reviewed and authorized outside this self-service demo.</p><ul><li>Partner verification requires an authorized human review process.</li><li>Emergency-service connections require written approval and technical integration by the relevant organization.</li><li>No incident is automatically transmitted to emergency services, schools, volunteers or responders.</li></ul></section>
 <section class="card wide"><h2>Organization access and integration status</h2><ul><li>Each workspace is isolated by database access policies.</li><li>New workspaces begin with their creator as the owner. Staff invitations and role administration are not enabled in this first release.</li><li>Professional responder verification, partner onboarding, dispatch links, automated notifications and live monitoring are not implemented.</li><li>No emergency report submitted here is sent to emergency services or monitored by ConfigKit staff.</li></ul><p class="notice"><strong>Immediate danger?</strong> Do not use this website to request urgent help. Contact your local emergency service directly and alert a trusted adult or responsible person nearby. This development platform is not an emergency dispatch service.</p></section>
@@ -91,7 +92,7 @@
       if(['owner','admin','responder'].includes(myRole)){
         const controls=node('div','actions'),state=node('select');Object.entries(statuses).forEach(([v,l])=>{const o=node('option','',l);o.value=v;o.selected=rec.status===v;state.append(o);});
         const assign=node('select');const un=node('option','','Unassigned');un.value='';assign.append(un);members.forEach(m=>{const o=node('option','',(roles[m.role]||m.role)+' · '+m.user_id.slice(0,8));o.value=m.user_id;o.selected=rec.assigned_to===m.user_id;assign.append(o);});
-        controls.append(state,assign,actionButton('Save updates',async()=>{const {error}=await client.from('configkit_response_incidents').update({status:state.value,assigned_to:assign.value||null,updated_at:new Date().toISOString()}).eq('id',rec.id);if(error){say('Could not update incident: '+error.message,true);return;}say('Incident record updated.');await loadIncidents();await loadActivity();}));
+        controls.append(state,assign,actionButton('Save updates',async()=>{const {error}=await client.from('configkit_response_incidents').update({status:state.value,assigned_to:assign.value||null,updated_at:new Date().toISOString()}).eq('id',rec.id);if(error){say('Could not update incident: '+error.message,true);return;}say('Incident record updated.');await loadIncidents();await loadActivity();await loadAudit();}));
         if(['owner','admin'].includes(myRole))controls.append(actionButton('Delete record',async()=>{if(!confirm('Delete this internal record and its timeline?'))return;const {error}=await client.from('configkit_response_incidents').delete().eq('id',rec.id);if(error){say(error.message,true);return;}say('Record deleted.');loadIncidents();loadActivity();}));
         card.append(controls);
       }
@@ -104,6 +105,13 @@
     if(!data?.length){box.textContent='No activity yet.';return;}
     data.forEach(ev=>{const item=node('div','item');item.append(node('strong','',ev.event_type.replaceAll('_',' ')),node('p','muted','Incident '+ev.incident_id.slice(0,8)+'… · '+new Date(ev.created_at).toLocaleString()));const details=Object.entries(ev.details||{}).map(([k,v])=>k+': '+String(v)).join(' · ');if(details)item.append(node('small','muted',details));box.append(item);});
   }
+  async function loadAudit(){
+    const box=$('audit-list');box.replaceChildren();
+    const {data,error}=await client.from('configkit_response_audit_events').select('id,actor_id,event_type,target_type,target_id,details,created_at').eq('organization_id',selected.id).order('created_at',{ascending:false}).limit(100);
+    if(error){box.textContent='Could not load audit log: '+error.message;return;}
+    if(!data?.length){box.textContent='No administrative activity yet.';return;}
+    data.forEach(ev=>{const item=node('div','item');item.append(node('strong','',ev.event_type.replaceAll('_',' ')),node('p','muted',ev.target_type+(ev.target_id?' · '+ev.target_id.slice(0,8)+'…':'')+' · '+new Date(ev.created_at).toLocaleString()));const details=Object.entries(ev.details||{}).map(([k,v])=>k+': '+String(v)).join(' · ');if(details)item.append(node('small','muted',details));box.append(item);});
+  }
   async function loadOrganizations(){
     const box=$('org-list');box.replaceChildren();const {data,error}=await client.from('configkit_response_organizations').select('id,name,organization_type,verification_status,integration_status,created_at').order('created_at',{ascending:false});
     if(error){box.textContent='Could not load workspaces: '+error.message;return;}
@@ -115,7 +123,7 @@
     $('org-form').querySelector('button').disabled=false;
     await loadOrganizations();await loadMembers();
     $('incident-form').hidden=myRole==='viewer';
-    await Promise.all([loadInvitations(),loadIncidents(),loadActivity()]);
+    await Promise.all([loadInvitations(),loadIncidents(),loadActivity(),loadAudit()]);
     say(org.name+' selected · '+(roles[myRole]||'Member')+' · Verification: '+(org.verification_status||'unverified')+' · Integrations: disabled.');
   }
   $('org-form').addEventListener('submit',async e=>{
