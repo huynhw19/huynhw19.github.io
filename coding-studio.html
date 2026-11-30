@@ -446,7 +446,7 @@ Blockly.JavaScript.forBlock.ckx_named_broadcast_count=b=>['window.ConfigKitStage
 Blockly.JavaScript.forBlock.ckx_listener_count=b=>['window.ConfigKitStage.broadcastListenerCount('+JSON.stringify(b.getFieldValue('NAME'))+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock.ckx_has_listener=b=>['window.ConfigKitStage.hasBroadcastListener('+JSON.stringify(b.getFieldValue('NAME'))+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock.ckx_last_broadcast_age=()=>['window.ConfigKitStage.lastBroadcastAge()',Blockly.JavaScript.ORDER_FUNCTION_CALL];
-extraBroadcastTypes.forEach(type=>{Blockly.Python.forBlock[type]=()=>'# ConfigKit Broadcast Events+ block: '+type+'\\n'});
+extraBroadcastTypes.forEach(type=>{Blockly.Python.forBlock[type]=()=>'# ConfigKit Broadcast Events+ block: '+type+'\n'});
 
 Blockly.Blocks.ckx_synth_tone={init(){this.appendValueInput('FREQ').setCheck('Number').appendField('play tone at');this.appendValueInput('SECONDS').setCheck('Number').appendField('Hz for seconds');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(20)}};
 Blockly.Blocks.ckx_synth_note={init(){this.appendDummyInput().appendField('play note').appendField(new Blockly.FieldDropdown([['C4','C4'],['D4','D4'],['E4','E4'],['F4','F4'],['G4','G4'],['A4','A4'],['B4','B4'],['C5','C5']]),'NOTE').appendField('for').appendField(new Blockly.FieldNumber(1,.125,8,.125),'BEATS').appendField('beats');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(20)}};
@@ -470,12 +470,12 @@ Blockly.Blocks.ckx_synth_volume_change={init(){this.appendDummyInput().appendFie
 Blockly.Blocks.ckx_synth_volume_fade={init(){this.appendDummyInput().appendField('fade synth volume to').appendField(new Blockly.FieldNumber(35,0,100,1),'VOLUME').appendField('% over').appendField(new Blockly.FieldNumber(1,.1,10,.1),'SECONDS').appendField('seconds');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(20)}};
 Blockly.Blocks.ckx_synth_tempo_read={init(){this.appendDummyInput().appendField('current synth tempo');this.setOutput(true,'Number');this.setColour(20)}};
 Blockly.Blocks.ckx_synth_volume_read={init(){this.appendDummyInput().appendField('current synth volume');this.setOutput(true,'Number');this.setColour(20)}};
-Blockly.JavaScript.forBlock.ckx_synth_chord=b=>'await window.ConfigKitStage.playChord('+JSON.stringify(b.getFieldValue('CHORD'))+','+Number(b.getFieldValue('BEATS'))+');\\n';
-Blockly.JavaScript.forBlock.ckx_synth_volume_change=b=>'window.ConfigKitStage.changeSynthVolume('+Number(b.getFieldValue('DELTA'))+');\\n';
-Blockly.JavaScript.forBlock.ckx_synth_volume_fade=b=>'await window.ConfigKitStage.fadeSynthVolume('+Number(b.getFieldValue('VOLUME'))+','+Number(b.getFieldValue('SECONDS'))+');\\n';
+Blockly.JavaScript.forBlock.ckx_synth_chord=b=>'await window.ConfigKitStage.playChord('+JSON.stringify(b.getFieldValue('CHORD'))+','+Number(b.getFieldValue('BEATS'))+');\n';
+Blockly.JavaScript.forBlock.ckx_synth_volume_change=b=>'window.ConfigKitStage.changeSynthVolume('+Number(b.getFieldValue('DELTA'))+');\n';
+Blockly.JavaScript.forBlock.ckx_synth_volume_fade=b=>'await window.ConfigKitStage.fadeSynthVolume('+Number(b.getFieldValue('VOLUME'))+','+Number(b.getFieldValue('SECONDS'))+');\n';
 Blockly.JavaScript.forBlock.ckx_synth_tempo_read=()=>['window.ConfigKitStage.getSynthTempo()',Blockly.JavaScript.ORDER_FUNCTION_CALL];
 Blockly.JavaScript.forBlock.ckx_synth_volume_read=()=>['window.ConfigKitStage.getSynthVolume()',Blockly.JavaScript.ORDER_FUNCTION_CALL];
-extraSoundTypes.forEach(type=>{Blockly.Python.forBlock[type]=()=>'# Sound Lab audio block: browser Web Audio runtime is JavaScript-only\\n'});
+extraSoundTypes.forEach(type=>{Blockly.Python.forBlock[type]=()=>'# Sound Lab audio block: browser Web Audio runtime is JavaScript-only\n'});
 
 const defs={ck_move:['move',new Blockly.FieldNumber(10),'STEPS','motion_blocks'],ck_turn:['turn ↻',new Blockly.FieldNumber(15),'DEGREES','motion_blocks'],ck_x:['change x by',new Blockly.FieldNumber(10),'VALUE','motion_blocks'],ck_y:['change y by',new Blockly.FieldNumber(10),'VALUE','motion_blocks']};Object.entries(defs).forEach(([type,d])=>Blockly.Blocks[type]={init(){this.appendDummyInput().appendField(d[0]).appendField(d[1],d[2]);this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(210)}});
 Blockly.Blocks.ck_say={init(){this.appendValueInput('TEXT').setCheck('String').appendField('say');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(160)}};
