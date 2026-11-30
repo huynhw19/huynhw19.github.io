@@ -79,7 +79,7 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
  const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
  const escapeText=value=>String(value??'');
  const prefKeys=['in_app_enabled','email_enabled','email_new_device','email_new_signin','email_password_changed','email_security_changed','email_app_access','email_account_changed'];
- const labels={new_device:'New device',new_signin:'New sign-in',password_changed:'Password changed',password_recovery_requested:'Password recovery',account_changed:'Account details changed',email_changed:'Email address changed',identity_unlinked:'Sign-in identity unlinked',mfa_setup_started:'Authenticator setup started',mfa_factor_removed:'Authenticator removed',mfa_settings_changed:'Authenticator settings changed',recovery_codes_changed:'Recovery codes changed',reauthentication_requested:'Reauthentication requested',oauth_app_authorized:'App authorized',oauth_app_revoked:'App access revoked',account_locked:'Account locked'};
+ const labels={new_device:'New device',new_signin:'New sign-in',password_changed:'Password changed',password_recovery_requested:'Password recovery',account_changed:'Account details changed',email_changed:'Email address changed',identity_unlinked:'Sign-in identity unlinked',mfa_setup_started:'Authenticator setup started',mfa_factor_removed:'Authenticator removed',mfa_settings_changed:'Authenticator settings changed',recovery_codes_changed:'Recovery codes changed',reauthentication_requested:'Reauthentication requested',oauth_app_authorized:'App authorized',oauth_app_revoked:'App access revoked',extension_app_authorized:'ConfigKit extension authorized',extension_app_revoked:'ConfigKit extension disconnected',extension_token_created:'Extension API token created',extension_token_revoked:'Extension API token revoked',account_locked:'Account locked'};
  const safeDate=value=>value?new Date(value).toLocaleString():'Time unavailable';
  function render(){
    const mode=$('alert-filter').value;
@@ -100,7 +100,7 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
      const details=alert.details||{};
      const extras=[];
      if(details.device_name)extras.push('Device: '+details.device_name);
-     if(details.app_name)extras.push('App: '+details.app_name);
+     if(details.app_name)extras.push('App: '+details.app_name);\n     if(details.extension_name)extras.push('Extension: '+details.extension_name);\n     if(details.token_label)extras.push('Token label: '+details.token_label);
      if(details.scopes)extras.push('Permissions: '+details.scopes);
      if(extras.length){const detail=document.createElement('p');detail.className='details';detail.textContent=extras.join(' · ');card.append(detail)}
      const actions=document.createElement('div');actions.className='actions';
