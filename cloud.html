@@ -114,6 +114,10 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
    db.from('configkit_cloud_subscriptions').select('status,plan_id,current_period_end').eq('workspace_id',activeWorkspace).limit(1)
   ]);
   for(const x of [team,deployments,domains,dataRows,usage,audit,subs])if(x.error)throw x.error;
+  const currentRole=team.data.find(m=>m.user_id===user.id)?.role||'viewer';
+  const canBuild=['owner','admin','developer'].includes(currentRole),canAdmin=['owner','admin'].includes(currentRole);
+  $('member-form').hidden=!canAdmin;$('domain-form').hidden=!canBuild;$('data-form').hidden=!canBuild;$('cloud-file-form').hidden=!canBuild;$('new-project').disabled=!canBuild;
+
 
   const fileList=$('cloud-file-list');fileList.replaceChildren();
   const allFiles=[];
