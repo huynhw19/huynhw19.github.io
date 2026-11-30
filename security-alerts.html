@@ -142,7 +142,6 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
  const current=await client.auth.getUser();if(current.error||!current.data.user){location.replace('login.html?next=security-alerts.html');return}
  user=current.data.user;content.hidden=false;say('Your ConfigKit security alerts are ready.');
  await loadPreferences();await loadAlerts();
- if(preferences.email_enabled)await callEmail('dispatch');
  $('save-preferences').addEventListener('click',async()=>{
    const values={user_id:user.id,updated_at:new Date().toISOString()};
    for(const key of prefKeys)values[key]=!!document.querySelector('[data-pref="'+key+'"]').checked;
@@ -152,7 +151,6 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
    if(error){emailStatus.textContent='Could not save preferences: '+error.message;return}
    preferences=values;emailStatus.textContent='Your notification preferences have been saved.';
    if(!preferences.email_enabled)await client.from('configkit_security_alerts').update({email_status:'not_requested'}).eq('email_status','pending');
-   if(preferences.email_enabled)await callEmail('dispatch');
  });
  $('test-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences before sending a test.';return}await callEmail('test')});
  $('retry-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences first.';return}await callEmail('retry')});
@@ -165,7 +163,6 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
  client.channel('configkit-security-alerts-'+user.id)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_security_alerts',filter:'user_id=eq.'+user.id},async payload=>{
      await loadAlerts();say('A new ConfigKit security alert arrived.');
-     if(preferences.email_enabled)await callEmail('dispatch');
    })
    .subscribe();
 })().catch(error=>{const status=document.getElementById('status');status.textContent='Security Alerts could not load: '+(error.message||'Please try again.');status.classList.add('error')});
