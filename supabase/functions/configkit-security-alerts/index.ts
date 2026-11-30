@@ -58,15 +58,19 @@ Deno.serve(async (req: Request) => {
   }
 
   const sendEmail = async (subject: string, html: string, textBody: string) => {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: sender, to: [user.email], subject, html, text: textBody }),
-    });
-    const responseText = await response.text();
-    let responseBody: Record<string, unknown> = {};
-    try { responseBody = JSON.parse(responseText); } catch { /* provider error text is not shown to the user */ }
-    return { ok: response.ok, id: typeof responseBody.id === "string" ? responseBody.id : "", status: response.status };
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: sender, to: [user.email], subject, html, text: textBody }),
+      });
+      const responseText = await response.text();
+      let responseBody: Record<string, unknown> = {};
+      try { responseBody = JSON.parse(responseText); } catch { /* provider error text is not shown to the user */ }
+      return { ok: response.ok, id: typeof responseBody.id === "string" ? responseBody.id : "", status: response.status };
+    } catch {
+      return { ok: false, id: "", status: 0 };
+    }
   };
 
   if (action === "test") {
@@ -133,7 +137,7 @@ Deno.serve(async (req: Request) => {
       if (!error) sent++;
     } else {
       await admin.from("configkit_security_alerts")
-        .update({ email_status: "failed", email_error: "Email provider rejected the message (HTTP " + result.status + ")." })
+        .update({ email_status: "failed", email_error: result.status ? "Email provider rejected the message (HTTP " + result.status + ")." : "Email provider could not be reached." })
         .eq("id", alert.id).eq("user_id", user.id);
       failed++;
     }
