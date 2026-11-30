@@ -73,3 +73,12 @@ ConfigKit Emergency is a personal safety centre connected to the shared ConfigKi
 - Database migrations applied: `configkit_emergency_response_platform_v2`, `configkit_emergency_response_write_guards`, and `configkit_emergency_response_event_privileges`.
 - Static HTML/JavaScript syntax was checked after the page update. Database table/policy/grant definitions were re-read. A live multi-account browser test, invitation acceptance test, email delivery test and independent security review have not been performed.
 - This platform is a development coordination tool only. It is not an emergency dispatch service or a verified professional response system. Do not submit real emergencies or sensitive personal/medical details. Immediate danger requires contacting the local emergency service directly.
+
+
+### Expanded platform build — final audit additions
+
+- Added `configkit_response_audit_events` for administrative audit entries (invitation created/accepted/revoked, member role changed, member removed). The Edge Function writes these records using its server-side service role; authenticated organization members can read them through RLS, while anonymous access and direct client writes are revoked.
+- The incident event trigger now records each status, assignment and severity change independently, including multiple simultaneous changes.
+- The UI displays a separate organization audit log alongside the incident activity timeline.
+- Latest invitation Edge Function: `configkit-response-invitations`, ACTIVE version 3, JWT verification enabled.
+- Additional migration: `configkit_emergency_response_audit_log`; latest event-trigger update: `configkit_emergency_response_full_change_audit`.
