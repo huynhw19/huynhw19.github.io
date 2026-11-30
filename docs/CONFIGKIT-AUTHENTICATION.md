@@ -46,7 +46,7 @@ The device inventory is sourced from Supabase `auth.sessions`; browser labels ar
 - Alert history is private to the account. Authenticated clients can only read alerts and update the read/dismiss timestamps; they cannot create alerts, change alert content or change the target user.
 - Alert event coverage depends on Supabase Auth audit logging being enabled for database storage. Historical events are not backfilled; alerts begin with events captured after deployment.
 - New-device detection is strongest for sign-ins that register a fresh Supabase session through a ConfigKit page using the shared `auth-config.js`. It is not a device fingerprint or proof of identity; browser user-agent labels can be spoofed.
-- OAuth app authorization alerts are driven by Supabase `auth.oauth_consents`. ConfigKit Extensions API tokens remain a separate account-level permission system and are not currently included in these alert triggers.
+- OAuth app authorization alerts are driven by Supabase `auth.oauth_consents`. ConfigKit Extensions permission grants and API-token creation/revocation are also monitored through ConfigKit extension-table triggers; token values and hashes are never included in alerts.
 
 ## Shared behavior and apps
 
