@@ -121,7 +121,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
    const folder=activeWorkspace+'/'+member.user_id;
    const {data:files,error:fileError}=await db.storage.from('configkit-cloud-files').list(folder,{limit:50,sortBy:{column:'created_at',order:'desc'}});
    if(fileError)throw fileError;
-   for(const file of files||[])if(file.name&&!file.id?.startsWith('folder'))allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,created_at:file.created_at});
+   for(const file of files||[])if(file.name&&file.id)allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,created_at:file.created_at});
   }
   if(!allFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No shared files yet. Upload a file to this workspace.';fileList.append(p);}
   for(const file of allFiles){
