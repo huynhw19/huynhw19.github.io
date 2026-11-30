@@ -151,6 +151,7 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
    button.disabled=false;
    if(error){emailStatus.textContent='Could not save preferences: '+error.message;return}
    preferences=values;emailStatus.textContent='Your notification preferences have been saved.';
+   if(!preferences.email_enabled)await client.from('configkit_security_alerts').update({email_status:'not_requested'}).eq('email_status','pending');
    if(preferences.email_enabled)await callEmail('dispatch');
  });
  $('test-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences before sending a test.';return}await callEmail('test')});
