@@ -306,7 +306,7 @@ $('make-profile').addEventListener('click',()=>{
 setControls(false);
 const authConfig=window.CONFIGKIT_AUTH||{};
 if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createClient){
- db=window.supabase.createClient(authConfig.supabaseUrl,authConfig.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ db=authConfig.createClient();
  const editorPanel=$('account-editor'),editorTools=$('editor-tools'),accountStatus=$('editor-account');
  const bucket='configkit-drive-files';
  const driveName=name=>(String(name||'Scratch project').replace(/\.sb3$/i,'').replace(/[\/:*?"<>|\\]+/g,'-').trim().slice(0,110)||'Scratch project')+'.scratch.sb3';
