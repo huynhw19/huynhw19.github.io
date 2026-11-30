@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ConfigKit Authentication</title><meta name="description" content="Manage your shared ConfigKit identity and account access.">
+<link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e1e9e3;--paper:#f4f7f4;--green:#226b51;--mint:#e8f4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+header,main,footer{width:min(100% - 32px,1040px);margin:auto}header{padding:18px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header a,.links a{color:var(--green);font-weight:650;text-decoration:none}nav{display:flex;gap:16px;flex-wrap:wrap}main{padding:34px 0 56px}
+.eyebrow{color:var(--green);font-weight:750;letter-spacing:.08em;font-size:.78rem}.hero{padding:26px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(130deg,#fff,#eff8f1)}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.08;margin:8px 0}h2{font-size:1.2rem;margin:0 0 8px}.muted{color:var(--muted)}.status{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.identity{display:flex;gap:14px;align-items:center;min-width:0}.avatar{width:52px;height:52px;border-radius:16px;background:var(--mint);display:grid;place-items:center;color:var(--green);font-size:1.35rem;font-weight:800;flex:none}
+#email{overflow-wrap:anywhere;font-weight:700}.pill{display:inline-block;background:var(--mint);color:var(--green);padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:700}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.links a,.button{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}.button{font:inherit;font-weight:700;cursor:pointer}.button.danger{color:#9b3030}
+footer{padding:24px 0;color:var(--muted);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><a href="index.html"><strong>⌘ ConfigKit</strong></a><nav><a href="dashboard.html">Dashboard</a><a href="account-settings.html">Account settings</a><a href="cloud.html">Cloud</a></nav></header>
+<main>
+<section class="hero"><div class="eyebrow">CONFIGKIT IDENTITY</div><h1>One account. All of ConfigKit.</h1><p class="muted">Your shared sign-in for ConfigKit apps and services. Sign in once, then use the same account across the ConfigKit site.</p></section>
+<div id="status" class="status" role="status" aria-live="polite">Checking your ConfigKit session…</div>
+<section id="account" hidden>
+ <div class="card">
+  <div class="identity"><div class="avatar" id="avatar">C</div><div><div id="email">Signed-in account</div><div class="muted" id="user-id"></div><span class="pill" id="verified">Account</span></div></div>
+ </div>
+ <div class="grid">
+  <article class="card"><h2>Account & profile</h2><p class="muted">Update your profile, sign-in methods, recovery options and account preferences.</p><div class="links"><a href="account-settings.html">Manage account →</a></div></article>
+  <article class="card"><h2>App connections</h2><p class="muted">Review and revoke third-party applications that have permission to access your account.</p><div class="links"><a href="connected-apps.html">Connected apps →</a></div></article>
+  <article class="card"><h2>ConfigKit services</h2><p class="muted">Use your same ConfigKit identity across Cloud, Forms, Drive, Extensions and Scratch Studio where sign-in is required.</p><div class="links"><a href="cloud.html">Cloud</a><a href="forms.html">Forms</a><a href="extensions.html">Extensions</a><a href="scratch-studio.html">Scratch Studio</a></div></article>
+ </div>
+ <div class="card"><h2>Session</h2><p class="muted" id="session-info">This browser has an active ConfigKit session.</p><button class="button danger" id="signout" type="button">Sign out of ConfigKit</button></div>
+</section>
+<section id="signedout" hidden class="card"><h2>Sign in to ConfigKit</h2><p class="muted">Use your existing ConfigKit account. You do not need to create another account.</p><div class="links"><a href="login.html?next=auth.html">Sign in / Create account →</a></div></section>
+</main>
+<footer>ConfigKit Authentication · Shared identity powered by your existing ConfigKit account.</footer>
+<script src="auth-config.js?v=configkit-id-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id),status=$('status'),cfg=window.CONFIGKIT_AUTH||{};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){status.textContent='ConfigKit Authentication could not connect. Please reload or contact support.';return}
+ const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const render=async session=>{
+  if(!session?.user){$('account').hidden=true;$('signedout').hidden=false;status.textContent='You are currently signed out.';return}
+  const {data,error}=await client.auth.getUser();
+  if(error||!data?.user){$('account').hidden=true;$('signedout').hidden=false;status.textContent='Your session could not be verified. Please sign in again.';return}
+  const user=data.user,email=user.email||'ConfigKit account';
+  $('email').textContent=email;$('avatar').textContent=(email[0]||'C').toUpperCase();$('user-id').textContent='Account ID: '+user.id;
+  $('verified').textContent=user.email_confirmed_at?'Email verified':'Email not yet verified';
+  $('verified').style.background=user.email_confirmed_at?'var(--mint)':'#fff3d8';
+  $('session-info').textContent='Signed in on this browser. Your ConfigKit apps on this same site can use this shared session.';
+  $('account').hidden=false;$('signedout').hidden=true;status.textContent='Your ConfigKit identity is active.';
+ };
+ const {data:{session},error}=await client.auth.getSession();
+ if(error){status.textContent='Could not read your ConfigKit session. Please sign in again.';return}
+ await render(session);
+ client.auth.onAuthStateChange((event,nextSession)=>{setTimeout(()=>render(nextSession),0)});
+ $('signout').addEventListener('click',async()=>{
+  $('signout').disabled=true;$('signout').textContent='Signing out…';
+  const {error:signoutError}=await client.auth.signOut({scope:'global'});
+  if(signoutError){status.textContent='Could not sign out all sessions: '+signoutError.message;$('signout').disabled=false;$('signout').textContent='Sign out of ConfigKit';return}
+  location.replace('login.html');
+ });
+})().catch(error=>{document.getElementById('status').textContent='ConfigKit Authentication could not load: '+String(error.message||error)});
+</script>
+</body></html>
