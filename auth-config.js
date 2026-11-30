@@ -11,12 +11,48 @@ window.CONFIGKIT_AUTH = {
 // hosted on this origin. Keep the existing Supabase default storage key so
 // current signed-in users retain their sessions during this rollout.
 window.CONFIGKIT_AUTH.sessionStorageKey = 'sb-gwhqnqzzlgslwgijkkpt-auth-token';
+
+// Register the current browser session with ConfigKit so the device inventory
+// and new-device alerts work across every app using the shared auth config.
+window.CONFIGKIT_AUTH.trackSession = client => {
+  if (!client?.auth?.onAuthStateChange || client.auth.__configKitSessionTracking) return client;
+  client.auth.__configKitSessionTracking = true;
+  client.auth.onAuthStateChange((event, session) => {
+    if (!session?.access_token) return;
+    setTimeout(async () => {
+      try {
+        const encoded = session.access_token.split('.')[1];
+        if (!encoded) return;
+        const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(base64 + '='.repeat((4 - base64.length % 4) % 4)));
+        const sessionId = payload.session_id;
+        const userId = session.user?.id || payload.sub;
+        if (!sessionId || !userId || !/^[0-9a-f-]{36}$/i.test(sessionId)) return;
+        const ua = navigator.userAgent || '';
+        const browser = /Edg\\//.test(ua) ? 'Microsoft Edge' : /Firefox\\//.test(ua) ? 'Firefox' : /Chrome\\//.test(ua) ? 'Chrome' : /Safari\\//.test(ua) ? 'Safari' : 'Browser';
+        const device = /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad' : /Android/i.test(ua) ? 'Android device' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows PC' : /Linux/i.test(ua) ? 'Linux device' : 'Unknown device';
+        const {error} = await client.from('configkit_device_sessions').upsert({
+          session_id: sessionId,
+          user_id: userId,
+          device_name: device + ' · ' + browser,
+          user_agent: ua.slice(0, 1000),
+          last_seen_at: new Date().toISOString()
+        }, {onConflict:'session_id'});
+        if (error) console.debug('ConfigKit device inventory update skipped.', error.message);
+      } catch (_) {
+        // Device tracking is supplemental and must never interrupt sign-in.
+      }
+    }, 0);
+  });
+  return client;
+};
+
 window.CONFIGKIT_AUTH.createClient = (options = {}) => {
   const config = window.CONFIGKIT_AUTH;
   if (!window.supabase?.createClient) throw new Error('ConfigKit authentication library is unavailable.');
   const supplied = options || {};
   const authOptions = supplied.auth || {};
-  return window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+  const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
     ...supplied,
     auth: {
       persistSession: true,
@@ -27,6 +63,8 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
       storageKey: config.sessionStorageKey
     }
   });
+  config.trackSession(client);
+  return client;
 };
 
 // Brand the OAuth page and expose account links only after sign-in.
@@ -299,6 +337,7 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
         args[1] = {...options, captchaToken};
       });
     }
+    config.trackSession?.(client);
     return client;
   };
 
@@ -424,6 +463,7 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
           storageKey: window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
         }
       });
+      window.CONFIGKIT_AUTH?.trackSession?.(client);
       if (client?.auth?.onAuthStateChange && !client.auth.__configKitRecoveryGuardInstalled) {
         client.auth.__configKitRecoveryGuardInstalled = true;
         client.auth.onAuthStateChange((event, session) => {
@@ -535,15 +575,24 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
 // pages that load the shared auth configuration. This is navigation only;
 // each app must continue enforcing access through Supabase Auth and RLS.
 (() => {
-  const addIdentityLink = () => {
+  const addIdentityLinks = () => {
     const nav = document.querySelector('header nav');
-    if (!nav || nav.querySelector('.configkit-identity-link')) return;
-    const link = document.createElement('a');
-    link.className = 'configkit-identity-link';
-    link.href = '/auth.html';
-    link.textContent = 'ConfigKit ID';
-    nav.append(link);
+    if (!nav) return;
+    if (!nav.querySelector('.configkit-identity-link')) {
+      const identity = document.createElement('a');
+      identity.className = 'configkit-identity-link';
+      identity.href = '/authentication.html';
+      identity.textContent = 'ConfigKit ID';
+      nav.append(identity);
+    }
+    if (!nav.querySelector('.configkit-security-alerts-link')) {
+      const alerts = document.createElement('a');
+      alerts.className = 'configkit-security-alerts-link';
+      alerts.href = '/security-alerts.html';
+      alerts.textContent = 'Security Alerts';
+      nav.append(alerts);
+    }
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addIdentityLink, {once:true});
-  else addIdentityLink();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addIdentityLinks, {once:true});
+  else addIdentityLinks();
 })();
