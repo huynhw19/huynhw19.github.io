@@ -32,6 +32,22 @@ The Authentication Hub provides:
 
 The device inventory is sourced from Supabase `auth.sessions`; browser labels are supplemental metadata in `configkit_device_sessions`. A revoked session's refresh token can no longer be used, although an already-issued access token may remain valid until it expires. The activity RPC filters to the authenticated user's own audit events, uses an empty search path, blocks OAuth client tokens, returns only an allowlisted set of event types, and grants execution only to `authenticated`. The device-session listing and revocation RPCs also reject OAuth client tokens and retain user ownership checks. The Hub never displays access tokens, refresh tokens, passwords, MFA secrets or IP addresses.
 
+
+## ConfigKit Security Alerts
+
+- UI: [Security Alerts](https://huynhw19.github.io/security-alerts.html).
+- Database tables: `configkit_security_alerts` and `configkit_security_alert_preferences`, both with RLS enabled.
+- Event capture: restricted database triggers on Supabase Auth audit events, OAuth consent creation/revocation, ConfigKit device-session registration and account-lock changes.
+- Cross-app device registration: `auth-config.js` registers the signed-in browser's session ID, user agent and coarse device/browser label in `configkit_device_sessions`. It does not store IP addresses. Device labels are informational and can be affected by browser user-agent changes.
+- Realtime: the user's own alert rows are published through `supabase_realtime`; RLS limits rows to that user.
+- Email dispatcher: Edge Function `configkit-security-alerts`, ACTIVE with JWT verification enabled. It verifies the caller's Supabase session, sends only to the confirmed email on that same Auth user, and reads pending alerts only for that user. Email content is escaped and does not include IP addresses, tokens, passwords or MFA secrets.
+- Email delivery uses Resend. Configure the Supabase Edge Function secrets `RESEND_API_KEY` and `CONFIGKIT_SECURITY_ALERT_FROM` (a sender address on a verified Resend domain) before enabling email alerts. The email preference defaults to off. The user can send a test email and retry failed alert emails from the Security Alerts page.
+- Pending email alerts are dispatched when the signed-in user opens the Security Alerts page or when a new alert arrives while that page is open. A scheduled background dispatcher is not configured, so email delivery is not guaranteed while the user is away from ConfigKit. In-app alerts are written immediately by database triggers.
+- Alert history is private to the account. Authenticated clients can only read alerts and update the read/dismiss timestamps; they cannot create alerts, change alert content or change the target user.
+- Alert event coverage depends on Supabase Auth audit logging being enabled for database storage. Historical events are not backfilled; alerts begin with events captured after deployment.
+- New-device detection is strongest for sign-ins that register a fresh Supabase session through a ConfigKit page using the shared `auth-config.js`. It is not a device fingerprint or proof of identity; browser user-agent labels can be spoofed.
+- OAuth app authorization alerts are driven by Supabase `auth.oauth_consents`. ConfigKit Extensions API tokens remain a separate account-level permission system and are not currently included in these alert triggers.
+
 ## Shared behavior and apps
 
 The shared factory applies persistent sessions, automatic token refresh, URL callback detection by default, and the common storage key. Existing same-origin app pages also receive the shared defaults through the client-factory wrapper in `auth-config.js`.
