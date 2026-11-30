@@ -412,7 +412,18 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
     if (!sdk?.createClient || sdk.createClient.__configKitRecoveryGuard) return;
     const originalCreateClient = sdk.createClient.bind(sdk);
     const wrappedCreateClient = (...args) => {
-      const client = originalCreateClient(...args);
+      const [url, key, suppliedOptions = {}] = args;
+      const authOptions = suppliedOptions.auth || {};
+      const client = originalCreateClient(url, key, {
+        ...suppliedOptions,
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          ...authOptions,
+          storageKey: window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
+        }
+      });
       if (client?.auth?.onAuthStateChange && !client.auth.__configKitRecoveryGuardInstalled) {
         client.auth.__configKitRecoveryGuardInstalled = true;
         client.auth.onAuthStateChange((event, session) => {
