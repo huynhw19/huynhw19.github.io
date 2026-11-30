@@ -13,7 +13,7 @@ ConfigKit Emergency is a personal safety centre connected to the shared ConfigKi
 - The browser uses the existing shared `CONFIGKIT_AUTH.createClient()` and Supabase Auth session. No separate account or identity system is created.
 - Phone, SMS and email links are only opened after the user chooses a contact action. ConfigKit does not automatically call or message contacts.
 - The Share Message action uses the device's native share sheet where available, otherwise the user can copy the message. No recipient is selected or contacted by the server.
-- Check-ins can be started, marked safe, changed to need-help, or cancelled. A due reminder is displayed in the page while it remains open.
+- Check-ins can be started, marked safe, changed to need-help, or cancelled. A database unique index allows only one active check-in per account. A due reminder is displayed in the page while it remains open.
 - No automatic escalation, background monitoring, push notification, email/SMS dispatch, location collection, location tracking or emergency-services dispatch is implemented.
 - The emergency phone number is user-entered and optional. ConfigKit does not assume a country or emergency number. Users should contact their local emergency service directly in an immediate emergency.
 - The feature is not a substitute for emergency services, crisis support, a monitored safety service, or professional help.
