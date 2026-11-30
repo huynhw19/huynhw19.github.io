@@ -1,36 +1,66 @@
 # ConfigKit Authentication
 
-ConfigKit Authentication is the shared identity entry point for the ConfigKit website.
+ConfigKit Authentication is the shared identity and browser-session layer for ConfigKit applications.
 
-## Current architecture
+## Architecture
 
-- Existing Supabase Auth remains the identity provider and source of truth.
-- ConfigKit apps use the same Supabase project and the same browser origin. Supabase JS persists the session in browser storage, allowing apps on this site that use the same project configuration to reuse the signed-in session.
-- The central identity page is [auth.html](https://huynhw19.github.io/auth.html).
-- Sign-in, sign-up, OAuth callback handling, CAPTCHA, passkeys and recovery flows remain on [login.html](https://huynhw19.github.io/login.html).
-- Account profile, security and recovery settings remain in [account-settings.html](https://huynhw19.github.io/account-settings.html).
-- Third-party OAuth grants can be reviewed at [connected-apps.html](https://huynhw19.github.io/connected-apps.html).
+- Identity provider: Supabase Auth project `gwhqnqzzlgslwgijkkpt`.
+- Shared configuration and client factory: `auth-config.js` via `CONFIGKIT_AUTH.createClient(options)`.
+- Shared browser storage key: `sb-gwhqnqzzlgslwgijkkpt-auth-token`, retaining the existing Supabase project-default key.
+- Website origin: `https://huynhw19.github.io`.
+- Authentication Hub: [authentication.html](https://huynhw19.github.io/authentication.html).
+- Sign-in and sign-up: [login.html](https://huynhw19.github.io/login.html).
+- Detailed account settings and recovery controls: [account-settings.html](https://huynhw19.github.io/account-settings.html).
+- Third-party app grants: [connected-apps.html](https://huynhw19.github.io/connected-apps.html).
 
-## What is included
+## Authentication Hub
 
-- A central ConfigKit identity page showing the currently authenticated account.
-- Existing account sign-in entry point; no new identity database or duplicate account store.
-- Links to account security, connected-app management and core ConfigKit services.
-- Global sign-out through Supabase Auth.
-- A clear signed-out state that routes to the existing login flow.
+The Authentication Hub provides:
+- Signed-in account overview and account ID.
+- Display-name editing through Supabase Auth user metadata.
+- Email change requests, subject to Supabase email confirmation.
+- Password updates for accounts that use password authentication.
+- Linked identity-provider overview.
+- Authenticator/phone MFA factor status overview.
+- Current browser session expiry information and manual refresh.
+- Local sign-out and global sign-out across refresh sessions.
+- Links to ConfigKit Cloud, Forms, Extensions, Scratch Studio, Drive and account controls.
 
-## Important boundaries
+The Hub does not enumerate or display every active session. Supabase's browser client exposes the current session; global sign-out is available to revoke refresh sessions. It never displays access tokens, refresh tokens, passwords or MFA secrets.
 
-- This is shared sign-in for apps hosted on the same site origin and configured for the same Supabase project. It is not yet a cross-domain identity provider for unrelated domains.
-- Apps still must enforce authorization using Supabase Auth and their own row-level security / server-side permission checks. Hiding a page or showing a signed-in badge is not access control.
-- Some public ConfigKit pages do not require an account.
-- This page does not expose service-role credentials, access tokens or refresh tokens.
-- Existing app pages have not all been converted to a single shared JavaScript client module. They can reuse the persisted Supabase session, but each page may still create its own Supabase client instance.
-- A full browser end-to-end sign-in test has not been performed as part of this change.
+## Shared behavior and apps
 
-## Future expansion
+The shared factory applies persistent sessions, automatic token refresh, URL callback detection by default, and the common storage key. Existing same-origin app pages also receive the shared defaults through the client-factory wrapper in `auth-config.js`.
 
-- A reusable shared auth client module for all app pages.
-- Centralized account profile/preferences and consistent account navigation.
-- Cross-domain SSO if ConfigKit services move to separate hostnames.
-- Organization identity, admin-managed policies and SCIM only when needed.
+The primary integrations include Login, Account Settings, Cloud, Forms, Extensions, Scratch Studio and Scratch Project Studio. Existing user IDs, credentials, provider identities, MFA factors and recovery setup remain in the same Supabase project.
+
+## Security boundaries
+
+A shared login is convenience, not authorization. Every database table, Storage bucket, RPC and Edge Function must independently verify the signed-in user and enforce ownership, workspace membership and permissions. Hiding a UI control is not an access-control boundary.
+
+The publishable key in `auth-config.js` is intended for browser use. Service-role keys, provider client secrets and privileged API credentials must remain in Supabase or another trusted server environment.
+
+## Scope and limitations
+
+- Shared browser SSO applies to ConfigKit apps on `huynhw19.github.io` because they share one origin and one Supabase project.
+- It does not automatically sign users into unrelated domains, third-party websites or independently hosted applications.
+- Third-party app grants and scopes remain separate from the user's Supabase browser session.
+- Provider availability, email confirmation, CAPTCHA, redirect allowlists and MFA behavior remain configured in Supabase Auth.
+- Browser-based end-to-end testing across every app is still required. Repository syntax checks do not replace testing real sign-in, OAuth callbacks, token refresh, password/email changes and sign-out in a browser.
+
+## Implementation
+
+```js
+const config = window.CONFIGKIT_AUTH;
+const client = config.createClient();
+```
+
+A page can pass auth-specific options while retaining the shared storage key:
+
+```js
+const client = config.createClient({
+  auth: { detectSessionInUrl: false }
+});
+```
+
+Do not override the shared `storageKey` in an app.
