@@ -98,3 +98,13 @@ These are control-plane records, not infrastructure automation. Domain registrat
 - Deployment, usage, billing and backup sections are visibility surfaces awaiting trusted service adapters.
 - Initial workspace owner membership is explicitly permitted only when the authenticated user is the workspace owner.
 - Client-created deployment/domain/data records are constrained to queued/pending/planned states respectively; client users cannot mark them ready or inject deployment URLs/external database IDs.
+
+## Shared Cloud Drive
+
+A private Supabase Storage bucket `configkit-cloud-files` is now provisioned with a 50 MB per-file limit. Objects use the path structure `workspace_id/user_id/filename`. Workspace members can list and download files within their workspace; upload is limited to owner/admin/developer roles; an uploader or workspace owner/admin can delete files. Storage object policies validate workspace membership independently of the database table policies.
+
+The Cloud Console supports upload, list and download, and permitted deletion of shared workspace files. The bucket is private; downloads are authenticated and no public file URLs are generated.
+
+## Developer tools
+
+The existing ConfigKit Extensions API and developer console are linked from Cloud. It already provides extension registration, scopes, owner approvals, token creation/revocation and audit. Workspace-specific API credentials, webhooks and SDK packages remain future integration work.
