@@ -50,8 +50,12 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
 
 <section class="grid" style="margin-top:14px">
  <section class="panel"><div class="section-head"><h2>Team &amp; permissions</h2><span class="tag">Workspace roles</span></div>
-  <form id="member-form" class="workspace-bar"><input id="member-user" aria-label="Existing ConfigKit user ID" placeholder="Existing member user UUID" required style="min-width:250px"><select id="member-role" aria-label="Member role"><option value="developer">Developer</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select><button type="submit">Add existing user</button></form>
-  <p class="muted">Adds an existing ConfigKit account by its user UUID. Email invitations and invite acceptance still need a trusted mail workflow.</p><div id="team-list" class="event-list"><p class="muted">Loading team…</p></div>
+  <form id="member-form" class="workspace-bar"><input id="invite-email" type="email" autocomplete="email" aria-label="Invitee email address" placeholder="name@example.com" required style="min-width:230px"><select id="invite-role" aria-label="Invitation role"><option value="developer">Developer</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select><button type="submit">Send invitation</button></form>
+  <p class="muted">Invitations expire after 7 days. The invitee must accept using the same email address. Supabase Auth sends the invitation email.</p>
+  <div id="invitation-list" class="event-list"><p class="muted">Loading invitations…</p></div>
+  <form id="existing-member-form" class="workspace-bar" style="margin-top:12px"><input id="member-user" aria-label="Existing ConfigKit user ID" placeholder="Existing member user UUID" required style="min-width:230px"><select id="member-role" aria-label="Existing member role"><option value="developer">Developer</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select><button type="submit" class="secondary">Add existing account</button></form>
+  <p class="muted">For accounts that already exist in ConfigKit, use their user UUID instead of sending a new account invitation.</p>
+  <div id="team-list" class="event-list"><p class="muted">Loading team…</p></div>
  </section>
  <section class="panel"><div class="section-head"><h2>Shared Cloud Drive</h2><span class="tag">Private workspace storage</span></div>
  <form id="cloud-file-form" class="workspace-bar"><input id="cloud-file" type="file" aria-label="Choose file to upload" required><button type="submit">Upload file</button></form>
@@ -89,6 +93,26 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
  const openModal=kind=>{mode=kind;$('modal-title').textContent=kind==='workspace'?'Create workspace':'Create project';$('name-field').querySelector('label').textContent=kind==='workspace'?'Workspace name':'Project name';$('item-name').placeholder=kind==='workspace'?'My workspace':'My first app';$('slug-field').hidden=kind==='workspace'?false:false;$('type-field').hidden=kind==='workspace';$('item-description').maxLength=kind==='workspace'?500:1000;$('item-description').value='';$('item-name').value='';$('item-slug').value='';delete $('item-slug').dataset.edited;$('form-error').textContent='';$('form-submit').textContent=kind==='workspace'?'Create workspace':'Create project';$('modal').hidden=false;$('item-name').focus();};
  const closeModal=()=>{$('modal').hidden=true;};
  const logEvent=async(type,summary,projectId=null)=>{const {error}=await db.from('configkit_cloud_project_events').insert({workspace_id:activeWorkspace,project_id:projectId,actor_id:user.id,event_type:type,summary});if(error)console.warn('Cloud event not recorded:',error.message);};
+ const invokeCloudInvitations=async body=>{
+  const {data,error}=await db.functions.invoke('configkit-cloud-invitations',{body});
+  if(error){let message=error.message||'Invitation service request failed.';try{const payload=await error.context.json();message=payload.error||message;}catch(_){}throw new Error(message);}
+  if(data?.error)throw new Error(data.error);
+  return data;
+ };
+ const loadInvitations=async()=>{
+  const box=$('invitation-list');box.replaceChildren();
+  try{
+   const result=await invokeCloudInvitations({action:'list',workspace_id:activeWorkspace});
+   if(!result.invitations?.length){const p=document.createElement('p');p.className='muted';p.textContent='No pending invitations.';box.append(p);return;}
+   for(const invitation of result.invitations){
+    const row=document.createElement('div');row.className='event';
+    const label=document.createElement('span');label.textContent=invitation.email+' · '+invitation.role+' · expires '+new Date(invitation.expires_at).toLocaleDateString();
+    const revoke=document.createElement('button');revoke.type='button';revoke.className='secondary';revoke.textContent='Revoke';
+    revoke.addEventListener('click',async()=>{if(!confirm('Revoke the invitation for '+invitation.email+'?'))return;try{await invokeCloudInvitations({action:'revoke',workspace_id:activeWorkspace,invitation_id:invitation.id});await loadInvitations();say('Invitation revoked.');}catch(err){say(err.message,true);}});
+    row.append(label,revoke);box.append(row);
+   }
+  }catch(err){const p=document.createElement('p');p.className='muted';p.textContent=err.message||'Could not load invitations.';box.append(p);}
+ };
  const loadWorkspace=async()=>{
   if(!activeWorkspace)return;
   const w=workspaces.find(x=>x.id===activeWorkspace);$('workspace-description').textContent=w?.description||('Workspace slug: '+(w?.slug||''));
@@ -116,7 +140,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   for(const x of [team,deployments,domains,dataRows,usage,audit,subs])if(x.error)throw x.error;
   const currentRole=team.data.find(m=>m.user_id===user.id)?.role||'viewer';
   const canBuild=['owner','admin','developer'].includes(currentRole),canAdmin=['owner','admin'].includes(currentRole);
-  $('member-form').hidden=!canAdmin;$('domain-form').hidden=!canBuild;$('data-form').hidden=!canBuild;$('cloud-file-form').hidden=!canBuild;$('new-project').disabled=!canBuild;
+  $('member-form').hidden=!canAdmin;$('existing-member-form').hidden=!canAdmin;if(canAdmin)await loadInvitations();$('domain-form').hidden=!canBuild;$('data-form').hidden=!canBuild;$('cloud-file-form').hidden=!canBuild;$('new-project').disabled=!canBuild;
 
 
   const fileList=$('cloud-file-list');fileList.replaceChildren();
@@ -160,13 +184,19 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
  const load=async()=>{
   const {data,error}=await db.auth.getSession();if(error)throw error;user=data.session?.user;
   if(!user){say('Please sign in to use ConfigKit Cloud. Redirecting to login…');setTimeout(()=>location.href='login.html?next=cloud.html',700);return;}
+  let acceptedWorkspaceId=null;
+  const inviteId=new URLSearchParams(location.search).get('cloud_invite');
+  if(inviteId){
+   try{const accepted=await invokeCloudInvitations({action:'accept',invitation_id:inviteId});acceptedWorkspaceId=accepted.workspace_id;history.replaceState({},'',location.pathname);say('Workspace invitation accepted.');}
+   catch(err){say(err.message||'Could not accept this invitation.',true);history.replaceState({},'',location.pathname);}
+  }
   $('console').hidden=false;
   const {data:rows,error:queryError}=await db.from('configkit_cloud_workspaces').select('id,name,slug,description,created_at').order('created_at',{ascending:false});
   if(queryError)throw queryError;workspaces=rows||[];
   const select=$('workspace-select');select.replaceChildren();
   for(const w of workspaces){const o=document.createElement('option');o.value=w.id;o.textContent=w.name;select.append(o);}
   if(!workspaces.length){say('Welcome to ConfigKit Cloud. Create your first workspace to get started.');$('projects').innerHTML='<div class="empty">Create a workspace to start building in ConfigKit Cloud.</div>';$('project-count').textContent='0';$('member-count').textContent='0';$('event-count').textContent='0';openModal('workspace');return;}
-  activeWorkspace=workspaces[0].id;select.value=activeWorkspace;await loadWorkspace();say('Connected to ConfigKit Cloud.');
+  activeWorkspace=(acceptedWorkspaceId&&workspaces.some(w=>w.id===acceptedWorkspaceId)?acceptedWorkspaceId:workspaces[0].id);select.value=activeWorkspace;await loadWorkspace();if(!inviteId)say('Connected to ConfigKit Cloud.');
  };
  $('workspace-select').addEventListener('change',async e=>{activeWorkspace=e.target.value;try{await loadWorkspace();}catch(err){say(err.message,true);}});
  $('new-workspace').addEventListener('click',()=>openModal('workspace'));$('new-workspace-top').addEventListener('click',()=>openModal('workspace'));$('new-project').addEventListener('click',()=>{if(activeWorkspace)openModal('project');});
@@ -190,7 +220,8 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
  });
 
  $('cloud-file-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('cloud-file').files?.[0];if(!file)return;if(file.size>50*1024*1024){say('Files must be 50 MB or smaller.',true);return;}const safeName=file.name.replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,120);if(!safeName){say('Choose a file with a valid name.',true);return;}const path=activeWorkspace+'/'+user.id+'/'+Date.now()+'-'+safeName;const {error}=await db.storage.from('configkit-cloud-files').upload(path,file,{upsert:false});if(error){say(error.message,true);return;}$('cloud-file').value='';await loadWorkspace();say('File uploaded to the private workspace Drive.');});
- $('member-form').addEventListener('submit',async e=>{e.preventDefault();const userId=$('member-user').value.trim();const role=$('member-role').value;try{const {error}=await db.from('configkit_cloud_workspace_members').insert({workspace_id:activeWorkspace,user_id:userId,role});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'member_added',target_type:'workspace_member',target_id:userId,details:{role}});$('member-user').value='';await loadWorkspace();say('Existing user added to workspace.');}catch(err){say(err.message||'Could not add this user.',true);}});
+ $('member-form').addEventListener('submit',async e=>{e.preventDefault();const submit=$('member-form').querySelector('button[type="submit"]');submit.disabled=true;try{await invokeCloudInvitations({action:'create',workspace_id:activeWorkspace,email:$('invite-email').value.trim(),role:$('invite-role').value});$('invite-email').value='';await loadInvitations();say('Invitation email sent.');}catch(err){say(err.message||'Could not send invitation.',true);}finally{submit.disabled=false;}});
+ $('existing-member-form').addEventListener('submit',async e=>{e.preventDefault();const userId=$('member-user').value.trim();const role=$('member-role').value;try{const {error}=await db.from('configkit_cloud_workspace_members').insert({workspace_id:activeWorkspace,user_id:userId,role});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'member_added',target_type:'workspace_member',target_id:userId,details:{role}});$('member-user').value='';await loadWorkspace();say('Existing user added to workspace.');}catch(err){say(err.message||'Could not add this user.',true);}});
  $('domain-form').addEventListener('submit',async e=>{e.preventDefault();try{const projectId=$('domain-project').value;const {error}=await db.from('configkit_cloud_domains').insert({workspace_id:activeWorkspace,project_id:projectId,hostname:$('domain-host').value.trim().toLowerCase(),created_by:user.id});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'domain_registered',target_type:'domain',target_id:$('domain-host').value.trim().toLowerCase()});$('domain-host').value='';await loadWorkspace();say('Domain record registered as pending verification.');}catch(err){say(err.message||'Could not register domain.',true);}});
  $('data-form').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await db.from('configkit_cloud_data_instances').insert({workspace_id:activeWorkspace,project_id:$('data-project').value,instance_name:$('data-name').value.trim(),region:$('data-region').value.trim()||null,created_by:user.id,status:'planned'});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'data_resource_planned',target_type:'data_instance',target_id:$('data-name').value.trim()});$('data-name').value='';$('data-region').value='';await loadWorkspace();say('Planned data resource added. No database was provisioned.');}catch(err){say(err.message||'Could not add data project.',true);}});
  $('signout').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)say(error.message,true);else location.href='login.html';});
