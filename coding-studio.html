@@ -291,7 +291,7 @@ Object.assign(window.ConfigKitStage,{
 
 const stageSerializeBeforeProjectData=window.ConfigKitStage.serialize;
 const stageRestoreBeforeProjectData=window.ConfigKitStage.restore;
-window.ConfigKitStage.serialize=()=>({...stageSerializeBeforeProjectData(),customData:{...ensureProjectData()}});
+window.ConfigKitStage.serialize=()=>({...stageSerializeBeforeProjectData(),customData:JSON.parse(JSON.stringify(ensureProjectData()))});
 window.ConfigKitStage.restore=data=>{stageRestoreBeforeProjectData(data);const saved=data?.customData;window.ConfigKitGameState.customData=saved&&typeof saved==='object'&&!Array.isArray(saved)?Object.fromEntries(Object.entries(saved).slice(0,100)):{}};
 
 Blockly.Blocks.ckx_distance_to_point={init(){this.appendValueInput('X').setCheck('Number').appendField('distance to x');this.appendValueInput('Y').setCheck('Number').appendField('and y');this.setOutput(true,'Number');this.setColour(210)}};
