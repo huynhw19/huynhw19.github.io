@@ -132,8 +132,8 @@
       if(error)throw error;
       activity.replaceChildren();
       const labels={login:'Signed in',logout:'Signed out',token_refreshed:'Session refreshed',token_revoked:'Session token revoked',challenge_created:'Security challenge created',verification_attempted:'Verification attempted',factor_in_progress:'MFA setup or verification started',factor_deleted:'MFA factor removed',user_modified:'Account details changed'};
-      if(!data?.length){activity.textContent='No recent security events were returned.';return;}
-      for(const event of data){
+      if(!data?.length){activity.textContent='No recent security events were returned.';}
+      for(const event of data||[]){
         const line=document.createElement('div');line.className='status';
         const label=document.createElement('strong');label.textContent=labels[event.event_type]||'Account security event';
         const date=document.createElement('div');date.className='muted';date.textContent=event.occurred_at?new Date(event.occurred_at).toLocaleString():'Time unavailable';
@@ -170,7 +170,7 @@
     try{
       const result=await client.rpc('lock_my_account');if(result.error)throw result.error;
       const signout=await client.auth.signOut({scope:'global'});
-      if(signout.error)throw signout.error;
+      if(signout.error){console.warn('Global sign-out could not be confirmed; signing out this browser instead.',signout.error);await client.auth.signOut({scope:'local'});}
       location.replace('account-locked.html');
     }catch(err){$('lock-account-status').textContent=err.message||'Could not lock the account.';button.disabled=false;}
   });
