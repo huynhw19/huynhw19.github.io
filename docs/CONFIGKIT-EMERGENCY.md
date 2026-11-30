@@ -25,3 +25,18 @@ ConfigKit Emergency is a personal safety centre connected to the shared ConfigKi
 - Check-in reminders run only in the open page. Closing the browser or losing connectivity means the reminder may not appear at the due time.
 - A check-in marked “I need help” is saved to the user's private history and prepares a message for the user to share. It does not alert a contact automatically.
 - Contact details and safety-plan content have not been subjected to a live browser end-to-end test. Validate CRUD, device share-sheet behavior and phone/SMS/email links on supported devices before relying on them.
+
+
+## Organization response platform
+
+- UI: https://huynhw19.github.io/emergency-response.html
+- Supported workspace categories: schools/education, community/volunteer groups, professional emergency-response organizations, and public-service/future partners.
+- Database tables:
+  - `configkit_response_organizations`: organization workspaces and their creator.
+  - `configkit_response_members`: workspace membership and role field.
+  - `configkit_response_incidents`: internal safety records and their status.
+- Row Level Security is enabled on all three tables. Organization rows are limited to their creator or members; membership rows are visible only to the matching user; incident rows require membership in the matching organization. Anonymous access is not granted.
+- The first release supports workspace creation by a signed-in account and the creator's owner membership. Staff invitations, membership administration, and multi-user role assignment are not yet enabled.
+- Internal records are for exercises and non-urgent internal follow-up only. The page does not provide real-time emergency intake, automatic notifications, dispatch, monitoring, responder verification, or partner-system integration.
+- This is an early development platform, not an official or monitored emergency-response service. Do not use it to request urgent help or store sensitive personal details.
+- Security verification confirmed RLS enabled and policies present: organizations (4), members (2), incidents (4). The project-wide Supabase security advisor still reports pre-existing findings in unrelated tables/functions; this feature does not resolve those broader findings.
