@@ -30,7 +30,7 @@ The Authentication Hub provides:
 - Local sign-out, global sign-out, and account locking.
 - Links to ConfigKit Cloud, Forms, Extensions, Scratch Studio, Drive and account controls.
 
-The device inventory is sourced from Supabase `auth.sessions`; browser labels are supplemental metadata in `configkit_device_sessions`. A revoked session's refresh token can no longer be used, although an already-issued access token may remain valid until it expires. The activity RPC filters to the authenticated user's own audit events, uses an empty search path, blocks OAuth client tokens, returns only an allowlisted set of event types, and grants execution only to `authenticated`. The Hub never displays access tokens, refresh tokens, passwords, MFA secrets or IP addresses.
+The device inventory is sourced from Supabase `auth.sessions`; browser labels are supplemental metadata in `configkit_device_sessions`. A revoked session's refresh token can no longer be used, although an already-issued access token may remain valid until it expires. The activity RPC filters to the authenticated user's own audit events, uses an empty search path, blocks OAuth client tokens, returns only an allowlisted set of event types, and grants execution only to `authenticated`. The device-session listing and revocation RPCs also reject OAuth client tokens and retain user ownership checks. The Hub never displays access tokens, refresh tokens, passwords, MFA secrets or IP addresses.
 
 ## Shared behavior and apps
 
