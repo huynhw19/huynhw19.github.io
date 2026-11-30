@@ -7,6 +7,28 @@ window.CONFIGKIT_AUTH = {
   turnstileSiteKey: '0x4AAAAAAF0lgF9cPbDl120-'
 };
 
+// ConfigKit Authentication is the shared identity/session layer for every app
+// hosted on this origin. Keep the existing Supabase default storage key so
+// current signed-in users retain their sessions during this rollout.
+window.CONFIGKIT_AUTH.sessionStorageKey = 'sb-gwhqnqzzlgslwgijkkpt-auth-token';
+window.CONFIGKIT_AUTH.createClient = (options = {}) => {
+  const config = window.CONFIGKIT_AUTH;
+  if (!window.supabase?.createClient) throw new Error('ConfigKit authentication library is unavailable.');
+  const supplied = options || {};
+  const authOptions = supplied.auth || {};
+  return window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    ...supplied,
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      ...authOptions,
+      // Every ConfigKit app shares one same-origin Supabase session.
+      storageKey: config.sessionStorageKey
+    }
+  });
+};
+
 // Brand the OAuth page and expose account links only after sign-in.
 (() => {
   const isLoginPage = () => window.location.pathname.endsWith('/login.html') || window.location.pathname === '/login';
@@ -290,7 +312,21 @@ window.CONFIGKIT_AUTH = {
         sdk = value;
         if (value?.createClient && !value.createClient.__configKitCaptcha) {
           const createClient = value.createClient.bind(value);
-          const wrapped = (...args) => protectClient(createClient(...args));
+          const wrapped = (...args) => {
+            const [url, key, suppliedOptions = {}] = args;
+            const authOptions = suppliedOptions.auth || {};
+            const options = {
+              ...suppliedOptions,
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true,
+                ...authOptions,
+                storageKey: window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
+              }
+            };
+            return protectClient(createClient(url, key, options));
+          };
           wrapped.__configKitCaptcha = true;
           value.createClient = wrapped;
         }
