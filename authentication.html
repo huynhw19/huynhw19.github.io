@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Your ConfigKit identity, security, connected apps and account preferences.">
+<title>Authentication Hub — ConfigKit</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f5f8f5;--white:#fff;--green:#226b51;--deep:#174b39;--mint:#e8f4ed;--red:#9b3030;--shadow:0 12px 32px #17231f12}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header{background:var(--white);border-bottom:1px solid var(--line)}.top{max-width:1080px;margin:auto;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.15rem}nav{display:flex;gap:16px;flex-wrap:wrap}main{width:min(1080px,calc(100% - 32px));margin:34px auto 64px}.hero{padding:20px 0 24px}.eyebrow{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--green)}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:8px 0}h2{font-size:1.25rem;margin:0 0 8px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);min-width:0}.wide{grid-column:1/-1}.field{margin:13px 0}label{display:block;font-weight:650;margin-bottom:5px}input{width:100%;padding:11px 12px;border:1px solid #cbd6d0;border-radius:9px;font:inherit;background:#fff;color:#17231f}button,.button{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border:0;border-radius:9px;background:var(--green);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}button:hover,.button:hover{background:var(--deep)}button.secondary,.button.secondary{background:#edf4ef;color:var(--deep)}button.danger{background:var(--red)}button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap}.status{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--white);margin:12px 0}.status.error{border-color:#e7bcbc;color:var(--red);background:#fff8f8}.status.ok{background:var(--mint)}.identity{display:flex;gap:14px;align-items:center}.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--deep);font-size:1.3rem;font-weight:800}.app-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:14px}.app{border:1px solid var(--line);border-radius:12px;padding:13px;text-decoration:none;color:var(--ink);font-weight:700}.app span{display:block;color:var(--muted);font-size:.88rem;font-weight:400;margin-top:3px}.pill{display:inline-block;border-radius:99px;padding:3px 9px;background:var(--mint);color:var(--deep);font-size:.8rem;font-weight:700}.list{padding-left:19px}.list li{margin:7px 0}[hidden]{display:none!important}footer{max-width:1080px;margin:auto;padding:20px 22px 36px;border-top:1px solid var(--line)}@media(max-width:700px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start}nav{gap:10px}}
+</style>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="index.html">ConfigKit · Authentication</a><nav aria-label="Account navigation"><a href="dashboard.html">Dashboard</a><a href="account-settings.html">Account settings</a><a href="connected-apps.html">App permissions</a></nav></div></header>
+<main>
+<section class="hero"><span class="eyebrow">Your identity centre</span><h1>Authentication Hub</h1><p class="muted">One ConfigKit account for your apps. Manage your profile, sign-in methods, security and connected services here.</p><div id="status" class="status" role="status" aria-live="polite">Checking your ConfigKit session…</div></section>
+<div id="signed-out" class="card" hidden><h2>Sign in to ConfigKit</h2><p class="muted">Your account hub is available after you sign in.</p><a class="button" href="login.html?next=authentication.html">Continue to sign in</a></div>
+<div id="hub" class="grid" hidden>
+<section class="card wide"><div class="identity"><div class="avatar" id="avatar">C</div><div><span class="pill">ConfigKit account</span><h2 id="display-title">Your account</h2><div class="muted" id="account-email"></div></div></div><p class="muted" id="account-id" style="font-size:.83rem;overflow-wrap:anywhere"></p></section>
+<section class="card"><h2>Profile</h2><p class="muted">Update the name shown in ConfigKit. Your sign-in email is managed separately.</p><form id="profile-form"><div class="field"><label for="display-name">Display name</label><input id="display-name" maxlength="80" autocomplete="name" placeholder="Your name"></div><div class="actions"><button type="submit" id="save-profile">Save profile</button></div></form><p id="profile-status" class="muted" role="status"></p></section>
+<section class="card"><h2>Email address</h2><p class="muted">Changing your email may require confirmation at the new address before it takes effect.</p><form id="email-form"><div class="field"><label for="new-email">New email</label><input id="new-email" type="email" autocomplete="email" required></div><button type="submit">Request email change</button></form><p id="email-status" class="muted" role="status"></p></section>
+<section class="card"><h2>Password</h2><p class="muted">Set a new password for email-and-password sign-in. Provider-only accounts can continue using their connected provider.</p><form id="password-form"><div class="field"><label for="new-password">New password</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required></div><button type="submit">Update password</button></form><p id="password-status" class="muted" role="status"></p></section>
+<section class="card"><h2>Sign-in methods</h2><p class="muted">Identity providers linked to this ConfigKit account.</p><div id="identity-list" class="muted">Loading linked providers…</div><p class="muted">Add or manage providers from the sign-in page. Provider availability depends on Supabase configuration.</p><a href="login.html">Sign-in options →</a></section>
+<section class="card"><h2>Multi-factor security</h2><p class="muted">Review the authenticator factors registered to your account.</p><div id="factor-list" class="muted">Checking security factors…</div><a href="account-settings.html">Manage authenticator and recovery codes →</a></section>
+<section class="card"><h2>Current session</h2><p class="muted">This browser's active ConfigKit session.</p><p><strong>Session:</strong> <span class="pill">Active</span></p><p id="session-expiry" class="muted"></p><div class="actions"><button class="secondary" id="refresh-session">Refresh session</button><button class="danger" id="sign-out">Sign out here</button></div></section>
+<section class="card"><h2>Sign out everywhere</h2><p class="muted">End refresh sessions across ConfigKit devices and browsers. You may need to sign in again on your other devices.</p><button class="danger" id="global-sign-out">Sign out all sessions</button></section>
+<section class="card wide"><h2>Connected ConfigKit apps</h2><p class="muted">Open the apps that use your shared ConfigKit identity. Each app still enforces its own permissions.</p><div class="app-list">
+<a class="app" href="cloud.html">ConfigKit Cloud<span>Workspaces and cloud projects</span></a>
+<a class="app" href="forms.html">ConfigKit Forms<span>Forms and responses</span></a>
+<a class="app" href="extensions.html">ConfigKit Extensions<span>Developer apps and API access</span></a>
+<a class="app" href="scratch-studio.html">Scratch Studio<span>Projects and creator tools</span></a>
+<a class="app" href="drive.html">ConfigKit Drive<span>Files and storage</span></a>
+<a class="app" href="account-settings.html">Account Settings<span>Preferences and account controls</span></a>
+</div><p class="muted">Third-party app grants and scopes are managed separately.</p><a href="connected-apps.html">Review connected app permissions →</a></section>
+<section class="card wide"><h2>Account and privacy controls</h2><div class="actions"><a class="button secondary" href="account-settings.html">Full account settings</a><a class="button secondary" href="connected-apps.html">App permissions</a><a class="button secondary" href="docs/CONFIGKIT-AUTHENTICATION.md">Authentication documentation</a></div><p class="muted">ConfigKit does not show access tokens, refresh tokens, password hashes or MFA secrets in this hub.</p></section>
+</div>
+</main>
+<footer><a href="index.html">ConfigKit home</a> · <a href="privacy.html">Privacy</a> · <a href="wiki.html">Help</a></footer>
+<script src="auth-config.js?v=central-auth-20261130b"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id),status=$('status');
+ const say=(id,message,isError=false)=>{const el=$(id);el.textContent=message;el.classList.toggle('error',isError)};
+ try{
+  const cfg=window.CONFIGKIT_AUTH;
+  if(!cfg?.createClient)throw new Error('ConfigKit Authentication could not initialize.');
+  const client=cfg.createClient();
+  let {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session){status.textContent='You are signed out.';$('signed-out').hidden=false;return}
+  const userResult=await client.auth.getUser();
+  if(userResult.error)throw userResult.error;
+  let user=userResult.data.user;
+  if(!user){status.textContent='Your session could not be verified.';$('signed-out').hidden=false;return}
+  $('hub').hidden=false;status.textContent='Your ConfigKit account is connected.';status.classList.add('ok');
+  const metadata=user.user_metadata||{};
+  const initialName=metadata.full_name||metadata.name||metadata.display_name||user.email?.split('@')[0]||'ConfigKit user';
+  const renderProfile=()=>{const name=$('display-name').value.trim()||initialName;$('display-title').textContent=name;$('avatar').textContent=(name[0]||'C').toUpperCase()};
+  $('account-email').textContent=user.email||'No email address on this account';
+  $('account-id').textContent='Account ID: '+user.id;
+  $('display-name').value=metadata.display_name||metadata.full_name||metadata.name||'';
+  renderProfile();$('display-name').addEventListener('input',renderProfile);
+  $('new-email').value=user.email||'';
+  const expiry=()=>{const at=session.expires_at?new Date(session.expires_at*1000):null;$('session-expiry').textContent=at?'Access session expiry: '+at.toLocaleString():'Session expiry details are not available.'};
+  expiry();
+  $('profile-form').addEventListener('submit',async e=>{e.preventDefault();const button=$('save-profile');button.disabled=true;try{const display_name=$('display-name').value.trim();if(!display_name)throw new Error('Enter a display name.');const result=await client.auth.updateUser({data:{...user.user_metadata,display_name}});if(result.error)throw result.error;user=result.data.user;renderProfile();say('profile-status','Profile updated.')}catch(err){say('profile-status',err.message||'Could not update profile.',true)}finally{button.disabled=false}});
+  $('email-form').addEventListener('submit',async e=>{e.preventDefault();const email=$('new-email').value.trim();if(email.toLowerCase()===String(user.email||'').toLowerCase()){say('email-status','That is already your current email.');return}try{const result=await client.auth.updateUser({email});if(result.error)throw result.error;say('email-status','Email change requested. Follow the confirmation instructions sent by Supabase.')}catch(err){say('email-status',err.message||'Could not request an email change.',true)}});
+  $('password-form').addEventListener('submit',async e=>{e.preventDefault();const password=$('new-password').value,confirm=$('confirm-password').value;if(password.length<8){say('password-status','Use at least 8 characters.',true);return}if(password!==confirm){say('password-status','The passwords do not match.',true);return}try{const result=await client.auth.updateUser({password});if(result.error)throw result.error;$('password-form').reset();say('password-status','Password updated successfully.')}catch(err){say('password-status',err.message||'Could not update password.',true)}});
+  try{const identities=await client.auth.getUserIdentities();if(identities.error)throw identities.error;const list=identities.data.identities||[];$('identity-list').innerHTML=list.length?list.map(x=>'<div class="status"><strong>'+String(x.provider||'Sign-in provider').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><br><span class="muted">'+String(x.identity_data?.email||x.identity_data?.preferred_username||'Linked identity').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</span></div>').join(''):'No linked provider identities were returned.'}catch(err){$('identity-list').textContent='Could not load linked providers: '+err.message}
+  try{const factors=await client.auth.mfa.listFactors();if(factors.error)throw factors.error;const all=[...(factors.data.totp||[]),...(factors.data.phone||[])];$('factor-list').innerHTML=all.length?all.map(f=>'<div class="status"><strong>'+String(f.factor_type||'Security factor')+'</strong> · '+String(f.status||'status unavailable')+'</div>').join(''):'No authenticator or phone MFA factors are currently listed.'}catch(err){$('factor-list').textContent='Could not load MFA status: '+err.message}
+  $('refresh-session').addEventListener('click',async()=>{const r=await client.auth.refreshSession();if(r.error){status.textContent='Session refresh failed: '+r.error.message;status.classList.add('error');return}session=r.data.session;expiry();status.textContent='Session refreshed.'});
+  $('sign-out').addEventListener('click',async()=>{const r=await client.auth.signOut({scope:'local'});if(r.error){status.textContent='Sign-out failed: '+r.error.message;status.classList.add('error');return}location.replace('login.html')});
+  $('global-sign-out').addEventListener('click',async()=>{if(!confirm('Sign out all ConfigKit sessions for this account?'))return;const r=await client.auth.signOut({scope:'global'});if(r.error){status.textContent='Could not sign out all sessions: '+r.error.message;status.classList.add('error');return}location.replace('login.html?message=You%20have%20been%20signed%20out%20everywhere')});
+ }catch(err){status.textContent='Authentication Hub could not load: '+(err.message||'Please try again.');status.classList.add('error')}
+})();
+</script>
+</body></html>
