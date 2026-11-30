@@ -86,7 +86,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
  const cfg=window.CONFIGKIT_AUTH||{};
  const say=(msg,bad=false)=>{status.textContent=msg;status.classList.toggle('error',bad);status.hidden=false;};
  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){say('ConfigKit authentication is not configured.',true);return;}
- const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const db=cfg.createClient();
  let user=null,workspaces=[],activeWorkspace=null,mode='workspace',cloudStorageBytes=0;
  const slugify=s=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
  const escapeText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
