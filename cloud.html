@@ -47,6 +47,26 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
 <div class="two-col"><section class="panel"><div class="section-head"><h2>Recent activity</h2></div><div id="events" class="event-list"><p class="muted">No activity yet.</p></div></section><section class="panel"><div class="section-head"><h2>Cloud platform status</h2></div><p class="muted">Your workspace and project control plane is connected. Hosting deployments, managed database provisioning, billing and live usage metering are not enabled yet.</p><div class="note">This console shows real workspace and project records. Planned services are clearly labelled and won't appear as operational until their backends are implemented.</div></section></div>
 </div>
 </section>
+
+<section class="grid" style="margin-top:14px">
+ <section class="panel"><div class="section-head"><h2>Team &amp; permissions</h2><span class="tag">Workspace roles</span></div>
+  <form id="member-form" class="workspace-bar"><input id="member-user" aria-label="Existing ConfigKit user ID" placeholder="Existing member user UUID" required style="min-width:250px"><select id="member-role" aria-label="Member role"><option value="developer">Developer</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select><button type="submit">Add existing user</button></form>
+  <p class="muted">Adds an existing ConfigKit account by its user UUID. Email invitations and invite acceptance still need a trusted mail workflow.</p><div id="team-list" class="event-list"><p class="muted">Loading team…</p></div>
+ </section>
+ <section class="panel"><div class="section-head"><h2>Hosting &amp; deployments</h2><span class="tag planned">Provider adapter pending</span></div><div id="deployment-list" class="event-list"><p class="muted">No deployment records.</p></div><p class="muted">Deployment history is ready to connect. Build runners, artifact storage, domain routing and TLS automation are not connected yet.</p></section>
+ <section class="panel"><div class="section-head"><h2>Custom domains</h2><span class="tag planned">DNS verification pending</span></div>
+  <form id="domain-form" class="workspace-bar"><select id="domain-project" aria-label="Project for domain" required></select><input id="domain-host" placeholder="www.example.com" aria-label="Domain hostname" required><button type="submit">Register domain</button></form>
+  <div id="domain-list" class="event-list"><p class="muted">No custom domains registered.</p></div>
+ </section>
+ <section class="panel"><div class="section-head"><h2>Managed data projects</h2><span class="tag planned">Provisioning adapter pending</span></div>
+  <form id="data-form" class="workspace-bar"><select id="data-project" aria-label="Project for data instance" required></select><input id="data-name" placeholder="Database name" aria-label="Database name" required><input id="data-region" placeholder="Region (e.g. ap-southeast-2)" aria-label="Region"><button type="submit">Add data project</button></form>
+  <div id="data-list" class="event-list"><p class="muted">No managed data projects.</p></div>
+  <p class="muted">This registers a planned resource only. It does not create a Supabase project or expose database credentials.</p>
+ </section>
+ <section class="panel"><div class="section-head"><h2>Usage &amp; limits</h2><span class="tag planned">Metering adapter pending</span></div><div id="usage-list" class="event-list"><p class="muted">No usage data recorded.</p></div></section>
+ <section class="panel"><div class="section-head"><h2>Administration audit</h2><span class="tag">Owner / admin</span></div><div id="audit-list" class="event-list"><p class="muted">No administrative actions recorded.</p></div></section>
+ <section class="panel"><div class="section-head"><h2>Plans &amp; billing</h2><span class="tag planned">Payment provider pending</span></div><div id="billing-list" class="event-list"><p class="muted">Billing has not been connected for this workspace.</p></div><p class="muted">No charges or subscriptions are created by this console. Payment processing and signed webhook ingestion must be connected before billing is enabled.</p></section>
+</section>
 <footer>ConfigKit Cloud · Built on your ConfigKit account · <a href="docs/CONFIGKIT-CLOUD.md">Cloud roadmap &amp; documentation</a></footer>
 </main>
 <div id="modal" class="shell" hidden style="position:fixed;inset:0;z-index:20;background:#10251d88;display:grid;place-items:center;padding:16px;max-width:none;width:100%">
@@ -77,6 +97,27 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   const box=$('projects');box.replaceChildren();
   if(!projects.data.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No projects yet. Create your first cloud project to get started.';box.append(empty);}
   for(const p of projects.data){const card=document.createElement('article');card.className='project';const h=document.createElement('h3');h.textContent=p.name;const desc=document.createElement('p');desc.textContent=p.description||'No description added.';const small=document.createElement('small');small.textContent=p.project_type.toUpperCase()+' · '+p.status+' · /'+p.slug;card.append(h,desc,small);box.append(card);}
+
+  const fillList=(id,rows,render,empty)=>{const el=$(id);el.replaceChildren();if(!rows?.length){const p=document.createElement('p');p.className='muted';p.textContent=empty;el.append(p);return;}for(const row of rows){const div=document.createElement('div');div.className='event';const span=document.createElement('span');span.textContent=render(row);div.append(span);el.append(div);}};
+  const [team,deployments,domains,dataRows,usage,audit,subs]=await Promise.all([
+   db.from('configkit_cloud_workspace_members').select('user_id,role,joined_at').eq('workspace_id',activeWorkspace).order('joined_at'),
+   db.from('configkit_cloud_deployments').select('id,environment,status,deployment_url,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}).limit(8),
+   db.from('configkit_cloud_domains').select('id,hostname,status,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}),
+   db.from('configkit_cloud_data_instances').select('id,instance_name,region,status,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}),
+   db.from('configkit_cloud_usage').select('metric,quantity,period_start,period_end').eq('workspace_id',activeWorkspace).order('period_start',{ascending:false}).limit(12),
+   db.from('configkit_cloud_admin_audit').select('action,target_type,target_id,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}).limit(10),
+   db.from('configkit_cloud_subscriptions').select('status,plan_id,current_period_end').eq('workspace_id',activeWorkspace).limit(1)
+  ]);
+  for(const x of [team,deployments,domains,dataRows,usage,audit,subs])if(x.error)throw x.error;
+  fillList('team-list',team.data,r=>r.role+' · '+r.user_id,'No team members found.');
+  fillList('deployment-list',deployments.data,r=>r.environment+' · '+r.status+(r.deployment_url?' · '+r.deployment_url:''),'No deployment records yet.');
+  fillList('domain-list',domains.data,r=>r.hostname+' · '+r.status,'No domains registered.');
+  fillList('data-list',dataRows.data,r=>r.instance_name+' · '+(r.region||'region not set')+' · '+r.status,'No managed data projects.');
+  fillList('usage-list',usage.data,r=>r.metric+': '+r.quantity+' · '+r.period_start+' to '+r.period_end,'No usage data recorded.');
+  fillList('audit-list',audit.data,r=>r.action+' · '+r.target_type+(r.target_id?' · '+r.target_id:''),'No admin audit entries yet.');
+  fillList('billing-list',subs.data,r=>(r.plan_id||'No plan')+' · '+r.status+(r.current_period_end?' · ends '+new Date(r.current_period_end).toLocaleDateString():''),'No subscription configured.');
+  const projectSelects=[$('domain-project'),$('data-project')];
+  for(const sel of projectSelects){sel.replaceChildren();for(const p of projects.data){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.append(o);}sel.disabled=!projects.data.length;}
   const eventBox=$('events');eventBox.replaceChildren();
   if(!events.data.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Workspace activity will appear here.';eventBox.append(empty);}
   for(const e of events.data){const row=document.createElement('div');row.className='event';const msg=document.createElement('span');msg.textContent=e.summary;const time=document.createElement('time');time.textContent=new Date(e.created_at).toLocaleString();row.append(msg,time);eventBox.append(row);}
@@ -112,6 +153,10 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   }catch(err){$('form-error').textContent=err.message||'Could not create this item.';}
   finally{$('form-submit').disabled=false;}
  });
+
+ $('member-form').addEventListener('submit',async e=>{e.preventDefault();const userId=$('member-user').value.trim();const role=$('member-role').value;try{const {error}=await db.from('configkit_cloud_workspace_members').insert({workspace_id:activeWorkspace,user_id:userId,role});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'member_added',target_type:'workspace_member',target_id:userId,details:{role}});$('member-user').value='';await loadWorkspace();say('Existing user added to workspace.');}catch(err){say(err.message||'Could not add this user.',true);}});
+ $('domain-form').addEventListener('submit',async e=>{e.preventDefault();try{const projectId=$('domain-project').value;const {error}=await db.from('configkit_cloud_domains').insert({workspace_id:activeWorkspace,project_id:projectId,hostname:$('domain-host').value.trim().toLowerCase(),created_by:user.id});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'domain_registered',target_type:'domain',target_id:$('domain-host').value.trim().toLowerCase()});$('domain-host').value='';await loadWorkspace();say('Domain record registered as pending verification.');}catch(err){say(err.message||'Could not register domain.',true);}});
+ $('data-form').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await db.from('configkit_cloud_data_instances').insert({workspace_id:activeWorkspace,project_id:$('data-project').value,instance_name:$('data-name').value.trim(),region:$('data-region').value.trim()||null,created_by:user.id,status:'planned'});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'data_resource_planned',target_type:'data_instance',target_id:$('data-name').value.trim()});$('data-name').value='';$('data-region').value='';await loadWorkspace();say('Planned data resource added. No database was provisioned.');}catch(err){say(err.message||'Could not add data project.',true);}});
  $('signout').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)say(error.message,true);else location.href='login.html';});
  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.href='login.html';});
  load().catch(err=>say(err.message||'Could not load ConfigKit Cloud.',true));
