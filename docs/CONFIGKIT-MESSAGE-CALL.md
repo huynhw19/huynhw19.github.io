@@ -25,3 +25,9 @@ Calls use WebRTC with a public STUN server only. A TURN relay is not configured,
 
 ## Verification status
 Database objects and RLS policies were deployed; the messaging Edge Function is active with JWT verification; message and call-session tables were added to the Realtime publication. A full multi-account browser test, real-world network call test, TURN relay test, and independent security review have not been completed.
+
+## Direct conversation management
+- Each participant can set a private display name for a direct conversation.
+- Participants can archive or restore a conversation in their own list.
+- Removing a conversation from history is a per-user soft delete; it does not delete the other participant's copy or the underlying messages.
+- The conversation list supports switching between active and archived conversations.
