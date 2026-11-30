@@ -23,10 +23,14 @@ The Authentication Hub provides:
 - Linked identity-provider overview.
 - Authenticator/phone MFA factor status overview.
 - Current browser session expiry information and manual refresh.
-- Local sign-out and global sign-out across refresh sessions.
+- Active-device/session inventory using the existing ownership-checked `list_my_auth_sessions` RPC.
+- Individual revocation of other device sessions through `revoke_my_auth_session`.
+- Recent Auth audit events through the restricted `list_my_auth_activity` RPC (event names and timestamps only; no IP addresses or token values).
+- Third-party OAuth app grants and scopes, with in-page revocation.
+- Local sign-out, global sign-out, and account locking.
 - Links to ConfigKit Cloud, Forms, Extensions, Scratch Studio, Drive and account controls.
 
-The Hub does not enumerate or display every active session. Supabase's browser client exposes the current session; global sign-out is available to revoke refresh sessions. It never displays access tokens, refresh tokens, passwords or MFA secrets.
+The device inventory is sourced from Supabase `auth.sessions`; browser labels are supplemental metadata in `configkit_device_sessions`. A revoked session's refresh token can no longer be used, although an already-issued access token may remain valid until it expires. The activity RPC filters to the authenticated user's own audit events, uses an empty search path, blocks OAuth client tokens, returns only an allowlisted set of event types, and grants execution only to `authenticated`. The Hub never displays access tokens, refresh tokens, passwords, MFA secrets or IP addresses.
 
 ## Shared behavior and apps
 
