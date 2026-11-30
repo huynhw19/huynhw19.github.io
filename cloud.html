@@ -53,7 +53,12 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   <form id="member-form" class="workspace-bar"><input id="member-user" aria-label="Existing ConfigKit user ID" placeholder="Existing member user UUID" required style="min-width:250px"><select id="member-role" aria-label="Member role"><option value="developer">Developer</option><option value="admin">Admin</option><option value="viewer">Viewer</option></select><button type="submit">Add existing user</button></form>
   <p class="muted">Adds an existing ConfigKit account by its user UUID. Email invitations and invite acceptance still need a trusted mail workflow.</p><div id="team-list" class="event-list"><p class="muted">Loading team…</p></div>
  </section>
- <section class="panel"><div class="section-head"><h2>Hosting &amp; deployments</h2><span class="tag planned">Provider adapter pending</span></div><div id="deployment-list" class="event-list"><p class="muted">No deployment records.</p></div><p class="muted">Deployment history is ready to connect. Build runners, artifact storage, domain routing and TLS automation are not connected yet.</p></section>
+ <section class="panel"><div class="section-head"><h2>Shared Cloud Drive</h2><span class="tag">Private workspace storage</span></div>
+ <form id="cloud-file-form" class="workspace-bar"><input id="cloud-file" type="file" aria-label="Choose file to upload" required><button type="submit">Upload file</button></form>
+ <p class="muted">Private workspace files. Members can download shared files; uploaders and workspace admins can delete them. Maximum file size: 50 MB.</p>
+ <div id="cloud-file-list" class="event-list"><p class="muted">Loading shared files…</p></div>
+</section>
+<section class="panel"><div class="section-head"><h2>Hosting &amp; deployments</h2><span class="tag planned">Provider adapter pending</span></div><div id="deployment-list" class="event-list"><p class="muted">No deployment records.</p></div><p class="muted">Deployment history is ready to connect. Build runners, artifact storage, domain routing and TLS automation are not connected yet.</p></section>
  <section class="panel"><div class="section-head"><h2>Custom domains</h2><span class="tag planned">DNS verification pending</span></div>
   <form id="domain-form" class="workspace-bar"><select id="domain-project" aria-label="Project for domain" required></select><input id="domain-host" placeholder="www.example.com" aria-label="Domain hostname" required><button type="submit">Register domain</button></form>
   <div id="domain-list" class="event-list"><p class="muted">No custom domains registered.</p></div>
@@ -109,6 +114,30 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
    db.from('configkit_cloud_subscriptions').select('status,plan_id,current_period_end').eq('workspace_id',activeWorkspace).limit(1)
   ]);
   for(const x of [team,deployments,domains,dataRows,usage,audit,subs])if(x.error)throw x.error;
+
+  const fileList=$('cloud-file-list');fileList.replaceChildren();
+  const allFiles=[];
+  for(const member of team.data){
+   const folder=activeWorkspace+'/'+member.user_id;
+   const {data:files,error:fileError}=await db.storage.from('configkit-cloud-files').list(folder,{limit:50,sortBy:{column:'created_at',order:'desc'}});
+   if(fileError)throw fileError;
+   for(const file of files||[])if(file.name&&!file.id?.startsWith('folder'))allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,created_at:file.created_at});
+  }
+  if(!allFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No shared files yet. Upload a file to this workspace.';fileList.append(p);}
+  for(const file of allFiles){
+   const row=document.createElement('div');row.className='event';
+   const label=document.createElement('span');label.textContent=file.name+' · '+(file.owner===user.id?'you':file.owner);
+   const actions=document.createElement('span');actions.className='actions';
+   const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download';
+   download.addEventListener('click',async()=>{const {data,error}=await db.storage.from('configkit-cloud-files').download(file.path);if(error){say(error.message,true);return;}const url=URL.createObjectURL(data);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();URL.revokeObjectURL(url);});
+   actions.append(download);
+   if(file.owner===user.id||team.data.some(m=>m.user_id===user.id&&['owner','admin'].includes(m.role))){
+    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';
+    remove.addEventListener('click',async()=>{if(!confirm('Delete '+file.name+' from this workspace?'))return;const {error}=await db.storage.from('configkit-cloud-files').remove([file.path]);if(error){say(error.message,true);return;}await loadWorkspace();say('File deleted.');});
+    actions.append(remove);
+   }
+   row.append(label,actions);fileList.append(row);
+  }
   fillList('team-list',team.data,r=>r.role+' · '+r.user_id,'No team members found.');
   fillList('deployment-list',deployments.data,r=>r.environment+' · '+r.status+(r.deployment_url?' · '+r.deployment_url:''),'No deployment records yet.');
   fillList('domain-list',domains.data,r=>r.hostname+' · '+r.status,'No domains registered.');
@@ -154,6 +183,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   finally{$('form-submit').disabled=false;}
  });
 
+ $('cloud-file-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('cloud-file').files?.[0];if(!file)return;if(file.size>50*1024*1024){say('Files must be 50 MB or smaller.',true);return;}const safeName=file.name.replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,120);if(!safeName){say('Choose a file with a valid name.',true);return;}const path=activeWorkspace+'/'+user.id+'/'+Date.now()+'-'+safeName;const {error}=await db.storage.from('configkit-cloud-files').upload(path,file,{upsert:false});if(error){say(error.message,true);return;}$('cloud-file').value='';await loadWorkspace();say('File uploaded to the private workspace Drive.');});
  $('member-form').addEventListener('submit',async e=>{e.preventDefault();const userId=$('member-user').value.trim();const role=$('member-role').value;try{const {error}=await db.from('configkit_cloud_workspace_members').insert({workspace_id:activeWorkspace,user_id:userId,role});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'member_added',target_type:'workspace_member',target_id:userId,details:{role}});$('member-user').value='';await loadWorkspace();say('Existing user added to workspace.');}catch(err){say(err.message||'Could not add this user.',true);}});
  $('domain-form').addEventListener('submit',async e=>{e.preventDefault();try{const projectId=$('domain-project').value;const {error}=await db.from('configkit_cloud_domains').insert({workspace_id:activeWorkspace,project_id:projectId,hostname:$('domain-host').value.trim().toLowerCase(),created_by:user.id});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'domain_registered',target_type:'domain',target_id:$('domain-host').value.trim().toLowerCase()});$('domain-host').value='';await loadWorkspace();say('Domain record registered as pending verification.');}catch(err){say(err.message||'Could not register domain.',true);}});
  $('data-form').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await db.from('configkit_cloud_data_instances').insert({workspace_id:activeWorkspace,project_id:$('data-project').value,instance_name:$('data-name').value.trim(),region:$('data-region').value.trim()||null,created_by:user.id,status:'planned'});if(error)throw error;await db.from('configkit_cloud_admin_audit').insert({workspace_id:activeWorkspace,actor_id:user.id,action:'data_resource_planned',target_type:'data_instance',target_id:$('data-name').value.trim()});$('data-name').value='';$('data-region').value='';await loadWorkspace();say('Planned data resource added. No database was provisioned.');}catch(err){say(err.message||'Could not add data project.',true);}});
