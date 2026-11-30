@@ -29,7 +29,7 @@ window.CONFIGKIT_AUTH.trackSession = client => {
         const userId = session.user?.id || payload.sub;
         if (!sessionId || !userId || !/^[0-9a-f-]{36}$/i.test(sessionId)) return;
         const ua = navigator.userAgent || '';
-        const browser = /Edg\\//.test(ua) ? 'Microsoft Edge' : /Firefox\\//.test(ua) ? 'Firefox' : /Chrome\\//.test(ua) ? 'Chrome' : /Safari\\//.test(ua) ? 'Safari' : 'Browser';
+        const browser = /Edg\//.test(ua) ? 'Microsoft Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
         const device = /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad' : /Android/i.test(ua) ? 'Android device' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows PC' : /Linux/i.test(ua) ? 'Linux device' : 'Unknown device';
         const {error} = await client.from('configkit_device_sessions').upsert({
           session_id: sessionId,
