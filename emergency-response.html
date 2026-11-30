@@ -22,6 +22,16 @@
 <section class="card wide" id="incident-area" hidden><div class="item-head"><div><h2 id="selected-org-name">Internal safety records</h2><p class="muted">Use this area for exercises and non-urgent internal follow-up records only.</p></div><span class="pill">No dispatch connection</span></div>
 <form id="incident-form"><div class="field"><label for="incident-category">Record category</label><select id="incident-category"><option value="safety_concern">Safety concern (internal follow-up)</option><option value="facility_issue">Facility or equipment issue</option><option value="welfare_followup">Welfare follow-up</option><option value="exercise">Training exercise</option><option value="other">Other internal record</option></select></div><div class="field"><label for="incident-summary">Short summary</label><textarea id="incident-summary" maxlength="1600" required placeholder="Write a brief, non-sensitive summary. Avoid names, medical details, addresses, contact details or other personal information."></textarea></div><button type="submit">Save internal record</button></form>
 <div id="incident-list" aria-live="polite"><p class="muted">Select a workspace to view records.</p></div></section>
+<section class="card wide" id="team-area" hidden>
+<div class="item-head"><div><h2>Team and access management</h2><p class="muted">Manage organization membership. Invitations expire after seven days and require the invited person to sign in with the matching email.</p></div><span class="pill">Role-based access</span></div>
+<div class="grid">
+<div><h3>Invite a staff member</h3><form id="invite-form"><div class="field"><label for="invite-email">Email address</label><input id="invite-email" type="email" maxlength="320" autocomplete="off" required placeholder="colleague@example.org"></div><div class="field"><label for="invite-role">Role</label><select id="invite-role"><option value="responder">Responder — update and coordinate records</option><option value="viewer">Viewer — read-only access</option><option value="admin">Administrator — manage team and records (owner only)</option></select></div><button type="submit">Create invitation link</button></form><div id="invite-result" class="status" hidden></div></div>
+<div><h3>Pending invitations</h3><div id="invite-list" class="muted">Select a workspace to load invitations.</div></div>
+</div>
+<h3>Organization members</h3><div id="member-list" aria-live="polite">Select a workspace to load members.</div>
+</section>
+<section class="card wide" id="activity-area" hidden><h2>Incident activity timeline</h2><p class="muted">A chronological audit trail of incident creation, status changes, assignment and severity changes. No dispatch or live monitoring.</p><div id="activity-list">Select a workspace to view activity.</div></section>
+<section class="card wide"><h2>Partner onboarding and integrations</h2><p>Organization verification and official integrations are disabled by default. The workspace records verification as <strong>unverified</strong> and integration as <strong>disabled</strong> until reviewed and authorized outside this self-service demo.</p><ul><li>Partner verification requires an authorized human review process.</li><li>Emergency-service connections require written approval and technical integration by the relevant organization.</li><li>No incident is automatically transmitted to emergency services, schools, volunteers or responders.</li></ul></section>
 <section class="card wide"><h2>Organization access and integration status</h2><ul><li>Each workspace is isolated by database access policies.</li><li>New workspaces begin with their creator as the owner. Staff invitations and role administration are not enabled in this first release.</li><li>Professional responder verification, partner onboarding, dispatch links, automated notifications and live monitoring are not implemented.</li><li>No emergency report submitted here is sent to emergency services or monitored by ConfigKit staff.</li></ul><p class="notice"><strong>Immediate danger?</strong> Do not use this website to request urgent help. Contact your local emergency service directly and alert a trusted adult or responsible person nearby. This development platform is not an emergency dispatch service.</p></section>
 </div>
 </main>
@@ -30,51 +40,104 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 (async()=>{
- const $=id=>document.getElementById(id),status=$('status');
- const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error);};
+ const $=id=>document.getElementById(id), status=$('status');
+ const say=(m,error=false)=>{status.textContent=m;status.classList.toggle('error',error);};
+ const client=window.CONFIGKIT_AUTH?.createClient?.();
+ if(!client){say('ConfigKit Authentication is unavailable.',true);return;}
  try{
-  if(!window.CONFIGKIT_AUTH?.createClient)throw new Error('ConfigKit Authentication is unavailable.');
-  const client=window.CONFIGKIT_AUTH.createClient();
   const {data:{session},error}=await client.auth.getSession();if(error)throw error;
   if(!session){$('signed-out').hidden=false;say('Sign in to open your organization workspaces.');return;}
-  $('app').hidden=false;say('Signed in. Your organization workspaces are private to your account.');
-  const uid=session.user.id;let selectedOrg=null;
-  const typeLabels={school:'School / education',community:'Community / volunteer',professional_response:'Professional response',public_partner:'Public service / partner'};
-  const categoryLabels={safety_concern:'Safety concern',facility_issue:'Facility issue',welfare_followup:'Welfare follow-up',exercise:'Training exercise',other:'Other'};
-  const statusLabels={submitted:'Submitted',reviewing:'Reviewing',closed:'Closed'};
-  const loadOrganizations=async()=>{
-   const box=$('org-list');box.textContent='Loading workspaces…';
-   const {data,error}=await client.from('configkit_response_organizations').select('id,name,organization_type,created_at').order('created_at',{ascending:false});
-   box.replaceChildren();if(error){box.textContent='Could not load workspaces: '+error.message;return;}
-   if(!data?.length){box.textContent='No workspaces yet. Create one to begin.';return;}
-   for(const org of data){const b=document.createElement('button');b.type='button';b.className='org-button'+(selectedOrg?.id===org.id?' selected':'');b.textContent=org.name+' · '+(typeLabels[org.organization_type]||'Organization');b.addEventListener('click',()=>selectOrganization(org));box.append(b);}
-  };
-  const loadIncidents=async()=>{
-   const box=$('incident-list');box.textContent='Loading internal records…';
-   const {data,error}=await client.from('configkit_response_incidents').select('id,category,summary,status,created_at,updated_at').eq('organization_id',selectedOrg.id).order('created_at',{ascending:false}).limit(50);
-   box.replaceChildren();if(error){box.textContent='Could not load records: '+error.message;return;}
-   if(!data?.length){box.textContent='No internal records in this workspace yet.';return;}
-   for(const rec of data){const card=document.createElement('article');card.className='item';const head=document.createElement('div');head.className='item-head';const title=document.createElement('strong');title.textContent=categoryLabels[rec.category]||'Internal record';const pill=document.createElement('span');pill.className='pill';pill.textContent=statusLabels[rec.status]||rec.status;head.append(title,pill);const summary=document.createElement('p');summary.textContent=rec.summary;const date=document.createElement('small');date.className='muted';date.textContent='Created '+new Date(rec.created_at).toLocaleString();card.append(head,summary,date);
-    const actions=document.createElement('div');actions.className='actions';if(rec.status!=='closed'){const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Mark closed';close.addEventListener('click',async()=>{const result=await client.from('configkit_response_incidents').update({status:'closed',updated_at:new Date().toISOString()}).eq('id',rec.id).eq('created_by',uid);if(result.error){say('Could not update record: '+result.error.message,true);return;}loadIncidents();});actions.append(close);}if(actions.childElementCount)card.append(actions);box.append(card);
-   }
-  };
-  const selectOrganization=async org=>{selectedOrg=org;$('incident-area').hidden=false;$('selected-org-name').textContent=org.name+' · Internal records';await loadOrganizations();await loadIncidents();};
+  const uid=session.user.id, inviteApi=async body=>{const {data,error}=await client.functions.invoke('configkit-response-invitations',{body});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
+  $('app').hidden=false;say('Signed in. Workspace data is protected by organization membership policies.');
+  const labels={school:'School / education',community:'Community / volunteer',professional_response:'Professional response',public_partner:'Public service / partner'};
+  const cats={safety_concern:'Safety concern',facility_issue:'Facility issue',welfare_followup:'Welfare follow-up',exercise:'Training exercise',other:'Other'};
+  const statuses={submitted:'Submitted',reviewing:'Reviewing',closed:'Closed'};
+  const roles={owner:'Owner',admin:'Administrator',responder:'Responder',viewer:'Viewer'};
+  let selected=null,myRole=null,members=[];
+  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+  const actionButton=(txt,fn,secondary=true)=>{const b=node('button',secondary?'secondary':'',txt);b.type='button';b.addEventListener('click',fn);return b;};
+  const call=(action,extra={})=>inviteApi({action,organization_id:selected?.id,...extra});
+  async function loadInvitations(){
+    const box=$('invite-list');box.replaceChildren();
+    if(!['owner','admin'].includes(myRole)){box.textContent='Only owners and administrators can view pending invitations.';return;}
+    try{const r=await call('list');if(!r.invitations?.length){box.textContent='No pending invitations.';return;}
+      r.invitations.forEach(inv=>{const item=node('div','item');item.append(node('strong','',inv.email),node('p','muted',roles[inv.role]+' · Expires '+new Date(inv.expires_at).toLocaleDateString()));item.append(actionButton('Revoke invitation',async()=>{try{await call('revoke',{invitation_id:inv.id});say('Invitation revoked.');loadInvitations();}catch(e){say(e.message,true);}}));box.append(item);});
+    }catch(e){box.textContent=e.message;}
+  }
+  async function loadMembers(){
+    const box=$('member-list');box.replaceChildren();
+    try{const r=await call('members');members=r.members||[];const self=members.find(m=>m.user_id===uid);myRole=self?.role||null;
+      $('team-area').hidden=false;$('activity-area').hidden=false;
+      $('invite-form').hidden=!['owner','admin'].includes(myRole);
+      if(myRole!=='owner')$('invite-role').querySelector('option[value="admin"]').disabled=true;
+      if(!members.length){box.textContent='No members found.';return;}
+      members.forEach(m=>{const item=node('div','item'),head=node('div','item-head');head.append(node('strong','',roles[m.role]||m.role),node('span','pill',m.role==='owner'?'Protected owner':'Member'));item.append(head,node('p','muted','Account ID: '+m.user_id.slice(0,8)+'… · Joined '+new Date(m.created_at).toLocaleDateString()));
+        if(['owner','admin'].includes(myRole)&&m.role!=='owner'&&(myRole==='owner'||m.role!=='admin')){
+          const controls=node('div','actions'),select=node('select');['admin','responder','viewer'].filter(r=>myRole==='owner'||r!=='admin').forEach(r=>{const o=node('option','',roles[r]);o.value=r;o.selected=m.role===r;select.append(o);});
+          const save=actionButton('Save role',async()=>{try{await call('set_role',{user_id:m.user_id,role:select.value});say('Member role updated.');loadMembers();}catch(e){say(e.message,true);}});
+          const remove=actionButton('Remove member',async()=>{if(!confirm('Remove this member from the organization?'))return;try{await call('remove_member',{user_id:m.user_id});say('Member removed.');loadMembers();}catch(e){say(e.message,true);}});
+          controls.append(select,save,remove);item.append(controls);
+        }box.append(item);
+      });
+    }catch(e){box.textContent=e.message;}
+  }
+  async function loadIncidents(){
+    const box=$('incident-list');box.replaceChildren();if(!selected){box.textContent='Select a workspace.';return;}
+    const {data,error}=await client.from('configkit_response_incidents').select('id,category,summary,status,severity,assigned_to,created_at,updated_at').eq('organization_id',selected.id).order('created_at',{ascending:false}).limit(100);
+    if(error){box.textContent='Could not load records: '+error.message;return;}
+    if(!data?.length){box.textContent='No internal records in this workspace yet.';return;}
+    data.forEach(rec=>{
+      const card=node('article','item'),head=node('div','item-head');head.append(node('strong','',cats[rec.category]||'Internal record'),node('span','pill',(statuses[rec.status]||rec.status)+' · '+rec.severity));card.append(head,node('p','',rec.summary),node('small','muted','Created '+new Date(rec.created_at).toLocaleString()));
+      if(['owner','admin','responder'].includes(myRole)){
+        const controls=node('div','actions'),state=node('select');Object.entries(statuses).forEach(([v,l])=>{const o=node('option','',l);o.value=v;o.selected=rec.status===v;state.append(o);});
+        const assign=node('select');const un=node('option','','Unassigned');un.value='';assign.append(un);members.forEach(m=>{const o=node('option','',(roles[m.role]||m.role)+' · '+m.user_id.slice(0,8));o.value=m.user_id;o.selected=rec.assigned_to===m.user_id;assign.append(o);});
+        controls.append(state,assign,actionButton('Save updates',async()=>{const {error}=await client.from('configkit_response_incidents').update({status:state.value,assigned_to:assign.value||null,updated_at:new Date().toISOString()}).eq('id',rec.id);if(error){say('Could not update incident: '+error.message,true);return;}say('Incident record updated.');await loadIncidents();await loadActivity();}));
+        if(['owner','admin'].includes(myRole))controls.append(actionButton('Delete record',async()=>{if(!confirm('Delete this internal record and its timeline?'))return;const {error}=await client.from('configkit_response_incidents').delete().eq('id',rec.id);if(error){say(error.message,true);return;}say('Record deleted.');loadIncidents();loadActivity();}));
+        card.append(controls);
+      }
+      box.append(card);
+    });
+  }
+  async function loadActivity(){
+    const box=$('activity-list');box.replaceChildren();const {data,error}=await client.from('configkit_response_incident_events').select('id,incident_id,actor_id,event_type,details,created_at').eq('organization_id',selected.id).order('created_at',{ascending:false}).limit(100);
+    if(error){box.textContent='Could not load activity: '+error.message;return;}
+    if(!data?.length){box.textContent='No activity yet.';return;}
+    data.forEach(ev=>{const item=node('div','item');item.append(node('strong','',ev.event_type.replaceAll('_',' ')),node('p','muted','Incident '+ev.incident_id.slice(0,8)+'… · '+new Date(ev.created_at).toLocaleString()));const details=Object.entries(ev.details||{}).map(([k,v])=>k+': '+String(v)).join(' · ');if(details)item.append(node('small','muted',details));box.append(item);});
+  }
+  async function loadOrganizations(){
+    const box=$('org-list');box.replaceChildren();const {data,error}=await client.from('configkit_response_organizations').select('id,name,organization_type,verification_status,integration_status,created_at').order('created_at',{ascending:false});
+    if(error){box.textContent='Could not load workspaces: '+error.message;return;}
+    if(!data?.length){box.textContent='No workspaces yet. Create one to begin.';return;}
+    data.forEach(org=>{const b=node('button','org-button'+(selected?.id===org.id?' selected':''),org.name+' · '+(labels[org.organization_type]||'Organization')+' · '+(org.verification_status||'unverified'));b.type='button';b.addEventListener('click',()=>selectOrg(org));box.append(b);});
+  }
+  async function selectOrg(org){
+    selected=org;$('incident-area').hidden=false;$('selected-org-name').textContent=org.name+' · Internal records';$('team-area').hidden=false;$('activity-area').hidden=false;
+    $('org-form').querySelector('button').disabled=false;
+    await loadOrganizations();await loadMembers();
+    $('incident-form').hidden=myRole==='viewer';
+    await Promise.all([loadInvitations(),loadIncidents(),loadActivity()]);
+    say(org.name+' selected · '+(roles[myRole]||'Member')+' · Verification: '+(org.verification_status||'unverified')+' · Integrations: disabled.');
+  }
   $('org-form').addEventListener('submit',async e=>{
-   e.preventDefault();const name=$('org-name').value.trim(),type=$('org-type').value;if(name.length<2){say('Enter an organization name with at least two characters.',true);return;}
-   const {data:org,error}=await client.from('configkit_response_organizations').insert({name,organization_type:type,created_by:uid}).select('id,name,organization_type,created_at').single();
-   if(error){say('Could not create workspace: '+error.message,true);return;}
-   const membership=await client.from('configkit_response_members').insert({organization_id:org.id,user_id:uid,role:'owner'});
-   if(membership.error){await client.from('configkit_response_organizations').delete().eq('id',org.id);say('Workspace setup did not finish. Please try again. '+membership.error.message,true);return;}
-   e.target.reset();say('Workspace created. You are its owner.');await loadOrganizations();await selectOrganization(org);
+    e.preventDefault();const name=$('org-name').value.trim(),type=$('org-type').value;if(name.length<2){say('Enter a name with at least two characters.',true);return;}
+    const {data:org,error}=await client.from('configkit_response_organizations').insert({name,organization_type:type,created_by:uid}).select('id,name,organization_type,verification_status,integration_status,created_at').single();
+    if(error){say('Could not create workspace: '+error.message,true);return;}
+    const m=await client.from('configkit_response_members').insert({organization_id:org.id,user_id:uid,role:'owner'});
+    if(m.error){await client.from('configkit_response_organizations').delete().eq('id',org.id);say('Workspace setup did not finish: '+m.error.message,true);return;}
+    e.target.reset();say('Workspace created. You are the owner.');await selectOrg(org);
   });
-  $('incident-form').addEventListener('submit',async e=>{
-   e.preventDefault();if(!selectedOrg)return;const summary=$('incident-summary').value.trim();if(summary.length<5){say('Please add a short summary.',true);return;}
-   const {error}=await client.from('configkit_response_incidents').insert({organization_id:selectedOrg.id,created_by:uid,category:$('incident-category').value,summary,status:'submitted'});
-   if(error){say('Could not save internal record: '+error.message,true);return;}e.target.reset();say('Internal record saved. It has not been sent to anyone.');await loadIncidents();
+  $('invite-form').addEventListener('submit',async e=>{
+    e.preventDefault();try{const r=await call('create',{email:$('invite-email').value,role:$('invite-role').value});const result=$('invite-result');result.hidden=false;result.replaceChildren(node('strong','', 'Invitation created.'));const input=node('input');input.readOnly=true;input.value=r.invitation_url;input.setAttribute('aria-label','Invitation link');result.append(input,actionButton('Copy invitation link',async()=>{try{await navigator.clipboard.writeText(r.invitation_url);say('Invitation link copied.');}catch(_){input.select();say('Select and copy the invitation link manually.');}}),node('p','muted','Share this link only with the intended person. They must sign in using '+r.invitation.email+'. No invitation email is sent automatically.'));$('invite-email').value='';await loadInvitations();say('Invitation created; share the link securely.');}catch(e){say(e.message,true);}
   });
+  const params=new URLSearchParams(location.search),inviteId=params.get('response_invite');
+  if(inviteId){try{await inviteApi({action:'accept',invitation_id:inviteId});history.replaceState({},'',location.pathname);say('Organization invitation accepted.');}catch(e){say(e.message,true);}}
+  try{const incoming=await inviteApi({action:'my_invitations'});if(incoming.invitations?.length){const box=node('section','card wide'),h=node('h2','','Invitations for your account');box.append(h,node('p','muted','Accept invitations addressed to '+session.user.email+'.'));incoming.invitations.forEach(inv=>{const item=node('div','item');item.append(node('strong','',labels[inv.role]||roles[inv.role]||inv.role+' access'),node('p','muted','Organization ID: '+inv.organization_id.slice(0,8)+'… · Expires '+new Date(inv.expires_at).toLocaleDateString()),actionButton('Accept invitation',async()=>{try{await inviteApi({action:'accept',invitation_id:inv.id});say('Invitation accepted.');location.reload();}catch(e){say(e.message,true);}}));box.append(item);});$('app').prepend(box);}}catch(e){console.debug('Invitation inbox unavailable.',e.message);}
   await loadOrganizations();
- }catch(error){say(error.message||'Something went wrong while opening the platform.',true);}
+  const {data:orgs}=await client.from('configkit_response_organizations').select('id,name,organization_type,verification_status,integration_status').order('created_at',{ascending:false}).limit(1);
+  if(orgs?.length)await selectOrg(orgs[0]);
+ }catch(e){say(e.message||'Could not open the platform.',true);}
 })();
 </script>
+
 </body>
 </html>
