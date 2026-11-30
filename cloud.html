@@ -123,7 +123,8 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
    if(fileError)throw fileError;
    for(const file of files||[])if(file.name&&file.id)allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,size:Number(file.metadata?.size||0),created_at:file.created_at});
   }
-  cloudStorageBytes=allFiles.reduce((total,file)=>total+file.size,0);\n  if(!allFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No shared files yet. Upload a file to this workspace.';fileList.append(p);}
+  cloudStorageBytes=allFiles.reduce((total,file)=>total+file.size,0);
+  if(!allFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No shared files yet. Upload a file to this workspace.';fileList.append(p);}
   for(const file of allFiles){
    const row=document.createElement('div');row.className='event';
    const label=document.createElement('span');label.textContent=file.name+' · '+(file.owner===user.id?'you':file.owner);
