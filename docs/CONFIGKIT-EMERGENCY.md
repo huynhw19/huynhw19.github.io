@@ -40,3 +40,12 @@ ConfigKit Emergency is a personal safety centre connected to the shared ConfigKi
 - Internal records are for exercises and non-urgent internal follow-up only. The page does not provide real-time emergency intake, automatic notifications, dispatch, monitoring, responder verification, or partner-system integration.
 - This is an early development platform, not an official or monitored emergency-response service. Do not use it to request urgent help or store sensitive personal details.
 - Security verification confirmed RLS enabled and policies present: organizations (4), members (2), incidents (4). The project-wide Supabase security advisor still reports pre-existing findings in unrelated tables/functions; this feature does not resolve those broader findings.
+
+
+### Organization access-policy correction — 30 November 2026
+
+- During a follow-up security review, incorrect column comparisons were found in the organization-read and incident-membership policies.
+- Those policy predicates have been corrected to compare each membership row's `organization_id` with the actual organization or incident row ID, and to match the signed-in user's `auth.uid()`.
+- The corrected policies were re-read from `pg_policies` after the update. RLS remains enabled on all three organization tables.
+- Anonymous table privileges were checked and are not granted. Authenticated table privileges exist, with row access still governed by RLS.
+- This is a policy-definition verification, not a full multi-account browser test. Before real organizational use, test with separate accounts and representative roles.
