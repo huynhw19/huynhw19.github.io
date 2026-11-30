@@ -174,7 +174,7 @@ jobs:
           let published = false;
           for (let i = 0; i < 30; i++) {
             const response = await fetch(base + '/coding-studio.html?check=' + Date.now(), { cache: 'no-store' });
-            if (response.ok && (await response.text()).includes('data-coding-studio-build="2026-11-30-sound-lab"')) { published = true; break; }
+            if (response.ok && (await response.text()).includes('data-coding-studio-build="2026-12-01-game-inventory"')) { published = true; break; }
             await new Promise(resolve => setTimeout(resolve, 3000));
           }
           if (!published) throw new Error('Coding Studio has not appeared on the published site yet.');
@@ -199,6 +199,38 @@ jobs:
             toolboxNames = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
             if (toolboxNames.some(label => label.includes('🎹 Sound Lab'))) errors.push('Disabling Sound Lab did not remove its toolbox category.');
             await soundLabToggle.check();
+            await page.locator('#extension-search').fill('Game Inventory');
+            await page.waitForFunction(() => document.querySelectorAll('#extension-grid input[type=checkbox]').length === 1, null, { timeout: 15000 });
+            const inventoryToggle = page.locator('#extension-grid input[type=checkbox]').first();
+            if (!(await inventoryToggle.isChecked())) await inventoryToggle.check();
+            const inventoryWorks = await page.evaluate(() => {
+              const types = ['ckx_inventory_add','ckx_inventory_remove','ckx_inventory_has','ckx_inventory_count','ckx_inventory_get','ckx_inventory_list','ckx_inventory_clear'];
+              const registered = types.every(type => !!Blockly.Blocks[type] && typeof Blockly.JavaScript.forBlock[type] === 'function' && typeof Blockly.Python.forBlock[type] === 'function');
+              const api = window.ConfigKitStage;
+              api.inventoryClear();
+              api.inventoryAdd('key');
+              api.inventoryAdd('coin');
+              const before = { count: api.inventoryCount(), hasKey: api.inventoryHas('key'), first: api.inventoryGet(0), text: api.inventoryList() };
+              const saved = api.serialize();
+              api.inventoryClear();
+              api.restore(saved);
+              const restored = { count: api.inventoryCount(), hasCoin: api.inventoryHas('coin') };
+              const removed = api.inventoryRemove('key');
+              const afterRemove = api.inventoryCount();
+              api.inventoryClear();
+              return registered && before.count === 2 && before.hasKey && before.first === 'key' && before.text === 'key, coin'
+                && restored.count === 2 && restored.hasCoin && removed && afterRemove === 1 && api.inventoryCount() === 0;
+            });
+            if (!inventoryWorks) errors.push('Game Inventory blocks, generators, runtime operations or project persistence failed.');
+            let inventoryToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (!inventoryToolbox.some(label => label.includes('🎒 Game Inventory'))) errors.push('Game Inventory category was not added to the toolbox.');
+            await inventoryToggle.uncheck();
+            inventoryToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (inventoryToolbox.some(label => label.includes('🎒 Game Inventory'))) errors.push('Disabling Game Inventory did not remove its toolbox category.');
+            await inventoryToggle.check();
+            inventoryToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (!inventoryToolbox.some(label => label.includes('🎒 Game Inventory'))) errors.push('Re-enabling Game Inventory did not restore its toolbox category.');
+            await page.locator('#extension-search').fill('Sound Lab');
             toolboxNames = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
             if (!toolboxNames.some(label => label.includes('🎹 Sound Lab'))) errors.push('Re-enabling Sound Lab did not restore its toolbox category.');
             await page.locator('#extension-search').fill('');
