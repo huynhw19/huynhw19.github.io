@@ -62,6 +62,7 @@ revoke all on function private.configkit_cloud_is_member(uuid,text[]) from publi
 revoke all on function private.configkit_cloud_is_owner(uuid) from public;
 grant execute on function private.configkit_cloud_is_member(uuid,text[]) to authenticated;
 grant execute on function private.configkit_cloud_is_owner(uuid) to authenticated;
+grant usage on schema private to authenticated;
 
 create policy cloud_workspaces_select_member on public.configkit_cloud_workspaces for select to authenticated using(owner_id=(select auth.uid()) or private.configkit_cloud_is_member(id));
 create policy cloud_workspaces_insert_owner on public.configkit_cloud_workspaces for insert to authenticated with check(owner_id=(select auth.uid()));
