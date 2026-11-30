@@ -49,3 +49,27 @@ ConfigKit Emergency is a personal safety centre connected to the shared ConfigKi
 - The corrected policies were re-read from `pg_policies` after the update. RLS remains enabled on all three organization tables.
 - Anonymous table privileges were checked and are not granted. Authenticated table privileges exist, with row access still governed by RLS.
 - This is a policy-definition verification, not a full multi-account browser test. Before real organizational use, test with separate accounts and representative roles.
+
+
+## Organization response platform — expanded build (30 November 2026)
+
+- Organization UI: https://huynhw19.github.io/emergency-response.html
+- Organization types: school/education, community/volunteer, professional response organization, public-service/future partner.
+- Database tables:
+  - `configkit_response_organizations`: workspaces, organization type, verification status and integration status.
+  - `configkit_response_members`: account membership and roles (`owner`, `admin`, `responder`, `viewer`).
+  - `configkit_response_incidents`: internal records, severity, status and optional member assignment.
+  - `configkit_response_invitations`: expiring, email-bound invitations.
+  - `configkit_response_incident_events`: append-only activity events written by a database trigger.
+- RLS is enabled on the five response tables. Organization data is scoped by membership. Invitation rows have no direct client table grants; invitation actions run through the authenticated `configkit-response-invitations` Edge Function. Incident-event rows are read-only to authenticated members; anonymous access is revoked.
+- The incident write guard prevents changing an incident's organization or creator and checks that an assignee belongs to that organization.
+- Incident create is restricted to owner/admin/responder. Incident updates are restricted to owner/admin/responder. Deletion is restricted to owner/admin. Viewers are read-only.
+- Staff invitation links are created in the authenticated Edge Function, expire after seven days, and can only be accepted by a signed-in account whose email matches the invitation. Owners can invite admins; admins cannot grant admin roles. The owner role cannot be removed or changed through this interface.
+- Invitations are not automatically emailed. The inviter must share the generated link through an appropriate trusted channel. The app does not expose an organization-wide user directory.
+- Incident timeline events record creation, status changes, assignment changes and severity changes. The UI displays the timeline and current assignments.
+- Verification defaults to `unverified`; integration defaults to `disabled`. No self-service action can mark an organization verified or activate an emergency-service integration.
+- The activity timeline is an in-app record feed, not a push notification service. No email/SMS/push alerting, background monitoring, dispatch, call-centre operation or live responder location is implemented.
+- The Edge Function is deployed as `configkit-response-invitations`, ACTIVE version 2, with JWT verification enabled.
+- Database migrations applied: `configkit_emergency_response_platform_v2`, `configkit_emergency_response_write_guards`, and `configkit_emergency_response_event_privileges`.
+- Static HTML/JavaScript syntax was checked after the page update. Database table/policy/grant definitions were re-read. A live multi-account browser test, invitation acceptance test, email delivery test and independent security review have not been performed.
+- This platform is a development coordination tool only. It is not an emergency dispatch service or a verified professional response system. Do not submit real emergencies or sensitive personal/medical details. Immediate danger requires contacting the local emergency service directly.
