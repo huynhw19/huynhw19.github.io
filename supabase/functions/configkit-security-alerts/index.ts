@@ -49,7 +49,11 @@ Deno.serve(async (req: Request) => {
     .select("email_enabled,email_new_device,email_new_signin,email_password_changed,email_security_changed,email_app_access,email_account_changed")
     .eq("user_id", user.id).maybeSingle();
   if (preferenceError) return json({ error: "Could not load your email alert preferences." }, 500);
-  if (!preferences?.email_enabled) return json({ message: "Email alerts are turned off in your preferences." });
+  if (!preferences?.email_enabled) {
+    await admin.from("configkit_security_alerts").update({ email_status: "not_requested" })
+      .eq("user_id", user.id).eq("email_status", "pending");
+    return json({ message: "Email alerts are turned off in your preferences." });
+  }
 
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   const sender = Deno.env.get("CONFIGKIT_SECURITY_ALERT_FROM") || "";
