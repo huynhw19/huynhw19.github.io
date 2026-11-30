@@ -17,7 +17,7 @@ function renderScopes(root,selected,available=permissions.map(p=>p[0])){root.rep
 function chosen(root){return [...root.querySelectorAll('input:checked')].map(x=>x.value)}
 renderScopes($('create-scopes'),[]);
 if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){status.textContent='Authentication is not configured.';status.className='status error';return}
-const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const client=cfg.createClient({auth:{detectSessionInUrl:false}});
 const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user){location.replace('/login.html?next=extensions.html');return}
 status.textContent='Signed in. Manage your extensions below.';
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
