@@ -142,7 +142,10 @@ Deno.serve(async (req: Request) => {
       failed++;
     }
   }
-  return json({ ok: failed === 0, sent, failed, remaining: Math.max(0, (pending?.length || 0) - sent - failed), message: sent
+  const { count: remainingCount } = await admin.from("configkit_security_alerts")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id).eq("email_status", "pending");
+  return json({ ok: failed === 0, sent, failed, remaining: remainingCount || 0, message: sent
     ? sent + " security alert email(s) sent."
     : failed ? "Some security alert emails could not be sent. You can retry them."
     : "No pending security alert emails." });
