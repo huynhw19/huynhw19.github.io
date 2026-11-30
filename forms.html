@@ -51,7 +51,7 @@
 <footer>ConfigKit Forms · Powered by Supabase · <a href="privacy.html">Privacy policy</a></footer>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{},db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{},db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?cfg.createClient():null;
 const token=new URLSearchParams(location.search).get('p');let user=null,forms=[],selected=null,submissions=[],busy=false,activeTab='build';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types={short:'Short answer',paragraph:'Long answer',email:'Email',phone:'Phone number',url:'Website URL',number:'Number',date:'Date',time:'Time',datetime:'Date & time',single:'Multiple choice',multi:'Checkboxes',dropdown:'Dropdown',checkbox:'Yes / No',rating:'Rating (1–5)',scale:'Linear scale (1–10)',address:'Address',currency:'Currency amount',color:'Colour (hex)',month:'Month',week:'Week',page:'Page break'};
