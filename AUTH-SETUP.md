@@ -85,3 +85,17 @@ The Zoom button is now available on the login/sign-up page, but authentication w
 ConfigKit now has a dedicated invitation acceptance flow. For invitations sent through Supabase Admin Auth, set the per-invitation `redirectTo` URL to `https://huynhw19.github.io/accept-invitation.html?type=invite`. Add that exact URL to Supabase's allowed redirect URLs. The invited member is guided through the welcome and agreement page, password creation, and the optional account-security setup.
 
 See [INVITATION-ONBOARDING-SETUP.md](INVITATION-ONBOARDING-SETUP.md) for the server-side invitation example and the full flow. Invitation sending must happen from a trusted server or Edge Function using the service-role/secret key; never expose that key in browser code.
+
+
+## 11. ConfigKit Authentication — shared account and session
+
+All ConfigKit applications on `https://huynhw19.github.io` use the same Supabase Auth project and the shared browser session configured in `auth-config.js`. The shared `CONFIGKIT_AUTH.createClient()` factory applies persistent sessions, automatic token refresh, URL callback detection (unless an app explicitly opts out), and the common Supabase storage key.
+
+This keeps sign-in, sign-out, OAuth callbacks, passkeys, account recovery and MFA attached to the same ConfigKit identity across Cloud, Forms, Extensions, Scratch Studio, Account Settings and the other same-origin apps. The storage key deliberately retains Supabase's existing project-default key so this rollout does not require users to create new accounts or intentionally sign in again.
+
+Security notes:
+- The shared browser session is not an authorization boundary. Every database table, Storage bucket and Edge Function must continue enforcing ownership, workspace membership and permissions server-side.
+- Never store service-role keys, provider secrets or privileged API tokens in browser code.
+- A sign-out from an app using the shared session signs the user out of the other ConfigKit apps in that browser. Global sign-out additionally revokes refresh sessions according to Supabase Auth behavior.
+- Apps that need a special callback mode can pass an auth option to `CONFIGKIT_AUTH.createClient()`; the shared storage key remains enforced.
+- This central session applies to ConfigKit apps on the same website origin. It does not silently sign users into unrelated domains or third-party websites.
