@@ -24,6 +24,10 @@
 <section class="card"><h2>Multi-factor security</h2><p class="muted">Review the authenticator factors registered to your account.</p><div id="factor-list" class="muted">Checking security factors…</div><a href="account-settings.html">Manage authenticator and recovery codes →</a></section>
 <section class="card"><h2>Current session</h2><p class="muted">This browser's active ConfigKit session.</p><p><strong>Session:</strong> <span class="pill">Active</span></p><p id="session-expiry" class="muted"></p><div class="actions"><button class="secondary" id="refresh-session">Refresh session</button><button class="danger" id="sign-out">Sign out here</button></div></section>
 <section class="card"><h2>Sign out everywhere</h2><p class="muted">End refresh sessions across ConfigKit devices and browsers. You may need to sign in again on your other devices.</p><button class="danger" id="global-sign-out">Sign out all sessions</button></section>
+<section class="card wide"><h2>Devices and active sessions</h2><p class="muted">Review sessions currently registered with ConfigKit. You can end a session on another device without signing out this browser.</p><div id="device-session-list" class="muted" role="list" aria-live="polite">Loading your devices…</div></section>
+<section class="card"><h2>Recent security activity</h2><p class="muted">Recent sign-in, sign-out and account security events recorded by Supabase Auth. IP addresses and tokens are not shown.</p><div id="security-activity-list" class="muted" aria-live="polite">Loading security activity…</div></section>
+<section class="card"><h2>Third-party app access</h2><p class="muted">Review apps that have permission to connect to your ConfigKit identity.</p><div id="oauth-grants-list" class="muted" aria-live="polite">Loading app permissions…</div><a href="connected-apps.html">Open full app permissions page →</a></section>
+<section class="card wide"><h2>Lock ConfigKit account</h2><p class="muted">Temporarily lock ConfigKit and end refreshable sessions across devices. Already-issued access tokens may remain valid until they expire.</p><button class="danger" id="lock-account">Lock account and sign out</button><p id="lock-account-status" class="muted" role="status"></p></section>
 <section class="card wide"><h2>Connected ConfigKit apps</h2><p class="muted">Open the apps that use your shared ConfigKit identity. Each app still enforces its own permissions.</p><div class="app-list">
 <a class="app" href="cloud.html">ConfigKit Cloud<span>Workspaces and cloud projects</span></a>
 <a class="app" href="forms.html">ConfigKit Forms<span>Forms and responses</span></a>
@@ -69,6 +73,108 @@
   $('password-form').addEventListener('submit',async e=>{e.preventDefault();const password=$('new-password').value,confirm=$('confirm-password').value;if(password.length<8){say('password-status','Use at least 8 characters.',true);return}if(password!==confirm){say('password-status','The passwords do not match.',true);return}try{const result=await client.auth.updateUser({password});if(result.error)throw result.error;$('password-form').reset();say('password-status','Password updated successfully.')}catch(err){say('password-status',err.message||'Could not update password.',true)}});
   try{const identities=await client.auth.getUserIdentities();if(identities.error)throw identities.error;const list=identities.data.identities||[];$('identity-list').innerHTML=list.length?list.map(x=>'<div class="status"><strong>'+String(x.provider||'Sign-in provider').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><br><span class="muted">'+String(x.identity_data?.email||x.identity_data?.preferred_username||'Linked identity').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</span></div>').join(''):'No linked provider identities were returned.'}catch(err){$('identity-list').textContent='Could not load linked providers: '+err.message}
   try{const factors=await client.auth.mfa.listFactors();if(factors.error)throw factors.error;const all=[...(factors.data.totp||[]),...(factors.data.phone||[])];$('factor-list').innerHTML=all.length?all.map(f=>'<div class="status"><strong>'+String(f.factor_type||'Security factor')+'</strong> · '+String(f.status||'status unavailable')+'</div>').join(''):'No authenticator or phone MFA factors are currently listed.'}catch(err){$('factor-list').textContent='Could not load MFA status: '+err.message}
+
+  // Device inventory is backed by auth.sessions and an ownership-checked RPC.
+  function describeDevice(ua){
+    const value=ua||'';let browser='Browser';
+    if(/Edg\\//.test(value))browser='Microsoft Edge';
+    else if(/Firefox\\//.test(value))browser='Firefox';
+    else if(/Chrome\\//.test(value))browser='Chrome';
+    else if(/Safari\\//.test(value)&&!/Chrome\\//.test(value))browser='Safari';
+    const device=/iPhone/i.test(value)?'iPhone':/iPad/i.test(value)?'iPad':/Android/i.test(value)?'Android device':/Macintosh|Mac OS/i.test(value)?'Mac':/Windows/i.test(value)?'Windows PC':/Linux/i.test(value)?'Linux device':'Unknown device';
+    return device+' · '+browser;
+  }
+  async function loadSecurityCentre(){
+    const list=$('device-session-list');
+    try{
+      const token=session.access_token,part=token.split('.')[1];
+      if(!part)throw new Error('The current session could not be identified.');
+      const payload=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/')));
+      const currentId=payload.session_id;
+      if(!currentId||!/^[0-9a-f-]{36}$/i.test(currentId))throw new Error('The current session ID is unavailable.');
+      const ua=navigator.userAgent||'';
+      const {error:trackError}=await client.from('configkit_device_sessions').upsert({
+        session_id:currentId,user_id:user.id,device_name:describeDevice(ua),
+        user_agent:ua.slice(0,1000),last_seen_at:new Date().toISOString()
+      },{onConflict:'session_id'});
+      if(trackError)console.warn('Device label update was skipped:',trackError);
+      const {data:rows,error}=await client.rpc('list_my_auth_sessions');
+      if(error)throw error;
+      list.replaceChildren();
+      if(!rows?.length){list.textContent='No active sessions were returned.';}
+      for(const item of rows||[]){
+        const row=document.createElement('div');row.className='status';row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='center';row.style.gap='12px';
+        const detail=document.createElement('div');detail.style.minWidth='0';
+        const title=document.createElement('strong');title.textContent=describeDevice(item.user_agent||item.device_name||'');
+        const when=document.createElement('div');when.className='muted';
+        const last=item.refreshed_at||item.created_at;
+        when.textContent='Signed in '+(item.created_at?new Date(item.created_at).toLocaleString():'date unavailable')+' · Last active '+(last?new Date(last).toLocaleString():'unknown');
+        detail.append(title,when);
+        const isCurrent=!!item.is_current||item.session_id===currentId;
+        if(isCurrent){const current=document.createElement('span');current.className='pill';current.textContent='This device';detail.append(current);}
+        row.append(detail);
+        if(!isCurrent){
+          const revoke=document.createElement('button');revoke.type='button';revoke.className='danger';revoke.textContent='Revoke';
+          revoke.addEventListener('click',async()=>{
+            if(!confirm('End this device session? It will need to sign in again.'))return;
+            revoke.disabled=true;revoke.textContent='Revoking…';
+            try{const result=await client.rpc('revoke_my_auth_session',{p_session_id:item.session_id});if(result.error)throw result.error;if(!result.data)throw new Error('That session is no longer active.');row.remove();say('status','Device session revoked. An already-issued access token may remain valid until it expires.');}
+            catch(err){revoke.disabled=false;revoke.textContent='Revoke';say('status',err.message||'Could not revoke that session.',true);}
+          });
+          row.append(revoke);
+        }
+        list.append(row);
+      }
+    }catch(err){list.textContent='Device sessions could not be loaded: '+(err.message||'Please try again.');}
+    const activity=$('security-activity-list');
+    try{
+      const {data,error}=await client.rpc('list_my_auth_activity');
+      if(error)throw error;
+      activity.replaceChildren();
+      const labels={login:'Signed in',logout:'Signed out',token_refreshed:'Session refreshed',token_revoked:'Session token revoked',challenge_created:'Security challenge created',verification_attempted:'Verification attempted',factor_in_progress:'MFA setup or verification started',factor_deleted:'MFA factor removed',user_modified:'Account details changed'};
+      if(!data?.length){activity.textContent='No recent security events were returned.';return;}
+      for(const event of data){
+        const line=document.createElement('div');line.className='status';
+        const label=document.createElement('strong');label.textContent=labels[event.event_type]||'Account security event';
+        const date=document.createElement('div');date.className='muted';date.textContent=event.occurred_at?new Date(event.occurred_at).toLocaleString():'Time unavailable';
+        line.append(label,date);activity.append(line);
+      }
+    }catch(err){activity.textContent='Security activity is temporarily unavailable: '+(err.message||'Please try again.');}
+    const grants=$('oauth-grants-list');
+    try{
+      const {data,error}=await client.auth.oauth.listGrants();
+      if(error)throw error;
+      grants.replaceChildren();
+      if(!data?.length){grants.textContent='No third-party apps currently have access.';}
+      for(const grant of data||[]){
+        const row=document.createElement('div');row.className='status';
+        const title=document.createElement('strong');title.textContent=grant.client?.name||'Connected application';
+        const scope=document.createElement('div');scope.className='muted';scope.textContent='Permissions: '+((grant.scopes||[]).join(', ')||'Not listed');
+        row.append(title,scope);
+        const revoke=document.createElement('button');revoke.type='button';revoke.className='danger';revoke.textContent='Revoke access';
+        revoke.addEventListener('click',async()=>{
+          if(!confirm('Revoke access for '+title.textContent+'?'))return;
+          revoke.disabled=true;
+          const result=await client.auth.oauth.revokeGrant({clientId:grant.client.id});
+          if(result.error){revoke.disabled=false;say('status','Could not revoke app access: '+result.error.message,true);return;}
+          row.remove();say('status','Third-party app access revoked.');
+        });
+        row.append(revoke);grants.append(row);
+      }
+    }catch(err){grants.textContent='Third-party app permissions could not be loaded. Use the full permissions page to retry.';}
+  }
+  await loadSecurityCentre();
+  $('lock-account').addEventListener('click',async()=>{
+    if(!confirm('Lock your ConfigKit account and sign out all active devices? You will need to sign in again to unlock it.'))return;
+    const button=$('lock-account');button.disabled=true;$('lock-account-status').textContent='Locking account…';
+    try{
+      const result=await client.rpc('lock_my_account');if(result.error)throw result.error;
+      const signout=await client.auth.signOut({scope:'global'});
+      if(signout.error)throw signout.error;
+      location.replace('account-locked.html');
+    }catch(err){$('lock-account-status').textContent=err.message||'Could not lock the account.';button.disabled=false;}
+  });
+
   $('refresh-session').addEventListener('click',async()=>{const r=await client.auth.refreshSession();if(r.error){status.textContent='Session refresh failed: '+r.error.message;status.classList.add('error');return}session=r.data.session;expiry();status.textContent='Session refreshed.'});
   $('sign-out').addEventListener('click',async()=>{const r=await client.auth.signOut({scope:'local'});if(r.error){status.textContent='Sign-out failed: '+r.error.message;status.classList.add('error');return}location.replace('login.html')});
   $('global-sign-out').addEventListener('click',async()=>{if(!confirm('Sign out all ConfigKit sessions for this account?'))return;const r=await client.auth.signOut({scope:'global'});if(r.error){status.textContent='Could not sign out all sessions: '+r.error.message;status.classList.add('error');return}location.replace('login.html?message=You%20have%20been%20signed%20out%20everywhere')});
