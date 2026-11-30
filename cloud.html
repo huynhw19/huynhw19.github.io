@@ -140,7 +140,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   for(const x of [team,deployments,domains,dataRows,usage,audit,subs])if(x.error)throw x.error;
   const currentRole=team.data.find(m=>m.user_id===user.id)?.role||'viewer';
   const canBuild=['owner','admin','developer'].includes(currentRole),canAdmin=['owner','admin'].includes(currentRole);
-  $('member-form').hidden=!canAdmin;$('existing-member-form').hidden=!canAdmin;if(canAdmin)await loadInvitations();$('domain-form').hidden=!canBuild;$('data-form').hidden=!canBuild;$('cloud-file-form').hidden=!canBuild;$('new-project').disabled=!canBuild;
+  $('member-form').hidden=!canAdmin;$('existing-member-form').hidden=!canAdmin;$('invitation-list').hidden=!canAdmin;if(canAdmin)await loadInvitations();$('domain-form').hidden=!canBuild;$('data-form').hidden=!canBuild;$('cloud-file-form').hidden=!canBuild;$('new-project').disabled=!canBuild;
 
 
   const fileList=$('cloud-file-list');fileList.replaceChildren();
