@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Cloud — projects, teams, services and developer tools in one cloud console.">
+<title>ConfigKit Cloud</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<script src="auth-config.js?v=cloud-console-1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<style>
+:root{color-scheme:light;--ink:#17251f;--muted:#65756c;--line:#dfe8e2;--paper:#f4f8f5;--white:#fff;--green:#176344;--deep:#104b33;--mint:#e5f3e9;--blue:#edf3ff;--gold:#fff7e8;--red:#a23b3b;--shadow:0 16px 38px #12362510}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}.shell{width:min(1220px,calc(100% - 32px));margin:auto}
+header{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{font-size:1.1rem;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:10px}.brand img{width:34px;height:34px}nav{display:flex;gap:14px;flex-wrap:wrap}nav a{font-weight:650;font-size:.92rem}
+main{padding:30px 0 56px}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}.eyebrow{font-size:.75rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(2.2rem,6vw,3.5rem);line-height:1.05;letter-spacing:-.045em;margin:.45rem 0}.muted{color:var(--muted)}.hero p{margin:.5rem 0 0;max-width:680px}.hero-actions,.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border-radius:10px;padding:10px 14px;background:var(--green);color:white;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}button.secondary,.button.secondary{background:white;color:var(--deep);border-color:var(--line)}button:disabled{opacity:.55;cursor:wait}
+.status{padding:12px 15px;background:white;border:1px solid var(--line);border-radius:12px;margin:14px 0}.status.error{background:#fff5f5;color:var(--red);border-color:#efcccc}.status:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.panel,.metric,.service,.project{background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel{padding:18px;grid-column:span 12}.metric{padding:16px;grid-column:span 3}.metric strong{display:block;font-size:1.75rem;line-height:1.3}.metric span{font-size:.86rem;color:var(--muted)}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.section-head h2{margin:0;font-size:1.12rem}
+.workspace-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.workspace-bar select{min-width:min(100%,280px)}input,select,textarea{font:inherit;color:var(--ink);background:white;border:1px solid #cbd8d0;border-radius:9px;padding:10px 11px;max-width:100%}input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #86c9a2;outline-offset:2px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-weight:700}.field input,.field textarea,.field select{width:100%}.field textarea{min-height:78px;resize:vertical}
+.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.service{padding:14px;box-shadow:none}.service .ico{font-size:1.35rem}.service h3{font-size:1rem;margin:.3rem 0}.service p{font-size:.88rem;color:var(--muted);margin:.2rem 0 .7rem}.tag{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--mint);color:var(--deep);font-size:.75rem;font-weight:750}.tag.planned{background:var(--gold);color:#74541c}
+.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.project{padding:14px;box-shadow:none}.project h3{margin:0 0 4px;font-size:1rem}.project p{margin:4px 0;color:var(--muted);font-size:.88rem}.project small{color:var(--muted)}.empty{border:1px dashed #c6d6cb;border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
+.event-list{display:grid;gap:8px}.event{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0}.event:last-child{border:0}.event time{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{background:var(--blue);border:1px solid #dce5f7;border-radius:12px;padding:13px;color:#29416d;font-size:.9rem}
+[hidden]{display:none!important}footer{padding:18px 0 35px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:800px){.metric{grid-column:span 6}.two-col{grid-template-columns:1fr}}@media(max-width:520px){header{padding:12px 0}nav{gap:9px}.metric{grid-column:span 6}.hero-actions{width:100%}.hero-actions button{flex:1}}
+</style>
+</head>
+<body>
+<header class="shell"><a class="brand" href="dashboard.html"><img src="configkit-symbol.svg" alt="">ConfigKit Cloud</a><nav><a href="dashboard.html">Main dashboard</a><a href="drive.html">Drive</a><a href="extensions.html">Extensions</a><a href="forms.html">Forms</a><a href="account-settings.html">Account</a></nav></header>
+<main class="shell">
+<section class="hero"><div><div class="eyebrow">Your cloud control plane</div><h1>Everything, connected.</h1><p class="muted">Manage your ConfigKit workspaces and projects, then jump into the services you already use.</p></div><div class="hero-actions"><button id="new-workspace-top" type="button">＋ New workspace</button><button class="secondary" id="signout" type="button">Sign out</button></div></section>
+<div id="status" class="status" role="status" aria-live="polite">Checking your ConfigKit session…</div>
+<section id="console" hidden>
+<div class="panel"><div class="section-head"><h2>Workspace</h2><div class="workspace-bar"><select id="workspace-select" aria-label="Select workspace"></select><button class="secondary" id="new-workspace" type="button">＋ Create</button></div></div><p class="muted" id="workspace-description">Choose a workspace to view its cloud projects.</p></div>
+<div class="grid" style="margin-top:14px">
+<div class="metric"><span>Projects</span><strong id="project-count">0</strong></div><div class="metric"><span>Team members</span><strong id="member-count">1</strong></div><div class="metric"><span>Recent events</span><strong id="event-count">0</strong></div><div class="metric"><span>Cloud services</span><strong>4</strong></div>
+<section class="panel"><div class="section-head"><h2>Projects</h2><button id="new-project" type="button">＋ New project</button></div><div id="projects" class="projects"><div class="empty">Loading projects…</div></div></section>
+<section class="panel"><div class="section-head"><h2>ConfigKit services</h2><span class="muted" style="font-size:.82rem">Connected product links</span></div><div class="services">
+<article class="service"><div class="ico">▤</div><h3>Cloud Drive</h3><p>Private files, folders and storage management.</p><span class="tag">Available</span><p><a href="drive.html">Open Drive →</a></p></article>
+<article class="service"><div class="ico">⌘</div><h3>Developer Extensions</h3><p>Register apps, manage permissions and API tokens.</p><span class="tag">Available</span><p><a href="extensions.html">Open developer console →</a></p></article>
+<article class="service"><div class="ico">▦</div><h3>Forms</h3><p>Create forms and review submissions.</p><span class="tag">Available</span><p><a href="forms.html">Open Forms →</a></p></article>
+<article class="service"><div class="ico">◈</div><h3>Scratch Studio</h3><p>Build and manage Scratch projects.</p><span class="tag">Available</span><p><a href="scratch-studio.html">Open Scratch Studio →</a></p></article>
+<article class="service"><div class="ico">↗</div><h3>Website hosting</h3><p>Deployment pipelines, domains and build logs.</p><span class="tag planned">Planned</span></article>
+<article class="service"><div class="ico">▧</div><h3>Managed databases</h3><p>Provisioning, backups and project-level data tools.</p><span class="tag planned">Planned</span></article>
+<article class="service"><div class="ico">♧</div><h3>Team administration</h3><p>Invitations, role management and organization settings.</p><span class="tag planned">Foundation ready</span></article>
+<article class="service"><div class="ico">◉</div><h3>Monitoring &amp; usage</h3><p>Service health, metering and quota reporting.</p><span class="tag planned">Planned</span></article>
+</div></section>
+<div class="two-col"><section class="panel"><div class="section-head"><h2>Recent activity</h2></div><div id="events" class="event-list"><p class="muted">No activity yet.</p></div></section><section class="panel"><div class="section-head"><h2>Cloud platform status</h2></div><p class="muted">Your workspace and project control plane is connected. Hosting deployments, managed database provisioning, billing and live usage metering are not enabled yet.</p><div class="note">This console shows real workspace and project records. Planned services are clearly labelled and won't appear as operational until their backends are implemented.</div></section></div>
+</div>
+</section>
+<footer>ConfigKit Cloud · Built on your ConfigKit account · <a href="docs/CONFIGKIT-CLOUD.md">Cloud roadmap &amp; documentation</a></footer>
+</main>
+<div id="modal" class="shell" hidden style="position:fixed;inset:0;z-index:20;background:#10251d88;display:grid;place-items:center;padding:16px;max-width:none;width:100%">
+<div class="panel" style="width:min(500px,100%);box-shadow:0 25px 70px #0004"><div class="section-head"><h2 id="modal-title">Create workspace</h2><button class="secondary" id="modal-close" type="button">Close</button></div><form id="create-form"><div class="field" id="name-field"><label for="item-name">Name</label><input id="item-name" maxlength="100" required placeholder="My workspace"></div><div class="field" id="slug-field"><label for="item-slug">URL slug</label><input id="item-slug" maxlength="48" required pattern="[a-z0-9][a-z0-9-]{1,46}[a-z0-9]" placeholder="my-workspace"></div><div class="field" id="type-field" hidden><label for="item-type">Project type</label><select id="item-type"><option value="website">Website</option><option value="app" selected>App</option><option value="api">API</option><option value="data">Data project</option><option value="workspace">Workspace</option></select></div><div class="field" id="description-field"><label for="item-description">Description (optional)</label><textarea id="item-description" maxlength="1000" placeholder="What are you building?"></textarea></div><p id="form-error" class="muted" role="status"></p><div class="actions"><button type="submit" id="form-submit">Create</button><button class="secondary" type="button" id="modal-cancel">Cancel</button></div></form></div></div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id), status=$('status');
+ const cfg=window.CONFIGKIT_AUTH||{};
+ const say=(msg,bad=false)=>{status.textContent=msg;status.classList.toggle('error',bad);status.hidden=false;};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){say('ConfigKit authentication is not configured.',true);return;}
+ const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ let user=null,workspaces=[],activeWorkspace=null,mode='workspace';
+ const slugify=s=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
+ const escapeText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const openModal=kind=>{mode=kind;$('modal-title').textContent=kind==='workspace'?'Create workspace':'Create project';$('name-field').querySelector('label').textContent=kind==='workspace'?'Workspace name':'Project name';$('item-name').placeholder=kind==='workspace'?'My workspace':'My first app';$('slug-field').hidden=kind==='workspace'?false:false;$('type-field').hidden=kind==='workspace';$('item-description').maxLength=kind==='workspace'?500:1000;$('item-description').value='';$('item-name').value='';$('item-slug').value='';$('form-error').textContent='';$('form-submit').textContent=kind==='workspace'?'Create workspace':'Create project';$('modal').hidden=false;$('item-name').focus();};
+ const closeModal=()=>{$('modal').hidden=true;};
+ const logEvent=async(type,summary,projectId=null)=>{const {error}=await db.from('configkit_cloud_project_events').insert({workspace_id:activeWorkspace,project_id:projectId,actor_id:user.id,event_type:type,summary});if(error)console.warn('Cloud event not recorded:',error.message);};
+ const loadWorkspace=async()=>{
+  if(!activeWorkspace)return;
+  const w=workspaces.find(x=>x.id===activeWorkspace);$('workspace-description').textContent=w?.description||('Workspace slug: '+(w?.slug||''));
+  const [projects,members,events]=await Promise.all([
+   db.from('configkit_cloud_projects').select('id,name,slug,project_type,status,description,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}),
+   db.from('configkit_cloud_workspace_members').select('user_id,role').eq('workspace_id',activeWorkspace),
+   db.from('configkit_cloud_project_events').select('id,event_type,summary,created_at').eq('workspace_id',activeWorkspace).order('created_at',{ascending:false}).limit(8)
+  ]);
+  if(projects.error)throw projects.error;if(members.error)throw members.error;if(events.error)throw events.error;
+  $('project-count').textContent=projects.data.length;$('member-count').textContent=members.data.length;$('event-count').textContent=events.data.length;
+  const box=$('projects');box.replaceChildren();
+  if(!projects.data.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No projects yet. Create your first cloud project to get started.';box.append(empty);}
+  for(const p of projects.data){const card=document.createElement('article');card.className='project';const h=document.createElement('h3');h.textContent=p.name;const desc=document.createElement('p');desc.textContent=p.description||'No description added.';const small=document.createElement('small');small.textContent=p.project_type.toUpperCase()+' · '+p.status+' · /'+p.slug;card.append(h,desc,small);box.append(card);}
+  const eventBox=$('events');eventBox.replaceChildren();
+  if(!events.data.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Workspace activity will appear here.';eventBox.append(empty);}
+  for(const e of events.data){const row=document.createElement('div');row.className='event';const msg=document.createElement('span');msg.textContent=e.summary;const time=document.createElement('time');time.textContent=new Date(e.created_at).toLocaleString();row.append(msg,time);eventBox.append(row);}
+ };
+ const load=async()=>{
+  const {data,error}=await db.auth.getSession();if(error)throw error;user=data.session?.user;
+  if(!user){say('Please sign in to use ConfigKit Cloud. Redirecting to login…');setTimeout(()=>location.href='login.html?next=cloud.html',700);return;}
+  $('console').hidden=false;
+  const {data:rows,error:queryError}=await db.from('configkit_cloud_workspaces').select('id,name,slug,description,created_at').order('created_at',{ascending:false});
+  if(queryError)throw queryError;workspaces=rows||[];
+  const select=$('workspace-select');select.replaceChildren();
+  for(const w of workspaces){const o=document.createElement('option');o.value=w.id;o.textContent=w.name;select.append(o);}
+  if(!workspaces.length){say('Welcome to ConfigKit Cloud. Create your first workspace to get started.');$('projects').innerHTML='<div class="empty">Create a workspace to start building in ConfigKit Cloud.</div>';$('project-count').textContent='0';$('member-count').textContent='0';$('event-count').textContent='0';openModal('workspace');return;}
+  activeWorkspace=workspaces[0].id;select.value=activeWorkspace;await loadWorkspace();say('Connected to ConfigKit Cloud.');
+ };
+ $('workspace-select').addEventListener('change',async e=>{activeWorkspace=e.target.value;try{await loadWorkspace();}catch(err){say(err.message,true);}});
+ $('new-workspace').addEventListener('click',()=>openModal('workspace'));$('new-workspace-top').addEventListener('click',()=>openModal('workspace'));$('new-project').addEventListener('click',()=>{if(activeWorkspace)openModal('project');});
+ $('modal-close').addEventListener('click',closeModal);$('modal-cancel').addEventListener('click',closeModal);
+ $('item-name').addEventListener('input',()=>{if(!$('item-slug').dataset.edited)$('item-slug').value=slugify($('item-name').value);});
+ $('item-slug').addEventListener('input',()=>{$('item-slug').dataset.edited='true';$('item-slug').value=slugify($('item-slug').value);});
+ $('create-form').addEventListener('submit',async e=>{
+  e.preventDefault();$('form-submit').disabled=true;$('form-error').textContent='Creating…';
+  const name=$('item-name').value.trim(),slug=slugify($('item-slug').value),description=$('item-description').value.trim();
+  try{
+   if(mode==='workspace'){
+    const {data:w,error}=await db.from('configkit_cloud_workspaces').insert({owner_id:user.id,name,slug,description}).select('id,name,slug,description,created_at').single();if(error)throw error;
+    const {error:memberError}=await db.from('configkit_cloud_workspace_members').insert({workspace_id:w.id,user_id:user.id,role:'owner'});if(memberError)throw memberError;
+    workspaces.unshift(w);activeWorkspace=w.id;await logEvent('workspace_created','Created workspace '+name);closeModal();await load();
+   }else{
+    const {data:p,error}=await db.from('configkit_cloud_projects').insert({workspace_id:activeWorkspace,name,slug,project_type:$('item-type').value,description,created_by:user.id}).select('id').single();if(error)throw error;
+    await logEvent('project_created','Created project '+name,p.id);closeModal();await loadWorkspace();say('Project created.');
+   }
+  }catch(err){$('form-error').textContent=err.message||'Could not create this item.';}
+  finally{$('form-submit').disabled=false;}
+ });
+ $('signout').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)say(error.message,true);else location.href='login.html';});
+ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.href='login.html';});
+ load().catch(err=>say(err.message||'Could not load ConfigKit Cloud.',true));
+})();
+</script>
+<script src="/cookie-consent.js?v=2" defer></script>
+</body></html>
