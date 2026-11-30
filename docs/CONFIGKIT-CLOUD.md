@@ -110,3 +110,5 @@ The Cloud Console supports upload, list and download, and permitted deletion of 
 The existing ConfigKit Extensions API and developer console are linked from Cloud. It already provides extension registration, scopes, owner approvals, token creation/revocation and audit. Workspace-specific API credentials, webhooks and SDK packages remain future integration work.
 
 The Cloud Console calculates a live shared Drive byte total from the private bucket's listed file metadata. This is a current storage measurement only; plan quotas, enforcement, and billing meter ingestion are not active.
+
+The Cloud Console hides workspace administration and build controls from viewers, and hides owner/admin member management from non-admin roles. Database RLS remains the authoritative permission boundary.
