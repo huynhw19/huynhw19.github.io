@@ -67,3 +67,25 @@ The first owner membership is created by the signed-in user after workspace crea
 - Use separate project credentials and least-privilege scopes.
 - Record sensitive administrative changes in append-only audit records.
 - Do not display a service as operational until its backend and tests are complete.
+
+## Additional foundations added
+
+The service metadata layer now includes:
+- Deployment records with environment/provider/status metadata.
+- Custom domain records and verification status.
+- Managed data-instance records and backup metadata.
+- Workspace invitation records.
+- Append-only-by-policy admin audit entries.
+- Plan, subscription and invoice metadata tables.
+
+The Cloud Console now shows team membership, deployment history, custom domains, managed data projects, usage, audit and billing sections. Existing ConfigKit users can be added to a workspace by user UUID with an assigned non-owner role.
+
+These are control-plane records, not infrastructure automation. Domain registration does not configure DNS or TLS; data-instance registration does not provision a database; deployment records do not trigger a build; usage rows require a trusted ingestion service; and billing metadata requires a verified payment-provider webhook. Email invitation delivery and acceptance are not yet connected.
+
+## Security notes
+
+- Workspace owners cannot be replaced or promoted through ordinary member-role updates.
+- Owners/admins can add, update and remove non-owner workspace members.
+- Developers can register pending domain and planned data-resource metadata.
+- Sensitive billing, backup and administrative audit records are restricted to workspace owners/admins.
+- The browser never stores database passwords, service-role keys or provider secrets.
