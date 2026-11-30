@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
     const prefKey = alert.event_key === "new_device" ? "email_new_device"
       : alert.event_key === "new_signin" ? "email_new_signin"
       : ["password_changed", "password_recovery_requested"].includes(alert.event_key) ? "email_password_changed"
-      : alert.event_key.startsWith("oauth_app_") ? "email_app_access"
+      : (alert.event_key.startsWith("oauth_app_") || alert.event_key.startsWith("extension_app_") || alert.event_key.startsWith("extension_token_")) ? "email_app_access"
       : ["account_changed", "email_changed"].includes(alert.event_key) ? "email_account_changed"
       : "email_security_changed";
     if (!preferences[prefKey]) {
