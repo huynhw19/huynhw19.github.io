@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Emergency Response — private organization workspaces and internal safety records.">
+<title>ConfigKit Emergency Response</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f5f8f5;--green:#226b51;--deep:#174b39;--mint:#e8f4ed;--red:#9b3030;--amber:#8a5700}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header{background:#fff;border-bottom:1px solid var(--line)}.top{max-width:1120px;margin:auto;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:800;text-decoration:none;color:var(--ink);font-size:1.15rem}nav{display:flex;gap:14px;flex-wrap:wrap}main{width:min(1120px,calc(100% - 32px));margin:28px auto 60px}.hero{padding:12px 0 20px}.eyebrow{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--green)}h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;margin:8px 0}h2{font-size:1.2rem;margin:0 0 8px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.wide{grid-column:1/-1}.field{margin:12px 0}label{display:block;font-weight:650;margin-bottom:5px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #cbd6d0;border-radius:9px;font:inherit;background:#fff;color:#17231f}textarea{min-height:100px;resize:vertical}button,.button{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border:0;border-radius:9px;background:var(--green);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}button:hover,.button:hover{background:var(--deep)}button.secondary{background:#edf4ef;color:var(--deep)}button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap}.status{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:12px 0}.status.error{border-color:#e7bcbc;color:var(--red);background:#fff8f8}.notice{border-left:4px solid #d69a32;padding:10px 14px;background:#fff9ed;border-radius:7px}.item{border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.pill{display:inline-block;border-radius:99px;padding:3px 9px;background:var(--mint);color:var(--deep);font-size:.8rem;font-weight:700}.org-button{width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:6px 0}.org-button.selected{border-color:var(--green);background:var(--mint)}[hidden]{display:none!important}footer{max-width:1120px;margin:auto;padding:20px 22px 36px;border-top:1px solid var(--line)}@media(max-width:700px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="index.html">ConfigKit · Emergency Response</a><nav aria-label="Navigation"><a href="emergency.html">Personal Emergency Centre</a><a href="dashboard.html">Dashboard</a><a href="authentication.html">Authentication Hub</a></nav></div></header>
+<main>
+<section class="hero"><span class="eyebrow">Organization workspace · Early development</span><h1>Emergency Response Platform</h1><p class="muted">A shared foundation for schools, community groups, professional response organizations and future public partners.</p><div id="status" class="status" role="status" aria-live="polite">Checking your ConfigKit session…</div></section>
+<section id="signed-out" class="card" hidden><h2>Sign in to continue</h2><p class="muted">Organization workspaces are available only to signed-in ConfigKit accounts.</p><a class="button" href="login.html?next=emergency-response.html">Sign in</a></section>
+<div id="app" class="grid" hidden>
+<section class="card"><h2>Create an organization workspace</h2><p class="muted">Choose the organization type that best describes the workspace. This selection does not verify an organization or grant official response authority.</p>
+<form id="org-form"><div class="field"><label for="org-name">Organization name</label><input id="org-name" maxlength="140" required placeholder="Organization or group name"></div><div class="field"><label for="org-type">Organization type</label><select id="org-type" required><option value="school">School or educational institution</option><option value="community">Community or volunteer group</option><option value="professional_response">Professional emergency-response organization</option><option value="public_partner">General public service / future partner</option></select></div><button type="submit">Create workspace</button></form></section>
+<section class="card"><h2>Your workspaces</h2><p class="muted">Only organizations where your account has a membership are shown.</p><div id="org-list">Loading workspaces…</div></section>
+<section class="card wide" id="incident-area" hidden><div class="item-head"><div><h2 id="selected-org-name">Internal safety records</h2><p class="muted">Use this area for exercises and non-urgent internal follow-up records only.</p></div><span class="pill">No dispatch connection</span></div>
+<form id="incident-form"><div class="field"><label for="incident-category">Record category</label><select id="incident-category"><option value="safety_concern">Safety concern (internal follow-up)</option><option value="facility_issue">Facility or equipment issue</option><option value="welfare_followup">Welfare follow-up</option><option value="exercise">Training exercise</option><option value="other">Other internal record</option></select></div><div class="field"><label for="incident-summary">Short summary</label><textarea id="incident-summary" maxlength="1600" required placeholder="Write a brief, non-sensitive summary. Avoid names, medical details, addresses, contact details or other personal information."></textarea></div><button type="submit">Save internal record</button></form>
+<div id="incident-list" aria-live="polite"><p class="muted">Select a workspace to view records.</p></div></section>
+<section class="card wide"><h2>Organization access and integration status</h2><ul><li>Each workspace is isolated by database access policies.</li><li>New workspaces begin with their creator as the owner. Staff invitations and role administration are not enabled in this first release.</li><li>Professional responder verification, partner onboarding, dispatch links, automated notifications and live monitoring are not implemented.</li><li>No emergency report submitted here is sent to emergency services or monitored by ConfigKit staff.</li></ul><p class="notice"><strong>Immediate danger?</strong> Do not use this website to request urgent help. Contact your local emergency service directly and alert a trusted adult or responsible person nearby. This development platform is not an emergency dispatch service.</p></section>
+</div>
+</main>
+<footer><a href="index.html">ConfigKit home</a> · <a href="privacy.html">Privacy</a> · <a href="docs/CONFIGKIT-EMERGENCY.md">Emergency Centre guide</a></footer>
+<script src="auth-config.js?v=security-alerts-20261130b"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id),status=$('status');
+ const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error);};
+ try{
+  if(!window.CONFIGKIT_AUTH?.createClient)throw new Error('ConfigKit Authentication is unavailable.');
+  const client=window.CONFIGKIT_AUTH.createClient();
+  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session){$('signed-out').hidden=false;say('Sign in to open your organization workspaces.');return;}
+  $('app').hidden=false;say('Signed in. Your organization workspaces are private to your account.');
+  const uid=session.user.id;let selectedOrg=null;
+  const typeLabels={school:'School / education',community:'Community / volunteer',professional_response:'Professional response',public_partner:'Public service / partner'};
+  const categoryLabels={safety_concern:'Safety concern',facility_issue:'Facility issue',welfare_followup:'Welfare follow-up',exercise:'Training exercise',other:'Other'};
+  const statusLabels={submitted:'Submitted',reviewing:'Reviewing',closed:'Closed'};
+  const loadOrganizations=async()=>{
+   const box=$('org-list');box.textContent='Loading workspaces…';
+   const {data,error}=await client.from('configkit_response_organizations').select('id,name,organization_type,created_at').order('created_at',{ascending:false});
+   box.replaceChildren();if(error){box.textContent='Could not load workspaces: '+error.message;return;}
+   if(!data?.length){box.textContent='No workspaces yet. Create one to begin.';return;}
+   for(const org of data){const b=document.createElement('button');b.type='button';b.className='org-button'+(selectedOrg?.id===org.id?' selected':'');b.textContent=org.name+' · '+(typeLabels[org.organization_type]||'Organization');b.addEventListener('click',()=>selectOrganization(org));box.append(b);}
+  };
+  const loadIncidents=async()=>{
+   const box=$('incident-list');box.textContent='Loading internal records…';
+   const {data,error}=await client.from('configkit_response_incidents').select('id,category,summary,status,created_at,updated_at').eq('organization_id',selectedOrg.id).order('created_at',{ascending:false}).limit(50);
+   box.replaceChildren();if(error){box.textContent='Could not load records: '+error.message;return;}
+   if(!data?.length){box.textContent='No internal records in this workspace yet.';return;}
+   for(const rec of data){const card=document.createElement('article');card.className='item';const head=document.createElement('div');head.className='item-head';const title=document.createElement('strong');title.textContent=categoryLabels[rec.category]||'Internal record';const pill=document.createElement('span');pill.className='pill';pill.textContent=statusLabels[rec.status]||rec.status;head.append(title,pill);const summary=document.createElement('p');summary.textContent=rec.summary;const date=document.createElement('small');date.className='muted';date.textContent='Created '+new Date(rec.created_at).toLocaleString();card.append(head,summary,date);
+    const actions=document.createElement('div');actions.className='actions';if(rec.status!=='closed'){const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Mark closed';close.addEventListener('click',async()=>{const result=await client.from('configkit_response_incidents').update({status:'closed',updated_at:new Date().toISOString()}).eq('id',rec.id).eq('created_by',uid);if(result.error){say('Could not update record: '+result.error.message,true);return;}loadIncidents();});actions.append(close);}if(actions.childElementCount)card.append(actions);box.append(card);
+   }
+  };
+  const selectOrganization=async org=>{selectedOrg=org;$('incident-area').hidden=false;$('selected-org-name').textContent=org.name+' · Internal records';await loadOrganizations();await loadIncidents();};
+  $('org-form').addEventListener('submit',async e=>{
+   e.preventDefault();const name=$('org-name').value.trim(),type=$('org-type').value;if(name.length<2){say('Enter an organization name with at least two characters.',true);return;}
+   const {data:org,error}=await client.from('configkit_response_organizations').insert({name,organization_type:type,created_by:uid}).select('id,name,organization_type,created_at').single();
+   if(error){say('Could not create workspace: '+error.message,true);return;}
+   const membership=await client.from('configkit_response_members').insert({organization_id:org.id,user_id:uid,role:'owner'});
+   if(membership.error){await client.from('configkit_response_organizations').delete().eq('id',org.id);say('Workspace setup did not finish. Please try again. '+membership.error.message,true);return;}
+   e.target.reset();say('Workspace created. You are its owner.');await loadOrganizations();await selectOrganization(org);
+  });
+  $('incident-form').addEventListener('submit',async e=>{
+   e.preventDefault();if(!selectedOrg)return;const summary=$('incident-summary').value.trim();if(summary.length<5){say('Please add a short summary.',true);return;}
+   const {error}=await client.from('configkit_response_incidents').insert({organization_id:selectedOrg.id,created_by:uid,category:$('incident-category').value,summary,status:'submitted'});
+   if(error){say('Could not save internal record: '+error.message,true);return;}e.target.reset();say('Internal record saved. It has not been sent to anyone.');await loadIncidents();
+  });
+  await loadOrganizations();
+ }catch(error){say(error.message||'Something went wrong while opening the platform.',true);}
+})();
+</script>
+</body>
+</html>
