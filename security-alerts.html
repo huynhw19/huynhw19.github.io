@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="ConfigKit security notifications and alert preferences.">
+<title>Security Alerts — ConfigKit</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e1e9e3;--paper:#f5f8f5;--white:#fff;--green:#176344;--mint:#e6f3ea;--red:#a13232;--gold:#fff6df}
+body.ck-dark{color-scheme:dark;--ink:#e8eee9;--muted:#aab8af;--line:#34463c;--paper:#111a15;--white:#1b2820;--green:#65b58d;--mint:#263e30;--gold:#3b3220}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+header,main,footer{width:min(100% - 32px,980px);margin:auto}header{padding:20px 0;display:flex;gap:18px;flex-wrap:wrap}header a,footer a{color:var(--green)}
+main{padding:18px 0 56px}h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.12;margin:.2rem 0 .6rem}h2{font-size:1.25rem;margin:0 0 10px}.muted{color:var(--muted)}.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,22px);margin:18px 0;box-shadow:0 10px 28px #13251a0b}
+.status{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--mint);margin:14px 0}.status.error{background:var(--gold);color:var(--red)}
+.summary{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}.count{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,select{font:inherit}button{border:0;border-radius:9px;padding:9px 13px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:var(--mint);color:var(--ink)}button.danger{background:#a13232}button:disabled{opacity:.55;cursor:wait}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink)}
+.alert{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:var(--white)}.alert.unread{border-left:4px solid var(--green)}.alert-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.alert h3{font-size:1.02rem;margin:0}.alert p{margin:6px 0}.meta{font-size:.86rem;color:var(--muted)}.pill{display:inline-block;border-radius:999px;padding:2px 9px;background:var(--mint);font-size:.78rem;font-weight:750}.pill.warning{background:#fff2d3;color:#805600}.pill.critical{background:#fce8e8;color:#982b2b}.details{font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+.prefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}.pref{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px}.pref input{margin-top:5px;accent-color:var(--green)}.pref strong{display:block}.pref small{display:block;color:var(--muted)}
+footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #83c9a0;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><a href="authentication.html">← Authentication Hub</a><a href="account-settings.html">Account settings</a><a href="connected-apps.html">Connected apps</a></header>
+<main>
+<p class="pill">ConfigKit ID · Account protection</p>
+<h1>Security Alerts</h1>
+<p class="muted">See important changes to your ConfigKit account, manage notification preferences, and review recent security events.</p>
+<div id="status" class="status" role="status" aria-live="polite">Checking your account…</div>
+<div id="content" hidden>
+<section class="panel summary">
+<div><div class="muted">Unread security alerts</div><div id="unread-count" class="count">0</div><div id="last-updated" class="meta">Alerts are kept in your account.</div></div>
+<div class="actions"><button id="mark-all-read" class="secondary" type="button">Mark all as read</button><button id="refresh" class="secondary" type="button">Refresh</button></div>
+</section>
+<section class="panel">
+<div class="summary"><h2>Alert history</h2><label for="alert-filter" class="meta">Show <select id="alert-filter"><option value="all">All active</option><option value="unread">Unread</option><option value="read">Read</option></select></label></div>
+<div id="alert-list" aria-live="polite"><p class="muted">Loading alerts…</p></div>
+</section>
+<section class="panel">
+<h2>Notification preferences</h2>
+<p class="muted">In-app alerts are enabled by default. Email alerts are optional and go only to the email address on your ConfigKit account.</p>
+<div class="prefs">
+<label class="pref"><input type="checkbox" data-pref="in_app_enabled"><span><strong>In-app alerts</strong><small>Show alerts in this notification centre.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_enabled"><span><strong>Email alerts</strong><small>Send selected security alerts to your account email.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_new_device"><span><strong>New device</strong><small>A new browser or device signs in.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_new_signin"><span><strong>Every new sign-in</strong><small>Notify when a sign-in is recorded.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_password_changed"><span><strong>Password and recovery</strong><small>Password changes and recovery requests.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_security_changed"><span><strong>Security settings</strong><small>MFA, recovery codes and linked identity changes.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_app_access"><span><strong>Connected apps</strong><small>Apps authorized or disconnected.</small></span></label>
+<label class="pref"><input type="checkbox" data-pref="email_account_changed"><span><strong>Account details</strong><small>Profile and account detail changes.</small></span></label>
+</div>
+<div class="actions"><button id="save-preferences" type="button">Save preferences</button><button id="test-email" class="secondary" type="button">Send test email</button><button id="retry-email" class="secondary" type="button">Retry failed emails</button></div>
+<p id="email-status" class="meta" role="status">Email delivery requires the ConfigKit security email service to be configured.</p>
+</section>
+<section class="panel">
+<h2>What ConfigKit monitors</h2>
+<ul class="muted">
+<li>New browser/device sessions and sign-ins.</li>
+<li>Password and recovery activity.</li>
+<li>Authenticator, MFA and recovery-code changes.</li>
+<li>Third-party OAuth app authorization and revocation.</li>
+<li>Linked identity changes, account updates and account locking.</li>
+</ul>
+<p class="meta">Alerts are based on events recorded by Supabase Auth and ConfigKit. They do not prove that an event was unauthorized. If an alert looks unfamiliar, review your sessions and connected apps, then update your account security settings.</p>
+</section>
+</div>
+</main>
+<footer><a href="authentication.html">Authentication Hub</a> · <a href="docs/CONFIGKIT-AUTHENTICATION.md">Authentication documentation</a></footer>
+<script src="auth-config.js?v=security-alerts-20261130a"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const status=$('status'),content=$('content'),list=$('alert-list'),emailStatus=$('email-status');
+ let client,user,preferences={},alerts=[];
+ const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
+ const escapeText=value=>String(value??'');
+ const prefKeys=['in_app_enabled','email_enabled','email_new_device','email_new_signin','email_password_changed','email_security_changed','email_app_access','email_account_changed'];
+ const labels={new_device:'New device',new_signin:'New sign-in',password_changed:'Password changed',password_recovery_requested:'Password recovery',account_changed:'Account details changed',email_changed:'Email address changed',identity_unlinked:'Sign-in identity unlinked',mfa_setup_started:'Authenticator setup started',mfa_factor_removed:'Authenticator removed',mfa_settings_changed:'Authenticator settings changed',recovery_codes_changed:'Recovery codes changed',reauthentication_requested:'Reauthentication requested',oauth_app_authorized:'App authorized',oauth_app_revoked:'App access revoked',account_locked:'Account locked'};
+ const safeDate=value=>value?new Date(value).toLocaleString():'Time unavailable';
+ function render(){
+   const mode=$('alert-filter').value;
+   const active=alerts.filter(a=>!a.dismissed_at&&(mode==='all'||(mode==='unread'?!a.read_at:!!a.read_at)));
+   $('unread-count').textContent=alerts.filter(a=>!a.dismissed_at&&!a.read_at).length;
+   $('last-updated').textContent='Updated '+new Date().toLocaleTimeString();
+   list.replaceChildren();
+   if(!active.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=mode==='unread'?'You are all caught up.':'No security alerts to show.';list.append(empty);return}
+   for(const alert of active){
+     const card=document.createElement('article');card.className='alert'+(!alert.read_at?' unread':'');
+     const head=document.createElement('div');head.className='alert-head';
+     const title=document.createElement('h3');title.textContent=alert.title||labels[alert.event_key]||'Security alert';
+     const severity=document.createElement('span');severity.className='pill '+(alert.severity==='critical'?'critical':alert.severity==='warning'?'warning':'');severity.textContent=alert.severity||'info';
+     head.append(title,severity);
+     const message=document.createElement('p');message.textContent=alert.message||'A security event was detected.';
+     const meta=document.createElement('div');meta.className='meta';meta.textContent=(labels[alert.event_key]||'Security event')+' · '+safeDate(alert.created_at)+(alert.email_status==='sent'?' · Email sent':alert.email_status==='failed'?' · Email delivery failed':'');
+     card.append(head,message,meta);
+     const details=alert.details||{};
+     const extras=[];
+     if(details.device_name)extras.push('Device: '+details.device_name);
+     if(details.app_name)extras.push('App: '+details.app_name);
+     if(details.scopes)extras.push('Permissions: '+details.scopes);
+     if(extras.length){const detail=document.createElement('p');detail.className='details';detail.textContent=extras.join(' · ');card.append(detail)}
+     const actions=document.createElement('div');actions.className='actions';
+     if(!alert.read_at){const read=document.createElement('button');read.type='button';read.className='secondary';read.textContent='Mark as read';read.addEventListener('click',()=>updateAlert(alert.id,{read_at:new Date().toISOString()}));actions.append(read)}
+     const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary';dismiss.textContent='Dismiss';dismiss.addEventListener('click',()=>updateAlert(alert.id,{dismissed_at:new Date().toISOString()}));actions.append(dismiss);
+     card.append(actions);list.append(card);
+   }
+ }
+ async function loadAlerts(){
+   const {data,error}=await client.from('configkit_security_alerts').select('id,event_key,severity,title,message,details,created_at,read_at,dismissed_at,email_status').order('created_at',{ascending:false}).limit(100);
+   if(error)throw error;alerts=data||[];render();
+ }
+ async function updateAlert(id,changes){
+   const {error}=await client.from('configkit_security_alerts').update(changes).eq('id',id);
+   if(error){say('Could not update this alert: '+error.message,true);return}
+   await loadAlerts();
+ }
+ async function loadPreferences(){
+   const {error:insertError}=await client.from('configkit_security_alert_preferences').upsert({user_id:user.id},{onConflict:'user_id',ignoreDuplicates:true});
+   if(insertError)throw insertError;
+   const {data,error}=await client.from('configkit_security_alert_preferences').select(prefKeys.join(',')).eq('user_id',user.id).single();
+   if(error)throw error;preferences=data||{};
+   for(const key of prefKeys){const input=document.querySelector('[data-pref="'+key+'"]');if(input)input.checked=preferences[key]!==false}
+ }
+ async function callEmail(action){
+   emailStatus.textContent='Contacting the security email service…';
+   const {data,error}=await client.functions.invoke('configkit-security-alerts',{body:{action}});
+   if(error){emailStatus.textContent=error.message||'Email service is not ready. Configure the security email provider in Supabase.';return false}
+   if(data?.error){emailStatus.textContent=data.error;return false}
+   emailStatus.textContent=data?.message||'Email request completed.';
+   return true;
+ }
+ const {data:{session},error:sessionError}=await window.CONFIGKIT_AUTH.createClient().auth.getSession();
+ if(sessionError)throw sessionError;
+ if(!session){location.replace('login.html?next=security-alerts.html');return}
+ client=window.CONFIGKIT_AUTH.createClient();
+ const current=await client.auth.getUser();if(current.error||!current.data.user){location.replace('login.html?next=security-alerts.html');return}
+ user=current.data.user;content.hidden=false;say('Your ConfigKit security alerts are ready.');
+ await loadPreferences();await loadAlerts();
+ if(preferences.email_enabled)await callEmail('dispatch');
+ $('save-preferences').addEventListener('click',async()=>{
+   const values={user_id:user.id,updated_at:new Date().toISOString()};
+   for(const key of prefKeys)values[key]=!!document.querySelector('[data-pref="'+key+'"]').checked;
+   const button=$('save-preferences');button.disabled=true;
+   const {error}=await client.from('configkit_security_alert_preferences').upsert(values,{onConflict:'user_id'});
+   button.disabled=false;
+   if(error){emailStatus.textContent='Could not save preferences: '+error.message;return}
+   preferences=values;emailStatus.textContent='Your notification preferences have been saved.';
+   if(preferences.email_enabled)await callEmail('dispatch');
+ });
+ $('test-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences before sending a test.';return}await callEmail('test')});
+ $('retry-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences first.';return}await callEmail('retry')});
+ $('mark-all-read').addEventListener('click',async()=>{
+   const {error}=await client.from('configkit_security_alerts').update({read_at:new Date().toISOString()}).is('read_at',null).is('dismissed_at',null);
+   if(error){say('Could not mark alerts as read: '+error.message,true);return}await loadAlerts();
+ });
+ $('refresh').addEventListener('click',async()=>{try{await loadAlerts();say('Security alerts refreshed.')}catch(e){say(e.message,true)}});
+ $('alert-filter').addEventListener('change',render);
+ client.channel('configkit-security-alerts-'+user.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_security_alerts',filter:'user_id=eq.'+user.id},async payload=>{
+     await loadAlerts();say('A new ConfigKit security alert arrived.');
+     if(preferences.email_enabled)await callEmail('dispatch');
+   })
+   .subscribe();
+})().catch(error=>{const status=document.getElementById('status');status.textContent='Security Alerts could not load: '+(error.message||'Please try again.');status.classList.add('error')});
+</script>
+</body>
+</html>
