@@ -143,7 +143,8 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   fillList('deployment-list',deployments.data,r=>r.environment+' · '+r.status+(r.deployment_url?' · '+r.deployment_url:''),'No deployment records yet.');
   fillList('domain-list',domains.data,r=>r.hostname+' · '+r.status,'No domains registered.');
   fillList('data-list',dataRows.data,r=>r.instance_name+' · '+(r.region||'region not set')+' · '+r.status,'No managed data projects.');
-  fillList('usage-list',usage.data,r=>r.metric+': '+r.quantity+' · '+r.period_start+' to '+r.period_end,'No usage data recorded.');\n  const storageUsage=document.createElement('div');storageUsage.className='event';storageUsage.textContent='Shared Drive storage: '+(cloudStorageBytes/1024/1024).toFixed(2)+' MB (current file metadata)';$('usage-list').prepend(storageUsage);
+  fillList('usage-list',usage.data,r=>r.metric+': '+r.quantity+' · '+r.period_start+' to '+r.period_end,'No usage data recorded.');
+  const storageUsage=document.createElement('div');storageUsage.className='event';storageUsage.textContent='Shared Drive storage: '+(cloudStorageBytes/1024/1024).toFixed(2)+' MB (current file metadata)';$('usage-list').prepend(storageUsage);
   fillList('audit-list',audit.data,r=>r.action+' · '+r.target_type+(r.target_id?' · '+r.target_id:''),'No admin audit entries yet.');
   fillList('billing-list',subs.data,r=>(r.plan_id||'No plan')+' · '+r.status+(r.current_period_end?' · ends '+new Date(r.current_period_end).toLocaleDateString():''),'No subscription configured.');
   const projectSelects=[$('domain-project'),$('data-project')];
