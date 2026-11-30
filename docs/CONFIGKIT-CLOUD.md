@@ -89,3 +89,12 @@ These are control-plane records, not infrastructure automation. Domain registrat
 - Developers can register pending domain and planned data-resource metadata.
 - Sensitive billing, backup and administrative audit records are restricted to workspace owners/admins.
 - The browser never stores database passwords, service-role keys or provider secrets.
+
+## Console interaction status
+
+- Existing account membership can be added by workspace owner/admin using the account's Supabase user UUID.
+- Custom domain names can be registered as pending records; DNS challenge, domain routing and TLS issuance are not active.
+- Managed data resources can be registered as planned records; no external database project is provisioned.
+- Deployment, usage, billing and backup sections are visibility surfaces awaiting trusted service adapters.
+- Initial workspace owner membership is explicitly permitted only when the authenticated user is the workspace owner.
+- Client-created deployment/domain/data records are constrained to queued/pending/planned states respectively; client users cannot mark them ready or inject deployment URLs/external database IDs.
