@@ -129,7 +129,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
    const label=document.createElement('span');label.textContent=file.name+' · '+(file.owner===user.id?'you':file.owner);
    const actions=document.createElement('span');actions.className='actions';
    const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download';
-   download.addEventListener('click',async()=>{const {data,error}=await db.storage.from('configkit-cloud-files').download(file.path);if(error){say(error.message,true);return;}const url=URL.createObjectURL(data);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();URL.revokeObjectURL(url);});
+   download.addEventListener('click',async()=>{const {data,error}=await db.storage.from('configkit-cloud-files').download(file.path);if(error){say(error.message,true);return;}const url=URL.createObjectURL(data);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
    actions.append(download);
    if(file.owner===user.id||team.data.some(m=>m.user_id===user.id&&['owner','admin'].includes(m.role))){
     const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';
