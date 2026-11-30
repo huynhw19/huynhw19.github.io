@@ -99,6 +99,14 @@ These are control-plane records, not infrastructure automation. Domain registrat
 - Initial workspace owner membership is explicitly permitted only when the authenticated user is the workspace owner.
 - Client-created deployment/domain/data records are constrained to queued/pending/planned states respectively; client users cannot mark them ready or inject deployment URLs/external database IDs.
 
+## Team invitations
+
+Workspace owners and admins can send email invitations with the `configkit-cloud-invitations` Edge Function. It uses the authenticated caller's session, checks workspace ownership/admin membership on the server, creates a seven-day pending invitation, and asks Supabase Auth to email the invite link. Invite acceptance is verified against the signed-in account's email before adding a workspace membership. Owners/admins can revoke pending invitations; invitation actions are written to the administration audit log.
+
+The invite redirect is `https://huynhw19.github.io/cloud.html?cloud_invite=<invitation-id>`. Ensure this URL is permitted in Supabase Auth's redirect URL allow-list. Email delivery depends on the project's Supabase Auth SMTP/email provider being configured and verified. Accounts that already exist in ConfigKit should still be added using their existing user UUID; the invitation flow intentionally does not send a second signup invitation to an existing account.
+
+The Edge Function is deployed with JWT verification enabled. Its service-role key is used only server-side and is never exposed to the browser. The browser calls the function with the signed-in user's session; database RLS remains in place for normal client-side workspace operations.
+
 ## Shared Cloud Drive
 
 A private Supabase Storage bucket `configkit-cloud-files` is now provisioned with a 50 MB per-file limit. Objects use the path structure `workspace_id/user_id/filename`. Workspace members can list and download files within their workspace; upload is limited to owner/admin/developer roles; an uploader or workspace owner/admin can delete files. Storage object policies validate workspace membership independently of the database table policies.
