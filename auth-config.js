@@ -482,3 +482,21 @@ window.CONFIGKIT_AUTH = {
   script.dataset.configkitAiWidget = 'true';
   document.head.append(script);
 })();
+
+
+// ConfigKit ID: provide a consistent route to the central identity page on
+// pages that load the shared auth configuration. This is navigation only;
+// each app must continue enforcing access through Supabase Auth and RLS.
+(() => {
+  const addIdentityLink = () => {
+    const nav = document.querySelector('header nav');
+    if (!nav || nav.querySelector('.configkit-identity-link')) return;
+    const link = document.createElement('a');
+    link.className = 'configkit-identity-link';
+    link.href = '/auth.html';
+    link.textContent = 'ConfigKit ID';
+    nav.append(link);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addIdentityLink, {once:true});
+  else addIdentityLink();
+})();
