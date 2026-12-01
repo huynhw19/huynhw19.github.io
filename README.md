@@ -120,7 +120,7 @@ ConfigKit's Family Dashboard includes a connected Family Hub linking Kids Zone, 
 
 ConfigKit includes dedicated family and education workspaces:
 
-- **Kids Zone:** a searchable catalogue of 515,000 game entries: 20 hand-built games and 514,980 generated entries based on 32 reusable, age-banded learning templates. The original 500,000 game IDs are preserved, with 15,000 additional games added in three batches; the generated entries are not independently hand-built game engines. See [Kids Zone notes](docs/KIDS-ZONE.md).
+- **Kids Zone:** a searchable catalogue of 520,000 game entries: 20 hand-built games and 519,980 generated entries based on 37 reusable, age-banded learning templates. The original 500,000 game IDs are preserved, with 20,000 additional games added in four batches; the generated entries are not independently hand-built game engines. See [Kids Zone notes](docs/KIDS-ZONE.md).
 - **Kids Messages:** parent-approved contacts, linked education relationships and visible parent oversight. The child-facing experience is designed around text, emojis, stickers and bounded drawings rather than open media uploads. See [Kids Messages documentation](KIDS-MESSAGES.md).
 - **Family Dashboard:** family setup, child management, learning activities, saved resources and safety controls.
 - **Education Dashboard:** lesson planning, student management, teaching resources, learning sessions and education content.
