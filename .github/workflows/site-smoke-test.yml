@@ -284,5 +284,21 @@ jobs:
           }
           const ai = await fs.readFile('supabase/functions/configkit-coding-ai/index.ts', 'utf8');
           if (!ai.includes('drive_analyze')) throw new Error('ConfigKit AI is missing the Drive analysis task');
+          const scriptStart = studio.indexOf('<script>');
+          const scriptEnd = studio.indexOf('</script>', scriptStart);
+          const studioScript = studio.slice(scriptStart + '<script>'.length, scriptEnd);
+          const helperStart = studioScript.indexOf('function colName');
+          const helperEnd = studioScript.indexOf('function ensureCells', helperStart);
+          const { cellValue } = new Function(studioScript.slice(helperStart, helperEnd) + '; return { cellValue };')();
+          const cells = Array.from({ length: 20 }, () => Array(12).fill(''));
+          cells[0][0] = '5'; cells[1][0] = '10';
+          cells[0][1] = '=SUM(A1:A2)'; cells[1][1] = '=AVERAGE(A1:A2)';
+          cells[2][1] = '=IF(A1<A2,"Yes","No")'; cells[0][2] = '=A1+A2*2';
+          if (cellValue('B1', cells, new Set()) !== 15 ||
+              cellValue('B2', cells, new Set()) !== 7.5 ||
+              cellValue('B3', cells, new Set()) !== 'Yes' ||
+              cellValue('C1', cells, new Set()) !== 25) {
+            throw new Error('Spreadsheet formula calculations failed');
+          }
           console.log('PASS: Drive formulas, layouts, collaboration, sharing and AI wiring are present');
           NODE
