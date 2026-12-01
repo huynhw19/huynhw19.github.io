@@ -1,0 +1,2 @@
+alter table public.drive_items add column if not exists document_id uuid references public.drive_documents(id) on delete cascade;
+create unique index if not exists drive_items_document_id_unique on public.drive_items(document_id) where document_id is not null;
