@@ -4,8 +4,9 @@ Matterport Studio is a public-facing tour viewer and a signed-in cloud project w
 
 ## Guest access
 - Browse projects whose visibility is set to Public.
-- Load the public demo or a Matterport model ID / Showcase URL.
-- Use the embedded Matterport Showcase viewer and open the tour in Matterport.
+- Load the public demo or a Matterport model ID / Showcase URL in the embedded Matterport Showcase viewer.
+- Paste a full `https://discover.matterport.com/...` space-page URL to open that Discover page directly on Matterport and save it as a local shortcut or cloud project.
+- Discover pages are not embedded inside ConfigKit; Matterport handles the Discover page and its own access settings.
 - Save tour shortcuts locally in the current browser.
 
 Guests cannot create cloud projects, see private projects, access comments/notes/activity, or manage collaborators.
@@ -34,5 +35,7 @@ All six tables have RLS enabled. Guests receive only the public-project SELECT p
 ## Important limits
 - ConfigKit stores Matterport model IDs and project metadata; it does not upload or own Matterport 3D models.
 - Matterport controls access to restricted models and may disallow embedding.
+- Discover page URLs are stored in the existing `model_id` text field as links; they are opened externally rather than treated as Showcase model IDs.
+- Matterport Discover pages are supported as direct links, not as a searchable Discover catalogue or an authenticated Discover API integration.
 - Matterport Cloud sign-in, Matterport API/OAuth, automatic model discovery, and email invitations are not implemented.
 - Saved browser shortcuts are device-local; cloud project records are synced via Supabase.
