@@ -1,6 +1,6 @@
 # Enterprise jobs for Builder Discussion
 
-The jobs section is available to signed-in accounts whose Supabase `user_metadata.account_type` is `enterprise` or `organization`. The account type is self-declared; it is not an organization verification or authorization system.
+The Builder Discussion page shows the jobs section to signed-in accounts whose Supabase `user_metadata.account_type` is `enterprise` or `organization`. This account type is self-declared and controls the interface only; it is not verified organization status or an authorization role.
 
 ## Configure the Supabase table
 
@@ -25,16 +25,15 @@ grant select, insert on public.enterprise_jobs to authenticated;
 create policy "Signed-in users can read enterprise jobs"
   on public.enterprise_jobs for select to authenticated using (true);
 
-create policy "Enterprise accounts can post jobs as themselves"
+create policy "Signed-in users can post jobs as themselves"
   on public.enterprise_jobs for insert to authenticated
-  with check (
-    auth.uid() = user_id
-    and coalesce(auth.jwt() -> 'user_metadata' ->> 'account_type', '') in ('enterprise', 'organization')
-  );
+  with check ((select auth.uid()) = user_id);
 ```
 
-The discussion page also checks the signed-in account type before showing the job board and posting form. The database policy is important: it independently prevents other account types from inserting job listings.
+The insert policy verifies that a signed-in user can only create a listing under their own user ID. It deliberately does not treat editable `user_metadata` as a security boundary. The account-type check in the page is only a convenience for showing or hiding the form; any authenticated user who calls the table API directly can create a listing as themselves.
 
 ## Use and safety
 
-Enterprise/organization accounts can post and browse listings. Other signed-in users can read listings directly through the database policy but the Builder Discussion UI displays the section only to enterprise/organization accounts. Job listings are public to authenticated users; do not include confidential information or sensitive personal data. Validate application URLs and job content before following or acting on them.
+Listings are visible to signed-in users. Do not include confidential information or sensitive personal data. Validate application URLs and job content before following or acting on them.
+
+If the product needs verified enterprise-only posting, add a trusted server-managed organization membership or role system. Assign those roles only through an authenticated server-side administrative process (for example, Supabase Auth Admin setting `app_metadata`), then enforce that trusted role in both the database policy and the UI. Do not use client-editable `user_metadata` for authorization.
