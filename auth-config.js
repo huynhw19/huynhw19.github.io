@@ -67,6 +67,15 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
   return client;
 };
 
+// Reuse one Supabase client per page. Multiple clients sharing the same
+// browser storage key can contend for Supabase's auth lock and leave account
+// checks waiting indefinitely.
+window.CONFIGKIT_AUTH.getClient = () => {
+  const config = window.CONFIGKIT_AUTH;
+  if (!config._sharedClient) config._sharedClient = config.createClient();
+  return config._sharedClient;
+};
+
 // Brand the OAuth page and expose account links only after sign-in.
 (() => {
   const isLoginPage = () => window.location.pathname.endsWith('/login.html') || window.location.pathname === '/login';
