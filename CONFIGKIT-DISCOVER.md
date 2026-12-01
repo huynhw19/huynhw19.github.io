@@ -45,6 +45,7 @@ ConfigKit Discover is the public directory for 3D spaces shared by ConfigKit cre
 Migrations:
 - `supabase/migrations/20261201091535_matterport_discover_community_features.sql`
 - `supabase/migrations/20261201091750_matterport_discover_report_moderation.sql`
+- `supabase/migrations/20261201091852_matterport_discover_privilege_hardening.sql`
 
 New tables (all with RLS enabled):
 - `matterport_discover_follows`
@@ -54,7 +55,7 @@ New tables (all with RLS enabled):
 - `matterport_discover_history`
 - `matterport_discover_reports`
 
-The migration adds `thumbnail_path` to `matterport_projects`, creates the public `matterport-discover-media` Storage bucket with authenticated owner-folder upload policies, grants only the required Data API privileges, and adds collections to the existing Realtime publication.
+The migration adds `thumbnail_path` to `matterport_projects`, creates the public `matterport-discover-media` Storage bucket with authenticated owner-folder upload policies, grants only the required Data API privileges (including a follow-up privilege-hardening migration), and adds collections to the existing Realtime publication.
 
 Creator profiles reuse `community_profiles`; saved spaces reuse `matterport_project_favourites`. No new Supabase project or paid service is required.
 
