@@ -174,7 +174,7 @@ jobs:
           let published = false;
           for (let i = 0; i < 30; i++) {
             const response = await fetch(base + '/coding-studio.html?check=' + Date.now(), { cache: 'no-store' });
-            if (response.ok && (await response.text()).includes('data-coding-studio-build="2026-12-01-game-inventory"')) { published = true; break; }
+            if (response.ok && (await response.text()).includes('data-coding-studio-build="2026-12-02-dice-probability"')) { published = true; break; }
             await new Promise(resolve => setTimeout(resolve, 3000));
           }
           if (!published) throw new Error('Coding Studio has not appeared on the published site yet.');
@@ -232,6 +232,62 @@ jobs:
             await inventoryToggle.check();
             inventoryToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
             if (!inventoryToolbox.some(label => label.trim() === '🎒 Game Inventory')) errors.push('Re-enabling Game Inventory did not restore its toolbox category.');
+            await page.locator('#extension-search').fill('Dice & Probability');
+            const diceOption = page.locator('#extension-grid label.extension-option').filter({ hasText: 'Roll dice, generate random numbers, test percentage chances, and pick or shuffle list items.' });
+            await diceOption.waitFor({ state: 'visible', timeout: 15000 });
+            const diceToggle = diceOption.locator('input[type=checkbox]');
+            if (!(await diceToggle.isChecked())) await diceToggle.check();
+            const diceWorks = await page.evaluate(() => {
+              const types = ['ckx_random_integer','ckx_random_decimal','ckx_roll_die','ckx_flip_coin','ckx_chance_percent','ckx_random_sign','ckx_pick_random_item','ckx_shuffle_copy'];
+              const registered = types.every(type => !!Blockly.Blocks[type] && typeof Blockly.JavaScript.forBlock[type] === 'function' && typeof Blockly.Python.forBlock[type] === 'function');
+              const values = { MIN: '1', MAX: '6', PERCENT: '100', ITEMS: '["red","blue"]' };
+              const generator = { ORDER_NONE: 0, valueToCode: (block, name) => values[name] ?? '0' };
+              const stub = fields => ({ getFieldValue: name => fields[name] });
+              const jsExpr = (type, fields = {}, g = generator) => {
+                const result = Blockly.JavaScript.forBlock[type](stub(fields), g);
+                return Array.isArray(result) ? result[0] : result;
+              };
+              const integerExpr = jsExpr('ckx_random_integer');
+              const decimalExpr = jsExpr('ckx_random_decimal');
+              const dieExpr = jsExpr('ckx_roll_die', { SIDES: 6 });
+              const coinExpr = jsExpr('ckx_flip_coin');
+              const chanceAlwaysExpr = jsExpr('ckx_chance_percent', {}, { ORDER_NONE: 0, valueToCode: () => '100' });
+              const chanceNeverExpr = jsExpr('ckx_chance_percent', {}, { ORDER_NONE: 0, valueToCode: () => '0' });
+              const signExpr = jsExpr('ckx_random_sign');
+              const pickExpr = jsExpr('ckx_pick_random_item');
+              const shuffleExpr = jsExpr('ckx_shuffle_copy', {}, { ORDER_NONE: 0, valueToCode: () => 'source' });
+              const integers = Array.from({ length: 50 }, () => new Function('return ' + integerExpr)());
+              const decimals = Array.from({ length: 20 }, () => new Function('return ' + decimalExpr)());
+              const dice = Array.from({ length: 50 }, () => new Function('return ' + dieExpr)());
+              const signs = Array.from({ length: 20 }, () => new Function('return ' + signExpr)());
+              const source = [1, 2, 3, 4];
+              const shuffled = new Function('source', 'return ' + shuffleExpr)(source);
+              const picked = new Function('return ' + pickExpr)();
+              const pythonWorks = types.every(type => {
+                const code = Blockly.Python.forBlock[type](stub({ SIDES: 6 }), generator);
+                return typeof code === 'string' && code.length > 0;
+              });
+              return registered && pythonWorks
+                && integers.every(value => Number.isInteger(value) && value >= 1 && value <= 6)
+                && decimals.every(value => value >= 1 && value <= 6)
+                && dice.every(value => Number.isInteger(value) && value >= 1 && value <= 6)
+                && typeof new Function('return ' + coinExpr)() === 'boolean'
+                && new Function('return ' + chanceAlwaysExpr)() === true
+                && new Function('return ' + chanceNeverExpr)() === false
+                && signs.every(value => value === -1 || value === 1)
+                && ['red', 'blue'].includes(picked)
+                && JSON.stringify([...shuffled].sort()) === JSON.stringify([1, 2, 3, 4])
+                && JSON.stringify(source) === JSON.stringify([1, 2, 3, 4]);
+            });
+            if (!diceWorks) errors.push('Dice & Probability block registration, JavaScript/Python generators or random/list behavior failed.');
+            let diceToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (!diceToolbox.some(label => label.trim() === '🎲 Dice & Probability')) errors.push('Dice & Probability category was not added to the toolbox.');
+            await diceToggle.uncheck();
+            diceToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (diceToolbox.some(label => label.trim() === '🎲 Dice & Probability')) errors.push('Disabling Dice & Probability did not remove its toolbox category.');
+            await diceToggle.check();
+            diceToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
+            if (!diceToolbox.some(label => label.trim() === '🎲 Dice & Probability')) errors.push('Re-enabling Dice & Probability did not restore its toolbox category.');
             await page.locator('#extension-search').fill('Sound Lab');
             toolboxNames = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
             if (!toolboxNames.some(label => label.trim() === '🎹 Sound Lab')) errors.push('Re-enabling Sound Lab did not restore its toolbox category.');
