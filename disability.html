@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Disability — private accessibility tools, personal support planners and inclusive design controls.">
+<meta name="theme-color" content="#f2f7f4">
+<title>ConfigKit Disability</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<script src="auth-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17251f;--muted:#5b6d63;--line:#dce7df;--paper:#f3f8f4;--surface:#fff;--green:#176344;--mint:#e5f3e9;--focus:#145c3d;--scale:1;--shadow:0 12px 32px #173a260d}
+*{box-sizing:border-box}html{font-size:calc(16px * var(--scale));scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}button,input,select,textarea{font:inherit}button{cursor:pointer}.top{background:#fff;border-bottom:1px solid var(--line);padding:13px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:850;color:var(--ink);text-decoration:none;font-size:1.08rem}.top nav{display:flex;gap:14px;flex-wrap:wrap}.top nav a{font-weight:650;text-decoration:none}.wrap{max-width:1180px;margin:auto;padding:24px 18px 60px}.hero{padding:22px 0 18px}.eyebrow{display:inline-block;background:var(--mint);color:#145338;padding:5px 11px;border-radius:30px;font-size:.82rem;font-weight:800}.hero h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;letter-spacing:-.04em;margin:14px 0 9px}.hero p{max-width:780px;color:var(--muted);font-size:1.08rem}.notice{padding:13px 15px;border:1px solid #d3e5d9;background:#f8fcf9;border-radius:12px;margin:16px 0}.status{padding:11px 13px;border-radius:10px;background:#edf5ef;color:#24583c;margin:12px 0}.status.error{background:#fff0ef;color:#8a2e2b}.status:empty{display:none}.section{margin-top:30px}.section h2{font-size:1.55rem;letter-spacing:-.02em;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:var(--shadow)}.card h3{margin:0 0 6px;font-size:1.06rem}.card p{color:var(--muted);margin:0 0 12px}.card label{display:block;font-weight:700;margin:10px 0 5px}.card input,.card select,.card textarea{width:100%;border:1px solid #b8c9be;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}.card textarea{min-height:105px;resize:vertical}.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#fff;color:var(--ink);font-weight:750;text-decoration:none;gap:6px}.btn.primary{background:var(--green);border-color:var(--green);color:#fff}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #70b98b;outline-offset:3px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.saved{border-top:1px solid var(--line);margin-top:13px;padding-top:10px}.saved-item{padding:9px 0;border-bottom:1px solid var(--line)}.saved-item:last-child{border-bottom:0}.saved-item strong{display:block}.saved-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.muted{color:var(--muted)}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar select{padding:9px;border:1px solid var(--line);border-radius:9px;background:white}.pill{font-size:.75rem;font-weight:800;background:#edf4ef;border-radius:20px;padding:4px 8px}.high-contrast{--ink:#000;--muted:#171717;--paper:#fff;--surface:#fff;--line:#222;--green:#003d20;--mint:#fff;color:#000}.readable-font{font-family:Arial,Verdana,sans-serif;letter-spacing:.015em;word-spacing:.08em}.reduced-motion *, .reduced-motion *::before,.reduced-motion *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.focus-mode main>*:not(.hero):not(#accessibility-tools){opacity:.28}.focus-mode .card:focus-within,.focus-mode .card:hover{opacity:1}.focus-strip{position:sticky;top:0;z-index:3;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 12px;margin:10px 0;display:none}.focus-mode .focus-strip{display:block}.auth-panel{padding:16px;border:1px solid var(--line);border-radius:14px;background:white;margin:18px 0}.auth-panel[hidden]{display:none}.tool-result{padding:10px;border-radius:9px;background:#f1f7f3;margin-top:9px;white-space:pre-wrap}.small{font-size:.88rem}.footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);margin-top:40px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">ConfigKit <span class="muted">/ Disability</span></a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="coding-studio.html">Coding Studio</a><a href="discover.html">Discover</a><a href="account-settings.html">Account settings</a></nav></header>
+<main class="wrap">
+<section class="hero">
+<span class="eyebrow">ACCESSIBILITY + SUPPORT</span>
+<h1>ConfigKit Disability</h1>
+<p>A private, adaptable workspace for accessibility preferences, communication tools, planning and support notes. Use only the tools that are useful to you — no diagnosis or disability disclosure is needed.</p>
+<div class="actions"><a class="btn primary" href="#accessibility-tools">Personalise accessibility</a><a class="btn" href="#support-tools">Open support tools</a></div>
+</section>
+<div class="notice"><strong>Your privacy matters.</strong> Personal entries are private to your ConfigKit account. Do not enter emergency details, passwords, medical records or information you would not want stored online. This is an organisation and accessibility tool, not medical or crisis support.</div>
+<section id="auth-panel" class="auth-panel">
+<strong id="auth-title">Checking your ConfigKit account…</strong>
+<p id="auth-copy" class="muted">Your private workspace needs a signed-in ConfigKit account.</p>
+<a class="btn primary" href="login.html?next=disability.html" id="login-link" hidden>Log in to ConfigKit</a>
+</section>
+<div id="workspace" hidden>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="focus-strip" id="focus-strip">Focus mode is on. Use the Personalise accessibility controls to turn it off.</div>
+<section class="section" id="accessibility-tools">
+<h2>Accessibility Studio</h2><p class="sub">These controls change this page immediately and save your preferences to your private Supabase account.</p>
+<div class="grid">
+<article class="card"><h3>1. Accessibility preferences</h3><p>Save a personal combination of display and reading preferences.</p><div class="toolbar"><span class="pill">Private settings</span><button class="btn" id="save-prefs">Save preferences</button></div></article>
+<article class="card"><h3>2. High-contrast theme</h3><p>Switch to a stronger black-and-white contrast presentation.</p><label><input type="checkbox" id="contrast" style="width:auto"> Use high contrast</label></article>
+<article class="card"><h3>3. Text size</h3><p>Adjust the page text size.</p><label for="text-size">Text size</label><select id="text-size"><option value="1">Default</option><option value="1.1">Slightly larger</option><option value="1.2">Large</option><option value="1.35">Extra large</option><option value="1.5">Largest</option></select></article>
+<article class="card"><h3>4. Readability-friendly typeface</h3><p>Use a clear system sans-serif font with extra spacing. This is a preference, not a treatment.</p><label><input type="checkbox" id="readable-font" style="width:auto"> Use readability font</label></article>
+<article class="card"><h3>5. Reduced motion</h3><p>Turn off decorative transitions and smooth scrolling.</p><label><input type="checkbox" id="reduced-motion" style="width:auto"> Reduce motion</label></article>
+<article class="card"><h3>6. Reading focus mode</h3><p>Dim other page sections to help keep attention on the current area.</p><label><input type="checkbox" id="focus-mode" style="width:auto"> Enable focus mode</label></article>
+<article class="card"><h3>7. Keyboard navigation guide</h3><p>Use Tab to move forward, Shift + Tab to move back, Enter or Space to activate controls, and Escape to close many dialogs.</p><div class="tool-result">Tip: visible outlines show which control currently has keyboard focus. You can use the whole page without a mouse.</div></article>
+<article class="card"><h3>8. Screen-reader readiness checklist</h3><p>A quick checklist for checking a page with assistive technology.</p><ul><li>Headings describe each section.</li><li>Form fields have labels.</li><li>Buttons have clear names.</li><li>Status messages are announced.</li><li>Images have useful alternative text where needed.</li></ul></article>
+<article class="card"><h3>9. Read aloud</h3><p>Read selected text using your browser or device speech feature.</p><label for="read-text">Text to read</label><textarea id="read-text" placeholder="Type or paste a short passage…"></textarea><div class="actions"><button class="btn primary" id="speak">Read aloud</button><button class="btn" id="stop-speech">Stop</button></div><p class="small muted">Availability and voice quality depend on your browser and device.</p></article>
+<article class="card"><h3>10. Optional voice typing</h3><p>Dictate into the text box if your browser supports speech recognition. You can also type normally.</p><label for="dictation">Dictation text</label><textarea id="dictation" placeholder="Your dictated words will appear here…"></textarea><div class="actions"><button class="btn" id="start-dictation">Start voice typing</button><button class="btn" id="stop-dictation">Stop</button></div><p class="small muted">Speech recognition may send audio to your browser provider. Use only if you are comfortable with that.</p></article>
+</div>
+</section>
+<section class="section" id="support-tools">
+<h2>Disability Support Hub</h2><p class="sub">Create private cards and plans. Each entry can be edited or deleted from your account.</p>
+<div id="support-grid" class="grid"></div>
+<article class="card" style="margin-top:14px"><h3>20. Accessibility barrier and feedback tracker</h3><p>Record an accessibility issue you encountered in ConfigKit or another digital experience. Keep descriptions general and avoid personal or medical details.</p><label for="barrier-area">Where did it happen?</label><select id="barrier-area"><option value="ConfigKit">ConfigKit</option><option value="website">Another website</option><option value="learning">Learning or school tool</option><option value="communication">Communication tool</option><option value="other">Other</option></select><label for="barrier-description">What could be improved?</label><textarea id="barrier-description" maxlength="3000" placeholder="Describe the barrier and what change would help…"></textarea><button class="btn primary" id="submit-barrier">Save private report</button><div id="barrier-list" class="saved" aria-live="polite"></div></article>
+</section>
+</div>
+<footer class="footer"><p><strong>ConfigKit Disability</strong> · Built for choice, dignity and accessibility.</p><p class="small">Personal support tools are not a substitute for professional advice, disability services or emergency assistance. You control what you write and save.</p></footer>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const authPanel=$('auth-panel'),workspace=$('workspace'),status=$('status');
+let db=null,user=null,settings={theme:'normal',textScale:1,readableFont:false,reducedMotion:false,focusMode:false};
+const modules=[
+{key:'communication_cards',number:11,title:'Personal communication cards',desc:'Save short phrases that you may want to show or copy in everyday situations.',placeholder:'A phrase, request, preference or message…'},
+{key:'visual_schedules',number:12,title:'Visual schedules',desc:'Create a simple sequence for an activity or day.',placeholder:'1. First step\n2. Next step\n3. Finished…'},
+{key:'task_steps',number:13,title:'Break tasks into smaller steps',desc:'Turn a large task into manageable actions, one step at a time.',placeholder:'Task: …\nStep 1: …\nStep 2: …'},
+{key:'routine_checklists',number:14,title:'Routine checklists',desc:'Create repeatable checklists for routines you choose.',placeholder:'☐ First item\n☐ Second item\n☐ Final check…'},
+{key:'sensory_plans',number:15,title:'Sensory-comfort planner',desc:'Note environment preferences and optional adjustments that help you feel more comfortable.',placeholder:'Things I prefer: …\nThings I may want to adjust: …'},
+{key:'support_notes',number:16,title:'Private support notes',desc:'Keep personal notes about what helps you communicate, learn or organise tasks. Avoid medical records or diagnosis details.',placeholder:'What works well for me is…'},
+{key:'meeting_prep',number:17,title:'Appointment and meeting preparation',desc:'Prepare questions, reminders and points you want to remember for a meeting.',placeholder:'What I want to discuss…\nQuestions I want to ask…'},
+{key:'accommodation_drafts',number:18,title:'Accommodation-request draft builder',desc:'Draft a respectful request for an adjustment at school, work or an activity. Review it with a trusted person before sending.',placeholder:'I am requesting…\nThe barrier I have noticed is…\nAn adjustment that may help is…'},
+{key:'resource_bookmarks',number:19,title:'Saved accessibility resources',desc:'Keep links and notes to resources you have checked and trust. Only save HTTPS links.',placeholder:'Resource name and HTTPS link…\nWhy I saved it…'}
+];
+function say(message,error){status.textContent=message||'';status.classList.toggle('error',!!error)}
+function applySettings(){
+ document.documentElement.style.setProperty('--scale',String(settings.textScale||1));
+ document.body.classList.toggle('high-contrast',settings.theme==='high');
+ document.body.classList.toggle('readable-font',!!settings.readableFont);
+ document.body.classList.toggle('reduced-motion',!!settings.reducedMotion);
+ document.body.classList.toggle('focus-mode',!!settings.focusMode);
+ $('contrast').checked=settings.theme==='high';$('text-size').value=String(settings.textScale||1);
+ $('readable-font').checked=!!settings.readableFont;$('reduced-motion').checked=!!settings.reducedMotion;$('focus-mode').checked=!!settings.focusMode;
+}
+function readControls(){
+ settings={theme:$('contrast').checked?'high':'normal',textScale:Number($('text-size').value)||1,readableFont:$('readable-font').checked,reducedMotion:$('reduced-motion').checked,focusMode:$('focus-mode').checked};
+ applySettings();
+}
+['contrast','text-size','readable-font','reduced-motion','focus-mode'].forEach(id=>$(id).addEventListener('change',readControls));
+async function savePreferences(){
+ if(!user)return say('Sign in to save your private preferences.',true);
+ const {error}=await db.from('disability_accessibility_preferences').upsert({user_id:user.id,settings:settings,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)return say(error.message,true);say('Your accessibility preferences have been saved.');
+}
+$('save-prefs').addEventListener('click',savePreferences);
+function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+function renderModules(){
+ const grid=$('support-grid');grid.replaceChildren();
+ modules.forEach(m=>{
+  const card=make('article','card');card.append(make('h3',null,m.number+'. '+m.title),make('p',null,m.desc));
+  const label=make('label',null,'Entry title');const title=make('input');title.maxLength=120;title.placeholder='Give this entry a short title';title.setAttribute('aria-label',m.title+' entry title');
+  const contentLabel=make('label',null,'Your notes or content');const content=make('textarea');content.maxLength=18000;content.placeholder=m.placeholder;content.setAttribute('aria-label',m.title+' content');
+  const save=make('button','btn primary','Save entry');save.type='button';
+  const saved=make('div','saved');saved.setAttribute('aria-live','polite');
+  save.addEventListener('click',async()=>{
+   if(!user)return say('Sign in to save your private entries.',true);
+   const t=title.value.trim(),v=content.value.trim();if(!t||!v)return say('Add a title and some content first.',true);
+   const {error}=await db.from('disability_workspace_items').insert({user_id:user.id,feature_key:m.key,title:t,content:{text:v},updated_at:new Date().toISOString()});
+   if(error)return say(error.message,true);title.value='';content.value='';say('Saved: '+m.title);await loadModule(m,saved);
+  });
+  card.append(label,title,contentLabel,content,save,saved);grid.append(card);loadModule(m,saved);
+ });
+}
+async function loadModule(m,target){
+ target.replaceChildren();
+ const {data,error}=await db.from('disability_workspace_items').select('id,title,content,created_at').eq('user_id',user.id).eq('feature_key',m.key).eq('is_archived',false).order('updated_at',{ascending:false}).limit(20);
+ if(error){target.textContent='Could not load saved entries: '+error.message;return}
+ if(!data||!data.length){target.textContent='No saved entries yet.';target.className='saved muted small';return}
+ target.className='saved';
+ data.forEach(item=>{
+  const row=make('div','saved-item');row.append(make('strong',null,item.title),make('p',null,String(item.content?.text||'')));
+  const del=make('button','btn','Delete');del.type='button';del.addEventListener('click',async()=>{
+   if(!confirm('Delete this saved entry?'))return;
+   const {error:delError}=await db.from('disability_workspace_items').delete().eq('id',item.id).eq('user_id',user.id);
+   if(delError)return say(delError.message,true);say('Entry deleted.');await loadModule(m,target);
+  });row.append(del);target.append(row);
+ });
+}
+async function loadBarriers(){
+ const list=$('barrier-list');list.replaceChildren();
+ const {data,error}=await db.from('disability_barrier_reports').select('id,area,description,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
+ if(error){list.textContent='Could not load reports: '+error.message;return}
+ if(!data.length){list.textContent='No saved reports yet.';return}
+ data.forEach(item=>{
+  const row=make('div','saved-item');row.append(make('strong',null,item.area+' · '+item.status),make('p',null,item.description));
+  const del=make('button','btn','Delete report');del.addEventListener('click',async()=>{if(!confirm('Delete this private report?'))return;const {error:e}=await db.from('disability_barrier_reports').delete().eq('id',item.id).eq('user_id',user.id);if(e)return say(e.message,true);await loadBarriers();say('Report deleted.')});row.append(del);list.append(row);
+ });
+}
+$('submit-barrier').addEventListener('click',async()=>{
+ const description=$('barrier-description').value.trim();if(description.length<5)return say('Please add a little more detail.',true);
+ const {error}=await db.from('disability_barrier_reports').insert({user_id:user.id,area:$('barrier-area').value,description});
+ if(error)return say(error.message,true);$('barrier-description').value='';say('Your private report has been saved.');await loadBarriers();
+});
+$('speak').addEventListener('click',()=>{const text=$('read-text').value.trim();if(!text)return say('Enter some text to read aloud.',true);if(!('speechSynthesis'in window))return say('Read aloud is not supported by this browser.',true);window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text))});
+$('stop-speech').addEventListener('click',()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel()});
+let recognition=null;
+$('start-dictation').addEventListener('click',()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition)return say('Voice typing is not supported by this browser. You can type in the box instead.',true);
+ recognition=new SpeechRecognition();recognition.continuous=true;recognition.interimResults=true;
+ recognition.onresult=e=>{let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;$('dictation').value=text};
+ recognition.onerror=e=>say('Voice typing stopped: '+e.error,true);recognition.start();say('Voice typing is listening. Select Stop when finished.');
+});
+$('stop-dictation').addEventListener('click',()=>{if(recognition)recognition.stop();say('Voice typing stopped.')});
+async function openWorkspace(session){
+ user=session?.user||null;
+ if(!user){authPanel.hidden=false;workspace.hidden=true;$('auth-title').textContent='Sign in required';$('auth-copy').textContent='Your personal disability workspace is private. Log in to access or save your entries.';$('login-link').hidden=false;return}
+ authPanel.hidden=false;$('auth-title').textContent='Signed in';$('auth-copy').textContent='Your private workspace is ready. Only your account can read your saved entries.';$('login-link').hidden=true;workspace.hidden=false;
+ const {data,error}=await db.from('disability_accessibility_preferences').select('settings').eq('user_id',user.id).maybeSingle();
+ if(error){say('Your session may need additional account verification before private data can be opened: '+error.message,true);return}
+ settings={...settings,...(data?.settings||{})};applySettings();renderModules();await loadBarriers();
+}
+function init(){
+ const cfg=window.CONFIGKIT_AUTH||{};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){$('auth-title').textContent='Account service unavailable';$('auth-copy').textContent='ConfigKit sign-in could not be loaded. Please try again later.';return}
+ db=cfg.createClient?cfg.createClient():window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:cfg.sessionStorageKey}});
+ db.auth.getSession().then(({data,error})=>{if(error)throw error;return openWorkspace(data.session)}).catch(e=>say(e.message,true));
+ db.auth.onAuthStateChange((_event,session)=>{void openWorkspace(session)});
+}
+init();
+})();
+</script>
+</body></html>
