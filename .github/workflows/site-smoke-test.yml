@@ -107,7 +107,8 @@ jobs:
       - name: Verify published Studio and compatible player
         env:
           SITE_URL: https://huynhw19.github.io
-        run: |          node --input-type=module <<'NODE'
+        run: |
+          node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           const base = process.env.SITE_URL;
           let published = false;
@@ -236,7 +237,8 @@ jobs:
             if (!toolboxNames.some(label => label.trim() === '🎹 Sound Lab')) errors.push('Re-enabling Sound Lab did not restore its toolbox category.');
             await page.locator('#extension-search').fill('');
             console.log('Visible toolbox categories:', toolboxNames.join(' | '));
-            await page.getByRole('tab', { name: 'Python' }).click();            if (!(await page.locator('#code-view').innerText()).includes('print')) errors.push('Python code generation did not produce a print statement.');
+            await page.getByRole('tab', { name: 'Python' }).click();
+            if (!(await page.locator('#code-view').innerText()).includes('print')) errors.push('Python code generation did not produce a print statement.');
             await page.getByRole('tab', { name: 'JavaScript' }).click();
             await page.locator('#run-code').click();
             await page.waitForFunction(() => document.querySelector('#output')?.innerText.includes('Hello from ConfigKit!'), null, { timeout: 10000 });
@@ -250,7 +252,6 @@ jobs:
           } finally { await browser.close(); }
           NODE
 
- 
   drive-studio:
     runs-on: ubuntu-latest
     timeout-minutes: 8
