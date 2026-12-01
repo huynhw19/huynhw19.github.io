@@ -26,8 +26,20 @@ window.CONFIGKIT_AUTH.trackSession = client => {
         const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
         const payload = JSON.parse(atob(base64 + '='.repeat((4 - base64.length % 4) % 4)));
         const sessionId = payload.session_id;
-        const userId = session.user?.id || payload.sub;
-        if (!sessionId || !userId || !/^[0-9a-f-]{36}$/i.test(sessionId)) return;
+        const userId = session.user?.id || '';
+        const expiresAt = Number(payload.exp || 0);
+        // Device-session RLS intentionally excludes OAuth client tokens. Skip
+        // stale or non-user tokens before attempting the supplemental upsert.
+        if (
+          payload.role !== 'authenticated' ||
+          !sessionId ||
+          !userId ||
+          payload.sub !== userId ||
+          !/^[0-9a-f-]{36}$/i.test(sessionId) ||
+          !Number.isFinite(expiresAt) ||
+          expiresAt <= Math.floor(Date.now() / 1000) + 30 ||
+          payload.client_id
+        ) return;
         const ua = navigator.userAgent || '';
         const browser = /Edg\//.test(ua) ? 'Microsoft Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
         const device = /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad' : /Android/i.test(ua) ? 'Android device' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows PC' : /Linux/i.test(ua) ? 'Linux device' : 'Unknown device';
@@ -479,6 +491,20 @@ window.CONFIGKIT_AUTH.getClient = () => {
           if (!session) return;
           setTimeout(async () => {
             try {
+              // Only call user-specific APIs with a current first-party session.
+              // OAuth client sessions are intentionally blocked by server-side RLS.
+              const encoded = session.access_token.split('.')[1];
+              if (!encoded) return;
+              const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+              const claims = JSON.parse(atob(base64 + '='.repeat((4 - base64.length % 4) % 4)));
+              const expiresAt = Number(claims.exp || 0);
+              if (
+                claims.role !== 'authenticated' ||
+                claims.sub !== session.user?.id ||
+                !Number.isFinite(expiresAt) ||
+                expiresAt <= Math.floor(Date.now() / 1000) + 30 ||
+                claims.client_id
+              ) return;
               const {data:lockState, error:lockStateError} = await client.rpc('is_my_account_locked');
               if (!lockStateError && lockState === true) {
                 await client.auth.signOut({scope:'local'});
