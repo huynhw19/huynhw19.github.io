@@ -13,7 +13,7 @@ Document Studio: https://huynhw19.github.io/drive-studio.html
 - ConfigKit Drive Studio document, note, spreadsheet and presentation records.
 - Lightweight text/Markdown editing, a 12 × 8 editable spreadsheet grid, slide editing, export and document version history.
 - Workspace-scoped document and file metadata with Row Level Security.
-- Drive activity event records.
+- Drive activity event records and a recent-activity timeline.
 - Cloud Console link for workspace creation and team invitations.
 
 ## Database
@@ -33,7 +33,7 @@ All new tables have RLS enabled. Workspace access uses the existing private work
 - The presentation editor stores slide titles and text; advanced layouts, media, themes and presentation mode remain future work.
 - ConfigKit AI is linked from Studio, but file contents are not automatically sent to the AI. Users should explicitly choose what to share with AI.
 - Individual account-to-account share grants have a database foundation; the current user-facing sharing flow uses expiring signed links and workspace membership.
-- Activity events are recorded for core Drive actions; a dedicated activity timeline UI is still to be added.
+- Activity events are recorded for core Drive actions and displayed in the Activity view.
 - No storage quota is promised beyond the configured Supabase project limits. The current per-file upload limit is 50 MB.
 - File version restore and document version history are implemented; automated scheduled backups and retention policies are separate future work.
 
