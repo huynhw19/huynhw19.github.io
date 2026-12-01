@@ -1,28 +1,191 @@
 <!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigKit Drive Studio</title><script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="brand.css?v=1"><style>
 body{margin:0;background:#f7f9f6;color:#17231f;font:15px/1.6 system-ui}header,main{width:min(1080px,calc(100% - 32px));margin:auto}header{padding:18px 0;border-bottom:1px solid #e4eae6}main{padding:25px 0}.top,.bar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.panel{background:white;border:1px solid #e4eae6;border-radius:14px;padding:16px;margin:14px 0}button,a.btn{font:inherit;padding:9px 13px;border:1px solid #226b51;border-radius:9px;background:#226b51;color:white;text-decoration:none;cursor:pointer}button.secondary{background:white;color:#174b39;border-color:#dce5df}textarea{width:100%;min-height:55vh;box-sizing:border-box;padding:16px;border:1px solid #dce5df;border-radius:10px;font:15px/1.7 ui-monospace,monospace}input{font:inherit;padding:8px;border:1px solid #dce5df;border-radius:7px}.gridwrap{overflow:auto}.grid{border-collapse:collapse;min-width:720px;width:100%}.grid td,.grid th{border:1px solid #e4eae6;padding:0}.grid th{padding:7px;background:#f1f5f2}.grid input{width:100%;min-width:75px;border:0;box-sizing:border-box}.slide{border:1px solid #e4eae6;border-radius:10px;padding:12px;margin:10px 0}.slide input,.slide textarea{width:100%;box-sizing:border-box;min-height:auto;margin:5px 0}.slide textarea{height:110px}.muted{color:#66736d}.status{padding:10px;background:#fff;border:1px solid #e4eae6;border-radius:8px}[hidden]{display:none!important}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.toolbar input,.toolbar select{max-width:220px}.formula{display:flex;gap:8px;align-items:center;margin:10px 0}.formula input{flex:1;min-width:180px}.grid td{min-width:90px;height:54px;vertical-align:top}.grid input.cell-input{height:30px}.cell-result{display:block;padding:2px 5px;color:#226b51;font-size:12px;min-height:16px}.grid input:focus{outline:2px solid #226b51;outline-offset:-2px}.slide-preview{min-height:210px;border-radius:12px;padding:22px;margin:12px 0;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:hidden}.slide-preview h3{font-size:clamp(22px,4vw,34px);line-height:1.15;margin:0}.slide-preview p{font-size:17px;white-space:pre-wrap;margin:0}.slide-preview.layout-title,.slide-preview.layout-section{text-align:center;align-items:center}.slide-preview.layout-quote p{font-size:24px;font-style:italic}.slide-preview.layout-bullets p{white-space:pre-line}.slide-preview.layout-split{display:grid;grid-template-columns:1fr 1fr;align-items:center}.slide-preview.layout-image img{max-width:100%;max-height:130px;object-fit:contain;border-radius:8px}.theme-midnight{background:#14243b;color:#fff}.theme-ocean{background:#dff3f5;color:#123f4a}.theme-sunset{background:#fff0e5;color:#663c30}.theme-forest{background:#e5f0e8;color:#174b39}.theme-mono{background:#f0f0f0;color:#202020}.slide{padding:14px}.slide input,.slide textarea{font:inherit}.presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2c9a67;margin-right:6px}.ai-output{white-space:pre-wrap;line-height:1.6;background:#f6f8f6;border-radius:9px;padding:12px}.share-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e4eae6}
 </style></head><body><header><a href="drive.html">← ConfigKit Drive</a> · <a href="configkit-ai.html">ConfigKit AI</a></header><main>
-<div class="top"><div><small style="color:#226b51;font-weight:800">CONFIGKIT DRIVE STUDIO</small><h1 id="title">Opening document…</h1><p id="meta" class="muted">Your work saves to ConfigKit Drive.</p></div><div class="bar"><button id="history" class="secondary">Version history</button><button id="export" class="secondary">Export</button><button id="save">Save now</button></div></div>
-<div id="status" class="status" role="status">Checking sign-in…</div><section id="app" hidden><div class="panel"><div class="bar"><strong id="kind"></strong><span id="save-state" class="muted">Saved</span></div><div id="editor" style="margin-top:12px"></div></div><div id="versions" class="panel" hidden><div class="bar"><h2>Version history</h2><button id="close" class="secondary">Close</button></div><div id="version-list"></div></div><div class="panel"><strong>Need help?</strong><p class="muted">Open ConfigKit AI to brainstorm, summarize or plan your next steps.</p><a class="btn" href="configkit-ai.html">Open ConfigKit AI</a></div></section>
+<div class="top"><div><small style="color:#226b51;font-weight:800">CONFIGKIT DRIVE STUDIO</small><h1 id="title">Opening document…</h1><p id="meta" class="muted">Your work saves to ConfigKit Drive.</p></div><div class="bar"><button id="history" class="secondary">Version history</button><button id="share-open" class="secondary">Share</button><button id="ai-open" class="secondary">Ask ConfigKit AI</button><button id="export" class="secondary">Export</button><button id="save">Save now</button></div></div>
+<div id="status" class="status" role="status">Checking sign-in…</div><section id="app" hidden>
+<div class="panel bar"><span><span class="presence-dot"></span><strong id="presence">Connecting collaborators…</strong></span><span id="permission-label" class="muted">Checking access…</span></div>
+<div id="remote-conflict" class="panel" hidden><strong>A teammate saved a newer version.</strong><p class="muted">Your unsaved edits are kept in this tab. Load the latest version or export your draft before replacing it.</p><div class="bar"><button id="load-remote" class="secondary">Load latest version</button><button id="export-draft" class="secondary">Export my draft</button></div></div>
+<div id="share-panel" class="panel" hidden><div class="bar"><h2>Individual access</h2><button id="share-close" class="secondary">Close</button></div><p class="muted">Invite an existing ConfigKit account by email. Viewer can read; Editor can make changes.</p><div class="toolbar"><input id="share-email" type="email" placeholder="Account email"><select id="share-permission"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button id="share-add">Grant access</button></div><div id="share-list"></div></div>
+<div id="ai-panel" class="panel" hidden><div class="bar"><h2>ConfigKit AI · Document analysis</h2><button id="ai-close" class="secondary">Close</button></div><p class="muted">Your document content is sent to ConfigKit AI only when you press Analyse. It is not shared automatically.</p><textarea id="ai-prompt" style="min-height:90px" aria-label="Ask ConfigKit AI" placeholder="What should ConfigKit AI analyse?">Summarise this document, identify important points and suggest improvements.</textarea><div class="toolbar"><button id="ai-run">Analyse this document</button><span id="ai-status" class="muted"></span></div><div id="ai-output" class="ai-output" hidden></div></div>
+<div class="panel"><div class="bar"><strong id="kind"></strong><span id="save-state" class="muted">Saved</span></div><div id="editor" style="margin-top:12px"></div></div><div id="versions" class="panel" hidden><div class="bar"><h2>Version history</h2><button id="close" class="secondary">Close</button></div><div id="version-list"></div></div><div class="panel"><strong>Need help?</strong><p class="muted">Open ConfigKit AI to brainstorm, summarize or plan your next steps.</p><a class="btn" href="configkit-ai.html">Open ConfigKit AI</a></div></section>
 </main><script>
-(()=>{'use strict';const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('id'),cfg=window.CONFIGKIT_AUTH;
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('id'),cfg=window.CONFIGKIT_AUTH;
 if(!cfg?.supabaseUrl||!cfg?.supabaseAnonKey){$('status').textContent='Sign-in is not configured.';return}
 const db=supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let user,doc,dirty=false,timer,rendering=false;
+let user,doc,dirty=false,timer,rendering=false,revision=1,channel=null,canEdit=false,shareItemId=null,remotePending=null,selectedCell='A1',presenceCount=0;
 function say(s){$('status').textContent=s}
-function changed(){if(rendering)return;dirty=true;$('save-state').textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(save,1200)}
-function defaults(t){return t==='spreadsheet'?{cells:Array.from({length:12},()=>Array(8).fill(''))}:t==='presentation'?{slides:[{title:'Title slide',body:'Start here.'}]}:{text:''}}
-function render(){rendering=true;$('title').textContent=doc.title;$('kind').textContent=doc.document_type;$('meta').textContent='Last saved '+new Date(doc.updated_at).toLocaleString();const e=$('editor'),c=doc.content||defaults(doc.document_type),t=doc.document_type;
-if(t==='spreadsheet'){const cells=c.cells||defaults(t).cells;e.innerHTML='<p class="muted">Editable 12 × 8 grid · export to CSV</p><div class="gridwrap"><table class="grid"><tr><th></th>'+Array.from({length:8},(_,i)=>'<th>'+(i+1)+'</th>').join('')+'</tr>'+cells.map((r,i)=>'<tr><th>'+(i+1)+'</th>'+Array.from({length:8},(_,j)=>'<td><input data-r="'+i+'" data-c="'+j+'" value="'+esc(r[j]||'')+'"></td>').join('')+'</tr>').join('')+'</table></div>'}
-else if(t==='presentation'){e.innerHTML=(c.slides||defaults(t).slides).map((s,i)=>'<div class="slide"><div class="bar"><strong>Slide '+(i+1)+'</strong><button class="secondary" data-remove="'+i+'">Remove</button></div><input data-title="'+i+'" aria-label="Slide title" value="'+esc(s.title)+'" placeholder="Slide title"><textarea data-body="'+i+'" aria-label="Slide text" placeholder="Slide content">'+esc(s.body)+'</textarea></div>').join('')+'<button id="add" class="secondary">＋ Add slide</button>'}
-else e.innerHTML='<textarea id="text" aria-label="Document content" placeholder="Start writing…">'+esc(c.text||'')+'</textarea>';
-rendering=false;e.oninput=changed;const add=$('add');if(add)add.onclick=()=>{const c=read();c.slides.push({title:'New slide',body:''});doc.content=c;render();changed()};e.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const c=read();if(c.slides.length<=1)return say('Keep at least one slide.');c.slides.splice(+b.dataset.remove,1);doc.content=c;render();changed()})}
+function defaults(t){return t==='spreadsheet'?{cells:Array.from({length:20},()=>Array(12).fill(''))}:t==='presentation'?{theme:'forest',slides:[{title:'A new idea',body:'Introduce your story here.',layout:'title'}]}:{text:''}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
-function read(){const e=$('editor'),t=doc.document_type;if(t==='spreadsheet'){const cells=Array.from({length:12},()=>Array(8).fill(''));e.querySelectorAll('[data-r]').forEach(x=>cells[+x.dataset.r][+x.dataset.c]=x.value);return{cells}}if(t==='presentation')return{slides:(doc.content?.slides||[]).map((s,i)=>({title:e.querySelector('[data-title="'+i+'"]')?.value||'',body:e.querySelector('[data-body="'+i+'"]')?.value||''}))};return{text:e.querySelector('#text')?.value||''}}
-async function save(){if(!dirty||!doc)return;clearTimeout(timer);const content=read();$('save').disabled=true;$('save-state').textContent='Saving…';try{if(JSON.stringify(content)!==JSON.stringify(doc.content||{})){const {data:v,error:ve}=await db.from('drive_document_versions').select('version_number').eq('document_id',id).order('version_number',{ascending:false}).limit(1);if(ve)throw ve;const {error}=await db.from('drive_document_versions').insert({document_id:id,owner_id:user.id,version_number:(v?.[0]?.version_number||0)+1,content:doc.content||defaults(doc.document_type)});if(error)throw error}const {data,error}=await db.from('drive_documents').update({content,updated_at:new Date().toISOString()}).eq('id',id).select('*').single();if(error)throw error;await db.from('drive_items').update({updated_at:data.updated_at}).eq('document_id',id);await db.from('drive_activity').insert({owner_id:user.id,workspace_id:doc.workspace_id||null,document_id:id,action:'edited',summary:'Edited '+doc.title});doc=data;dirty=false;$('save-state').textContent='All changes saved';$('meta').textContent='Last saved '+new Date(doc.updated_at).toLocaleString()}catch(e){say(e.message);$('save-state').textContent='Save failed'}finally{$('save').disabled=false}}
-async function showHistory(){const {data,error}=await db.from('drive_document_versions').select('id,version_number,created_at,content').eq('document_id',id).order('version_number',{ascending:false}).limit(40);if(error)throw error;$('version-list').innerHTML=data.length?data.map(v=>'<div class="bar" style="padding:9px;border-bottom:1px solid #e4eae6"><span>Version '+v.version_number+' · '+new Date(v.created_at).toLocaleString()+'</span><button class="secondary" data-restore="'+v.id+'">Restore</button></div>').join(''):'<p class="muted">No saved versions yet. A version is created whenever changed content is saved.</p>';$('version-list').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const v=data.find(x=>x.id===b.dataset.restore);if(!confirm('Restore version '+v.version_number+'? Current content will be saved first.'))return;await save();doc.content=v.content;render();dirty=true;await save();$('versions').hidden=true;say('Version restored.')});$('versions').hidden=false}
-function exportDoc(){const c=read();let text,ext='txt',mime='text/plain';if(doc.document_type==='spreadsheet'){text=c.cells.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');ext='csv';mime='text/csv'}else if(doc.document_type==='presentation')text=c.slides.map((s,i)=>'SLIDE '+(i+1)+'\n'+s.title+'\n'+s.body).join('\n\n---\n\n');else{text=c.text||'';ext='md'}const url=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement('a');a.href=url;a.download=doc.title.replace(/[^\w -]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-async function init(){if(!id)return location.replace('drive.html');const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s.session)return location.replace('login.html?next=drive-studio.html');user=s.session.user;const {data,error}=await db.from('drive_documents').select('*').eq('id',id).single();if(error)throw error;doc=data;doc.content=doc.content||defaults(doc.document_type);render();$('status').hidden=true;$('app').hidden=false}
-$('save').onclick=save;$('export').onclick=async()=>{if(dirty)await save();exportDoc()};$('history').onclick=()=>showHistory().catch(e=>say(e.message));$('close').onclick=()=>$('versions').hidden=true;window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&!s)location.replace('login.html')});init().catch(e=>say(e.message||'Could not open document.'));
+function changed(){if(rendering||!canEdit)return;dirty=true;$('save-state').textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(save,900)}
+function colName(n){let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
+function cellPos(ref){const m=String(ref).replace(/\$/g,'').toUpperCase().match(/^([A-Z]+)([0-9]+)$/);if(!m)throw Error('Bad cell reference');let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;return[Number(m[2])-1,col-1]}
+function cellValue(ref,cells,stack){const [r,c]=cellPos(ref);if(r<0||c<0||r>=cells.length||c>=Math.max(...cells.map(x=>x.length)))return 0;const raw=String(cells[r]?.[c]??'');if(!raw.startsWith('='))return raw===''?0:(Number.isFinite(Number(raw))&&raw.trim()!==''?Number(raw):raw);const key=r+','+c;if(stack.has(key))return '#CYCLE!';const next=new Set(stack);next.add(key);try{return parseFormula(raw.slice(1),cells,next)}catch(e){return '#ERROR!'}}
+function parseFormula(src,cells,stack){
+ const re=/\s*(\d+(?:\.\d+)?|"(?:[^"]|"")*"|\$?[A-Za-z]{1,3}\$?\d+|[A-Za-z_][A-Za-z0-9_]*|<=|>=|<>|[()+\-*/^,:&=<>])/gy,t=[];let p=0;
+ while(p<src.length){re.lastIndex=p;const m=re.exec(src);if(!m)throw Error('Invalid formula');t.push(m[1]);p=re.lastIndex}let i=0;
+ const peek=()=>t[i]??'',take=()=>t[i++];
+ const flatten=x=>Array.isArray(x)?x.flat(Infinity):[x];
+ const truth=x=>!(x===false||x===0||x===''||x===null);
+ const primary=()=>{
+  const x=take();if(x===undefined)throw Error('Missing value');
+  if(x==='('){const v=compare();if(take()!==')')throw Error('Missing )');return v}
+  if(x[0]==='"')return x.slice(1,-1).replace(/""/g,'"');
+  if(/^\d/.test(x))return Number(x);
+  if(/^\$?[A-Za-z]{1,3}\$?\d+$/.test(x)){
+   if(peek()===':'){take();const end=take();const a=cellPos(x),b=cellPos(end),out=[];for(let r=Math.min(a[0],b[0]);r<=Math.max(a[0],b[0]);r++){const row=[];for(let c=Math.min(a[1],b[1]);c<=Math.max(a[1],b[1]);c++)row.push(cellValue(colName(c)+(r+1),cells,stack));out.push(row)}return out}
+   return cellValue(x,cells,stack)
+  }
+  if(/^[A-Za-z_]/.test(x)){
+   const name=x.toUpperCase();if(name==='TRUE')return true;if(name==='FALSE')return false;
+   if(take()!=='(')throw Error('Unknown name '+x);const args=[];if(peek()!==')'){do{args.push(compare())}while(peek()===','&&(take()===','))}if(take()!==')')throw Error('Missing )');
+   const a=args.flatMap(flatten),n=Number(a[0]??0);
+   switch(name){
+    case'SUM':return a.reduce((s,v)=>s+(Number(v)||0),0);
+    case'AVERAGE':return a.length?a.reduce((s,v)=>s+(Number(v)||0),0)/a.length:0;
+    case'MIN':return a.length?Math.min(...a.map(Number)):0;
+    case'MAX':return a.length?Math.max(...a.map(Number)):0;
+    case'COUNT':return a.filter(v=>v!==''&&v!==null&&Number.isFinite(Number(v))).length;
+    case'COUNTA':return a.filter(v=>v!==''&&v!==null).length;
+    case'IF':return truth(args[0])?args[1]:args[2]??false;
+    case'AND':return args.every(truth);
+    case'OR':return args.some(truth);
+    case'ROUND':return Number(Number(n).toFixed(Math.max(0,Math.min(12,Number(a[1]||0)))));
+    case'ABS':return Math.abs(n);
+    case'CONCAT':return a.join('');
+    case'LEN':return String(args[0]??'').length;
+    case'UPPER':return String(args[0]??'').toUpperCase();
+    case'LOWER':return String(args[0]??'').toLowerCase();
+    default:throw Error('Unsupported function '+name)
+   }
+  }
+  throw Error('Unexpected token '+x)
+ };
+ const unary=()=>peek()==='+'?(take(),+unary()):peek()==='-'?(take(),-Number(unary())):primary();
+ const power=()=>{let v=unary();if(peek()==='^'){take();v=Math.pow(Number(v),Number(power()))}return v};
+ const mul=()=>{let v=power();while(peek()==='*'||peek()==='/'){const op=take(),b=Number(power());if(op==='/'&&b===0)return '#DIV/0!';v=op==='*'?Number(v)*b:Number(v)/b}return v};
+ const add=()=>{let v=mul();while(peek()==='+'||peek()==='-'){const op=take(),b=mul();v=op==='+'?Number(v)+Number(b):Number(v)-Number(b)}return v};
+ const concat=()=>{let v=add();while(peek()==='&'){take();v=String(v)+String(add())}return v};
+ const compare=()=>{let v=concat();while(['=','<>','<','>','<=','>='].includes(peek())){const op=take(),b=concat();v=op==='='?v==b:op==='<> '?v!=b:op==='<'?v<b:op==='>'?v>b:op==='<='?v<=b:v>=b}return v};
+ const result=compare();if(i<t.length)throw Error('Unexpected token '+peek());return result
+}
+function formulaResult(v){return typeof v==='number'?(Number.isFinite(v)?String(Math.round(v*1e8)/1e8):'#ERROR!'):String(v??'')}
+function ensureCells(cells){const out=Array.isArray(cells)?cells.map(r=>Array.isArray(r)?r.slice():[]):[];while(out.length<20)out.push([]);for(const r of out){while(r.length<12)r.push('')}return out}
+function updateSheetResults(){
+ const e=$('editor'),cells=ensureCells(Array.from({length:Math.max(20,e.querySelectorAll('tr[data-row]').length)},(_,r)=>Array.from({length:Math.max(12,e.querySelectorAll('input[data-r="'+r+'"]').length)},(_,c)=>e.querySelector('input[data-r="'+r+'"][data-c="'+c+'"]')?.value||'')));
+ e.querySelectorAll('[data-result]').forEach(el=>{const r=+el.dataset.r,c=+el.dataset.c;el.textContent=cells[r][c].startsWith('=')?formulaResult(cellValue(colName(c)+(r+1),cells,new Set())):''});
+ const [r,c]=cellPos(selectedCell);const active=e.querySelector('input[data-r="'+r+'"][data-c="'+c+'"]');if(active&&document.activeElement!==$('formula'))$('formula').value=active.value;
+}
+function renderSheet(c){
+ const cells=ensureCells(c.cells||defaults('spreadsheet').cells);
+ $('editor').innerHTML='<div class="toolbar"><strong>Formula bar</strong><span id="cell-address">'+selectedCell+'</span><input id="formula" aria-label="Cell value or formula" placeholder="Enter a value or formula, e.g. =SUM(A1:A5)"><button id="add-row" class="secondary">＋ Row</button><button id="add-col" class="secondary">＋ Column</button></div><p class="muted">Formulas: + − × ÷ ^ · SUM · AVERAGE · MIN · MAX · COUNT · IF · AND · OR · ROUND · ABS · CONCAT · LEN · UPPER · LOWER · Cell references and ranges (A1:B5).</p><div class="gridwrap"><table class="grid"><thead><tr><th></th>'+Array.from({length:cells[0].length},(_,i)=>'<th>'+colName(i)+'</th>').join('')+'</tr></thead><tbody>'+cells.map((r,i)=>'<tr data-row="'+i+'"><th>'+(i+1)+'</th>'+r.map((v,j)=>'<td><input class="cell-input" data-r="'+i+'" data-c="'+j+'" aria-label="'+colName(j)+(i+1)+'" value="'+esc(v)+'"><small class="cell-result" data-result data-r="'+i+'" data-c="'+j+'"></small></td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const e=$('editor'),formula=$('formula');
+ e.onfocusin=ev=>{const x=ev.target.closest('[data-r]');if(!x)return;selectedCell=colName(+x.dataset.c)+(+x.dataset.r+1);$('cell-address').textContent=selectedCell;formula.value=x.value};
+ e.oninput=ev=>{if(ev.target.id==='formula'){const [r,c]=cellPos(selectedCell),x=e.querySelector('input[data-r="'+r+'"][data-c="'+c+'"]');if(x)x.value=formula.value;updateSheetResults()}else if(ev.target.matches('[data-r]')){const x=ev.target;selectedCell=colName(+x.dataset.c)+(+x.dataset.r+1);$('cell-address').textContent=selectedCell;formula.value=x.value;updateSheetResults()}changed()};
+ formula.value=cells[cellPos(selectedCell)[0]]?.[cellPos(selectedCell)[1]]||'';
+ $('add-row').onclick=()=>{const c=read();c.cells.push(Array(c.cells[0]?.length||12).fill(''));doc.content=c;render();changed()};
+ $('add-col').onclick=()=>{const c=read();c.cells.forEach(r=>r.push(''));doc.content=c;render();changed()};
+ updateSheetResults();
+}
+const layouts=['title','section','split','quote','bullets','image'];
+function renderSlides(c){
+ const theme=c.theme||'forest',slides=c.slides||defaults('presentation').slides;
+ $('editor').innerHTML='<div class="toolbar"><label>Theme <select id="slide-theme"><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="mono">Mono</option></select></label><button id="add" class="secondary">＋ Add slide</button><span class="muted">Choose a layout for each slide; preview updates as you edit.</span></div>'+slides.map((s,i)=>'<div class="slide"><div class="bar"><strong>Slide '+(i+1)+'</strong><div class="toolbar"><select data-layout="'+i+'" aria-label="Slide layout">'+layouts.map(l=>'<option value="'+l+'" '+((s.layout||'title')===l?'selected':'')+'>'+l[0].toUpperCase()+l.slice(1)+'</option>').join('')+'</select><button class="secondary" data-up="'+i+'" '+(i===0?'disabled':'')+'>↑</button><button class="secondary" data-down="'+i+'" '+(i===slides.length-1?'disabled':'')+'>↓</button><button class="secondary" data-remove="'+i+'">Remove</button></div></div><div class="slide-preview theme-'+theme+' layout-'+(s.layout||'title')+'"><h3 data-preview-title="'+i+'">'+esc(s.title)+'</h3><p data-preview-body="'+i+'">'+esc(s.body)+'</p>'+(s.image_url?'<img src="'+esc(s.image_url)+'" alt="Slide image">':'')+'</div><input data-title="'+i+'" aria-label="Slide title" value="'+esc(s.title)+'" placeholder="Slide title"><textarea data-body="'+i+'" aria-label="Slide text" placeholder="Slide content">'+esc(s.body)+'</textarea>'+(s.layout==='image'?'<input data-image="'+i+'" aria-label="Image URL" value="'+esc(s.image_url||'')+'" placeholder="https:// image URL">':'')+'</div>').join('');
+ const e=$('editor');$('slide-theme').value=theme;
+ e.oninput=ev=>{const i=ev.target.dataset.title??ev.target.dataset.body??ev.target.dataset.image;if(i!==undefined){const card=ev.target.closest('.slide'),title=card.querySelector('[data-title]')?.value||'',body=card.querySelector('[data-body]')?.value||'';card.querySelector('[data-preview-title]').textContent=title;card.querySelector('[data-preview-body]').textContent=body;changed()}};
+ e.onchange=ev=>{if(ev.target.id==='slide-theme'||ev.target.matches('[data-layout]')){const c=read();if(ev.target.id==='slide-theme')c.theme=ev.target.value;else c.slides[+ev.target.dataset.layout].layout=ev.target.value;doc.content=c;render();changed()}};
+ $('add').onclick=()=>{const c=read();c.slides.push({title:'New slide',body:'Add your content.',layout:'split'});doc.content=c;render();changed()};
+ e.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const c=read();if(c.slides.length<=1)return say('Keep at least one slide.');c.slides.splice(+b.dataset.remove,1);doc.content=c;render();changed()});
+ e.querySelectorAll('[data-up],[data-down]').forEach(b=>b.onclick=()=>{const c=read(),i=+(b.dataset.up??b.dataset.down),j=b.dataset.up!==undefined?i-1:i+1;[c.slides[i],c.slides[j]]=[c.slides[j],c.slides[i]];doc.content=c;render();changed()});
+}
+function render(){
+ rendering=true;$('title').textContent=doc.title;$('kind').textContent=doc.document_type;$('meta').textContent='Last saved '+new Date(doc.updated_at).toLocaleString();$('permission-label').textContent=canEdit?'Can edit':'View only';$('save').disabled=!canEdit;
+ if(doc.document_type==='spreadsheet')renderSheet(doc.content||defaults('spreadsheet'));
+ else if(doc.document_type==='presentation')renderSlides(doc.content||defaults('presentation'));
+ else {$('editor').innerHTML='<textarea id="text" aria-label="Document content" placeholder="Start writing…">'+esc(doc.content?.text||'')+'</textarea>';$('editor').oninput=changed;$('text').disabled=!canEdit}
+ if(!canEdit)$('editor').querySelectorAll('input,textarea,select,button').forEach(x=>x.disabled=true);
+ rendering=false;
+}
+function read(){
+ const e=$('editor'),t=doc.document_type;
+ if(t==='spreadsheet'){const cells=Array.from({length:e.querySelectorAll('tr[data-row]').length},(_,r)=>Array.from({length:e.querySelectorAll('thead th').length-1},(_,c)=>e.querySelector('input[data-r="'+r+'"][data-c="'+c+'"]')?.value||''));return{cells}}
+ if(t==='presentation'){const slides=[...e.querySelectorAll('.slide')].map(card=>({title:card.querySelector('[data-title]')?.value||'',body:card.querySelector('[data-body]')?.value||'',layout:card.querySelector('[data-layout]')?.value||card.querySelector('.slide-preview')?.className.match(/layout-([a-z]+)/)?.[1]||'title',image_url:card.querySelector('[data-image]')?.value||''}));return{theme:e.querySelector('#slide-theme')?.value||doc.content?.theme||'forest',slides}}
+ return{text:e.querySelector('#text')?.value||''}
+}
+async function save(){
+ if(!dirty||!doc||!canEdit)return;clearTimeout(timer);const content=read();$('save').disabled=true;$('save-state').textContent='Saving…';
+ try{
+  if(JSON.stringify(content)!==JSON.stringify(doc.content||{})){const {data:v,error:ve}=await db.from('drive_document_versions').select('version_number').eq('document_id',id).order('version_number',{ascending:false}).limit(1);if(ve)throw ve;const {error}=await db.from('drive_document_versions').insert({document_id:id,owner_id:user.id,version_number:(v?.[0]?.version_number||0)+1,content:doc.content||defaults(doc.document_type)});if(error)throw error}
+  const nextRevision=revision+1,{data,error}=await db.from('drive_documents').update({content,updated_at:new Date().toISOString(),revision:nextRevision}).eq('id',id).eq('revision',revision).select('*').maybeSingle();
+  if(error)throw error;if(!data){$('save-state').textContent='Conflict detected';$('remote-conflict').hidden=false;throw new Error('Another collaborator saved first. Your edits are still in this tab; load the latest version or export your draft.')}
+  revision=data.revision;doc=data;dirty=false;remotePending=null;$('remote-conflict').hidden=true;$('save-state').textContent='All changes saved';$('meta').textContent='Last saved '+new Date(doc.updated_at).toLocaleString();
+  await db.from('drive_items').update({updated_at:data.updated_at}).eq('document_id',id);await db.from('drive_activity').insert({owner_id:user.id,workspace_id:doc.workspace_id||null,document_id:id,action:'edited',summary:'Edited '+doc.title});
+ }catch(e){say(e.message);$('save-state').textContent='Save failed'}finally{$('save').disabled=!canEdit}
+}
+async function showHistory(){
+ const {data,error}=await db.from('drive_document_versions').select('id,version_number,created_at,content').eq('document_id',id).order('version_number',{ascending:false}).limit(40);if(error)throw error;
+ $('version-list').innerHTML=data.length?data.map(v=>'<div class="bar" style="padding:9px;border-bottom:1px solid #e4eae6"><span>Version '+v.version_number+' · '+new Date(v.created_at).toLocaleString()+'</span><button class="secondary" data-restore="'+v.id+'" '+(!canEdit?'disabled':'')+'>Restore</button></div>').join(''):'<p class="muted">No saved versions yet.</p>';
+ $('version-list').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const v=data.find(x=>x.id===b.dataset.restore);if(!confirm('Restore version '+v.version_number+'?'))return;doc.content=v.content;dirty=true;await save();render();$('versions').hidden=true;say('Version restored.')});$('versions').hidden=false
+}
+function exportDoc(contentOverride){
+ const c=contentOverride||read();let text,ext='txt',mime='text/plain';
+ if(doc.document_type==='spreadsheet'){text=c.cells.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');ext='csv';mime='text/csv'}
+ else if(doc.document_type==='presentation'){text='<!doctype html><meta charset="utf-8"><title>'+esc(doc.title)+'</title><style>body{font:20px system-ui;background:#111;color:#fff}.slide{min-height:90vh;padding:8vw;display:flex;flex-direction:column;justify-content:center;page-break-after:always}.slide h1{font-size:3em}.slide p{white-space:pre-wrap;font-size:1.5em}</style>'+c.slides.map(s=>'<section class="slide"><h1>'+esc(s.title)+'</h1><p>'+esc(s.body)+'</p></section>').join('');ext='html';mime='text/html'}
+ else{text=c.text||'';ext='md'}
+ const url=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement('a');a.href=url;a.download=doc.title.replace(/[^\w -]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+async function loadShares(){
+ if(!shareItemId||doc.owner_id!==user.id)return;
+ const {data,error}=await db.from('drive_item_shares').select('id,shared_with_email,permission,created_at').eq('drive_item_id',shareItemId).order('created_at',{ascending:false});if(error)throw error;
+ $('share-list').innerHTML=data.length?data.map(s=>'<div class="share-row"><span>'+esc(s.shared_with_email||'ConfigKit account')+' · '+esc(s.permission)+'</span><button class="secondary" data-revoke="'+s.id+'">Remove</button></div>').join(''):'<p class="muted">No individual shares yet.</p>';
+ $('share-list').querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this person’s access?'))return;const {error}=await db.from('drive_item_shares').delete().eq('id',b.dataset.revoke);if(error)return say(error.message);await loadShares();say('Access removed.')})
+}
+async function addShare(){
+ const email=$('share-email').value.trim(),permission=$('share-permission').value;if(!email)return say('Enter a ConfigKit account email.');
+ $('share-add').disabled=true;try{const {data,error}=await db.rpc('configkit_drive_share_document',{p_document_id:id,p_email:email,p_permission:permission});if(error)throw error;$('share-email').value='';await loadShares();say('Access granted to '+email+'.')}catch(e){say(e.message)}finally{$('share-add').disabled=false}
+}
+async function analyse(){
+ const prompt=$('ai-prompt').value.trim();if(!prompt)return say('Enter what you want ConfigKit AI to analyse.');
+ const content=read(),serialized=JSON.stringify(content);const clipped=serialized.length>5200?serialized.slice(0,5200)+' [content truncated]':serialized;
+ $('ai-run').disabled=true;$('ai-status').textContent='Analysing…';$('ai-output').hidden=true;
+ try{
+  const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s.session)throw new Error('Please sign in again.');
+  const response=await fetch(cfg.supabaseUrl+'/functions/v1/configkit-coding-ai',{method:'POST',headers:{'Authorization':'Bearer '+s.session.access_token,'apikey':cfg.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({task:'drive_analyze',prompt:prompt+'\n\nDocument title: '+doc.title+'\nDocument type: '+doc.document_type+'\nDocument content (user-authorised for this analysis):\n'+clipped})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'ConfigKit AI could not analyse this document.');
+  $('ai-output').textContent=result.answer;$('ai-output').hidden=false;$('ai-status').textContent='Analysis complete · '+(result.model||'ConfigKit AI');
+ }catch(e){$('ai-status').textContent=e.message}finally{$('ai-run').disabled=false}
+}
+function connectRealtime(){
+ if(channel)db.removeChannel(channel);
+ channel=db.channel('drive-doc:'+id,{config:{private:true,presence:{key:user.id}}})
+ .on('postgres_changes',{event:'UPDATE',schema:'public',table:'drive_documents',filter:'id=eq.'+id},payload=>{
+  const latest=payload.new;if(!latest||Number(latest.revision)<=revision)return;
+  if(dirty){remotePending=latest;$('remote-conflict').hidden=false;$('save-state').textContent='Teammate updated this document';}
+  else{doc=latest;revision=Number(latest.revision||1);render();$('save-state').textContent='Live update received';}
+ })
+ .on('presence',{event:'sync'},()=>{const state=channel.presenceState();presenceCount=Object.keys(state).length;$('presence').textContent=presenceCount+' collaborator'+(presenceCount===1?'':'s')+' online'})
+ .subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({user_id:user.id,joined_at:new Date().toISOString()});$('presence').textContent='Live collaboration connected'}else if(status==='CHANNEL_ERROR')$('presence').textContent='Live connection unavailable'});
+}
+async function init(){
+ if(!id)return location.replace('drive.html');const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s.session)return location.replace('login.html?next=drive-studio.html');user=s.session.user;
+ const {data,error}=await db.from('drive_documents').select('*').eq('id',id).single();if(error)throw error;doc=data;revision=Number(doc.revision||1);doc.content=doc.content||defaults(doc.document_type);
+ const {data:item,error:itemError}=await db.from('drive_items').select('id').eq('document_id',id).maybeSingle();if(itemError)throw itemError;shareItemId=item?.id||null;
+ canEdit=doc.owner_id===user.id;
+ if(!canEdit&&shareItemId){const {data:share}=await db.from('drive_item_shares').select('permission').eq('drive_item_id',shareItemId).eq('shared_with_user_id',user.id).maybeSingle();canEdit=share?.permission==='editor'}
+ if(!canEdit&&doc.workspace_id){const {data:membership}=await db.from('configkit_cloud_workspace_members').select('role').eq('workspace_id',doc.workspace_id).eq('user_id',user.id).maybeSingle().catch(()=>({data:null}));canEdit=['owner','admin','developer'].includes(membership?.role)}
+ $('share-open').hidden=doc.owner_id!==user.id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();
+}
+$('save').onclick=save;$('export').onclick=async()=>{if(dirty&&canEdit)await save();exportDoc()};
+$('history').onclick=()=>showHistory().catch(e=>say(e.message));$('close').onclick=()=>$('versions').hidden=true;
+$('share-open').onclick=async()=>{$('share-panel').hidden=false;await loadShares().catch(e=>say(e.message))};$('share-close').onclick=()=>$('share-panel').hidden=true;$('share-add').onclick=addShare;
+$('ai-open').onclick=()=>$('ai-panel').hidden=false;$('ai-close').onclick=()=>$('ai-panel').hidden=true;$('ai-run').onclick=analyse;
+$('load-remote').onclick=()=>{if(!remotePending)return;doc=remotePending;revision=Number(doc.revision||revision);remotePending=null;dirty=false;$('remote-conflict').hidden=true;render();$('save-state').textContent='Latest version loaded'};
+$('export-draft').onclick=()=>exportDoc(read());
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&!s)location.replace('login.html')});
+init().catch(e=>say(e.message||'Could not open document.'));
 })();
 </script><script src="/cookie-consent.js?v=2" defer></script></body></html>
