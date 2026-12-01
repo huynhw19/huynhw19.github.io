@@ -55,6 +55,27 @@
 <article class="card" style="margin-top:14px"><h3>20. Accessibility barrier and feedback tracker</h3><p>Record an accessibility issue you encountered in ConfigKit or another digital experience. Keep descriptions general and avoid personal or medical details.</p><label for="barrier-area">Where did it happen?</label><select id="barrier-area"><option value="ConfigKit">ConfigKit</option><option value="website">Another website</option><option value="learning">Learning or school tool</option><option value="communication">Communication tool</option><option value="other">Other</option></select><label for="barrier-description">What could be improved?</label><textarea id="barrier-description" maxlength="3000" placeholder="Describe the barrier and what change would help…"></textarea><button class="btn primary" id="submit-barrier">Save private report</button><div id="barrier-list" class="saved" aria-live="polite"></div></article>
 </section>
 </div>
+<section class="section" id="collaboration-tools">
+<h2>ConfigKit Disability Collaboration</h2>
+<p class="sub">Invite someone you already know and trust by their public ConfigKit profile. Invitations must be accepted. Shared entries are view-only, and your other notes stay private.</p>
+<article class="card">
+<h3>Invite a trusted supporter</h3>
+<p>Search public, discoverable ConfigKit profiles by display name. Do not invite strangers or share personal contact details. If you are under 18, involve a parent, guardian or trusted adult when choosing who can access your information.</p>
+<label for="collab-search">ConfigKit profile display name</label>
+<input id="collab-search" maxlength="80" placeholder="Search a display name">
+<div class="actions"><button class="btn primary" id="collab-search-button">Search profiles</button></div>
+<div id="collab-search-results" class="saved" aria-live="polite"></div>
+</article>
+<div class="grid" style="margin-top:14px">
+<article class="card"><h3>Invitations</h3><p>Review invitations you sent or received. You can decline or revoke access.</p><div id="collab-invites" class="saved" aria-live="polite">Loading invitations…</div></article>
+<article class="card"><h3>Share a selected entry</h3><p>Only entries you choose are shared. Sharing is view-only in this first version.</p>
+<label for="collab-invite-select">Accepted supporter</label><select id="collab-invite-select"><option value="">No accepted invitations</option></select>
+<label for="collab-item-select">Your saved entry</label><select id="collab-item-select"><option value="">Loading entries…</option></select>
+<div class="actions"><button class="btn primary" id="collab-share-button">Share selected entry</button></div>
+<div id="collab-shared-own" class="saved" aria-live="polite"></div></article>
+</div>
+<article class="card" style="margin-top:14px"><h3>Entries shared with me</h3><p>View entries that another ConfigKit user has explicitly shared with your account.</p><div id="collab-shared-incoming" class="saved" aria-live="polite"></div></article>
+</section>
 <footer class="footer"><p><strong>ConfigKit Disability</strong> · Built for choice, dignity and accessibility.</p><p class="small">Personal support tools are not a substitute for professional advice, disability services or emergency assistance. You control what you write and save.</p></footer>
 </main>
 <script>
@@ -154,13 +175,93 @@ $('start-dictation').addEventListener('click',()=>{
  recognition.onerror=e=>say('Voice typing stopped: '+e.error,true);recognition.start();say('Voice typing is listening. Select Stop when finished.');
 });
 $('stop-dictation').addEventListener('click',()=>{if(recognition)recognition.stop();say('Voice typing stopped.')});
+
+async function loadCollaboration(){
+ const sent=await db.from('disability_collaboration_invites').select('id,owner_id,invitee_id,permission,status,created_at').eq('owner_id',user.id).order('created_at',{ascending:false});
+ const received=await db.from('disability_collaboration_invites').select('id,owner_id,invitee_id,permission,status,created_at').eq('invitee_id',user.id).order('created_at',{ascending:false});
+ if(sent.error||received.error){$('collab-invites').textContent='Collaboration is not available for this session: '+(sent.error||received.error).message;return}
+ const all=[...(sent.data||[]).map(x=>({...x,direction:'Sent'})),...(received.data||[]).map(x=>({...x,direction:'Received'}))];
+ const ids=[...new Set(all.map(x=>x.direction==='Sent'?x.invitee_id:x.owner_id))];
+ let profiles={};
+ if(ids.length){const p=await db.from('community_profiles').select('user_id,display_name').in('user_id',ids);if(!p.error)(p.data||[]).forEach(x=>profiles[x.user_id]=x.display_name||'ConfigKit member')}
+ const wrap=$('collab-invites');wrap.replaceChildren();
+ if(!all.length)wrap.textContent='No invitations yet.';
+ all.forEach(inv=>{
+  const other=inv.direction==='Sent'?inv.invitee_id:inv.owner_id;
+  const row=make('div','saved-item');row.append(make('strong',null,inv.direction+' · '+(profiles[other]||'ConfigKit member')),make('p',null,'Status: '+inv.status+' · Access: view-only'));
+  if(inv.direction==='Received'&&inv.status==='pending'){
+   const accept=make('button','btn primary','Accept');const decline=make('button','btn','Decline');
+   accept.addEventListener('click',async()=>{const {error}=await db.from('disability_collaboration_invites').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',inv.id);if(error)return say(error.message,true);say('Invitation accepted.');await loadCollaboration()});
+   decline.addEventListener('click',async()=>{const {error}=await db.from('disability_collaboration_invites').update({status:'declined',responded_at:new Date().toISOString()}).eq('id',inv.id);if(error)return say(error.message,true);say('Invitation declined.');await loadCollaboration()});
+   row.append(accept,decline);
+  }
+  if(inv.direction==='Sent'&&['pending','accepted'].includes(inv.status)){
+   const revoke=make('button','btn','Revoke access');revoke.addEventListener('click',async()=>{
+    if(!confirm('Revoke this invitation and stop sharing?'))return;
+    if(inv.status==='accepted'){await db.from('disability_shared_items').delete().eq('invite_id',inv.id).eq('owner_id',user.id)}
+    const {error}=await db.from('disability_collaboration_invites').update({status:'revoked',responded_at:new Date().toISOString()}).eq('id',inv.id);
+    if(error)return say(error.message,true);say('Access revoked.');await loadCollaboration();
+   });row.append(revoke);
+  }
+  wrap.append(row);
+ });
+ const accepted=(sent.data||[]).filter(x=>x.status==='accepted');
+ const selector=$('collab-invite-select');selector.replaceChildren();
+ selector.append(new Option('Choose a trusted supporter',''));
+ accepted.forEach(inv=>selector.append(new Option(profiles[inv.invitee_id]||'ConfigKit member',inv.id)));
+ const own=await db.from('disability_workspace_items').select('id,title,feature_key').eq('user_id',user.id).eq('is_archived',false).order('updated_at',{ascending:false}).limit(100);
+ const itemSelect=$('collab-item-select');itemSelect.replaceChildren();itemSelect.append(new Option('Choose one of your saved entries',''));
+ (own.data||[]).forEach(item=>itemSelect.append(new Option(item.title+' · '+item.feature_key,item.id)));
+ const shared=await db.from('disability_shared_items').select('id,item_id,invite_id').eq('owner_id',user.id);
+ const sharedWrap=$('collab-shared-own');sharedWrap.replaceChildren();
+ if(shared.error)sharedWrap.textContent=shared.error.message;
+ else if(!shared.data?.length)sharedWrap.textContent='No entries shared yet.';
+ else for(const s of shared.data){const item=(own.data||[]).find(x=>x.id===s.item_id);const row=make('div','saved-item',item?item.title:'Shared entry');const remove=make('button','btn','Stop sharing');remove.addEventListener('click',async()=>{const {error}=await db.from('disability_shared_items').delete().eq('id',s.id).eq('owner_id',user.id);if(error)return say(error.message,true);say('Sharing stopped.');await loadCollaboration()});row.append(remove);sharedWrap.append(row)}
+ const incoming=await db.from('disability_shared_items').select('id,item_id,owner_id,invite_id').order('created_at',{ascending:false});
+ const inWrap=$('collab-shared-incoming');inWrap.replaceChildren();
+ if(incoming.error){inWrap.textContent=incoming.error.message;return}
+ const mine=(incoming.data||[]).filter(x=>x.owner_id!==user.id);
+ if(!mine.length){inWrap.textContent='No entries have been shared with you.';return}
+ for(const s of mine){
+  const item=await db.from('disability_workspace_items').select('title,content,feature_key').eq('id',s.item_id).maybeSingle();
+  const row=make('div','saved-item');
+  if(item.data){row.append(make('strong',null,item.data.title+' · '+item.data.feature_key),make('p',null,String(item.data.content?.text||'')))}
+  else row.textContent='A shared entry is no longer available.';
+  inWrap.append(row);
+ }
+}
+$('collab-search-button').addEventListener('click',async()=>{
+ const term=$('collab-search').value.trim();const results=$('collab-search-results');results.replaceChildren();
+ if(term.length<2){results.textContent='Enter at least two characters.';return}
+ const {data,error}=await db.from('community_profiles').select('user_id,display_name').eq('is_discoverable',true).ilike('display_name','%'+term+'%').neq('user_id',user.id).limit(8);
+ if(error){results.textContent='Profile search is unavailable: '+error.message;return}
+ if(!data.length){results.textContent='No discoverable profiles found. Ask the person to check their profile visibility.';return}
+ data.forEach(profile=>{
+  const row=make('div','saved-item');row.append(make('strong',null,profile.display_name||'ConfigKit member'));
+  const invite=make('button','btn primary','Send view-only invitation');invite.addEventListener('click',async()=>{
+   const {error}=await db.from('disability_collaboration_invites').insert({owner_id:user.id,invitee_id:profile.user_id,permission:'view',status:'pending'});
+   if(error)return say(error.code==='23505'?'An invitation already exists for this account.':error.message,true);
+   say('Invitation sent. They must accept before you can share anything.');await loadCollaboration();
+  });row.append(invite);results.append(row);
+ });
+});
+$('collab-share-button').addEventListener('click',async()=>{
+ const inviteId=$('collab-invite-select').value,itemId=$('collab-item-select').value;
+ if(!inviteId||!itemId)return say('Choose an accepted supporter and one saved entry.',true);
+ const {data:item,error:itemError}=await db.from('disability_workspace_items').select('id').eq('id',itemId).eq('user_id',user.id).maybeSingle();
+ if(itemError||!item)return say('That entry is not available to share.',true);
+ const {error}=await db.from('disability_shared_items').insert({item_id:itemId,owner_id:user.id,invite_id:inviteId});
+ if(error)return say(error.code==='23505'?'That entry is already shared with this supporter.':error.message,true);
+ say('Entry shared as view-only.');await loadCollaboration();
+});
+
 async function openWorkspace(session){
  user=session?.user||null;
  if(!user){authPanel.hidden=false;workspace.hidden=true;$('auth-title').textContent='Sign in required';$('auth-copy').textContent='Your personal disability workspace is private. Log in to access or save your entries.';$('login-link').hidden=false;return}
  authPanel.hidden=false;$('auth-title').textContent='Signed in';$('auth-copy').textContent='Your private workspace is ready. Only your account can read your saved entries.';$('login-link').hidden=true;workspace.hidden=false;
  const {data,error}=await db.from('disability_accessibility_preferences').select('settings').eq('user_id',user.id).maybeSingle();
  if(error){say('Your session may need additional account verification before private data can be opened: '+error.message,true);return}
- settings={...settings,...(data?.settings||{})};applySettings();renderModules();await loadBarriers();
+ settings={...settings,...(data?.settings||{})};applySettings();renderModules();await loadBarriers();await loadCollaboration();
 }
 function init(){
  const cfg=window.CONFIGKIT_AUTH||{};
