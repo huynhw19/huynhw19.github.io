@@ -1,0 +1,1 @@
+grant execute on function private.matterport_project_can_access(uuid) to anon;
