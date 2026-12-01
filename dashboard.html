@@ -358,7 +358,7 @@
       const config = window.CONFIGKIT_AUTH || {};
       const setStatus = (message, isError = false) => { status.hidden = false; status.classList.toggle('error', isError); status.textContent = message; };
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { setStatus('Authentication is not configured. Ask the site owner to finish Supabase setup.', true); return; }
-      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const client = config.getClient ? config.getClient() : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       async function loadConfigKitCoins() {
         const visit=$('coin-visit-status');
         try {
@@ -717,7 +717,7 @@
       const status = $('studio-status');
       const config = window.CONFIGKIT_AUTH || {};
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { status.textContent='Supabase is not configured. Device import and export remain available only after the dashboard loads.'; return; }
-      const db = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const db = config.getClient ? config.getClient() : window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       let user = null;
       const BUCKET='configkit-drive-files';
       const say=(message,error=false)=>{status.textContent=message;status.style.color=error?'var(--red)':'var(--green-dark)'};
