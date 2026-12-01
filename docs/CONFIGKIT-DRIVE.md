@@ -11,7 +11,7 @@ Document Studio: https://huynhw19.github.io/drive-studio.html
 - Starred items, tags, search, sorting, bulk star/trash actions and a recent activity timeline.
 - File version snapshots, restore and replacement uploads.
 - ConfigKit Drive Studio documents and notes with Markdown/text editing and version history.
-- Spreadsheet editor with a 20 × 12 starting grid, cell references, ranges, formula bar and formula functions: `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `IF`, `AND`, `OR`, `ROUND`, `ABS`, `CONCAT`, `LEN`, `UPPER`, and `LOWER`. CSV export is supported.
+- Spreadsheet editor with a 20 × 12 starting grid, cell references, ranges, formula bar and formula functions: `SUM`, `SUMIF`, `SUMPRODUCT`, `AVERAGE`, `AVERAGEIF`, `MIN`, `MAX`, `COUNT`, `COUNTIF`, `COUNTBLANK`, `COUNTA`, `IF`, `IFERROR`, `AND`, `OR`, `VLOOKUP`, `HLOOKUP`, `INDEX`, `MATCH`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `MEDIAN`, `STDEV`, `ABS`, `MOD`, `POWER`, `SQRT`, `CONCAT`, `LEFT`, `RIGHT`, `MID`, `LEN`, `TRIM`, `SUBSTITUTE`, `UPPER`, and `LOWER`. CSV export is supported.
 - Presentation editor with title, section, split, quote, bullets and image layouts, five themes, slide reordering, and HTML export.
 - Live document updates and collaborator presence through Supabase Realtime. Revision checks detect simultaneous saves and protect a local draft from silent overwrites.
 - Individual sharing for personal files and Studio documents by existing ConfigKit account email, with Viewer or Editor access and owner-controlled revocation.
