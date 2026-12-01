@@ -251,3 +251,36 @@ jobs:
             console.log('PASS: Blockly loads, JS/Python generation works, JS runner executes, and local save/open works.');
           } finally { await browser.close(); }
           NODE
+
+  drive-studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Drive and Studio scripts and feature wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          for (const file of ['drive.html', 'drive-studio.html']) {
+            const html = await fs.readFile(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+              .map(match => match[1]).filter(source => source.trim());
+            if (!scripts.length) throw new Error(file + ': no inline script found');
+            for (const source of scripts) new Function(source);
+            console.log('PASS: ' + file + ' inline scripts parse');
+          }
+          const drive = await fs.readFile('drive.html', 'utf8');
+          const studio = await fs.readFile('drive-studio.html', 'utf8');
+          for (const marker of ['data-view="starred"', 'workspace-select', 'data-versions=', 'data-new-version=', 'drive_activity', 'drive_documents']) {
+            if (!drive.includes(marker)) throw new Error('Drive is missing feature wiring: ' + marker);
+          }
+          for (const marker of ['spreadsheet', 'presentation', 'drive_document_versions', 'Export', 'Version history']) {
+            if (!studio.includes(marker)) throw new Error('Drive Studio is missing feature wiring: ' + marker);
+          }
+          console.log('PASS: Drive feature markers and editor modules are present');
+          NODE
