@@ -176,7 +176,7 @@ async function init(){
  canEdit=doc.owner_id===user.id;
  if(!canEdit&&shareItemId){const {data:share}=await db.from('drive_item_shares').select('permission').eq('drive_item_id',shareItemId).eq('shared_with_user_id',user.id).maybeSingle();canEdit=share?.permission==='editor'}
  if(!canEdit&&doc.workspace_id){const {data:membership}=await db.from('configkit_cloud_workspace_members').select('role').eq('workspace_id',doc.workspace_id).eq('user_id',user.id).maybeSingle().catch(()=>({data:null}));canEdit=['owner','admin','developer'].includes(membership?.role)}
- $('share-open').hidden=doc.owner_id!==user.id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();
+ $('share-open').hidden=doc.owner_id!==user.id||!!doc.workspace_id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();
 }
 $('save').onclick=save;$('export').onclick=async()=>{if(dirty&&canEdit)await save();exportDoc()};
 $('history').onclick=()=>showHistory().catch(e=>say(e.message));$('close').onclick=()=>$('versions').hidden=true;
