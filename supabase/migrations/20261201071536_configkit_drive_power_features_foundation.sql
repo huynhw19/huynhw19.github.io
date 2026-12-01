@@ -110,6 +110,7 @@ grant select,insert on public.drive_activity to authenticated;
 create policy drive_items_select_workspace_member on public.drive_items for select to authenticated using(workspace_id is not null and private.configkit_cloud_is_member(workspace_id));
 create policy drive_items_insert_workspace_editor on public.drive_items for insert to authenticated with check(user_id=(select auth.uid()) and workspace_id is not null and private.configkit_cloud_is_member(workspace_id,array['owner','admin','developer']));
 create policy drive_items_update_workspace_editor on public.drive_items for update to authenticated using(workspace_id is not null and private.configkit_cloud_is_member(workspace_id,array['owner','admin','developer'])) with check(workspace_id is not null and private.configkit_cloud_is_member(workspace_id,array['owner','admin','developer']));
+create policy drive_items_delete_workspace_admin on public.drive_items for delete to authenticated using(workspace_id is not null and private.configkit_cloud_is_member(workspace_id,array['owner','admin']));
 
 create policy drive_shared_storage_select on storage.objects for select to authenticated using(
  bucket_id='configkit-drive-files' and exists(
