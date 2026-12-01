@@ -6,8 +6,10 @@ ConfigKit Coding Studio is an in-site visual programming workspace at
 ## What it includes
 
 - Blockly visual programming with Logic, Loops, Math, Text, Lists, Colour, Variables and Functions, plus ConfigKit stage and sprite blocks.
-- Extension packs for **Project Data**, **Geometry & Utilities**, **Broadcast Events+** and **Sound Lab**, alongside motion, pointer, collision, cloning, platformer physics, health/lives, scoring, drawing, animation and timing tools.
-- **Sound Lab** adds seven JavaScript stage blocks: play a frequency tone, play a named note, set tempo, choose a waveform, set volume, rest for beats and stop generated tones. It uses the browser Web Audio API and creates audio only when a project runs.
+- Extension packs for **Project Data**, **Geometry & Utilities**, **Broadcast Events+**, **Sound Lab**, **Game Inventory** and **Dice & Probability**, alongside motion, pointer, collision, cloning, platformer physics, health/lives, scoring, drawing, animation and timing tools.
+- **Sound Lab** adds 12 JavaScript stage blocks for tones, notes, chords, tempo, waveform, volume and rests. It uses the browser Web Audio API and creates audio only when a project runs.
+- **Dice & Probability** adds eight JavaScript and Python expression blocks for inclusive random integers, random decimals, dice rolls, coin flips, percentage checks, random signs, random list selection and non-mutating list shuffles. Python output uses self-contained calls to the standard-library `random` module.
+- **Game Inventory** adds seven blocks for adding, removing, checking, counting and reading collected items, with project save/restore support.
 - JavaScript and Python code generation from the same block workspace. Python is generated for export; it is not executed in the browser.
 - A JavaScript runner isolated in a sandboxed iframe with a restrictive Content Security Policy and a five-second run limit. Stage-specific blocks are routed to the built-in sprite stage runtime.
 - A 400 × 300 sprite stage with costumes, sound uploads, drawing, collision checks, movement, scoring, health, lives and simple physics.
