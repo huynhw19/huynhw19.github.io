@@ -27,7 +27,7 @@ The database schema is created by the migrations:
 - `20261201084722_configkit_matterport_cloud_projects_collaboration.sql`
 - `20261201084733_matterport_enforce_verified_sessions.sql`
 - `20261201084810_matterport_public_project_policy_execution.sql`
-- `20261201084820_matterport_split_public_project_policy.sql`
+- `20261201084917_matterport_split_public_project_policy.sql`
 
 All six tables have RLS enabled. Guests receive only the public-project SELECT policy. Authenticated access is owner/member scoped. Write access is blocked for OAuth client tokens and requires ConfigKit's verified-session gate. Collaborator membership is added through the `matterport_share_project` RPC, which accepts an existing ConfigKit account email and Viewer/Editor role. It does not send an email invitation.
 
