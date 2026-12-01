@@ -1,1 +1,0 @@
-grant update(updated_at) on public.matterport_projects to authenticated;
