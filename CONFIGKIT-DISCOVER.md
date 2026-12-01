@@ -42,7 +42,9 @@ ConfigKit Discover is the public directory for 3D spaces shared by ConfigKit cre
 
 ## Supabase implementation
 
-Migration: `supabase/migrations/20261201091535_matterport_discover_community_features.sql`
+Migrations:
+- `supabase/migrations/20261201091535_matterport_discover_community_features.sql`
+- `supabase/migrations/20261201091750_matterport_discover_report_moderation.sql`
 
 New tables (all with RLS enabled):
 - `matterport_discover_follows`
@@ -62,7 +64,7 @@ Creator profiles reuse `community_profiles`; saved spaces reuse `matterport_proj
 - Private project rows remain protected by the existing Matterport project RLS policies.
 - Follows, likes, bookmarks, and viewing history are account-scoped.
 - Private collections are visible only to their owner; public collections show only currently public projects.
-- Reports are visible only to their reporter through the client API.
+- Reports are visible only to their reporter and the ConfigKit site administrator; only the site administrator can change moderation status.
 - Uploads are limited to JPG, PNG, and WebP images up to 3 MB, stored under the signed-in user's folder.
 - Authenticated writes retain the existing verified-session and OAuth-client restrictions.
 
