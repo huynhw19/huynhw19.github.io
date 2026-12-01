@@ -69,7 +69,7 @@ function parseFormula(src,cells,stack){
  const mul=()=>{let v=power();while(peek()==='*'||peek()==='/'){const op=take(),b=Number(power());if(op==='/'&&b===0)return '#DIV/0!';v=op==='*'?Number(v)*b:Number(v)/b}return v};
  const add=()=>{let v=mul();while(peek()==='+'||peek()==='-'){const op=take(),b=mul();v=op==='+'?Number(v)+Number(b):Number(v)-Number(b)}return v};
  const concat=()=>{let v=add();while(peek()==='&'){take();v=String(v)+String(add())}return v};
- const compare=()=>{let v=concat();while(['=','<>','<','>','<=','>='].includes(peek())){const op=take(),b=concat();v=op==='='?v==b:op==='<> '?v!=b:op==='<'?v<b:op==='>'?v>b:op==='<='?v<=b:v>=b}return v};
+ const compare=()=>{let v=concat();while(['=','<>','<','>','<=','>='].includes(peek())){const op=take(),b=concat();v=op==='='?v==b:op==='<>'?v!=b:op==='<'?v<b:op==='>'?v>b:op==='<='?v<=b:v>=b}return v};
  const result=compare();if(i<t.length)throw Error('Unexpected token '+peek());return result
 }
 function formulaResult(v){return typeof v==='number'?(Number.isFinite(v)?String(Math.round(v*1e8)/1e8):'#ERROR!'):String(v??'')}
