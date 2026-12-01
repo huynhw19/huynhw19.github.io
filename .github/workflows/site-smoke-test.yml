@@ -276,11 +276,13 @@ jobs:
           }
           const drive = await fs.readFile('drive.html', 'utf8');
           const studio = await fs.readFile('drive-studio.html', 'utf8');
-          for (const marker of ['data-view="starred"', 'data-view="activity"', 'workspace-select', 'data-versions=', 'data-new-version=', 'drive_activity', 'drive_documents']) {
+          for (const marker of ['data-view="starred"', 'data-view="activity"', 'workspace-select', 'data-versions=', 'data-new-version=', 'data-share-account=', 'share-form', 'configkit_drive_share_item', 'drive_activity', 'drive_documents']) {
             if (!drive.includes(marker)) throw new Error('Drive is missing feature wiring: ' + marker);
           }
-          for (const marker of ['spreadsheet', 'presentation', 'drive_document_versions', 'Export', 'Version history']) {
+          for (const marker of ['parseFormula', 'SUM', 'AVERAGE', 'layout-split', 'data-layout', 'drive-doc:', 'remote-conflict', 'configkit_drive_share_document', 'drive_analyze', 'drive_document_versions', 'Analyse this document', 'Version history']) {
             if (!studio.includes(marker)) throw new Error('Drive Studio is missing feature wiring: ' + marker);
           }
-          console.log('PASS: Drive feature markers and editor modules are present');
+          const ai = await fs.readFile('supabase/functions/configkit-coding-ai/index.ts', 'utf8');
+          if (!ai.includes('drive_analyze')) throw new Error('ConfigKit AI is missing the Drive analysis task');
+          console.log('PASS: Drive formulas, layouts, collaboration, sharing and AI wiring are present');
           NODE
