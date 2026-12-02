@@ -397,6 +397,17 @@
     .matterport-note{font-size:.88rem!important;color:var(--muted);margin:.75rem 0 0!important}
     @media(max-width:600px){.matterport-frame{aspect-ratio:4/3;min-height:220px}}
     @media(max-width:700px){.cookie-banner{grid-template-columns:1fr;left:10px;right:10px;bottom:10px}.cookie-actions{justify-content:flex-start}.cookie-actions button{flex:1 1 130px}}
+
+    .password-studio{margin:2.5rem 0;padding:clamp(1.1rem,3vw,1.8rem);background:linear-gradient(145deg,#f0f8f2,#fff 58%,#e9f5ed);border:1px solid #cfe2d4;border-radius:1.25rem;box-shadow:var(--shadow)}
+    .password-studio h2{margin:.35rem 0}.password-studio .intro{max-width:760px;color:var(--muted)}
+    .password-output{display:flex;gap:.6rem;align-items:stretch;margin:1rem 0}.password-output input{min-width:0;flex:1;font:600 1.05rem ui-monospace,monospace;letter-spacing:.02em;padding:.9rem;border:1px solid var(--line);border-radius:.8rem;background:#fff;color:var(--ink)}
+    .password-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.9rem;margin:1rem 0}
+    .password-controls label{display:flex;gap:.55rem;align-items:center;font-weight:600}.password-controls input[type=number],.password-controls input[type=text],.password-controls select{width:100%;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;font:inherit}
+    .password-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.55rem 1rem;margin:1rem 0}.password-options label{display:flex;align-items:center;gap:.55rem}
+    .password-meter{height:10px;background:#e7eee9;border-radius:99px;overflow:hidden;margin:.45rem 0}.password-meter span{display:block;height:100%;width:0;background:#278052;transition:width .2s}
+    .password-actions{display:flex;flex-wrap:wrap;gap:.6rem}.password-actions button{cursor:pointer}
+    .password-meta{display:flex;flex-wrap:wrap;gap:1rem;color:var(--muted);font-size:.9rem}.password-note{font-size:.88rem;color:var(--muted)}
+    @media(max-width:520px){.password-output{flex-direction:column}.password-actions .button{flex:1 1 100%}}
   </style>
   <link rel="stylesheet" href="brand.css?v=1">
 </head>
@@ -608,6 +619,44 @@
 
         <a class="card button" href="mobileconfig-speed-test.html" data-i18n="speedTestLink">Mobileconfig speed test →</a>
       </div>
+    </section>
+
+
+    <section class="password-studio" id="password-generator" aria-labelledby="password-generator-title">
+      <span class="eyebrow">ConfigKit security tools</span>
+      <h2 id="password-generator-title">Strong password generator</h2>
+      <p class="intro">Create strong, random passwords right in your browser. Passwords are generated locally and are never sent to ConfigKit.</p>
+      <div class="password-output">
+        <label class="visually-hidden" for="generated-password">Generated password</label>
+        <input id="generated-password" type="password" readonly autocomplete="off" spellcheck="false" placeholder="Choose your settings, then generate">
+        <button class="button" id="password-visibility" type="button" aria-pressed="false">Show</button>
+      </div>
+      <div class="password-meter" role="meter" aria-label="Estimated password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="password-meter"><span id="password-meter-fill"></span></div>
+      <div class="password-meta"><span id="password-strength">Strength: not generated</span><span id="password-entropy">Entropy: —</span><span id="password-count">Generated: 0</span></div>
+      <div class="password-controls">
+        <div class="field"><label for="password-length">Password length: <output id="password-length-value">20</output></label><input id="password-length" type="range" min="8" max="128" value="20"></div>
+        <div class="field"><label for="password-quantity">Generate at once</label><select id="password-quantity"><option value="1">1 password</option><option value="3">3 passwords</option><option value="5">5 passwords</option></select></div>
+        <div class="field"><label for="password-custom-symbols">Custom symbols (optional)</label><input id="password-custom-symbols" type="text" value="!@#$%^&amp;*()-_=+[]{}?" maxlength="40"></div>
+        <div class="field"><label for="password-excluded">Characters to exclude (optional)</label><input id="password-excluded" type="text" maxlength="40" placeholder="e.g. 0O1l"></div>
+      </div>
+      <div class="password-options" aria-label="Password options">
+        <label><input id="pw-lower" type="checkbox" checked> Lowercase letters</label>
+        <label><input id="pw-upper" type="checkbox" checked> Uppercase letters</label>
+        <label><input id="pw-number" type="checkbox" checked> Numbers</label>
+        <label><input id="pw-symbol" type="checkbox" checked> Symbols</label>
+        <label><input id="pw-ambiguous" type="checkbox"> Exclude look-alike characters</label>
+        <label><input id="pw-unique" type="checkbox"> No repeated characters</label>
+        <label><input id="pw-start-letter" type="checkbox"> Start with a letter</label>
+        <label><input id="pw-no-sequence" type="checkbox"> Avoid obvious sequences</label>
+      </div>
+      <div class="password-actions">
+        <button class="button primary" id="password-generate" type="button">Generate password</button>
+        <button class="button" id="password-copy" type="button">Copy</button>
+        <button class="button" id="password-download" type="button">Download .txt</button>
+        <button class="button" id="password-clear" type="button">Clear</button>
+      </div>
+      <p class="password-note" id="password-status" role="status" aria-live="polite">Tip: use a unique password for every account and save it in a trusted password manager.</p>
+      <p class="password-note">For important accounts, use a password manager to generate and store a unique password. Strength estimates are approximate and do not guarantee account security.</p>
     </section>
 
     <section class="panel builder" id="wifi-builder" aria-labelledby="wifi-title">
@@ -1017,6 +1066,72 @@
       });
     })();
   </script>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const output=$('generated-password'), status=$('password-status');
+    if (!output || !window.crypto || !crypto.getRandomValues) { if(status) status.textContent='Secure random generation is unavailable in this browser.'; return; }
+    const lower='abcdefghijklmnopqrstuvwxyz', upper=lower.toUpperCase(), digits='0123456789', ambiguous='O0Il1|';
+    let generated=0, lastPasswords=[];
+    const randomInt=max=>{ const range=0x100000000, limit=range-(range%max), a=new Uint32Array(1); do{crypto.getRandomValues(a)}while(a[0]>=limit); return a[0]%max; };
+    const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+    function makePassword(){
+      const sets=[];
+      if($('pw-lower').checked)sets.push(lower);
+      if($('pw-upper').checked)sets.push(upper);
+      if($('pw-number').checked)sets.push(digits);
+      if($('pw-symbol').checked && $('password-custom-symbols').value)sets.push($('password-custom-symbols').value);
+      if(!sets.length)throw Error('Select at least one character type.');
+      let pool=[...new Set(sets.join(''))];
+      let excluded=$('password-excluded').value;
+      if($('pw-ambiguous').checked)excluded+=ambiguous;
+      pool=pool.filter(c=>!excluded.includes(c));
+      const filtered=sets.map(set=>[...new Set([...set].filter(c=>pool.includes(c)))]);
+      if(filtered.some(set=>!set.length))throw Error('Your exclusions removed every character from a selected type.');
+      const len=+$('password-length').value;
+      if($('pw-unique').checked && len>pool.length)throw Error('Length is greater than the available unique characters.');
+      const chars=filtered.map(set=>set[randomInt(set.length)]);
+      const first=filtered.flatMap(set=>[...set]).filter(c=>/[a-z]/i.test(c));
+      if($('pw-start-letter').checked){if(!first.length)throw Error('Enable letters to use “Start with a letter”.');}
+      const candidates=pool.filter(c=>!$('pw-start-letter').checked || /[a-z]/i.test(c));
+      while(chars.length<len){
+        let choices=candidates;
+        if($('pw-unique').checked)choices=choices.filter(c=>!chars.includes(c));
+        if($('pw-no-sequence').checked && chars.length){const prev=chars[chars.length-1];choices=choices.filter(c=>!(/[a-z]/i.test(c)&&/[a-z]/i.test(prev)&&Math.abs(c.toLowerCase().charCodeAt(0)-prev.toLowerCase().charCodeAt(0))===1)&&!(/[0-9]/.test(c)&&/[0-9]/.test(prev)&&Math.abs(+c- +prev)===1));}
+        if(!choices.length)throw Error('These options are too restrictive for the selected length.');
+        chars.push(choices[randomInt(choices.length)]);
+      }
+      if($('pw-start-letter').checked && !/[a-z]/i.test(chars[0])){const i=chars.findIndex(c=>/[a-z]/i.test(c));if(i<0)throw Error('Could not place a starting letter.');[chars[0],chars[i]]=[chars[i],chars[0]];}
+      return shuffle(chars).join('');
+    }
+    function updateMeter(p){
+      const poolSize=(()=>{let n=0;if($('pw-lower').checked)n+=26;if($('pw-upper').checked)n+=26;if($('pw-number').checked)n+=10;if($('pw-symbol').checked)n+=[...$('password-custom-symbols').value].length;return Math.max(1,n)})();
+      const entropy=Math.round(p.length*Math.log2(poolSize));
+      const score=Math.min(100,Math.round(entropy/1.2));
+      $('password-meter-fill').style.width=score+'%';$('password-meter').setAttribute('aria-valuenow',score);
+      $('password-strength').textContent='Estimated strength: '+(entropy>=100?'Very strong':entropy>=70?'Strong':entropy>=45?'Moderate':'Basic');
+      $('password-entropy').textContent='Estimated entropy: '+entropy+' bits';
+    }
+    function generate(){
+      try{
+        const amount=+$('password-quantity').value;
+        lastPasswords=Array.from({length:amount},makePassword);
+        output.value=lastPasswords[0];output.type='password';$('password-visibility').textContent='Show';$('password-visibility').setAttribute('aria-pressed','false');
+        generated+=amount;$('password-count').textContent='Generated: '+generated;updateMeter(output.value);
+        status.textContent=amount===1?'A new password was generated locally.':amount+' passwords generated locally. Only the first is shown; use Download to save the full set.';
+      }catch(e){status.textContent=e.message;}
+    }
+    $('password-length').addEventListener('input',e=>{$('password-length-value').textContent=e.target.value});
+    $('password-generate').addEventListener('click',generate);
+    $('password-visibility').addEventListener('click',()=>{const show=output.type==='password';output.type=show?'text':'password';$('password-visibility').textContent=show?'Hide':'Show';$('password-visibility').setAttribute('aria-pressed',String(show));});
+    $('password-copy').addEventListener('click',async()=>{if(!output.value){status.textContent='Generate a password first.';return;}try{await navigator.clipboard.writeText(output.value);status.textContent='Password copied. Avoid sharing it with anyone.';}catch(_){output.type='text';output.select();status.textContent='Clipboard access was blocked. Select and copy the password manually.';}});
+    $('password-download').addEventListener('click',()=>{if(!lastPasswords.length){status.textContent='Generate a password first.';return;}const blob=new Blob([lastPasswords.join('\n')+'\n'],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='configkit-generated-passwords.txt';a.click();URL.revokeObjectURL(url);status.textContent='Password file created. Store it securely and delete the file when no longer needed.';});
+    $('password-clear').addEventListener('click',()=>{output.value='';lastPasswords=[];$('password-meter-fill').style.width='0';$('password-meter').setAttribute('aria-valuenow','0');$('password-strength').textContent='Strength: not generated';$('password-entropy').textContent='Entropy: —';status.textContent='Generated password cleared from this page.';});
+    $('password-generate').click();
+  })();
+  </script>
+
   <script src="auth-config.js?v=security-alerts-20261130b"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
   <script src="saved-profiles.js"></script>
