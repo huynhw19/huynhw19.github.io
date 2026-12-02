@@ -129,3 +129,31 @@ This document records the inspected baseline and the implementation gates. It is
 - `supabase/functions/configkit-messaging/`
 - `supabase/functions/kids-messaging/`
 - `supabase/migrations/`
+
+
+## Proposed 20-feature product checklist
+
+These are product requirements to deliver across the two call experiences. They are proposed scope, not features already shipped.
+
+1. Incoming video-call notifications.
+2. Accept incoming calls.
+3. Decline incoming calls.
+4. Missed-call notices.
+5. Recent call history.
+6. Approved-contact call entry points.
+7. Availability status.
+8. Do Not Disturb.
+9. Microphone mute.
+10. Camera on/off.
+11. Call duration timer.
+12. Call waiting or busy handling.
+13. Clear end-call control.
+14. Block callers.
+15. Report a caller or safety concern.
+16. Approved-contact enforcement.
+17. Parent-managed Kids calling permissions.
+18. Kids Zone → Mailbox call invitations.
+19. Privacy and notification preferences.
+20. Connection-quality and reconnect indicators.
+
+The checklist must be delivered behind the same permission model and release gates above. In particular, missed-call history and call notifications must not reveal private signalling data, and parent controls must override child call preferences.
