@@ -172,6 +172,8 @@
          const permission=await child.functions.invoke('kids-messaging',{body:{action:'call_permission',friendship_id:incomingFriendshipId}});
          if(permission.error||!permission.data?.allowed){await sendSignal({type:'decline'});callStatus('This call is no longer approved by both families. Ask a trusted adult if you need help.');return;}
          await startMedia(payload.mode==='video');
+         const permissionAfterMedia=await child.functions.invoke('kids-messaging',{body:{action:'call_permission',friendship_id:incomingFriendshipId}});
+         if(permissionAfterMedia.error||!permissionAfterMedia.data?.allowed){await endCall(false);await sendSignal({type:'decline'});callStatus('Family call approval changed before the call could connect.');return;}
          await createPeer();
          await peer.setRemoteDescription(new RTCSessionDescription(payload.sdp));
          for(const c of queuedIce.splice(0))await peer.addIceCandidate(new RTCIceCandidate(c));
