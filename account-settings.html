@@ -494,7 +494,7 @@
         return;
       }
 
-      const client = config.createClient({auth:{experimental:{passkey:true}}});
+      const client = config.getClient ? config.getClient() : config.createClient({auth:{experimental:{passkey:true}}});
       const {data:sessionData, error:sessionError} = await client.auth.getSession();
       if (sessionError) { setStatus('Could not check your session. Please try again.', true); return; }
       if (!sessionData.session) {
@@ -508,10 +508,15 @@
       const {data:userData, error:userError} = await client.auth.getUser();
       if (userError || !userData.user) { setStatus('Could not load your account details. Please sign in again.', true); return; }
 
+      // These independent security checks can run together instead of serially.
+      const [recoveryResult, assuranceResult] = await Promise.all([
+        invokeRecoveryCodes({action:'status'}).then(data=>({data})).catch(error=>({error})),
+        client.auth.mfa.getAuthenticatorAssuranceLevel()
+      ]);
       let recoveryCodeStatusData = {enabled:false,remaining:0,verified:false};
-      try { recoveryCodeStatusData = await invokeRecoveryCodes({action:'status'}); }
-      catch (error) { console.warn('Recovery-code status unavailable; native authenticator checks remain active.', error); }
-      const {data:assuranceData,error:assuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (recoveryResult.data) recoveryCodeStatusData = recoveryResult.data;
+      else if (recoveryResult.error) console.warn('Recovery-code status unavailable; native authenticator checks remain active.', recoveryResult.error);
+      const {data:assuranceData,error:assuranceError} = assuranceResult;
       if (assuranceError) { setStatus('Could not check your two-factor authentication status. Please try again.', true); return; }
       const passwordlessMethod = (assuranceData.currentAuthenticationMethods || [])
         .some(item => ['magiclink','passkey','webauthn'].includes(String(item?.method || '').toLowerCase()));
