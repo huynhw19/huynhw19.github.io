@@ -446,14 +446,24 @@ function searchBlockLibrary(){
   const row=document.createElement('div');row.className='block-library-result';row.setAttribute('role','option');
   const copy=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');
   name.textContent=item.label;meta.textContent=(item.pack?.name||'Core block')+' · '+item.type;copy.append(name,meta);
+  const controls=document.createElement('span');controls.style.display='flex';controls.style.alignItems='center';controls.style.gap='6px';
+  let preset=null;
+  if(item.pack?.id.startsWith('ckx100000_')){
+   preset=document.createElement('input');preset.type='number';preset.min='1';preset.max=String(BLOCK_LIBRARY_PRESETS);preset.value='1';preset.title='Choose one of 50,000 numeric presets';preset.setAttribute('aria-label','Block parameter preset');preset.style.width='76px';preset.style.minHeight='34px';preset.style.padding='4px';
+  }
   const addButton=document.createElement('button');addButton.type='button';addButton.className='btn';addButton.textContent='Add block';
   addButton.addEventListener('click',()=>{
    if(item.pack&&!enabled.has(item.pack.id)){enabled.add(item.pack.id);rebuildToolbox()}
    if(!Blockly.Blocks[item.type]&&item.pack?.id.startsWith('ckx100000_'))registerMega100kPack(item.pack);
    if(!Blockly.Blocks[item.type]){ $('save-status').textContent='Enable the extension pack to load this block.';return}
-   try{const block=workspace.newBlock(item.type);block.initSvg();block.render();const metrics=workspace.getMetrics();block.moveBy(Math.max(24,(metrics?.viewWidth||500)/2),Math.max(24,(metrics?.viewHeight||350)/2));workspace.centerOnBlock(block.id);$('save-status').textContent='Added '+item.label+'.';refresh()}catch(error){$('save-status').textContent='Could not add block: '+error.message}
+   try{
+    const block=workspace.newBlock(item.type);
+    if(preset){const value=Math.max(1,Math.min(BLOCK_LIBRARY_PRESETS,Number(preset.value)||1));if(block.getField('VALUE'))block.setFieldValue(String(value),'VALUE')}
+    block.initSvg();block.render();const metrics=workspace.getMetrics();block.moveBy(Math.max(24,(metrics?.viewWidth||500)/2),Math.max(24,(metrics?.viewHeight||350)/2));workspace.centerOnBlock(block.id);
+    $('save-status').textContent='Added '+item.label+(preset?' · preset '+preset.value:'')+'.';refresh()
+   }catch(error){$('save-status').textContent='Could not add block: '+error.message}
   });
-  row.append(copy,addButton);blockLibraryResults.append(row);
+  if(preset)controls.append(preset);controls.append(addButton);row.append(copy,controls);blockLibraryResults.append(row);
  });
  const summary=document.createElement('span');summary.className='status';summary.textContent='Showing '+found.length+' matching results (up to 60).';blockLibraryResults.append(summary);
 }
