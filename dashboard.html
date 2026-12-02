@@ -516,12 +516,6 @@
             return;
           }
           const user = data.session.user;
-          // Show the authenticated workspace now; slower dashboard widgets load below.
-          status.hidden = true;
-          dashboard.hidden = false;
-          signout.hidden = false;
-          document.getElementById('about-nav-link').hidden = false;
-          document.getElementById('notifications-nav-link').hidden = false;
           // Sync is enforced by database and Storage write guards.
           const syncToggle = document.getElementById('configkit-sync-toggle');
           const syncStatus = document.getElementById('configkit-sync-status');
@@ -530,6 +524,12 @@
           if (syncReadError) throw syncReadError;
           syncToggle.checked = syncRow?.enabled !== false;
           syncStatus.textContent = syncToggle.checked ? 'Sync is On. Cloud changes are being saved.' : 'Sync is Off. Cloud writes are paused; your existing data remains available.';
+          // Required account setup succeeded; reveal before optional widgets load.
+          status.hidden = true;
+          dashboard.hidden = false;
+          signout.hidden = false;
+          document.getElementById('about-nav-link').hidden = false;
+          document.getElementById('notifications-nav-link').hidden = false;
           syncToggle.addEventListener('change', async () => {
             const enable = syncToggle.checked;
             if (!enable) {
