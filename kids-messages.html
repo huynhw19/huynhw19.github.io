@@ -35,7 +35,7 @@
 <div class="actions" aria-label="Quick stickers"><button type="button" class="secondary" data-peer-sticker="🌟">🌟</button><button type="button" class="secondary" data-peer-sticker="💛">💛</button><button type="button" class="secondary" data-peer-sticker="🎉">🎉</button><button type="button" class="secondary" data-peer-sticker="🦄">🦄</button></div>
 <h4>Draw a picture for your friend</h4><canvas id="friend-drawing" width="640" height="240" style="width:100%;max-width:100%;height:auto;border:1px solid #cbd3e6;border-radius:.7rem;background:white;touch-action:none"></canvas>
 <div class="actions"><button type="button" id="friend-drawing-clear" class="secondary">Clear drawing</button><button type="button" id="friend-drawing-send" class="secondary">Send drawing 🎨</button></div>
-<div class="media-tools"><button id="attach-button" type="button" class="secondary">📎 Add photo/video</button><input id="media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden><span class="media-note">Photos up to 8 MB · videos up to 15 MB</span></div><button type="submit">Send message</button><button id="voice-call-button" type="button" class="secondary" hidden>📞 Voice call</button><button id="video-call-button" type="button" class="secondary" hidden>📹 Video call</button><button id="hangup-button" type="button" class="danger" hidden>End call</button><button id="report-button" type="button" class="secondary">Report a concern</button><button id="remove-button" type="button" class="danger">Remove friend</button></form><div id="call-videos" class="call-videos" hidden><video id="local-video" autoplay muted playsinline></video><video id="remote-video" autoplay playsinline></video></div><p id="call-status" class="muted" aria-live="polite"></p></section>
+<div class="media-tools"><button id="attach-button" type="button" class="secondary">📎 Add photo/video</button><input id="media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden><span class="media-note">Photos up to 8 MB · videos up to 15 MB</span></div><button type="submit">Send message</button><button id="voice-call-button" type="button" class="secondary" hidden>📞 Voice call</button><button id="video-call-button" type="button" class="secondary" hidden>📹 Video call</button><button id="hangup-button" type="button" class="danger" hidden>End call</button><button id="kid-mute-call" type="button" class="secondary" hidden>Mute microphone</button><button id="kid-camera-call" type="button" class="secondary" hidden>Turn camera off</button><button id="report-button" type="button" class="secondary">Report a concern</button><button id="remove-button" type="button" class="danger">Remove friend</button></form><div id="call-videos" class="call-videos" hidden><video id="local-video" autoplay muted playsinline></video><video id="remote-video" autoplay playsinline></video></div><p id="call-status" class="muted" aria-live="polite"></p><p id="kid-call-timer" class="muted" aria-live="off">Call duration: 00:00</p></section>
 </div>
 <section class="card" id="adult-messages-panel">
  <h2>💛 Messages with trusted grown-ups</h2>
@@ -68,7 +68,7 @@
  if(!childId||!/^[0-9a-f-]{36}$/i.test(childId)){say('Open this page from your Family Dashboard so the correct child profile is selected.',true);return;}
  const parent=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const child=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{storageKey:'configkit-kid-'+childId,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
- let profile=null,selected=null,friends=[],adultContacts=[],selectedAdult=null,adultConversationId=null,chatMessageChannel=null,callChannel=null,callChannelReady=false,peer=null,localStream=null,remoteStream=null,queuedIce=[];
+ let kidCallStartedAt=0,kidCallClock=null;let profile=null,selected=null,friends=[],adultContacts=[],selectedAdult=null,adultConversationId=null,chatMessageChannel=null,callChannel=null,callChannelReady=false,peer=null,localStream=null,remoteStream=null,queuedIce=[];
  async function childStatus(){
    const {data,error}=await child.functions.invoke('kids-messaging',{body:{action:'child_status'}});
    if(error||data?.error)throw new Error(data?.error||error?.message||'Could not verify child profile.');
@@ -197,7 +197,7 @@
  }
  async function startMedia(withVideo){
    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Calls need a secure browser connection and media permissions.');
-   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:!!withVideo});
+   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:!!withVideo});document.getElementById("kid-mute-call").hidden=false;document.getElementById("kid-mute-call").textContent="Mute microphone";document.getElementById("kid-camera-call").hidden=!withVideo;document.getElementById("kid-camera-call").textContent="Turn camera off";kidCallStartedAt=Date.now();if(kidCallClock)clearInterval(kidCallClock);kidCallClock=setInterval(()=>{const s=Math.floor((Date.now()-kidCallStartedAt)/1000);document.getElementById("kid-call-timer").textContent="Call duration: "+String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")},1000);
    remoteStream=new MediaStream();
    document.getElementById('local-video').srcObject=localStream;
    document.getElementById('remote-video').srcObject=remoteStream;
@@ -223,6 +223,7 @@
    }catch(err){callStatus(err.message||'Could not start call. Check microphone/camera permissions.');await endCall(false);}
  }
  async function endCall(notify=true){
+   if(kidCallClock)clearInterval(kidCallClock);kidCallClock=null;kidCallStartedAt=0;document.getElementById("kid-call-timer").textContent="Call duration: 00:00";document.getElementById("kid-mute-call").hidden=true;document.getElementById("kid-camera-call").hidden=true;
    if(notify&&peer){try{await sendSignal({type:'hangup'});}catch(error){callStatus('Ending call locally. The other device may take a moment to notice.');}}
    if(peer){peer.ontrack=null;peer.onicecandidate=null;peer.close();peer=null;}
    if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
@@ -247,6 +248,8 @@
  document.getElementById('voice-call-button').addEventListener('click',()=>beginCall(false));
  document.getElementById('video-call-button').addEventListener('click',()=>beginCall(true));
  document.getElementById('hangup-button').addEventListener('click',()=>endCall(true));
+ document.getElementById("kid-mute-call").addEventListener("click",()=>{const track=localStream?.getAudioTracks()[0];if(!track)return;track.enabled=!track.enabled;document.getElementById("kid-mute-call").textContent=track.enabled?"Mute microphone":"Unmute microphone"});
+ document.getElementById("kid-camera-call").addEventListener("click",()=>{const track=localStream?.getVideoTracks()[0];if(!track)return;track.enabled=!track.enabled;document.getElementById("kid-camera-call").textContent=track.enabled?"Turn camera off":"Turn camera on"});
  
  document.getElementById('friend-form').addEventListener('submit',async e=>{
    e.preventDefault();const code=document.getElementById('friend-code').value.trim().toUpperCase();const result=document.getElementById('friend-result');
