@@ -84,7 +84,17 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
 // checks waiting indefinitely.
 window.CONFIGKIT_AUTH.getClient = (options = {}) => {
   const config = window.CONFIGKIT_AUTH;
-  if (!config._sharedClient) config._sharedClient = config.createClient(options);
+  if (!config._sharedClient) {
+    // Enable Supabase passkeys on the shared client from its first creation.
+    const requestedAuth = options.auth || {};
+    config._sharedClient = config.createClient({
+      ...options,
+      auth: {
+        ...requestedAuth,
+        experimental: {passkey:true, ...(requestedAuth.experimental || {})}
+      }
+    });
+  }
   return config._sharedClient;
 };
 
