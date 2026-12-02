@@ -494,7 +494,7 @@
         return;
       }
 
-      const client = config.getClient ? config.getClient() : config.createClient({auth:{experimental:{passkey:true}}});
+      const client = config.getClient ? config.getClient({auth:{experimental:{passkey:true}}}) : config.createClient({auth:{experimental:{passkey:true}}});
       const {data:sessionData, error:sessionError} = await client.auth.getSession();
       if (sessionError) { setStatus('Could not check your session. Please try again.', true); return; }
       if (!sessionData.session) {
