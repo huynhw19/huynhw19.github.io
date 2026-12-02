@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
   const token = typeof body.token === "string" ? body.token : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) return reply({ error: "This form link is invalid." }, 400);
   const { data: form, error } = await admin.from("configkit_forms")
-    .select("id,public_token,title,description,fields,settings,status,accepting_responses")
+    .select("id,public_token,title,description,fields,settings,status,accepting_responses,opens_at,closes_at,response_limit,view_count")
     .eq("public_token", token).eq("status", "published").maybeSingle();
   if (error) {
     console.error("ConfigKit form lookup failed:", error.message);
@@ -115,20 +115,53 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await admin.auth.getUser(bearer);
     if (authError || !authData.user) return reply({ error: "Your sign-in session is invalid or expired. Please sign in again." }, 401);
   }
-  if (body.action === "get") return reply({ form });
+  if (body.action === "get") {
+    const now = Date.now();
+    const opensAt = form.opens_at ? new Date(form.opens_at).getTime() : 0;
+    const closesAt = form.closes_at ? new Date(form.closes_at).getTime() : 0;
+    if ((opensAt && now < opensAt) || (closesAt && now >= closesAt)) form.accepting_responses = false;
+    if (form.response_limit) {
+      const { count } = await admin.from("configkit_form_submissions").select("id", { count: "exact", head: true }).eq("form_id", form.id);
+      if ((count || 0) >= form.response_limit) form.accepting_responses = false;
+    }
+    await admin.from("configkit_forms").update({ view_count: (form.view_count || 0) + 1 }).eq("id", form.id);
+    await admin.from("configkit_form_events").insert({ form_id: form.id, event_type: "view" });
+    return reply({ form });
+  }
   if (body.action !== "submit") return reply({ error: "Unknown action." }, 400);
   // A quiet honeypot catches basic automated form fills without collecting respondent identifiers.
   if (typeof body.website === "string" && body.website.length > 0) return reply({ ok: true });
   if (!form.accepting_responses) return reply({ error: "This form is currently closed." }, 409);
+  const now = Date.now();
+  if ((form.opens_at && now < new Date(form.opens_at).getTime()) || (form.closes_at && now >= new Date(form.closes_at).getTime())) return reply({ error: form.settings?.closedMessage || "This form is not currently accepting responses." }, 409);
+  if (form.settings?.requireConsent && body.consent !== true) return reply({ error: "Please confirm consent before submitting." }, 400);
+  const authorization = req.headers.get("authorization") || "";
+  const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  let respondentUserId: string | null = null;
+  if (form.settings?.accessMode === "signed_in" || form.settings?.oneResponsePerUser) {
+    const authResult = bearer ? await admin.auth.getUser(bearer) : null;
+    if (!authResult?.data?.user || authResult.error) return reply({ error: "Sign in to ConfigKit to submit this form." }, 401);
+    respondentUserId = form.settings?.oneResponsePerUser ? authResult.data.user.id : null;
+  }
+  if (form.response_limit) {
+    const { count } = await admin.from("configkit_form_submissions").select("id", { count: "exact", head: true }).eq("form_id", form.id);
+    if ((count || 0) >= form.response_limit) return reply({ error: form.settings?.closedMessage || "This form has reached its response limit." }, 409);
+  }
+  if (respondentUserId) {
+    const { data: prior } = await admin.from("configkit_form_submissions").select("id").eq("form_id", form.id).eq("respondent_user_id", respondentUserId).maybeSingle();
+    if (prior) return reply({ error: "You have already submitted a response to this form." }, 409);
+  }
   const validationError = validateAnswers(form.fields, body.answers);
   if (validationError) return reply({ error: validationError }, 400);
   const { error: insertError } = await admin.from("configkit_form_submissions").insert({
     form_id: form.id,
     answers: body.answers,
+    ...(respondentUserId ? { respondent_user_id: respondentUserId } : {}),
   });
   if (insertError) {
     console.error("ConfigKit form submission failed:", insertError.message);
     return reply({ error: "Your response could not be saved. Please try again." }, 500);
   }
+  await admin.from("configkit_form_events").insert({ form_id: form.id, event_type: "submit" });
   return reply({ ok: true });
 });
