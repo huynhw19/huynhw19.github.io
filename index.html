@@ -1103,7 +1103,7 @@
         chars.push(choices[randomInt(choices.length)]);
       }
       if($('pw-start-letter').checked && !/[a-z]/i.test(chars[0])){const i=chars.findIndex(c=>/[a-z]/i.test(c));if(i<0)throw Error('Could not place a starting letter.');[chars[0],chars[i]]=[chars[i],chars[0]];}
-      return shuffle(chars).join('');
+      return chars.join('');
     }
     function updateMeter(p){
       const poolSize=(()=>{let n=0;if($('pw-lower').checked)n+=26;if($('pw-upper').checked)n+=26;if($('pw-number').checked)n+=10;if($('pw-symbol').checked)n+=[...$('password-custom-symbols').value].length;return Math.max(1,n)})();
