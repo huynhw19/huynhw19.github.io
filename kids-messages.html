@@ -154,6 +154,7 @@
      voice.hidden=video.hidden=false;
    }catch(error){callStatus(error?.message||'Could not connect to the private calling service. Please refresh and try again.');}
  }
+ function askKidIncomingCall(title,detail){return new Promise(resolve=>{let dialog=document.getElementById('kid-incoming-call-dialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='kid-incoming-call-dialog';dialog.setAttribute('aria-labelledby','kid-incoming-call-title');dialog.style.cssText='border:2px solid #dcd5ff;border-radius:18px;padding:22px;max-width:min(92vw,420px);box-shadow:0 20px 60px #0003;color:#24304a';dialog.innerHTML='<h2 id="kid-incoming-call-title">Incoming friend call</h2><p id="kid-incoming-call-detail"></p><p class="muted">Only accept if you recognise this approved friend and feel comfortable.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end"><button type="button" id="kid-call-decline" class="secondary">Decline</button><button type="button" id="kid-call-accept">Accept</button></div>';document.body.append(dialog);}dialog.querySelector('#kid-incoming-call-title').textContent=title;dialog.querySelector('#kid-incoming-call-detail').textContent=detail;const finish=value=>{dialog.close();resolve(value);};dialog.querySelector('#kid-call-decline').onclick=()=>finish(false);dialog.querySelector('#kid-call-accept').onclick=()=>finish(true);dialog.oncancel=e=>{e.preventDefault();finish(false)};dialog.showModal();});}
  async function joinCallChannel(){
    if(!selected)throw new Error('Choose an approved friend first.');
    if(callChannel){await child.removeChannel(callChannel);callChannel=null;}
@@ -165,7 +166,7 @@
      try{
        if(payload.type==='offer'){
          if(peer){await endCall(false);}
-         if(!window.confirm('Incoming '+(payload.mode==='video'?'video':'voice')+' call from '+selected.friend_name+'. Accept?')){await sendSignal({type:'decline'});return;}
+         if(!await askKidIncomingCall('Call from '+selected.friend_name, 'Your camera and microphone will stay off unless you accept. You can decline or tell a trusted adult if you feel unsure.')){await sendSignal({type:'decline'});return;}
          await startMedia(payload.mode==='video');
          await createPeer();
          await peer.setRemoteDescription(new RTCSessionDescription(payload.sdp));
