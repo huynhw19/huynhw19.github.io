@@ -42,7 +42,7 @@
  const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{};
  const setStatus=(m,error=false)=>{$('status').textContent=m;$('status').classList.toggle('error',!!error);$('status').hidden=false;};
  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){setStatus('Creator profiles are not configured. Please contact the site owner.',true);return;}
- const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const db=cfg.getClient?cfg.getClient():window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:cfg.sessionStorageKey}});
  const id=new URLSearchParams(location.search).get('user');
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
  let user=null,profile=null,following=false;
