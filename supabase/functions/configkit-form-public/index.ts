@@ -160,6 +160,7 @@ Deno.serve(async (req: Request) => {
   });
   if (insertError) {
     if (insertError.code === "23505" && respondentUserId) return reply({ error: "You have already submitted a response to this form." }, 409);
+    if (insertError.code === "23514") return reply({ error: "This form is closed or has reached its response limit." }, 409);
     console.error("ConfigKit form submission failed:", insertError.message);
     return reply({ error: "Your response could not be saved. Please try again." }, 500);
   }
