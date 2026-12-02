@@ -82,9 +82,9 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
 // Reuse one Supabase client per page. Multiple clients sharing the same
 // browser storage key can contend for Supabase's auth lock and leave account
 // checks waiting indefinitely.
-window.CONFIGKIT_AUTH.getClient = () => {
+window.CONFIGKIT_AUTH.getClient = (options = {}) => {
   const config = window.CONFIGKIT_AUTH;
-  if (!config._sharedClient) config._sharedClient = config.createClient();
+  if (!config._sharedClient) config._sharedClient = config.createClient(options);
   return config._sharedClient;
 };
 
