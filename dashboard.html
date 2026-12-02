@@ -487,15 +487,16 @@
             dashboard.hidden = true; signout.hidden = true; document.getElementById('about-nav-link').hidden = true; setStatus('You are signed out. ');
             const link = document.createElement('a'); link.href = 'login.html'; link.textContent = 'Go to sign in'; status.append(link); return;
           }
-          let recoveryCodeStatus = {enabled:false,verified:false};
-          const {data: recoveryStatus, error:recoveryError} = await client.functions.invoke('recovery-codes', {body:{action:'status'}});
-          if (!recoveryError && recoveryStatus) recoveryCodeStatus = recoveryStatus;
-          const {data: assurance, error: assuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+          // Run the independent security lookups together to avoid serial network waits.
+          const [recoveryResult, assuranceResult, claimsResult] = await Promise.all([
+            client.functions.invoke('recovery-codes', {body:{action:'status'}}),
+            client.auth.mfa.getAuthenticatorAssuranceLevel(),
+            client.auth.getClaims(data.session.access_token)
+          ]);
+          const recoveryCodeStatus = recoveryResult.error ? {enabled:false,verified:false} : (recoveryResult.data || {enabled:false,verified:false});
+          const {data: assurance, error: assuranceError} = assuranceResult;
+          const {data: claimsData, error: claimsError} = claimsResult;
           if (assuranceError) throw assuranceError;
-          // Check both the AAL helper and the signature-verified JWT claims.
-          // This preserves passkey/magic-link sessions even if the SDK's
-          // convenience method list omits a newer passwordless AMR value.
-          const {data: claimsData, error:claimsError} = await client.auth.getClaims(data.session.access_token);
           if (claimsError) throw claimsError;
           const authMethods = [
             ...(assurance.currentAuthenticationMethods || []),
@@ -515,6 +516,12 @@
             return;
           }
           const user = data.session.user;
+          // Show the authenticated workspace now; slower dashboard widgets load below.
+          status.hidden = true;
+          dashboard.hidden = false;
+          signout.hidden = false;
+          document.getElementById('about-nav-link').hidden = false;
+          document.getElementById('notifications-nav-link').hidden = false;
           // Sync is enforced by database and Storage write guards.
           const syncToggle = document.getElementById('configkit-sync-toggle');
           const syncStatus = document.getElementById('configkit-sync-status');
