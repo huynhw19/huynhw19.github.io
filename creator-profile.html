@@ -42,7 +42,7 @@
  const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{};
  const setStatus=(m,error=false)=>{$('status').textContent=m;$('status').classList.toggle('error',!!error);$('status').hidden=false;};
  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){setStatus('Creator profiles are not configured. Please contact the site owner.',true);return;}
- const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const db=cfg.getClient?cfg.getClient():window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:cfg.sessionStorageKey}});
  const id=new URLSearchParams(location.search).get('user');
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
  let user=null,profile=null,following=false;
@@ -55,11 +55,8 @@
   if(!uuid.test(id||'')){setStatus('A valid creator profile link is required.',true);return;}
   const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   user=sessionData.session?.user||null;
-  if(user){
-   const [recoveryFactor,assurance]=await Promise.all([db.functions.invoke('recovery-codes',{body:{action:'status'}}),db.auth.mfa.getAuthenticatorAssuranceLevel()]);
-   if(recoveryFactor.error)throw recoveryFactor.error;if(assurance.error)throw assurance.error;
-   if(recoveryFactor.data?.enabled===true&&recoveryFactor.data?.verified!==true&&assurance.data?.currentLevel!=='aal2'){location.replace('login.html?next='+encodeURIComponent('creator-profile.html?user='+id));return;}
-  }
+  // Public creator portfolios are viewable without passing the account MFA gate.
+  // Private account actions (follow/edit) remain protected by their own auth/RLS checks.
   const p=await db.from('community_profiles').select('user_id,display_name,avatar_url,bio,is_discoverable,current_work,website_url,github_url,linkedin_url,x_url,instagram_url,youtube_url,facebook_url,updated_at').eq('user_id',id).maybeSingle();
   if(p.error)throw p.error;profile=p.data;
   if(!profile||(!profile.is_discoverable&&id!==user?.id)){$('profile').classList.add('hidden');$('privacy-note').classList.remove('hidden');$('status').hidden=true;return;}

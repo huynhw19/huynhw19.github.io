@@ -82,9 +82,19 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
 // Reuse one Supabase client per page. Multiple clients sharing the same
 // browser storage key can contend for Supabase's auth lock and leave account
 // checks waiting indefinitely.
-window.CONFIGKIT_AUTH.getClient = () => {
+window.CONFIGKIT_AUTH.getClient = (options = {}) => {
   const config = window.CONFIGKIT_AUTH;
-  if (!config._sharedClient) config._sharedClient = config.createClient();
+  if (!config._sharedClient) {
+    // Enable Supabase passkeys on the shared client from its first creation.
+    const requestedAuth = options.auth || {};
+    config._sharedClient = config.createClient({
+      ...options,
+      auth: {
+        ...requestedAuth,
+        experimental: {passkey:true, ...(requestedAuth.experimental || {})}
+      }
+    });
+  }
   return config._sharedClient;
 };
 
@@ -518,7 +528,9 @@ window.CONFIGKIT_AUTH.getClient = () => {
               // Shared ConfigKit Shortcut recipes are deliberately public, read-only views.
               // They contain only the recipe explicitly shared by its owner, not private shortcuts.
               if (pageName === 'configkit-shortcuts.html' && new URLSearchParams(window.location.search).has('share')) return;
-              if (pageName === 'events.html' || pageName === 'kids-zone.html') return;
+              // Public creator portfolios are read-only for visitors; do not redirect
+              // them through the account recovery/MFA gate merely to view a profile.
+              if (pageName === 'events.html' || pageName === 'kids-zone.html' || pageName === 'creators.html' || pageName === 'creator-profile.html') return;
               const {data: recovery, error:recoveryError} = await client.functions.invoke('recovery-codes', {body:{action:'status'}});
               const recoveryVerified = !recoveryError && recovery?.verified;
               // A configured recovery gate is normally required here.
