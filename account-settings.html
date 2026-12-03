@@ -1230,7 +1230,9 @@
           mfaFactorList.append(note); return;
         }
         const verified = (data.totp || []).filter(factor => factor.status === 'verified');
-        recoveryCodesGenerateButton.disabled = verified.length === 0;
+        // A still-AAL2 session is sufficient proof even if its TOTP factor was just removed.
+        // Keep generation disabled for AAL1 sessions with no verified factor or recovery verification.
+        recoveryCodesGenerateButton.disabled = verified.length === 0 && assuranceData.currentLevel !== 'aal2' && recoveryCodeStatusData.verified !== true;
         if (!verified.length) {
           const note = document.createElement('p'); note.className = 'muted';
           note.textContent = 'Two-factor authentication is currently off.';
