@@ -20,54 +20,75 @@ Document Studio: https://huynhw19.github.io/drive-studio.html
 
 ## Drive Studio productivity features
 
-The Studio includes 20 additional document tools:
+The document editor includes these 20 tools:
 1. Find text.
 2. Replace all exact text matches.
 3. Insert the current date.
-4. Insert level-one and level-two Markdown headings.
-5. Insert bullet lists and numbered lists.
-6. Insert block quotes and fenced code blocks.
-7. Insert a horizontal divider and a page-break marker.
-8. Insert Markdown links after validating an HTTP(S) URL.
-9. Insert a Markdown table.
-10. Convert selected text to uppercase, lowercase or title case.
-11. Print the document.
-12. Toggle a plain-text preview.
-13. Toggle a distraction-reduced focus mode.
-14. Clear the document after confirmation.
-15. Live word, character and line counts plus estimated reading time.
+4. Insert a level-one Markdown heading.
+5. Insert a level-two Markdown heading.
+6. Insert a bullet list.
+7. Insert a numbered list.
+8. Insert a block quote.
+9. Insert a fenced code block.
+10. Insert a horizontal divider.
+11. Insert a Markdown link after validating an HTTP(S) URL.
+12. Insert a Markdown table.
+13. Convert selected text to uppercase.
+14. Convert selected text to lowercase.
+15. Convert selected text to title case.
+16. Print the document.
+17. Toggle a plain-text preview.
+18. Toggle a distraction-reduced focus mode.
+19. Clear the document after confirmation.
+20. Insert a page-break marker.
 
-The presentation editor includes 20 additional tools:
+Live document statistics also show word count, character count, line count and estimated reading time.
+
+The slide editor includes these 20 tools:
 1. Duplicate a slide.
 2. Add a section slide.
-3. Open a presentation-mode viewer with previous/next controls and arrow-key navigation.
+3. Open presentation mode with previous/next controls and arrow-key navigation.
 4. Store speaker notes with a slide.
-5. Sort slides by title or reverse slide order.
-6. Toggle slide numbers.
-7. Convert slide body text to bullet points.
-8. Change a title to uppercase or title case.
-9. Increase or decrease slide text size.
-10. Toggle text alignment.
-11. Set a per-slide background colour using a six-digit hex value.
-12. Set an HTTPS image URL or remove the image.
-13. Copy/edit a slide's body text.
-14. Display a slide word count.
-15. Export a plain-text slide outline.
-16. Print slides.
+5. Sort slides by title.
+6. Reverse slide order.
+7. Toggle slide numbers.
+8. Convert slide body text to bullet points.
+9. Convert a slide title to uppercase.
+10. Convert a slide title to title case.
+11. Increase slide text size.
+12. Decrease slide text size.
+13. Toggle text alignment.
+14. Set a per-slide background colour using a six-digit hex value.
+15. Set an HTTPS image URL.
+16. Remove a slide image.
+17. Copy slide body text to the clipboard.
+18. Display a slide word count.
+19. Export a plain-text slide outline.
+20. Print slides.
 
-The spreadsheet editor includes 20 additional tools:
-1. Calculate the sum, average, minimum or maximum of a selected range.
-2. Clear the selected cell, row or column.
-3. Duplicate a row or column.
-4. Sort rows ascending or descending by the selected column (the first row is treated as a header).
-5. Find text in the sheet and replace exact text occurrences.
-6. Fill down from the selected cell or fill right across the selected row.
-7. Insert a row or column at the selected position.
-8. Delete the selected row or column.
-9. Import CSV files.
-10. Export the current grid as CSV (existing export), or copy tab-separated data where clipboard access is available.
+The spreadsheet editor includes these 20 tools:
+1. Calculate the sum of a selected range.
+2. Calculate the average of a selected range.
+3. Find the minimum in a selected range.
+4. Find the maximum in a selected range.
+5. Clear the selected cell.
+6. Clear the selected row.
+7. Clear the selected column.
+8. Duplicate the selected row.
+9. Duplicate the selected column.
+10. Sort rows ascending by the selected column (the first row is treated as a header).
+11. Sort rows descending by the selected column.
+12. Find text in the sheet.
+13. Replace exact text occurrences throughout the sheet.
+14. Fill down from the selected cell.
+15. Fill right from the selected cell.
+16. Insert a row at the selected position.
+17. Insert a column at the selected position.
+18. Delete the selected row.
+19. Delete the selected column.
+20. Import a CSV file.
 
-Document text tools use Markdown/plain-text conventions. Spreadsheet CSV import is a basic comma-separated parser and is not a full Excel workbook importer. Presentation mode displays the existing slide layouts and themes; it does not add native PowerPoint export or animation.
+Existing CSV export, formula evaluation, formula bar, row/column addition, themes, slide layouts, autosave, sharing and version history remain available. Document text tools use Markdown/plain-text conventions. CSV import is a basic comma-separated parser, not a full Excel workbook importer. Presentation mode displays existing slide layouts and themes; it does not add native PowerPoint export or animation.
 
 ## Database
 
