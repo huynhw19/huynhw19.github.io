@@ -1,6 +1,6 @@
 # ConfigKit platform downloads and installation
 
-This guide covers packages published from the official ConfigKit GitHub Releases.
+This guide covers packages published from the official ConfigKit GitHub Releases and the supplied iPhone/iPad configuration profile.
 
 ## Windows — EXE
 1. Download ConfigKit-Windows-Setup.exe from https://github.com/huynhw19/huynhw19.github.io/releases/latest.
@@ -18,8 +18,8 @@ The initial app is not signed or notarized. Gatekeeper may block it. Do not bypa
 
 ## Linux — AppImage
 1. Download [ConfigKit-Linux-x64.AppImage](https://github.com/huynhw19/huynhw19.github.io/releases/latest/download/ConfigKit-Linux-x64.AppImage).
-2. Make it executable: chmod +x ConfigKit-Linux-x64.AppImage.
-3. Launch it: ./ConfigKit-Linux-x64.AppImage.
+2. Make it executable: `chmod +x ConfigKit-Linux-x64.AppImage`.
+3. Launch it: `./ConfigKit-Linux-x64.AppImage`.
 
 Your distribution may need FUSE support for AppImage.
 
@@ -32,19 +32,21 @@ Your distribution may need FUSE support for AppImage.
 
 The APK is signed with Android's standard debug certificate for direct testing and distribution, not a private production signing key or Google Play. Android will show an external-source installation warning. Do not use this build for high-assurance enterprise deployment.
 
-## iPhone and iPad — mobileconfig
-ConfigKit does not ship a separate iOS app package in this release. Its iOS workflow creates Apple configuration profiles:
-1. Open https://huynhw19.github.io/mobileconfig-builder.html and sign in to your ConfigKit account.
-2. Create your profile and select Generate & download profile.
-3. Open the downloaded mobileconfig file on the iPhone or iPad.
-4. Review it in Settings → Profile Downloaded, or Settings → General → VPN & Device Management.
-5. Install only if you trust the source and understand every setting.
+## iPhone and iPad — supplied ConfigKit Web Clip profile
+ConfigKit provides a ready-to-install Apple configuration profile. It adds a removable Home Screen Web Clip shortcut to the official ConfigKit website; it is not a native iOS app installer.
 
-A profile can contain sensitive settings, including a Wi-Fi password. ConfigKit's browser builder creates unsigned profiles; review them before installation.
+1. On your iPhone or iPad, open the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html) in Safari.
+2. Tap **Download profile** in the iPhone & iPad section, or [download configkit.mobileconfig directly](https://huynhw19.github.io/configkit.mobileconfig).
+3. Open the downloaded file from Safari Downloads or the Files app. iOS/iPadOS will display a profile-downloaded notice.
+4. Open Settings and review the profile named **Configkit**.
+5. Check that the profile adds one Web Clip labelled **Configkit - everything in one** and that its website is **https://huynhw19.github.io/**.
+6. Install only if you want this Home Screen shortcut. You can review or remove the installed profile under **Settings → General → VPN & Device Management**.
+
+This supplied profile contains only a Web Clip payload. It does not configure Wi-Fi, VPN, DNS, certificates or device restrictions, and it does not contain a Wi-Fi password. Installing it does not install a separate app. To create a different profile with other supported payloads, open [ConfigKit Mobileconfig Studio](https://huynhw19.github.io/mobileconfig-builder.html) and review the generated profile before installation.
 
 ## Important notes
 - Desktop and Android apps are wrappers around the hosted ConfigKit website and need an internet connection.
 - Existing website features, authentication and Supabase data remain hosted; the app does not migrate or bundle user data.
-- Download only from the official repository release page.
+- Download desktop and Android packages only from the official repository release page.
 - Builds are not currently code-signed/notarized (desktop) or published through app stores.
-- The iOS mobileconfig is a device configuration profile, not an iOS app installer.
+- The iOS `.mobileconfig` is a device configuration profile containing a Web Clip shortcut, not an iOS app installer.
