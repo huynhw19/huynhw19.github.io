@@ -119,8 +119,8 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "verify") {
       // Recovery codes remain usable if the user has lost or removed the authenticator.
-      // Issuance still requires a verified TOTP factor; redemption only requires the
-      // authenticated primary session plus an unused one-time code.
+      // Issuance requires a trusted AAL2 or recovery-verified session; redemption
+      // requires the authenticated primary session plus an unused one-time code.
       const supplied = typeof body.code === "string" ? normalizeCode(body.code) : "";
       if (!/^[0-9A-F]{32}$/.test(supplied)) return json({ error: "Enter one of your 32-character recovery codes." }, 400);
       const result = await admin.rpc("consume_recovery_code", {
