@@ -18,6 +18,57 @@ Document Studio: https://huynhw19.github.io/drive-studio.html
 - User-triggered ConfigKit AI document analysis through the existing ConfigKit AI provider configuration. Document content is only sent after the user explicitly starts analysis.
 - Workspace-scoped document and file metadata with Row Level Security.
 
+## Drive Studio productivity features
+
+The Studio includes 20 additional document tools:
+1. Find text.
+2. Replace all exact text matches.
+3. Insert the current date.
+4. Insert level-one and level-two Markdown headings.
+5. Insert bullet lists and numbered lists.
+6. Insert block quotes and fenced code blocks.
+7. Insert a horizontal divider and a page-break marker.
+8. Insert Markdown links after validating an HTTP(S) URL.
+9. Insert a Markdown table.
+10. Convert selected text to uppercase, lowercase or title case.
+11. Print the document.
+12. Toggle a plain-text preview.
+13. Toggle a distraction-reduced focus mode.
+14. Clear the document after confirmation.
+15. Live word, character and line counts plus estimated reading time.
+
+The presentation editor includes 20 additional tools:
+1. Duplicate a slide.
+2. Add a section slide.
+3. Open a presentation-mode viewer with previous/next controls and arrow-key navigation.
+4. Store speaker notes with a slide.
+5. Sort slides by title or reverse slide order.
+6. Toggle slide numbers.
+7. Convert slide body text to bullet points.
+8. Change a title to uppercase or title case.
+9. Increase or decrease slide text size.
+10. Toggle text alignment.
+11. Set a per-slide background colour using a six-digit hex value.
+12. Set an HTTPS image URL or remove the image.
+13. Copy/edit a slide's body text.
+14. Display a slide word count.
+15. Export a plain-text slide outline.
+16. Print slides.
+
+The spreadsheet editor includes 20 additional tools:
+1. Calculate the sum, average, minimum or maximum of a selected range.
+2. Clear the selected cell, row or column.
+3. Duplicate a row or column.
+4. Sort rows ascending or descending by the selected column (the first row is treated as a header).
+5. Find text in the sheet and replace exact text occurrences.
+6. Fill down from the selected cell or fill right across the selected row.
+7. Insert a row or column at the selected position.
+8. Delete the selected row or column.
+9. Import CSV files.
+10. Export the current grid as CSV (existing export), or copy tab-separated data where clipboard access is available.
+
+Document text tools use Markdown/plain-text conventions. Spreadsheet CSV import is a basic comma-separated parser and is not a full Excel workbook importer. Presentation mode displays the existing slide layouts and themes; it does not add native PowerPoint export or animation.
+
 ## Database
 
 - `public.drive_items`: file/folder metadata, workspace scope, tags, starred state and document links.
