@@ -1448,7 +1448,9 @@
         if (!window.isSecureContext || !navigator.credentials) { setStatus('Passkeys require a supported browser on HTTPS.', true); return; }
         addPasskeyButton.disabled = true;
         try {
-          await ensureAAL2ForPasskeyManagement();
+          // Passkey registration requires an active, confirmed account session,
+          // not an existing TOTP/AAL2 factor. Requiring AAL2 here traps users
+          // who removed their authenticator before adding a passkey.
           setStatus('Follow your device prompt to create a passwordless sign-in passkey…');
           const {data, error} = await client.auth.registerPasskey();
           if (error) throw error;
