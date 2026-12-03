@@ -1,0 +1,48 @@
+# ConfigKit unified workspace roadmap
+
+## Goal
+Bring the existing ConfigKit productivity tools together as one understandable workspace, while preserving each tool's existing route, data model, and access controls.
+
+## Current first milestone
+- Add `workspace.html` as a signed-in launchpad for the five workstreams.
+- Add account-scoped counts for Drive items, Studio documents, and portable backups.
+- Use the existing shared Supabase client and existing row-level security policies. Do not introduce a service-role key or public bucket.
+- Link to the existing Drive, Drive Studio, ConfigKit AI, Dashboard, and Backup & Restore pages.
+- Add a homepage entry point.
+
+## Five coordinated workstreams
+
+### 1. Drive Studio 2.0
+- Documents: formatting, find/replace, word count, outlines, tables, page setup, autosave status, version compare, templates, export, print, focus mode, comments, accessibility checks, keyboard shortcuts, duplicate, rename, tags, recovery, and AI-assisted review with explicit user action.
+- Presentations: slide themes, layouts, reorder, duplicate, speaker notes, presenter mode, transitions kept lightweight, image placement, charts, alignment, slide numbers, section dividers, accessibility checks, outline view, export, print, version restore, templates, and AI-assisted outline generation with explicit user action.
+- Spreadsheets: formulas, fill, sort, filter, freeze panes, row/column resize, formatting, validation, conditional formatting, charts, import/export, sheet tabs, duplicate, find/replace, formula help, summary statistics, version history, print setup, and keyboard navigation.
+- Build on the existing `drive_documents`, `drive_document_versions`, and `drive_items` schema.
+
+### 2. ConfigKit Cloud Drive
+- Improve upload progress, search, tags, folders, bulk actions, trash recovery, file previews, version restore, activity, and sharing expiry/permissions.
+- Build on `drive_items`, `drive_item_versions`, `drive_activity`, and `drive_item_shares`, plus the existing private Drive Storage buckets.
+
+### 3. ConfigKit AI Assistant
+- Add opt-in workflows for document summaries, rewrite suggestions, spreadsheet formula explanations, presentation outlines, and file Q&A.
+- Make data sharing explicit before content leaves the browser; show what content is sent and avoid silently uploading private files.
+- Use the existing AI integration and policy; do not invent a model endpoint or expose provider secrets in browser code.
+
+### 4. ConfigKit Dashboard
+- Add a consolidated workspace overview, recent Drive activity, service shortcuts, account status, and storage/backup summaries.
+- Reuse existing dashboard and activity data rather than creating duplicate sources of truth.
+
+### 5. Backup Center
+- Improve backup inventory, checksum verification, export, restore previews, restore confirmation, and clear recovery status.
+- Build on `configkit_backups` and the existing private backup Storage bucket.
+- Never overwrite current user data during restore without a clear preview and explicit confirmation.
+
+## Implementation rules
+- Keep guest/local-only capabilities separate from account-backed features.
+- Every exposed user-data table must have RLS; ownership checks must be based on authenticated identity, not user-editable metadata.
+- Storage objects must remain private and protected by owner-scoped policies.
+- Never put Supabase service-role or secret keys in client files.
+- Validate each workstream independently, then connect it through the workspace launchpad.
+- Do not claim live deployment or end-to-end browser testing unless those checks actually pass.
+
+## Current status
+The repository already contains working page implementations for Drive, Drive Studio, ConfigKit AI, Dashboard, and Backup & Restore. This project is an integration and staged enhancement effort, not a rewrite of five missing applications.
