@@ -44,5 +44,25 @@ Bring the existing ConfigKit productivity tools together as one understandable w
 - Validate each workstream independently, then connect it through the workspace launchpad.
 - Do not claim live deployment or end-to-end browser testing unless those checks actually pass.
 
-## Current status
-The repository already contains working page implementations for Drive, Drive Studio, ConfigKit AI, Dashboard, and Backup & Restore. This project is an integration and staged enhancement effort, not a rewrite of five missing applications.
+## First coordinated implementation batch
+
+Merged into `main`:
+- PR #47 — unified workspace launchpad and account-scoped counts.
+- PR #48 — Drive Studio document, presentation, and spreadsheet quick tools.
+- PR #49 — Cloud Drive file-type and size filters plus storage insights.
+- PR #50 — five opt-in ConfigKit AI prompt templates.
+- PR #51 — Workspace navigation across the tools and verified backup restore preflight summary.
+- PR #52 — recent Drive activity panel in the Workspace.
+
+The first batch reuses existing Supabase tables, Storage buckets, Edge Functions and RLS policies. No schema or access-policy changes were made.
+
+## Current status and next steps
+
+The five existing applications are connected through the Workspace and have received an initial improvement pass. Continue with deeper staged enhancements:
+- Drive Studio: richer editing, formatting, spreadsheet charting and export formats.
+- Cloud Drive: stronger bulk workflows, file previews and version management.
+- AI Assistant: opt-in file analysis and workflow-specific assistance, with clear content-sharing consent.
+- Dashboard: additional account and service health summaries.
+- Backup Center: backup inventory, integrity status, export and restore guidance.
+
+The GitHub merges are confirmed. Automated push workflow runs were not returned for these commits, so live GitHub Pages deployment has not been independently confirmed. Browser-level end-to-end checks are still required.
