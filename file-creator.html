@@ -138,7 +138,7 @@ function updateFields(){
 }
 function build(silent){
  const name=$('profile-name').value.trim(),organization=$('organization').value.trim(),description=$('profile-description').value.trim();
- const fail=msg=>{if(!silent)setStatus('build-status',msg,true);return false};
+ const fail=msg=>{generated='';$('result').classList.add('hidden');if(!silent)setStatus('build-status',msg,true);return false};
  const payloads=[],types=[];
  if(!name)return fail('Enter a profile name.');
  if(!enabled('include-wifi')&&!enabled('include-webclip')&&!enabled('include-dns'))return fail('Choose at least one payload.');
@@ -146,8 +146,9 @@ function build(silent){
  if(enabled('include-wifi')){
   const ssid=$('ssid').value.trim(),security=$('wifi-security').value,password=$('wifi-password').value;
   if(!ssid)return fail('Enter the Wi-Fi network name.');
+  if(new TextEncoder().encode(ssid).length>32)return fail('The Wi-Fi network name must be 32 bytes or fewer.');
   if(security!=='None'&&!password)return fail('Enter a Wi-Fi password or select an open network.');
-  if(security!=='None'&&new TextEncoder().encode(password).length<8)return fail('A personal Wi-Fi password must be at least 8 bytes.');
+  if(security!=='None'){const bytes=new TextEncoder().encode(password).length;if(!((bytes>=8&&bytes<=63)||/^[a-f0-9]{64}$/i.test(password)))return fail('Use an 8–63 byte Wi-Fi password or a 64-character hexadecimal key.');}
   const fields=[str('SSID_STR',ssid,'    '),bool('AutoJoin',enabled('wifi-auto'),'    '),bool('HIDDEN_NETWORK',enabled('wifi-hidden'),'    '),str('EncryptionType',security,'    ')];
   if(security!=='None')fields.push(str('Password',password,'    '));
   payloads.push(payload('com.apple.wifi.managed',base+'.wifi','Wi-Fi',fields));types.push('com.apple.wifi.managed');
@@ -197,8 +198,8 @@ function preset(name){
  updateFields();if(name!=='blank')build(true);else{$('result').classList.add('hidden');setStatus('build-status','Blank template selected. Add at least one payload to generate a profile.',false)}
 }
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)preset(b.dataset.preset)});
-$('creator-form').addEventListener('input',()=>{updateFields();if(generated)build(true)});
-$('creator-form').addEventListener('change',()=>{updateFields();if(generated)build(true)});
+$('creator-form').addEventListener('input',()=>{updateFields();build(true)});
+$('creator-form').addEventListener('change',()=>{updateFields();build(true)});
 $('generate').addEventListener('click',()=>build(false));
 $('reset').addEventListener('click',()=>{$('creator-form').reset();$('profile-name').value='My ConfigKit Profile';$('organization').value='';$('profile-description').value='';$('ssid').value='';$('wifi-password').value='';$('clip-label').value='My Website';$('clip-url').value='';$('dns-url').value='';$('dns-domains').value='';generated='';$('result').classList.add('hidden');preset('combined');setStatus('build-status','Form reset.',false)});
 $('validate').addEventListener('click',()=>{const r=validateXml();setStatus('validation-status',r.message,r.ok?false:true)});
@@ -257,7 +258,7 @@ async function setUser(user){
  if(currentUser){$('auth-status').textContent='Signed in. Private profile saving is available.';$('account-locked').classList.add('hidden');$('account-workspace').classList.remove('hidden');try{await refreshCloud()}catch(e){cloudStatus(e.message+' If your account uses an additional sign-in check, complete it and refresh.',true)}}
  else{$('auth-status').textContent='Guest access is ready. Sign in to unlock private cloud saving and account tools.';$('account-locked').classList.remove('hidden');$('account-workspace').classList.add('hidden');profiles=[]}
 }
-if(db){db.auth.getUser().then(({data,error})=>{if(error)throw error;return setUser(data.user)}).catch(e=>{$('auth-status').textContent='Could not check your ConfigKit session. Guest tools still work.';console.warn(e)});db.auth.onAuthStateChange((_event,session)=>{setUser(session?.user||null).catch(e=>cloudStatus(e.message,true))})}
+if(db){db.auth.getUser().then(({data,error})=>{if(error)throw error;return setUser(data.user)}).catch(e=>{$('auth-status').textContent='Could not check your ConfigKit session. Guest tools still work.';console.warn(e)});db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>setUser(session?.user||null).catch(e=>cloudStatus(e.message,true)),0)})}
 else $('auth-status').textContent='Guest tools are ready. Account saving is unavailable until Supabase public configuration is loaded.';
 })();
 </script>
