@@ -1419,7 +1419,13 @@
       async function ensureAAL2ForPasskeyManagement() {
         const {data:assurance,error:assuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
         if (assuranceError) throw assuranceError;
-        if (assurance?.currentLevel === 'aal2' || assurance?.nextLevel !== 'aal2') return;
+        if (assurance?.currentLevel === 'aal2') return;
+
+        // A recovery code is an approved second-factor recovery path for this session.
+        // Refresh the status before allowing sensitive passkey removal.
+        const recoveryStatus = await refreshRecoveryCodesStatus();
+        if (recoveryStatus?.verified === true) return;
+        if (assurance?.nextLevel !== 'aal2') return;
 
         const {data:factorData,error:factorError} = await client.auth.mfa.listFactors();
         if (factorError) throw factorError;
@@ -1436,7 +1442,7 @@
           });
           if (verifyError) throw verifyError;
         } else {
-          throw new Error('Your account requires a verified second factor before managing sign-in passkeys. Enroll an authenticator app in the Two-factor authentication section first.');
+          throw new Error('Verify a recovery code in the Authenticator recovery section, or complete authenticator verification, before removing a passkey.');
         }
 
         const {data:after,error:afterError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
