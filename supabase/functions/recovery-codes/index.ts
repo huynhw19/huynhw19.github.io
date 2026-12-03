@@ -87,12 +87,6 @@ Deno.serve(async (req: Request) => {
     const isTrustedSession = async (): Promise<boolean> => {
       return claims.aal === "aal2" || recoveryStatus.verified === true;
     };
-    const hasVerifiedTotp = async (): Promise<boolean> => {
-      const { data, error } = await authClient.auth.mfa.listFactors();
-      if (error) throw error;
-      return (data.totp || []).some((factor: { status: string }) => factor.status === "verified");
-    };
-
     if (action === "status") {
       return json({
         enabled: recoveryStatus.enabled === true,
@@ -101,8 +95,10 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (action === "generate") {
-      if (!(await isTrustedSession())) return json({ error: "Complete your authenticator second-factor check before generating recovery codes." }, 403);
-      if (!(await hasVerifiedTotp())) return json({ error: "Enroll and verify an authenticator app before generating TOTP recovery codes." }, 409);
+      // AAL2 is the security boundary. Do not additionally require that the factor
+      // still exists: users may need to create backup codes from an already-verified
+      // AAL2 session immediately after removing a lost authenticator.
+      if (!(await isTrustedSession())) return json({ error: "Complete a second-factor check before generating recovery codes." }, 403);
       const rawCodes = Array.from({ length: 10 }, () => hex(randomBytes(16)).toUpperCase());
       const hashes = await Promise.all(rawCodes.map(code => sha256(code)));
       const { error } = await admin.rpc("replace_recovery_codes", { p_user_id: user.id, p_code_hashes: hashes });
