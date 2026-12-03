@@ -18,6 +18,78 @@ Document Studio: https://huynhw19.github.io/drive-studio.html
 - User-triggered ConfigKit AI document analysis through the existing ConfigKit AI provider configuration. Document content is only sent after the user explicitly starts analysis.
 - Workspace-scoped document and file metadata with Row Level Security.
 
+## Drive Studio productivity features
+
+The document editor includes these 20 tools:
+1. Find text.
+2. Replace all exact text matches.
+3. Insert the current date.
+4. Insert a level-one Markdown heading.
+5. Insert a level-two Markdown heading.
+6. Insert a bullet list.
+7. Insert a numbered list.
+8. Insert a block quote.
+9. Insert a fenced code block.
+10. Insert a horizontal divider.
+11. Insert a Markdown link after validating an HTTP(S) URL.
+12. Insert a Markdown table.
+13. Convert selected text to uppercase.
+14. Convert selected text to lowercase.
+15. Convert selected text to title case.
+16. Print the document.
+17. Toggle a plain-text preview.
+18. Toggle a distraction-reduced focus mode.
+19. Clear the document after confirmation.
+20. Insert a page-break marker.
+
+Live document statistics also show word count, character count, line count and estimated reading time.
+
+The slide editor includes these 20 tools:
+1. Duplicate a slide.
+2. Add a section slide.
+3. Open presentation mode with previous/next controls and arrow-key navigation.
+4. Store speaker notes with a slide.
+5. Sort slides by title.
+6. Reverse slide order.
+7. Toggle slide numbers.
+8. Convert slide body text to bullet points.
+9. Convert a slide title to uppercase.
+10. Convert a slide title to title case.
+11. Increase slide text size.
+12. Decrease slide text size.
+13. Toggle text alignment.
+14. Set a per-slide background colour using a six-digit hex value.
+15. Set an HTTPS image URL.
+16. Remove a slide image.
+17. Copy slide body text to the clipboard.
+18. Display a slide word count.
+19. Export a plain-text slide outline.
+20. Print slides.
+
+The spreadsheet editor includes these 20 tools:
+1. Calculate the sum of a selected range.
+2. Calculate the average of a selected range.
+3. Find the minimum in a selected range.
+4. Find the maximum in a selected range.
+5. Clear the selected cell.
+6. Clear the selected row.
+7. Clear the selected column.
+8. Duplicate the selected row.
+9. Duplicate the selected column.
+10. Sort rows ascending by the selected column (the first row is treated as a header).
+11. Sort rows descending by the selected column.
+12. Find text in the sheet.
+13. Replace exact text occurrences throughout the sheet.
+14. Fill down from the selected cell.
+15. Fill right from the selected cell.
+16. Insert a row at the selected position.
+17. Insert a column at the selected position.
+18. Delete the selected row.
+19. Delete the selected column.
+20. Import a CSV file.
+
+Existing CSV export, formula evaluation, formula bar, row/column addition, themes, slide layouts, autosave, sharing and version history remain available. Document text tools use Markdown/plain-text conventions. CSV import is a basic comma-separated parser, not a full Excel workbook importer. Presentation mode displays existing slide layouts and themes; it does not add native PowerPoint export or animation.
+
 ## Database
 
 - `public.drive_items`: file/folder metadata, workspace scope, tags, starred state and document links.
@@ -32,7 +104,7 @@ All Drive tables have RLS enabled. Additional restrictive policies preserve veri
 ## Current limits
 
 - Spreadsheet formulas are evaluated in the browser using a safe formula parser. This is not yet an Excel-compatible workbook engine; there is no XLSX import/export, pivot tables, charts or advanced formula library.
-- Presentation layouts are editable and previewable in Studio; HTML export is available. Native PowerPoint export, animation, speaker notes and presentation mode remain future work.
+- Presentation layouts are editable and previewable in Studio; HTML export, a browser presentation mode, speaker notes, per-slide text/background controls and outline export are available. Native PowerPoint export and slide animation remain future work.
 - Live collaboration synchronizes saved document revisions and shows collaborators online. It uses revision conflict detection rather than character-level CRDT/OT merging; simultaneous conflicting edits are surfaced instead of silently merged.
 - Individual account shares are for personal files and documents. Workspace files use workspace membership and role controls.
 - AI analysis sends a bounded document excerpt (up to approximately 5,200 characters) only after the user clicks Analyse. The existing OpenRouter/Groq provider configuration is reused; if no provider key is configured, AI reports that it is unavailable.
