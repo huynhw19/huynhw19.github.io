@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create, inspect, validate and save ConfigKit configuration files. Guest tools work locally; account files stay in your private library.">
+<title>ConfigKit File Creator</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17251f;--muted:#63746b;--line:#dce7df;--paper:#f4f8f5;--green:#176344;--mint:#e4f3e9;--amber:#fff6e5;--red:#9b3030}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header{background:#fff;border-bottom:1px solid var(--line)}.head,main,footer{width:min(1120px,calc(100% - 32px));margin:auto}.head{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.brand{font-weight:850;color:var(--ink);text-decoration:none}.nav{display:flex;gap:1rem;flex-wrap:wrap}main{padding:2rem 0 4rem}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.55rem 0}.lead,.muted{color:var(--muted)}.eyebrow{display:inline-block;padding:.2rem .65rem;border-radius:99px;background:var(--mint);color:var(--green);font-weight:800;font-size:.78rem}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.1rem;margin:1rem 0;box-shadow:0 12px 32px #1236250c}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem}.field{display:grid;gap:.3rem;margin:.6rem 0}.field label,label{font-weight:700}.field input,.field select,.field textarea,input[type=text],input[type=url],input[type=password],select,textarea{width:100%;padding:.7rem .75rem;border:1px solid #cbd8ce;border-radius:9px;font:inherit;color:var(--ink);background:#fff}.field textarea,textarea{min-height:110px}.check{display:flex;gap:.55rem;align-items:flex-start;margin:.55rem 0}.check input{margin-top:.35rem}.actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.button,button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:42px;padding:.6rem .9rem;border:1px solid var(--green);border-radius:9px;background:var(--green);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.secondary{background:#fff;color:var(--green);border-color:var(--line)}button:disabled{opacity:.55;cursor:wait}.notice{padding:.8rem 1rem;border:1px solid #ead9b7;background:var(--amber);border-radius:10px;color:#66501d}.status{min-height:1.4rem;color:var(--green);margin:.6rem 0}.status.error{color:var(--red)}.features{columns:2;column-gap:2rem;padding-left:1.3rem}.features li{break-inside:avoid;margin:.28rem 0}.tabs{display:flex;gap:.5rem;flex-wrap:wrap}.tabs button[aria-pressed=true]{background:var(--green);color:#fff}.tabs button[aria-pressed=false]{background:#fff;color:var(--green)}pre,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}#xml-output{min-height:300px;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2}.account-row{display:flex;justify-content:space-between;gap:.8rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--line);flex-wrap:wrap}.small{font-size:.86rem}.pill{display:inline-block;border-radius:99px;padding:.1rem .5rem;background:var(--mint);color:var(--green);font-size:.78rem;font-weight:800}.hidden{display:none!important}footer{padding:1.5rem 0 2rem;border-top:1px solid var(--line);color:var(--muted)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #83c9a0;outline-offset:2px}@media(max-width:650px){.features{columns:1}.head{padding:.8rem 0}.nav{gap:.6rem}}
+</style>
+</head>
+<body>
+<header><div class="head"><a class="brand" href="index.html">◈ ConfigKit · File Creator</a><nav class="nav"><a href="index.html">Home</a><a href="profile-library.html">Profile Library</a><a href="downloads.html">Downloads</a><a href="login.html?next=file-creator.html">Sign in</a></nav></div></header>
+<main>
+<span class="eyebrow">20 guest tools · 20 account tools</span>
+<h1>ConfigKit File Creator</h1>
+<p class="lead">Build an Apple configuration profile, inspect the XML, and download it locally. Guests can use the creator without signing in. A ConfigKit account adds private cloud saving and profile-library tools.</p>
+<div class="notice"><strong>Review before installing:</strong> configuration profiles can change device and network settings. This creator produces unsigned files. Check every payload and trust the source before installing. Files with Wi-Fi passwords contain sensitive information; downloads stay on your device unless you choose to save a copy to your private ConfigKit account.</div>
+
+<section class="panel" aria-labelledby="guest-title">
+<span class="eyebrow">Guest mode · local in your browser</span><h2 id="guest-title">Create a configuration file</h2>
+<p class="muted">Choose a starting template, edit the fields, generate a profile, then inspect or download it.</p>
+<div class="tabs" id="presets" aria-label="Starter templates">
+<button type="button" class="secondary" data-preset="wifi" aria-pressed="false">Wi-Fi profile</button>
+<button type="button" class="secondary" data-preset="webclip" aria-pressed="false">Web clip</button>
+<button type="button" class="secondary" data-preset="dns" aria-pressed="false">Encrypted DNS</button>
+<button type="button" class="secondary" data-preset="combined" aria-pressed="true">Combined profile</button>
+<button type="button" class="secondary" data-preset="blank" aria-pressed="false">Blank profile</button>
+</div>
+<form id="creator-form">
+<div class="panel">
+<h3>Profile details</h3>
+<div class="grid">
+<div class="field"><label for="profile-name">Profile name</label><input id="profile-name" maxlength="120" value="My ConfigKit Profile" required></div>
+<div class="field"><label for="organization">Organization (optional)</label><input id="organization" maxlength="100" placeholder="Organization name"></div>
+<div class="field"><label for="profile-description">Description (optional)</label><input id="profile-description" maxlength="240" placeholder="What this profile is for"></div>
+</div>
+</div>
+<div class="panel">
+<h3>Choose payloads</h3>
+<label class="check"><input id="include-wifi" type="checkbox" checked><span><strong>Wi-Fi settings</strong> — add a network configuration.</span></label>
+<div id="wifi-fields" class="grid">
+<div class="field"><label for="ssid">Network name (SSID)</label><input id="ssid" maxlength="32" autocomplete="off" placeholder="Network name"></div>
+<div class="field"><label for="wifi-security">Security</label><select id="wifi-security"><option value="WPA">WPA / WPA2 / WPA3 Personal</option><option value="None">Open network</option></select></div>
+<div class="field" id="wifi-password-field"><label for="wifi-password">Network password</label><input id="wifi-password" type="password" maxlength="128" autocomplete="new-password"></div>
+<label class="check"><input id="wifi-auto" type="checkbox" checked><span>Automatically join this network</span></label>
+<label class="check"><input id="wifi-hidden" type="checkbox"><span>Hidden network</span></label>
+</div>
+<hr>
+<label class="check"><input id="include-webclip" type="checkbox" checked><span><strong>Home Screen web clip</strong> — create a website shortcut.</span></label>
+<div id="webclip-fields" class="grid">
+<div class="field"><label for="clip-label">Shortcut label</label><input id="clip-label" maxlength="100" value="My Website"></div>
+<div class="field"><label for="clip-url">Website URL</label><input id="clip-url" type="url" placeholder="https://example.com"></div>
+<label class="check"><input id="clip-removable" type="checkbox" checked><span>Allow the shortcut to be removed</span></label>
+<label class="check"><input id="clip-fullscreen" type="checkbox"><span>Open full screen where supported</span></label>
+</div>
+<hr>
+<label class="check"><input id="include-dns" type="checkbox" checked><span><strong>Encrypted DNS (DNS-over-HTTPS)</strong> — configure a resolver.</span></label>
+<div id="dns-fields" class="grid">
+<div class="field"><label for="dns-url">Resolver URL (HTTPS required)</label><input id="dns-url" type="url" placeholder="https://resolver.example/dns-query"></div>
+<div class="field"><label for="dns-domains">Match domains (comma separated)</label><input id="dns-domains" placeholder="example.com, internal.example"></div>
+<label class="check"><input id="dns-all" type="checkbox"><span>Use for all domains where supported</span></label>
+</div>
+</div>
+<div class="actions"><button type="button" id="generate">Generate / refresh preview</button><button type="button" class="secondary" id="reset">Reset form</button></div>
+</form>
+<div id="build-status" class="status" role="status" aria-live="polite"></div>
+<div id="result" class="panel hidden">
+<div class="account-row"><h3>Generated file preview</h3><span id="payload-summary" class="pill">0 payloads</span></div>
+<div class="grid small"><div><strong>File size</strong><div id="file-size" class="muted">—</div></div><div><strong>Profile identifier</strong><div id="profile-id" class="muted">—</div></div><div><strong>Payload types</strong><div id="payload-types" class="muted">—</div></div></div>
+<div class="actions"><button type="button" id="validate" class="secondary">Validate XML</button><button type="button" id="copy-xml" class="secondary">Copy XML</button><button type="button" id="download-mobile">Download .mobileconfig</button><button type="button" id="download-xml" class="secondary">Download .xml</button><button type="button" id="download-json" class="secondary">Export JSON summary</button></div>
+<div class="field"><label for="xml-output">Editable XML preview</label><textarea id="xml-output" spellcheck="false" aria-label="Generated XML preview"></textarea></div>
+<p id="validation-status" class="status" role="status" aria-live="polite"></p>
+</div>
+<div class="panel">
+<h3>Inspect an existing profile</h3>
+<p class="muted small">Open a .mobileconfig or XML file to view and validate its plist text locally. The file is not uploaded unless you separately choose to save it while signed in.</p>
+<div class="field"><label for="import-profile">Choose a local .mobileconfig or .xml file</label><input id="import-profile" type="file" accept=".mobileconfig,.xml,application/xml,text/xml,application/x-apple-aspen-config"></div>
+</div>
+</section>
+
+<section class="panel" aria-labelledby="account-title">
+<span class="eyebrow">ConfigKit account mode · Supabase</span><h2 id="account-title">Your private file workspace</h2>
+<p id="auth-status" class="muted" role="status" aria-live="polite">Checking ConfigKit sign-in…</p>
+<div id="account-locked" class="actions"><a class="button" href="login.html?next=file-creator.html">Sign in or create a ConfigKit account</a></div>
+<div id="account-workspace" class="hidden">
+<div class="grid">
+<div class="field"><label for="cloud-name">Saved profile name</label><input id="cloud-name" maxlength="120" placeholder="Use the profile name above"></div>
+<div class="field"><label for="cloud-folder">Folder</label><input id="cloud-folder" maxlength="80" value="My Profiles"></div>
+<div class="field"><label for="cloud-tags">Tags (comma separated)</label><input id="cloud-tags" maxlength="300" placeholder="wifi, dns, work"></div>
+<div class="field"><label for="cloud-notes">Version notes</label><input id="cloud-notes" maxlength="1000" placeholder="Initial version"></div>
+</div>
+<div class="field"><label for="existing-profile">Save as</label><select id="existing-profile"><option value="">New profile in my library</option></select></div>
+<div class="actions"><button id="save-cloud" type="button">Save current profile to private library</button><button id="refresh-cloud" type="button" class="secondary">Refresh my profiles</button><a href="profile-library.html" class="button secondary">Open full Profile Library</a></div>
+<div id="cloud-status" class="status" role="status" aria-live="polite"></div>
+<h3>Your saved profiles</h3><div id="cloud-list" class="muted small">No profiles loaded yet.</div>
+</div>
+</section>
+
+<section class="panel">
+<span class="eyebrow">20 guest features</span><h2>Included with guest access</h2>
+<ol class="features">
+<li>Wi-Fi profile starter template</li><li>Web clip starter template</li><li>Encrypted DNS starter template</li><li>Combined multi-payload template</li><li>Blank profile template</li><li>Custom profile display name</li><li>Optional organization metadata</li><li>Optional profile description</li><li>Automatic unique profile and payload UUIDs</li><li>Wi-Fi payload builder</li><li>Open or personal Wi-Fi security selection</li><li>Wi-Fi auto-join setting</li><li>Hidden-network setting</li><li>Web clip payload builder</li><li>Website URL validation</li><li>Web clip removal and full-screen options</li><li>Encrypted DNS-over-HTTPS payload builder</li><li>Optional DNS domain matching and all-domain scope</li><li>Editable XML preview with local XML validation and payload summary</li><li>Copy XML, download .mobileconfig / .xml, import and inspect local files, and export a JSON summary</li>
+</ol>
+</section>
+
+<section class="panel">
+<span class="eyebrow">20 account features</span><h2>Added with a ConfigKit account</h2>
+<ol class="features">
+<li>Sign-in-aware account workspace</li><li>Save generated profiles to private Supabase Storage</li><li>Create named profile records in your account library</li><li>Add new versions to an existing profile</li><li>Keep version notes</li><li>Organize profiles into folders</li><li>Add searchable tags</li><li>Browse your saved profile list</li><li>Open the full private Profile Library</li><li>Search saved profile names and descriptions</li><li>Filter favourites and recent profiles</li><li>Sort profiles by name or date</li><li>Mark profiles as favourites</li><li>View version history</li><li>Download an earlier version</li><li>Restore a version as a new latest version</li><li>Compare two saved versions</li><li>Review local safety indicators and payload types</li><li>Keep SHA-256 checksums and file metadata</li><li>Export a library index and delete profiles you no longer need</li>
+</ol>
+<p class="small muted">Account features use the existing private ConfigKit Profile Library, its version tables, and its private storage bucket. Row Level Security restricts records and file paths to the signed-in owner.</p>
+</section>
+</main>
+<footer>ConfigKit File Creator · Guest generation is local. Account storage is private to your signed-in ConfigKit account.</footer>
+<script src="auth-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const escXml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const uuid=()=>crypto.randomUUID?crypto.randomUUID().toUpperCase():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16).toUpperCase()});
+const str=(key,value,indent)=>indent+'<key>'+escXml(key)+'</key>\n'+indent+'<string>'+escXml(value)+'</string>';
+const bool=(key,value,indent)=>indent+'<key>'+escXml(key)+'</key>\n'+indent+(value?'<true/>':'<false/>');
+const arr=(key,values,indent)=>indent+'<key>'+escXml(key)+'</key>\n'+indent+'<array>\n'+values.map(v=>indent+'  <string>'+escXml(v)+'</string>').join('\n')+'\n'+indent+'</array>';
+function payload(type,id,label,fields){return '<dict>\n'+str('PayloadType',type,'  ')+'\n  <key>PayloadVersion</key>\n  <integer>1</integer>\n'+str('PayloadIdentifier',id,'  ')+'\n'+str('PayloadUUID',uuid(),'  ')+'\n'+str('PayloadDisplayName',label,'  ')+'\n'+fields.join('\n')+'\n</dict>'}
+function setStatus(id,msg,error){const n=$(id);n.textContent=msg||'';n.classList.toggle('error',!!error)}
+let generated='',profileIdentifier='',payloadTypes=[],currentUser=null,db=null,profiles=[];
+function enabled(id){return $(id).checked}
+function updateFields(){
+ [['include-wifi','wifi-fields'],['include-webclip','webclip-fields'],['include-dns','dns-fields']].forEach(pair=>{const on=enabled(pair[0]);$(pair[1]).classList.toggle('hidden',!on);$(pair[1]).querySelectorAll('input,select').forEach(x=>x.disabled=!on)});
+ const secured=$('wifi-security').value!=='None'&&enabled('include-wifi');$('wifi-password-field').classList.toggle('hidden',!secured);$('wifi-password').disabled=!secured;
+ $('wifi-password').required=secured;
+}
+function build(silent){
+ const name=$('profile-name').value.trim(),organization=$('organization').value.trim(),description=$('profile-description').value.trim();
+ const fail=msg=>{if(!silent)setStatus('build-status',msg,true);return false};
+ const payloads=[],types=[];
+ if(!name)return fail('Enter a profile name.');
+ if(!enabled('include-wifi')&&!enabled('include-webclip')&&!enabled('include-dns'))return fail('Choose at least one payload.');
+ const id=uuid(),base='com.configkit.profile.'+id.toLowerCase();
+ if(enabled('include-wifi')){
+  const ssid=$('ssid').value.trim(),security=$('wifi-security').value,password=$('wifi-password').value;
+  if(!ssid)return fail('Enter the Wi-Fi network name.');
+  if(security!=='None'&&!password)return fail('Enter a Wi-Fi password or select an open network.');
+  if(security!=='None'&&new TextEncoder().encode(password).length<8)return fail('A personal Wi-Fi password must be at least 8 bytes.');
+  const fields=[str('SSID_STR',ssid,'    '),bool('AutoJoin',enabled('wifi-auto'),'    '),bool('HIDDEN_NETWORK',enabled('wifi-hidden'),'    '),str('EncryptionType',security,'    ')];
+  if(security!=='None')fields.push(str('Password',password,'    '));
+  payloads.push(payload('com.apple.wifi.managed',base+'.wifi','Wi-Fi',fields));types.push('com.apple.wifi.managed');
+ }
+ if(enabled('include-webclip')){
+  let url;try{url=new URL($('clip-url').value.trim())}catch{return fail('Enter a valid website URL.')}
+  if(!['https:','http:'].includes(url.protocol)||!url.hostname||url.username||url.password)return fail('Use an HTTP or HTTPS website URL without embedded credentials.');
+  const label=$('clip-label').value.trim();if(!label)return fail('Enter a web clip label.');
+  const fields=[str('Label',label,'    '),str('URL',url.href,'    '),bool('IsRemovable',enabled('clip-removable'),'    '),bool('FullScreen',enabled('clip-fullscreen'),'    '),bool('Precomposed',false,'    ')];
+  payloads.push(payload('com.apple.webClip.managed',base+'.webclip',label+' Web Clip',fields));types.push('com.apple.webClip.managed');
+ }
+ if(enabled('include-dns')){
+  let url;try{url=new URL($('dns-url').value.trim())}catch{return fail('Enter a valid DNS-over-HTTPS resolver URL.')}
+  if(url.protocol!=='https:'||!url.hostname||url.username||url.password)return fail('The resolver must be an HTTPS URL without embedded credentials.');
+  const domains=$('dns-domains').value.split(',').map(x=>x.trim()).filter(Boolean);
+  if(domains.some(x=>x.length>253||!/^(?:\.|[a-z0-9-]+(?:\.[a-z0-9-]+)*)$/i.test(x)))return fail('Check the DNS match domains. Use hostnames separated by commas.');
+  if(enabled('dns-all')&&!domains.includes('.'))domains.unshift('.');
+  const settings=[str('DNSProtocol','HTTPS','      '),str('ServerURL',url.href,'      ')];
+  if(domains.length)settings.push(arr('SupplementalMatchDomains',domains,'      '));
+  const fields=['    <key>DNSSettings</key>\n    <dict>\n'+settings.join('\n')+'\n    </dict>'];
+  payloads.push(payload('com.apple.dnsSettings.managed',base+'.dns','Encrypted DNS',fields));types.push('com.apple.dnsSettings.managed');
+ }
+ const root=['<?xml version="1.0" encoding="UTF-8"?>','<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">','<plist version="1.0">','<dict>',str('PayloadType','Configuration','  '),'  <key>PayloadVersion</key>','  <integer>1</integer>',str('PayloadIdentifier',base,'  '),str('PayloadUUID',id,'  '),str('PayloadDisplayName',name,'  '),str('PayloadDescription',description||'Created with ConfigKit File Creator','  '),bool('PayloadRemovalDisallowed',false,'  '),...(organization?[str('PayloadOrganization',organization,'  ')]:[]),'  <key>PayloadContent</key>','  <array>',payloads.map(x=>x.split('\n').map(line=>'    '+line).join('\n')).join('\n'), '  </array>','</dict>','</plist>'];
+ generated=root.join('\n')+'\n';profileIdentifier=base;payloadTypes=types;
+ $('xml-output').value=generated;$('result').classList.remove('hidden');$('payload-summary').textContent=types.length+' payload'+(types.length===1?'':'s');$('file-size').textContent=new Blob([generated]).size.toLocaleString()+' bytes';$('profile-id').textContent=base;$('payload-types').textContent=types.join(', ');
+ setStatus('build-status','Profile generated locally. Review the XML before using it.',false);setStatus('validation-status','Preview is ready. Run Validate XML to check the current text.',false);
+ return true;
+}
+function validateXml(){
+ const text=$('xml-output').value.trim();if(!text)return {ok:false,message:'There is no XML to validate.'};
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.querySelector('parsererror'))return {ok:false,message:'XML syntax error. Check tags, quotes and escaping.'};
+ if(doc.documentElement?.tagName!=='plist'||doc.documentElement.firstElementChild?.tagName!=='dict')return {ok:false,message:'Expected an Apple plist with a top-level dictionary.'};
+ const keys=[...doc.querySelectorAll('key')],after=k=>keys.find(x=>x.textContent.trim()===k)?.nextElementSibling;
+ if(after('PayloadType')?.textContent.trim()!=='Configuration')return {ok:false,message:'Top-level PayloadType must be Configuration.'};
+ if(!after('PayloadContent')||after('PayloadContent').tagName!=='array')return {ok:false,message:'PayloadContent must be an array.'};
+ const types=[];keys.forEach(k=>{if(k.textContent.trim()==='PayloadType'&&k.nextElementSibling?.textContent.trim()!=='Configuration')types.push(k.nextElementSibling.textContent.trim())});
+ return {ok:true,message:'Valid XML plist structure. '+types.length+' payload type(s) detected.',types};
+}
+function filename(){return ($('profile-name').value.trim().replace(/[^a-z0-9._-]+/gi,'-').replace(/^-+|-+$/g,'').toLowerCase()||'configkit-profile')}
+function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function currentXml(){const text=$('xml-output').value;if(!validateXml().ok)throw new Error('Validate the XML before exporting or saving.');return text}
+function preset(name){
+ const values={wifi:[true,false,false],webclip:[false,true,false],dns:[false,false,true],combined:[true,true,true],blank:[false,false,false]}[name];
+ ['include-wifi','include-webclip','include-dns'].forEach((id,i)=>$(id).checked=values[i]);
+ document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===name)));
+ updateFields();if(name!=='blank')build(true);else{$('result').classList.add('hidden');setStatus('build-status','Blank template selected. Add at least one payload to generate a profile.',false)}
+}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)preset(b.dataset.preset)});
+$('creator-form').addEventListener('input',()=>{updateFields();if(generated)build(true)});
+$('creator-form').addEventListener('change',()=>{updateFields();if(generated)build(true)});
+$('generate').addEventListener('click',()=>build(false));
+$('reset').addEventListener('click',()=>{$('creator-form').reset();$('profile-name').value='My ConfigKit Profile';$('organization').value='';$('profile-description').value='';$('ssid').value='';$('wifi-password').value='';$('clip-label').value='My Website';$('clip-url').value='';$('dns-url').value='';$('dns-domains').value='';generated='';$('result').classList.add('hidden');preset('combined');setStatus('build-status','Form reset.',false)});
+$('validate').addEventListener('click',()=>{const r=validateXml();setStatus('validation-status',r.message,r.ok?false:true)});
+$('copy-xml').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentXml());setStatus('validation-status','XML copied to clipboard.',false)}catch(e){setStatus('validation-status','Clipboard access unavailable. Select the XML text and copy it manually.',true)}});
+$('download-mobile').addEventListener('click',()=>{try{download(filename()+'.mobileconfig',currentXml(),'application/x-apple-aspen-config')}catch(e){setStatus('validation-status',e.message,true)}});
+$('download-xml').addEventListener('click',()=>{try{download(filename()+'.xml',currentXml(),'application/xml')}catch(e){setStatus('validation-status',e.message,true)}});
+$('download-json').addEventListener('click',()=>{try{const text=currentXml(),r=validateXml();download(filename()+'-summary.json',JSON.stringify({name:$('profile-name').value,identifier:profileIdentifier,payloadTypes:r.types||payloadTypes,bytes:new Blob([text]).size,createdAt:new Date().toISOString(),format:'Apple configuration profile plist'},null,2),'application/json')}catch(e){setStatus('validation-status',e.message,true)}});
+$('import-profile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2*1024*1024)throw new Error('Choose a file smaller than 2 MB.');const text=await file.text();$('xml-output').value=text;$('result').classList.remove('hidden');generated=text;const r=validateXml();setStatus('validation-status',file.name+': '+r.message,r.ok?false:true);$('file-size').textContent=file.size.toLocaleString()+' bytes';$('payload-types').textContent=(r.types||[]).join(', ')||'Not detected';$('payload-summary').textContent=(r.types||[]).length+' payload(s)';}catch(err){setStatus('validation-status',err.message,true)}finally{e.target.value=''}});
+updateFields();build(true);
+
+const cfg=window.CONFIGKIT_AUTH||{};
+if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){
+ db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+}
+function cloudStatus(msg,error){setStatus('cloud-status',msg,error)}
+async function refreshCloud(){
+ if(!db||!currentUser)return;
+ const {data,error}=await db.from('configkit_profiles').select('id,name,description,folder,tags,is_favorite,created_at,updated_at').order('updated_at',{ascending:false});
+ if(error)throw error;profiles=data||[];
+ const sel=$('existing-profile');const previous=sel.value;sel.innerHTML='<option value="">New profile in my library</option>'+profiles.map(p=>'<option value="'+p.id+'">'+p.name.replace(/[&<>"']/g,'')+' · '+p.folder.replace(/[&<>"']/g,'')+'</option>').join('');
+ if(profiles.some(p=>p.id===previous))sel.value=previous;
+ $('cloud-list').innerHTML=profiles.length?profiles.slice(0,8).map(p=>'<div class="account-row"><div><strong>'+safe(p.name)+'</strong><div class="muted small">'+safe(p.folder)+' · Updated '+new Date(p.updated_at).toLocaleDateString()+'</div><div class="muted small">'+safe((p.tags||[]).join(', '))+'</div></div><span class="pill">'+(p.is_favorite?'Favourite':'Saved')+'</span></div>').join(''):'No saved profiles yet. Create one above.';
+}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function saveCloud(){
+ if(!db||!currentUser)throw new Error('Sign in to save profiles.');
+ const text=currentXml(),bytes=new Blob([text]).size;if(bytes<1||bytes>2*1024*1024)throw new Error('Profile must be 1 byte to 2 MB.');
+ const doc=new DOMParser().parseFromString(text,'application/xml'),keys=[...doc.querySelectorAll('key')],after=k=>keys.find(x=>x.textContent.trim()===k)?.nextElementSibling;
+ if(after('PayloadType')?.textContent.trim()!=='Configuration')throw new Error('Only Apple configuration profiles can be saved in the Profile Library.');
+ const name=$('cloud-name').value.trim()||$('profile-name').value.trim();if(!name)throw new Error('Enter a profile name.');
+ const existingId=$('existing-profile').value,folder=$('cloud-folder').value.trim()||'My Profiles',tags=[...new Set($('cloud-tags').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))].slice(0,20),notes=$('cloud-notes').value.trim();
+ const checksum=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(x=>x.toString(16).padStart(2,'0')).join(''):null;
+ const payloadTypes=[...new Set(keys.filter(k=>k.textContent.trim()==='PayloadType').map(k=>k.nextElementSibling?.textContent.trim()).filter(x=>x&&x!=='Configuration'))];
+ const warnings=[];if(payloadTypes.some(x=>x.includes('wifi.managed')))warnings.push('Wi-Fi payload may contain a network password.');if(payloadTypes.some(x=>x.includes('dnsSettings')))warnings.push('DNS payload changes name-resolution settings.');if(keys.some(k=>k.textContent.trim()==='Password'))warnings.push('Password fields are present in this profile file.');
+ let profileId=existingId,created=false,uploadedPath=null;
+ if(!profileId){
+  const {data,error}=await db.from('configkit_profiles').insert({user_id:currentUser.id,name,description:$('profile-description').value.trim(),folder,tags}).select('id').single();
+  if(error)throw error;profileId=data.id;created=true;
+ }
+ const {data:prior,error:ve}=await db.from('configkit_profile_versions').select('version_number').eq('profile_id',profileId).order('version_number',{ascending:false}).limit(1);
+ if(ve)throw ve;const versionNumber=(prior?.[0]?.version_number||0)+1,versionId=uuid().toLowerCase(),path=currentUser.id+'/'+profileId+'/'+versionId+'.mobileconfig';
+ const file=new File([text],filename()+'.mobileconfig',{type:'application/x-apple-aspen-config'});
+ const {error:uploadError}=await db.storage.from('configkit-profile-library').upload(path,file,{contentType:'application/x-apple-aspen-config',upsert:false,cacheControl:'3600'});
+ if(uploadError){if(created)await db.from('configkit_profiles').delete().eq('id',profileId);throw uploadError;}uploadedPath=path;
+ const {error:insertError}=await db.from('configkit_profile_versions').insert({id:versionId,profile_id:profileId,user_id:currentUser.id,version_number:versionNumber,filename:file.name,mime_type:'application/x-apple-aspen-config',storage_path:path,file_size:bytes,checksum,notes,safety_report:{validXml:true,payloadTypes,warnings,reviewedAt:new Date().toISOString()}});
+ if(insertError){await db.storage.from('configkit-profile-library').remove([uploadedPath]);if(created)await db.from('configkit_profiles').delete().eq('id',profileId);throw insertError;}
+ const {error:updateError}=await db.from('configkit_profiles').update({name,description:$('profile-description').value.trim(),folder,tags,updated_at:new Date().toISOString()}).eq('id',profileId);
+ if(updateError)console.warn('Version saved but profile metadata did not update.',updateError);
+ cloudStatus('Saved privately as version '+versionNumber+'. '+warnings.length+' review note(s).',false);
+ await refreshCloud();
+}
+$('save-cloud').addEventListener('click',async()=>{const b=$('save-cloud');b.disabled=true;cloudStatus('Saving to your private library…',false);try{await saveCloud()}catch(e){cloudStatus(e.message||'Could not save this profile.',true)}finally{b.disabled=false}});
+$('refresh-cloud').addEventListener('click',()=>refreshCloud().then(()=>cloudStatus('Your profile list is up to date.',false)).catch(e=>cloudStatus(e.message,true)));
+async function setUser(user){
+ currentUser=user||null;
+ if(currentUser){$('auth-status').textContent='Signed in. Private profile saving is available.';$('account-locked').classList.add('hidden');$('account-workspace').classList.remove('hidden');try{await refreshCloud()}catch(e){cloudStatus(e.message+' If your account uses an additional sign-in check, complete it and refresh.',true)}}
+ else{$('auth-status').textContent='Guest access is ready. Sign in to unlock private cloud saving and account tools.';$('account-locked').classList.remove('hidden');$('account-workspace').classList.add('hidden');profiles=[]}
+}
+if(db){db.auth.getUser().then(({data,error})=>{if(error)throw error;return setUser(data.user)}).catch(e=>{$('auth-status').textContent='Could not check your ConfigKit session. Guest tools still work.';console.warn(e)});db.auth.onAuthStateChange((_event,session)=>{setUser(session?.user||null).catch(e=>cloudStatus(e.message,true))})}
+else $('auth-status').textContent='Guest tools are ready. Account saving is unavailable until Supabase public configuration is loaded.';
+})();
+</script>
+<script src="/cookie-consent.js?v=2" defer></script>
+</body>
+</html>
