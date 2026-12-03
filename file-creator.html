@@ -190,12 +190,12 @@ function validateXml(){
 }
 function filename(){return ($('profile-name').value.trim().replace(/[^a-z0-9._-]+/gi,'-').replace(/^-+|-+$/g,'').toLowerCase()||'configkit-profile')}
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-function currentXml(){const text=$('xml-output').value;if(!validateXml().ok)throw new Error('Validate the XML before exporting or saving.');return text}
+function currentXml(){if($('result').classList.contains('hidden')||!$('xml-output').value.trim())throw new Error('Generate or import a profile before exporting or saving.');const text=$('xml-output').value;if(!validateXml().ok)throw new Error('Validate the XML before exporting or saving.');return text}
 function preset(name){
  const values={wifi:[true,false,false],webclip:[false,true,false],dns:[false,false,true],combined:[true,true,true],blank:[false,false,false]}[name];
  ['include-wifi','include-webclip','include-dns'].forEach((id,i)=>$(id).checked=values[i]);
  document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===name)));
- updateFields();if(name!=='blank')build(true);else{$('result').classList.add('hidden');setStatus('build-status','Blank template selected. Add at least one payload to generate a profile.',false)}
+ updateFields();if(name!=='blank')build(true);else{generated='';$('xml-output').value='';$('result').classList.add('hidden');setStatus('build-status','Blank template selected. Add at least one payload to generate a profile.',false)}
 }
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)preset(b.dataset.preset)});
 $('creator-form').addEventListener('input',()=>{updateFields();build(true)});
@@ -240,7 +240,7 @@ async function saveCloud(){
   if(error)throw error;profileId=data.id;created=true;
  }
  const {data:prior,error:ve}=await db.from('configkit_profile_versions').select('version_number').eq('profile_id',profileId).order('version_number',{ascending:false}).limit(1);
- if(ve)throw ve;const versionNumber=(prior?.[0]?.version_number||0)+1,versionId=uuid().toLowerCase(),path=currentUser.id+'/'+profileId+'/'+versionId+'.mobileconfig';
+ if(ve){if(created)await db.from('configkit_profiles').delete().eq('id',profileId);throw ve;}const versionNumber=(prior?.[0]?.version_number||0)+1,versionId=uuid().toLowerCase(),path=currentUser.id+'/'+profileId+'/'+versionId+'.mobileconfig';
  const file=new File([text],filename()+'.mobileconfig',{type:'application/x-apple-aspen-config'});
  const {error:uploadError}=await db.storage.from('configkit-profile-library').upload(path,file,{contentType:'application/x-apple-aspen-config',upsert:false,cacheControl:'3600'});
  if(uploadError){if(created)await db.from('configkit_profiles').delete().eq('id',profileId);throw uploadError;}uploadedPath=path;
