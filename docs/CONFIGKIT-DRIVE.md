@@ -104,7 +104,7 @@ All Drive tables have RLS enabled. Additional restrictive policies preserve veri
 ## Current limits
 
 - Spreadsheet formulas are evaluated in the browser using a safe formula parser. This is not yet an Excel-compatible workbook engine; there is no XLSX import/export, pivot tables, charts or advanced formula library.
-- Presentation layouts are editable and previewable in Studio; HTML export is available. Native PowerPoint export, animation, speaker notes and presentation mode remain future work.
+- Presentation layouts are editable and previewable in Studio; HTML export, a browser presentation mode, speaker notes, per-slide text/background controls and outline export are available. Native PowerPoint export and slide animation remain future work.
 - Live collaboration synchronizes saved document revisions and shows collaborators online. It uses revision conflict detection rather than character-level CRDT/OT merging; simultaneous conflicting edits are surfaced instead of silently merged.
 - Individual account shares are for personal files and documents. Workspace files use workspace membership and role controls.
 - AI analysis sends a bounded document excerpt (up to approximately 5,200 characters) only after the user clicks Analyse. The existing OpenRouter/Groq provider configuration is reused; if no provider key is configured, AI reports that it is unavailable.
