@@ -8,7 +8,7 @@ Build and review Apple configuration profiles, organise your work, explore learn
 
 [![Live website](https://img.shields.io/badge/Website-Visit%20ConfigKit-2563eb?style=for-the-badge)](https://huynhw19.github.io/)
 [![Repository](https://img.shields.io/badge/GitHub-Source%20code-181717?style=for-the-badge&logo=github)](https://github.com/huynhw19/huynhw19.github.io)
-[![License](https://img.shields.io/badge/License-See%20LICENSE-16a34a?style=for-the-badge)](LICENSE)
+[![MIT License](https://img.shields.io/github/license/huynhw19/huynhw19.github.io?style=for-the-badge&label=MIT%20License)](LICENSE)
 
 <br>
 
@@ -366,9 +366,22 @@ For community content, use the in-app Community Wiki or Community Book workflows
 
 ---
 
-## 📄 Licence
+## 📜 ConfigKit License
 
-See the [LICENSE](LICENSE) file for the terms that apply to this repository.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/huynhw19/huynhw19.github.io?style=for-the-badge&label=MIT%20License" alt="MIT License"></a>
+</p>
+
+ConfigKit is released under the **MIT License**.
+
+| Permission | What it means |
+|---|---|
+| **Use** | Use the software in personal or commercial projects. |
+| **Modify** | Copy, adapt and build on the source code. |
+| **Share** | Publish and distribute original or modified copies. |
+| **Requirement** | Include the original copyright and license notice with copies or substantial portions. |
+
+The software is provided **“as is”**, without warranty. This table is a plain-language summary only; the [full MIT License](LICENSE) is the authoritative legal text.
 
 ---
 
