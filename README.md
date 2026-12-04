@@ -16,6 +16,50 @@ Build and review Apple configuration profiles, organise your work, explore learn
 
 </div>
 
+
+
+<p align="center">
+  <img src="https://s.wordpress.com/mshots/v1/https%3A%2F%2Fhuynhw19.github.io%2F?w=1400" alt="ConfigKit website preview" width="100%">
+</p>
+
+<p align="center">
+  <em>One browser workspace. Many ways to build, learn, organise and create.</em>
+</p>
+
+[![GitHub stars](https://img.shields.io/github/stars/huynhw19/huynhw19.github.io?style=flat-square&logo=github)](https://github.com/huynhw19/huynhw19.github.io/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/huynhw19/huynhw19.github.io?style=flat-square)](https://github.com/huynhw19/huynhw19.github.io/commits/main)
+[![Pages](https://img.shields.io/website?url=https%3A%2F%2Fhuynhw19.github.io%2F&style=flat-square&label=live%20site)](https://huynhw19.github.io/)
+
+---
+
+## 🗺️ Quick navigation
+
+| I want to… | Go to… |
+|---|---|
+| Explore the live platform | [ConfigKit homepage](https://huynhw19.github.io/) |
+| Find a feature or tool | [Explore ConfigKit](#-explore-configkit) |
+| Install or download | [Downloads](https://huynhw19.github.io/downloads.html) |
+| Learn how the project works | [Technology](#️-technology) |
+| Set up the backend | [Backend and deployment](#backend-and-deployment-setup) |
+| Find a guide | [Documentation index](docs/README.md) |
+| See what's next | [Upgrade roadmap](https://huynhw19.github.io/roadmap.html) |
+| Contribute or report a bug | [Contributing](#-contributing) |
+
+## ✨ A visual tour
+
+<p align="center">
+  <a href="https://huynhw19.github.io/mobileconfig-builder.html">
+    <img src="https://s.wordpress.com/mshots/v1/https%3A%2F%2Fhuynhw19.github.io%2Fmobileconfig-builder.html?w=620" alt="Mobileconfig Studio preview" width="48%">
+  </a>
+  <a href="https://huynhw19.github.io/kids-zone.html">
+    <img src="https://s.wordpress.com/mshots/v1/https%3A%2F%2Fhuynhw19.github.io%2Fkids-zone.html?w=620" alt="Kids Zone preview" width="48%">
+  </a>
+</p>
+<p align="center">
+  <sub>Mobileconfig Studio · Kids Zone — select a preview to open that workspace.</sub>
+</p>
+
+
 ---
 
 ## 🌈 What is ConfigKit?
