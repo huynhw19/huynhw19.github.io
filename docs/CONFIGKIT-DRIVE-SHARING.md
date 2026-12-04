@@ -3,7 +3,7 @@
 ## Share-link permissions
 
 - Owners can create or refresh a public view link for documents, notes, presentations and spreadsheets.
-- Anyone with the link can view the shared snapshot of the live document content.
+- Anyone with the link can view the document's latest saved content.
 - Public-link viewers cannot edit the original.
 - Signed-in ConfigKit accounts can comment when the owner leaves comments enabled.
 - Owners can revoke the link. Refreshing a link rotates the secret and invalidates the previous URL.
