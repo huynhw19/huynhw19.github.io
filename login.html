@@ -538,6 +538,7 @@
           sessionStorage.setItem(accountIntentKey, JSON.stringify(oauthIntent));
           const options = {provider, options:{redirectTo:callbackUrl}};
           if (provider === 'azure') options.options.scopes = 'openid email profile';
+          if (provider === 'gitlab') options.options.scopes = 'read_user';
           const {error} = await client.auth.signInWithOAuth(options);
           if (error) throw error;
         } catch (error) {
