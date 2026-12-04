@@ -405,6 +405,8 @@ ConfigKit is released under the **MIT License**.
 
 The software is provided **“as is”**, without warranty. This table is a plain-language summary only; the [full MIT License](LICENSE) is the authoritative legal text.
 
+For repository navigation, contributions, GitHub Pages deployment and security guidance, see the [GitHub Guide](GitHub.md).
+
 ---
 
 <div align="center">
