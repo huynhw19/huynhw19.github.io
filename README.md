@@ -105,6 +105,28 @@ Get the right package from the [ConfigKit Downloads page](https://huynhw19.githu
 | [Family Dashboard](https://huynhw19.github.io/family-dashboard.html) | Manage family learning, children, resources and safety tools. |
 | [Education Dashboard](https://huynhw19.github.io/Education-dashboard.html) | Access teaching, student, lesson and learning-resource tools. |
 
+## ☁️ ConfigKit Drive: 10 GB+ storage showcase
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Storage%20goal-10%20GB%2B-2563eb?style=for-the-badge&logo=googlecloud&logoColor=white" alt="10 GB plus storage goal">
+  <img src="https://img.shields.io/badge/Status-Planning-8b5cf6?style=for-the-badge" alt="Planning status">
+</p>
+
+ConfigKit's long-term storage showcase sets a **10 GB+ capacity goal** for the Drive experience. This is a product goal, not a statement that every account currently has 10 GB available.
+
+| Storage area | Direction |
+|---|---|
+| Private files | Keep files in private, access-controlled storage |
+| Shared files | Use expiring links and explicit access rules |
+| Large uploads | Plan for upload-size checks, clear progress and reliable failure handling |
+| Capacity | Work toward a 10 GB+ storage experience, subject to the configured storage provider and account limits |
+
+**Current implementation note:** ConfigKit Drive uses Supabase Storage for private files and expiring share links. Actual available capacity and upload limits depend on the connected Supabase project's plan, bucket configuration and application policies. Check those settings before treating any capacity as available.
+
+**Repository note:** Large binary files should live in an appropriate object-storage service or release asset system, not be committed as oversized files to the Git repository. This keeps source-code history manageable and makes storage limits easier to operate safely.
+
+Open [ConfigKit Drive](https://huynhw19.github.io/drive.html) to explore the file workspace.
+
 ## 🎬 ConfigKit Movies
 
 ConfigKit Movies is a browser-based movie discovery and creator workspace. Members can publish public or private movie listings, add poster and trailer/video links, browse movie pages, follow creators, review films, save watchlists, organise collections, receive creator publishing notifications and view creator analytics. Recommendations are based on activity such as watchlists and highly rated genres; they are not AI-generated. The first movie listing has been published: **Big Buck Bunny (2008)**. Open [ConfigKit Movies](https://huynhw19.github.io/movies.html).
