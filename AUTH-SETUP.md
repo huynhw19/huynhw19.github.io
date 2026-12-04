@@ -1,4 +1,4 @@
-# Configure GitHub and Microsoft sign-in
+# Configure ConfigKit social sign-in providers
 
 The site is static GitHub Pages, so it must not contain OAuth client secrets or implement a provider's confidential OAuth flow in browser code. This page uses Supabase Auth as the hosted broker; its URL and publishable/anon key are public browser configuration, while provider client secrets stay in the Supabase dashboard.
 
@@ -99,3 +99,19 @@ Security notes:
 - A sign-out from an app using the shared session signs the user out of the other ConfigKit apps in that browser. Global sign-out additionally revokes refresh sessions according to Supabase Auth behavior.
 - Apps that need a special callback mode can pass an auth option to `CONFIGKIT_AUTH.createClient()`; the shared storage key remains enforced.
 - This central session applies to ConfigKit apps on the same website origin. It does not silently sign users into unrelated domains or third-party websites.
+
+
+## Enable GitLab OAuth
+
+ConfigKit's login page includes a **Continue with GitLab** button and uses Supabase Auth's built-in `gitlab` provider. The browser never receives the GitLab OAuth client secret.
+
+1. Sign in to [GitLab.com](https://gitlab.com/). Open your avatar menu → **Edit profile** → **Applications** (or **Preferences → Applications**, depending on the interface), then create a new application named **ConfigKit**.
+2. Set the Redirect URI to the Supabase provider callback URL:
+   `https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/callback`
+3. Mark the application **Confidential** and select the `read_user` scope. This is the minimum scope required by Supabase for GitLab sign-in.
+4. Save the application and copy its **Application ID** and **Secret**.
+5. Open [ConfigKit's Supabase Auth providers](https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/providers), expand **GitLab**, enable it, and enter the Application ID and Secret. Save the provider settings. Keep the secret in Supabase only; never put it in this repository, `auth-config.js`, or browser code.
+6. If Supabase shows a GitLab URL field, leave it as `https://gitlab.com` for a normal GitLab.com account. A self-managed GitLab server is only needed when you actually use one.
+7. Confirm `https://huynhw19.github.io/login.html` is included in Supabase's allowed redirect URLs, then test the button in a private browser window.
+
+The frontend button is ready after this repository change, but GitLab authentication will not complete until the GitLab OAuth application credentials are saved and the GitLab provider is enabled in Supabase.
