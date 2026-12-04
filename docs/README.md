@@ -1,0 +1,92 @@
+# ConfigKit Documentation Index
+
+Welcome to the documentation home for ConfigKit. This index helps readers find the right guide and helps contributors keep documentation accurate as the product changes.
+
+- **Live site:** https://huynhw19.github.io/
+- **Source repository:** https://github.com/huynhw19/huynhw19.github.io
+- **Official Help Centre:** https://huynhw19.github.io/wiki.html
+- **Community Wiki:** https://huynhw19.github.io/community-wiki.html
+- **Upgrade Roadmap:** https://huynhw19.github.io/roadmap.html
+
+## Choose a starting point
+
+| I want to… | Start here |
+|---|---|
+| Understand ConfigKit and find its features | [Repository README](../README.md) and [Official Help Centre](https://huynhw19.github.io/wiki.html) |
+| Use the site as a member | [Complete User Guide](https://huynhw19.github.io/complete-guide.html), [Account Guide](https://huynhw19.github.io/account-docs.html) |
+| Build or review Apple configuration profiles | [Mobileconfig beginner guide](https://huynhw19.github.io/mobileconfig-guide.html), [Profile safety](https://huynhw19.github.io/safety.html) |
+| Set up authentication or connected providers | [Authentication setup](../AUTH-SETUP.md), [OAuth provider setup](../OAUTH-PROVIDER.md), [Authentication architecture](CONFIGKIT-AUTHENTICATION.md) |
+| Configure backend services | [Platform guide](../CONFIGKIT-PLATFORM-GUIDE.md), [Supabase migrations](../supabase/migrations/) |
+| Work on coding and creative tools | [Coding Studio guide](CODING-STUDIO.md), [Scratch Project Studio](SCRATCH-PROJECT-STUDIO.md) |
+| Understand Drive and sharing | [ConfigKit Drive](CONFIGKIT-DRIVE.md), [Drive sharing](CONFIGKIT-DRIVE-SHARING.md) |
+| Understand family and learning features | [Kids Zone](KIDS-ZONE.md), [Kids rewards](KIDS-REWARDS.md), [Education books](EDUCATION-BOOKS.md), [Kids Messages](../KIDS-MESSAGES.md) |
+| Understand community publishing | [Community Wiki](../COMMUNITY-WIKI.md), [Community Book](../COMMUNITY-BOOK.md), [Groups setup](../GROUPS-SETUP.md) |
+| Find the product direction | [Live Upgrade Roadmap](https://huynhw19.github.io/roadmap.html), [Unified Workspace Roadmap](CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md) |
+| Troubleshoot a problem | [Official Help Centre](https://huynhw19.github.io/wiki.html#troubleshooting), [Support](https://huynhw19.github.io/support.html) |
+
+## Documentation map
+
+### Product and user guides
+
+- [Coding Studio](CODING-STUDIO.md)
+- [ConfigKit Drive](CONFIGKIT-DRIVE.md)
+- [Drive sharing](CONFIGKIT-DRIVE-SHARING.md)
+- [Drive Studio photos and links](CONFIGKIT-DRIVE-STUDIO-PHOTOS-AND-LINKS.md)
+- [File Creator](CONFIGKIT-FILE-CREATOR.md)
+- [Kids Zone](KIDS-ZONE.md)
+- [Kids rewards](KIDS-REWARDS.md)
+- [Education books](EDUCATION-BOOKS.md)
+- [Scratch Project Studio](SCRATCH-PROJECT-STUDIO.md)
+- [Universal Search](UNIVERSAL-SEARCH.md)
+
+### Platform and developer references
+
+- [Platform architecture and operations](../CONFIGKIT-PLATFORM-GUIDE.md)
+- [Authentication architecture](CONFIGKIT-AUTHENTICATION.md)
+- [Cloud services](CONFIGKIT-CLOUD.md)
+- [Unified Workspace Roadmap](CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md)
+- [Emergency and recovery notes](CONFIGKIT-EMERGENCY.md)
+- [Mail service notes](CONFIGKIT-MAIL.md)
+- [Message and call notes](CONFIGKIT-MESSAGE-CALL.md)
+
+### Setup and policy guides
+
+- [Authentication setup](../AUTH-SETUP.md)
+- [OAuth provider setup](../OAUTH-PROVIDER.md)
+- [Groups setup](../GROUPS-SETUP.md)
+- [Community Wiki](../COMMUNITY-WIKI.md)
+- [Community Book](../COMMUNITY-BOOK.md)
+- [Collaboration](../COLLABORATION.md)
+- [Kids Messages](../KIDS-MESSAGES.md)
+- [Education testing](../EDUCATION-TESTS.md)
+- [Windows desktop app](../WINDOWS-APP.md)
+
+## Kids Zone: Two-Player Star Challenge
+
+The Two-Player Star Challenge is a same-device, turn-based learning game linked from Kids Zone. Two players take turns answering questions across learning categories. A session uses ten rounds and awards scores/stars based on answers. The question bank is generated from reusable templates to provide variety; the generated entries should not be described as thousands of separately hand-authored games.
+
+- [Play Two-Player Star Challenge](https://huynhw19.github.io/two-player-game.html)
+- [Open Kids Zone](https://huynhw19.github.io/kids-zone.html)
+
+## How documentation is maintained
+
+1. Update the relevant feature guide when behaviour, setup, access rules or limitations change.
+2. Update this index when adding, moving or renaming a guide.
+3. Keep the README focused on project orientation and link here for the full document map.
+4. Distinguish **available**, **in progress**, and **planned** functionality. Never present a roadmap idea as a shipped feature.
+5. Include prerequisites, steps, expected results, known limitations and safe troubleshooting notes where useful.
+6. Use relative links for files in this repository and stable site URLs for hosted pages.
+7. Never include passwords, API keys, access tokens, recovery codes, private user data or production secrets.
+8. Review links and instructions after a feature change; remove stale instructions instead of leaving contradictory copies.
+
+## Contribution checklist
+
+- [ ] The guide names the feature and intended audience.
+- [ ] Steps match the current interface and code.
+- [ ] Permissions and privacy boundaries are clear.
+- [ ] Planned work is labelled as planned.
+- [ ] Links and filenames resolve.
+- [ ] No credentials or private information are included.
+- [ ] The README and this index are updated when the documentation structure changes.
+
+For a proposed feature or improvement, use the [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html). For community-authored how-to articles, use the in-app [Community Wiki](https://huynhw19.github.io/community-wiki.html); repository documentation remains maintainer-controlled.
