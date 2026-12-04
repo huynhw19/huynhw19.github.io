@@ -56,7 +56,7 @@ Get the right package from the [ConfigKit Downloads page](https://huynhw19.githu
 | [Collaboration Studio](https://huynhw19.github.io/collaboration.html) | Co-edit shared documents and slide decks live, invite members, discuss work and save checkpoints. See [COLLABORATION.md](COLLABORATION.md). |
 | [ConfigKit Extensions](https://huynhw19.github.io/extensions.html) | Create extension listings for ConfigKit, external apps and AI agents; review permission requests and manage owner-approved grants. Includes per-connection API tokens and server-side scope enforcement for Notes, Forms, Drive metadata and security audit events. Full OAuth PKCE and Drive binary transfer remain future work. |
 | [Money Centre](https://huynhw19.github.io/money-centre.html) | Keep manually entered money records, accounts, bills and activity. |
-| [Kids Zone](https://huynhw19.github.io/kids-zone.html) | Explore age-friendly games, stories, videos and learning resources. |
+| [Kids Zone](https://huynhw19.github.io/kids-zone.html) | Explore age-friendly games, stories, videos and learning resources, including the Two-Player Star Challenge. |
 | [Kids Messages](https://huynhw19.github.io/kids-messages.html) | Use parent-supervised messaging with approved contacts. |
 | [Family Dashboard](https://huynhw19.github.io/family-dashboard.html) | Manage family learning, children, resources and safety tools. |
 | [Education Dashboard](https://huynhw19.github.io/Education-dashboard.html) | Access teaching, student, lesson and learning-resource tools. |
@@ -273,7 +273,9 @@ A code review or syntax check is not the same as a full live-device or multi-acc
 | [COMMUNITY-BOOK.md](COMMUNITY-BOOK.md) | Community Book permissions and workflows |
 | [COMMUNITY-WIKI.md](COMMUNITY-WIKI.md) | Community Wiki publishing and moderation |
 | [KIDS-MESSAGES.md](KIDS-MESSAGES.md) | Parent-supervised messaging |
-| [docs/KIDS-ZONE.md](docs/KIDS-ZONE.md) | Kids Zone catalogue notes |
+| [docs/README.md](docs/README.md) | Documentation index and contribution standards |
+| [docs/KIDS-ZONE.md](docs/KIDS-ZONE.md) | Kids Zone catalogue notes and Two-Player Star Challenge |
+| [docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md](docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md) | Unified workspace direction |
 | [docs/KIDS-REWARDS.md](docs/KIDS-REWARDS.md) | Family rewards, points and child redemption |
 | [docs/EDUCATION-BOOKS.md](docs/EDUCATION-BOOKS.md) | Education book features |
 | [GROUPS-SETUP.md](GROUPS-SETUP.md) | Groups configuration |
@@ -294,7 +296,9 @@ These guides describe ConfigKit's shared platform capabilities and how to work w
 - [Universal Search documentation](docs/UNIVERSAL-SEARCH.md) — searchable sources, filters, query behaviour, privacy boundaries and maintenance notes.
 - [Scratch Project Studio documentation](docs/SCRATCH-PROJECT-STUDIO.md) — workspace architecture, Drive compatibility, versions, publishing and security boundaries.
 - [Universal Search](https://huynhw19.github.io/universal-search.html) — find tools, guides and permitted account or community content.
-- [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) — shipped work, planned improvements and community suggestions.
+- [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) — shipped work, near-term focus areas, planned improvements and community suggestions.
+- [Documentation Index](docs/README.md) — entry point for the Markdown documentation library.
+- [Two-Player Star Challenge](https://huynhw19.github.io/two-player-game.html) — a same-device, turn-based learning game in Kids Zone.
 - [OAuth developer guide](https://huynhw19.github.io/oauth-developer-guide.html) and [OAuth app registration](https://huynhw19.github.io/oauth-apps.html) — connect third-party apps with ConfigKit identity.
 - [Connected Apps](https://huynhw19.github.io/connected-apps.html) — review and revoke approved OAuth connections.
 - [Admin Portal](https://huynhw19.github.io/admin-portal.html) — owner and approved administrator operations.
