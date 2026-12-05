@@ -35,6 +35,7 @@
   <option value="education">Education account</option>
   <option value="work">Work account</option>
   <option value="organization">Organization account</option>
+  <option value="enterprise">Enterprise account</option>
 </select>
         <div id="institutionField" hidden><label for="institution">School or educational institution</label><input id="institution" name="institution" maxlength="120" autocomplete="organization" placeholder="Name of your school or institution"></div>
         <div id="studentSignupField" hidden>
@@ -264,7 +265,7 @@
           metadata.configkit_student_id = studentIdInput.value.replace(/\s+/g, '').toUpperCase();
         }
         if (type === 'work' && workplace.value.trim()) metadata.workplace = workplace.value.trim();
-        if (type === 'organization' && organizationName.value.trim()) metadata.organization_name = organizationName.value.trim();
+        if ((type === 'organization' || type === 'enterprise') && organizationName.value.trim()) metadata.organization_name = organizationName.value.trim();
         return metadata;
       }
       function setBusy(busy) {
@@ -324,7 +325,7 @@
       function updateAccountFields() {
         const isEducation = accountType.value === 'education';
         const isWork = accountType.value === 'work';
-        const isOrganization = accountType.value === 'organization';
+        const isOrganization = accountType.value === 'organization' || accountType.value === 'enterprise';
         institutionField.hidden = !isEducation;
         institution.required = isEducation;
         workplaceField.hidden = !isWork;
