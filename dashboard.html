@@ -307,9 +307,9 @@
         <article class="card"><h2>Money Centre</h2><p>Keep a simple private record of your accounts, spending, bills and invoices. Manual entries only — no bank connections or payments.</p><a href="money-centre.html">Open Money Centre →</a></article>
         <article class="card"><h2>Community Store</h2><p>Browse free digital downloads, publish your own free listings, and share community resources.</p><a href="community-store.html">Explore Community Store →</a></article>
         <article class="card"><h2>ConfigKit App Store</h2><p>Discover apps for iOS, Android, Windows, macOS, Linux and web. Publish and manage your own apps using a file upload or HTTPS download link.</p><a href="configkit-app-store.html">Open ConfigKit App Store →</a></article>
-        <article class="card" id="work-collaboration-card" hidden><h2>Work collaboration</h2><p>Manage your workplace profile and use ConfigKit collaboration tools. Your workplace name is only a local profile detail.</p><a href="work-dashboard.html">Open Work Dashboard →</a></article>
+        <article class="card" id="work-collaboration-card" hidden><h2>Work collaboration</h2><p>Use your Supabase-backed work workspace for tasks, projects, team roles, announcements and connected ConfigKit tools.</p><a href="work-dashboard.html">Open Work Dashboard →</a></article>
         <article class="card" id="developer-dashboard-card" hidden><h2>Developer dashboard</h2><p>Write, check, format, and download raw profile XML in the built-in XML editor.</p><a href="developer-dashboard.html">Open developer dashboard →</a></article>
-        <article class="card" id="enterprise-dashboard-card" hidden><h2>Enterprise dashboard</h2><p>Open your enterprise workspace for profile-building and review tools.</p><a href="enterprise-dashboard.html">Open enterprise dashboard →</a></article>
+        <article class="card" id="enterprise-dashboard-card" hidden><h2>Enterprise dashboard</h2><p>Open your organization or enterprise workspace with member roles, projects, tasks, announcements and audit history.</p><a href="enterprise-dashboard.html">Open enterprise dashboard →</a></article>
       </section>
       <section class="grid" aria-label="Family tools">
         <article class="card" id="family-dashboard-card" hidden><h2>Family dashboard &amp; Kids Zone</h2><p>Manage child profiles, parent approvals, Kids Zone and shared household planning.</p><a href="family-dashboard.html">Manage family profiles →</a><br><a href="kids-zone.html">Open Kids Zone →</a><br><a href="family-planner.html">Open shared Family Planner →</a></article>
@@ -621,7 +621,7 @@
           document.getElementById('welcome-title').textContent = name ? `Welcome, ${name}` : 'Welcome to ConfigKit';
           document.getElementById('account-label').textContent = user.email ? `Signed in as ${user.email}` : 'You are signed in to your ConfigKit account.';
           const badge = document.getElementById('account-type-badge');
-          badge.textContent = isOwnerTester ? 'Owner testing access' : type === 'developer' ? 'Developer account' : type === 'work' ? 'Work account' : type === 'education' ? 'Education account' : (type === 'organization' || type === 'enterprise') ? 'Enterprise account' : 'Personal account';
+          badge.textContent = isOwnerTester ? 'Owner testing access' : type === 'developer' ? 'Developer account' : type === 'work' ? 'Work account' : type === 'education' ? 'Education account' : type === 'organization' ? 'Organization account' : type === 'enterprise' ? 'Enterprise account' : 'Personal account';
           badge.hidden = false;
           const isWork = type === 'work' || isOwnerTester;
           const isPersonal = type === 'personal';
@@ -633,6 +633,10 @@
           document.getElementById('work-collaboration-card').hidden = !isWork;
           document.getElementById('work-getting-started').hidden = !isWork;
           document.getElementById('enterprise-dashboard-card').hidden = !isEnterprise;
+          const enterpriseLink = document.querySelector('#enterprise-dashboard-card a');
+          if (enterpriseLink) { enterpriseLink.href = type === 'organization' ? 'organization-dashboard.html' : 'enterprise-dashboard.html'; enterpriseLink.textContent = type === 'organization' ? 'Open organization workspace →' : 'Open enterprise workspace →'; }
+          const enterpriseHeading = document.querySelector('#enterprise-dashboard-card h2');
+          if (enterpriseHeading) enterpriseHeading.textContent = type === 'organization' ? 'Organization dashboard' : 'Enterprise dashboard';
           const {data: developerApproval, error: developerApprovalError} = await client
             .from('configkit_developer_applications')
             .select('id')
