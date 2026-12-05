@@ -75,6 +75,7 @@
   const features = isWork ? workFeatures : enterpriseFeatures;
   let db, user, workspace, membership, role = 'member', tasks = [], projects = [], announcements = [], members = [];
   const canAdmin = () => role === 'owner' || role === 'admin';
+  const canContribute = () => ['owner','admin','manager','member'].includes(role);
   const canManageProjects = () => ['owner','admin','manager'].includes(role);
   const say = (message, error=false) => {
     status.textContent = message;
@@ -121,7 +122,7 @@
       const state = document.createElement('select');
       [['todo','To do'],['in_progress','In progress'],['blocked','Blocked'],['done','Done']].forEach(x=>state.append(option(x[0],x[1])));
       state.value = task.status;
-      state.disabled = task.created_by !== user.id && !canAdmin();
+      state.disabled = !canContribute() || (task.created_by !== user.id && !canAdmin());
       state.addEventListener('change', async () => {
         state.disabled = true;
         const {error} = await db.from('configkit_business_workspace_tasks').update({status:state.value,updated_at:new Date().toISOString()}).eq('id',task.id).eq('workspace_id',workspace.id);
@@ -130,7 +131,7 @@
         state.disabled = false;
       });
       const remove = make('button','Delete','button-secondary');
-      remove.type='button'; remove.disabled = task.created_by !== user.id && !canAdmin();
+      remove.type='button'; remove.disabled = !canContribute() || (task.created_by !== user.id && !canAdmin());
       remove.addEventListener('click', async () => {
         if (!confirm('Delete this workspace task?')) return;
         remove.disabled=true;
@@ -215,7 +216,8 @@
     tasks=taskResult.data||[];projects=projectResult.data||[];announcements=announcementResult.data||[];members=memberResult.data||[];
     renderMetrics();renderTasks();renderProjects();renderAnnouncements();renderMembers();renderAudit(auditResult.data||[]);
     $('announcement-form').hidden=!canAdmin();
-    $('role-note').textContent=role==='owner'?'You are the workspace owner. You can change roles for existing members.':canAdmin()?'Admins can manage workspace projects and announcements. Only the owner can change member roles.':'Your workspace role is '+role+'.';
+    $('task-form').hidden=!canContribute();
+    $('role-note').textContent=role==='owner'?'You are the workspace owner. You can change roles for existing members.':canAdmin()?'Admins can manage workspace projects and announcements. Only the owner can change member roles.':role==='viewer'?'Your viewer role is read-only.':'Your workspace role is '+role+'.';
     $('project-form').hidden=!canManageProjects();
     $('workspace-settings-form').hidden=!canAdmin();
     $('audit-panel').hidden=false;
@@ -262,6 +264,7 @@
   $('task-form').addEventListener('submit',async event=>{
     event.preventDefault();
     const title=$('task-title').value.trim();if(!title)return;
+    if(!canContribute()){say('Your workspace role is read-only.',true);return;}
     const button=$('task-submit');button.disabled=true;
     const payload={workspace_id:workspace.id,title,description:$('task-description').value.trim(),priority:$('task-priority').value,status:'todo',due_at:$('task-due').value||null,created_by:user.id};
     const {error}=await db.from('configkit_business_workspace_tasks').insert(payload);
