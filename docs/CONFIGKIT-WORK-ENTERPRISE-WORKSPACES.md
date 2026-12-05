@@ -16,7 +16,7 @@ Work, Organization and Enterprise workspaces are created on first dashboard visi
 - `configkit_business_workspace_announcements`: published member announcements.
 - `configkit_business_workspace_audit`: database-triggered change history.
 
-RLS scopes workspace data to active members. Owners manage membership roles; admins manage announcements and workspace settings; managers can create projects; members can create tasks. Audit history is readable only by owners and admins. Private helper functions use a non-exposed schema and execute with a fixed search path. The workspace creation RPC runs as the caller (SECURITY INVOKER), with explicit authenticated grants and RLS. Public tables have explicit authenticated grants and RLS.
+RLS scopes workspace data to active members. Owners manage membership roles; admins manage announcements and workspace settings; managers can create projects; owners, admins, managers and members can create tasks; viewers are read-only. Audit history is readable only by owners and admins. Private helper functions use a non-exposed schema and execute with a fixed search path. The workspace creation RPC runs as the caller (SECURITY INVOKER), with explicit authenticated grants and RLS. Public tables have explicit authenticated grants and RLS.
 
 ## Feature directories
 Each Work dashboard and each Organization/Enterprise dashboard contains 30 feature cards. Cards link to existing ConfigKit tools or to the new workspace modules. Existing linked tools retain their existing account ownership and sharing permissions; they are not automatically converted to organisation-owned data.
