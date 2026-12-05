@@ -224,7 +224,7 @@
   }
   async function boot() {
     if(!clientConfig.supabaseUrl||!clientConfig.supabaseAnonKey||!window.supabase?.createClient){say('Supabase authentication is not configured.',true);return;}
-    db=window.supabase.createClient(clientConfig.supabaseUrl,clientConfig.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    db=clientConfig.getClient();
     const {data,error}=await db.auth.getSession();
     if(error)throw error;
     if(!data.session){location.replace('login.html');return;}
