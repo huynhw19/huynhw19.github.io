@@ -190,13 +190,13 @@ document.getElementById('scratch-import-form').addEventListener('submit',async e
  const raw=$('scratch-import-url').value.trim(),btn=e.submitter;
  let id='';
  try{
-  if(/^\\d{1,12}$/.test(raw))id=raw;
+  if(/^[0-9]{1,12}$/.test(raw))id=raw;
   else{
    const url=new URL(raw);
    if(!['scratch.mit.edu','www.scratch.mit.edu'].includes(url.hostname))throw new Error('Use a link from scratch.mit.edu.');
-   const match=url.pathname.match(/^\\/projects\\/(\\d{1,12})(?:\\/|$)/);
-   if(!match)throw new Error('That link does not contain a Scratch project ID.');
-   id=match[1];
+   const parts=url.pathname.split('/').filter(Boolean);
+   if(parts[0]!=='projects'||!(/^[0-9]{1,12}$/).test(parts[1]||''))throw new Error('That link does not contain a Scratch project ID.');
+   id=parts[1];
   }
  }catch(err){status('scratch-import-status',err.message||'Enter a valid Scratch project URL or ID.',true);return;}
  btn.disabled=true;
