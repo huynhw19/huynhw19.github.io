@@ -28,7 +28,7 @@
 <div class="toolbar"><button class="action secondary" id="refresh-all">↻ Refresh dashboard data</button></div>
 </section></div></section>
 </main><footer>ConfigKit administration · Actions are checked by Supabase on every request and recorded in the audit log.</footer>
-<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 (()=>{'use strict';const $=id=>document.getElementById(id),OWNER='dc7d85d3-e40c-4002-87ea-8df7f904a3ed',cfg=window.CONFIGKIT_AUTH||{};let db,user,isOwner=false,data={};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,7 +117,7 @@ async function waitForInitialSession(){
 }
 async function start(){
  $('identity').textContent='Checking your ConfigKit sign-in…';
- if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('ConfigKit authentication is unavailable. Check auth-config.js and reload.');
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('ConfigKit authentication is unavailable. Check auth-config.js?v=auth-activity-20261205 and reload.');
  db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  show('Checking your ConfigKit sign-in…');
  const session=await waitForInitialSession();
