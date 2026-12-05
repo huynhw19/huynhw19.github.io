@@ -237,17 +237,43 @@ $('load-url').addEventListener('click',async()=>{
  let id;try{id=projectIdFrom($('project-url').value)}catch(error){status(error.message,'error');return;}
  $('load-url').disabled=true;
  try{
- status('Checking Scratch project…');
- const metaResponse=await fetch('https://trampoline.turbowarp.org/api/projects/'+id);
- if(metaResponse.status===404) throw new Error('Project not found, or it is not shared publicly.');
- if(!metaResponse.ok) throw new Error('Scratch project lookup failed (HTTP '+metaResponse.status+').');
- const metadata=await metaResponse.json();
- if(!metadata.project_token) throw new Error('Scratch did not provide a public project token.');
- const projectData=await downloadArrayBuffer('https://projects.scratch.mit.edu/'+id+'?token='+encodeURIComponent(metadata.project_token),'Downloading Scratch project');
- await loadProject(projectData,metadata.title||('Scratch project '+id));
- const projectUrl=new URL(location.href);projectUrl.searchParams.set('project',id);history.replaceState(null,'',projectUrl.toString());
- }catch(error){status('Could not open project: '+(error.message||'Network or project error'),'error');}
- finally{$('load-url').disabled=false;}
+  status('Checking Scratch project…');
+  // Scratch's metadata endpoints can be intermittently rate-limited. Try the
+  // TurboWarp compatibility endpoint first, then Scratch's public API.
+  let metadata=null,lastLookupError=null;
+  for(const endpoint of [
+   'https://trampoline.turbowarp.org/api/projects/'+id,
+   'https://api.scratch.mit.edu/projects/'+id
+  ]){
+   try{
+    const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+    if(response.status===404)throw new Error('Project not found or not shared publicly.');
+    if(!response.ok)throw new Error('Project lookup returned HTTP '+response.status+'.');
+    metadata=await response.json();
+    if(metadata&&typeof metadata==='object')break;
+    throw new Error('Scratch returned an invalid project response.');
+   }catch(error){lastLookupError=error;}
+  }
+  if(!metadata)throw new Error(lastLookupError?.message||'Scratch project details could not be reached. Check your connection and try again.');
+  // Some public project responses include a token and some do not. Try the
+  // tokenised download first, then the public file endpoint without a token.
+  const projectUrls=[];
+  const token=metadata.project_token||metadata.projectToken;
+  if(token)projectUrls.push('https://projects.scratch.mit.edu/'+id+'?token='+encodeURIComponent(token));
+  projectUrls.push('https://projects.scratch.mit.edu/'+id);
+  let projectData=null,lastDownloadError=null;
+  for(const url of projectUrls){
+   try{projectData=await downloadArrayBuffer(url,'Downloading Scratch project');break;}
+   catch(error){lastDownloadError=error;}
+  }
+  if(!projectData)throw new Error(lastDownloadError?.message||'Scratch could not provide this project file. Make sure the project is shared publicly.');
+  await loadProject(projectData,metadata.title||('Scratch project '+id));
+  const projectUrl=new URL(location.href);projectUrl.searchParams.set('project',id);history.replaceState(null,'',projectUrl.toString());
+ }catch(error){
+  const message=error?.message||'Network or project error';
+  status('Could not open project: '+message+' If it continues, try the project ID or upload its .sb3 file instead.','error');
+  progress(0,'Load failed');
+ }finally{$('load-url').disabled=false;}
 });
 function unlockProjectAudio(){
  try{
