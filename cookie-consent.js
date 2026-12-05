@@ -1,6 +1,42 @@
 /* ConfigKit site-wide privacy and consent manager. Optional analytics loads only after explicit consent. */
 (() => {
   'use strict';
+  // Shared animated ConfigKit loader. This script is included by the site's standard pages.
+  (() => {
+    if (window.__configKitGlobalLoader) return;
+    window.__configKitGlobalLoader = true;
+    const loaderStyle = document.createElement('style');
+    loaderStyle.textContent = `
+      #ck-global-loader{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:rgba(247,250,248,.97);opacity:1;visibility:visible;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+      #ck-global-loader.ck-hidden{opacity:0;visibility:hidden}
+      #ck-global-loader .ck-loader-card{display:grid;justify-items:center;gap:14px;padding:24px 30px;border:1px solid #dce9e0;border-radius:20px;background:#fff;color:#174b39;font:700 14px/1.4 system-ui,sans-serif;box-shadow:0 18px 55px #14412b1f}
+      #ck-global-loader .ck-mark{width:58px;height:58px;border-radius:17px;background:#176344;color:white;display:grid;place-items:center;font:900 29px/1 system-ui,sans-serif;box-shadow:0 8px 22px #17634435;animation:ck-global-bob .9s ease-in-out infinite}
+      #ck-global-loader .ck-ring{width:25px;height:25px;border:3px solid #dcece2;border-top-color:#176344;border-right-color:#75c9a4;border-radius:50%;animation:ck-global-spin .7s linear infinite}
+      @keyframes ck-global-spin{to{transform:rotate(360deg)}}
+      @keyframes ck-global-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-4deg)}}
+      @media(prefers-reduced-motion:reduce){#ck-global-loader *,#ck-global-loader{animation:none!important;transition:none!important}}
+    `;
+    document.head.append(loaderStyle);
+    const loader=document.createElement('div');
+    loader.id='ck-global-loader';
+    loader.setAttribute('role','status');
+    loader.setAttribute('aria-live','polite');
+    loader.innerHTML='<div class="ck-loader-card"><div class="ck-mark" aria-hidden="true">C</div><span>Loading ConfigKit</span><div class="ck-ring" aria-hidden="true"></div></div>';
+    (document.body||document.documentElement).append(loader);
+    let timer;
+    const hide=()=>{loader.classList.add('ck-hidden');clearTimeout(timer);};
+    window.addEventListener('load',hide,{once:true});
+    window.addEventListener('pageshow',hide);
+    timer=setTimeout(hide,8000);
+    document.addEventListener('click',event=>{
+      const a=event.target.closest&&event.target.closest('a[href]');
+      if(!a||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;
+      const next=new URL(a.href,location.href);
+      if(next.origin!==location.origin||(next.pathname===location.pathname&&next.search===location.search))return;
+      loader.classList.remove('ck-hidden');
+    },true);
+  })();
+
   const KEY = 'configkit-cookie-consent-v3';
   const OLD_KEY = 'configkit-cookie-consent-v2';
   const LEGACY_KEY = 'configkit-cookie-consent-v1';
