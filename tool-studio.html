@@ -15,7 +15,7 @@
 <section id="community" class="panel hidden"><h2>Community library</h2><p class="muted">Public tools approved by the ConfigKit owner.</p><div id="community-list" class="grid"></div></section>
 <section id="review" class="panel hidden"><h2>Community submissions</h2><p class="muted">Owner moderation queue. Publish approved tools or reject submissions with a note.</p><div id="review-list" class="grid"></div></section>
 </div></main><footer>ConfigKit Tool Studio · Community publishing is moderated.</footer>
-<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{const OWNER='dc7d85d3-e40c-4002-87ea-8df7f904a3ed',status=document.getElementById('status'),app=document.getElementById('app'),config=window.CONFIGKIT_AUTH||{};if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){status.textContent='Supabase authentication is not configured.';status.classList.add('error');return}const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});let user,isOwner=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const msg=(s,bad=false)=>{status.textContent=s;status.classList.toggle('error',bad);status.classList.remove('hidden')};
