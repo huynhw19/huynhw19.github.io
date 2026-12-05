@@ -28,7 +28,7 @@
 .block-library-search{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--white)}.block-library-search-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.block-library-search input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--paper);color:var(--ink)}.block-library-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-top:9px;max-height:230px;overflow:auto}.block-library-result{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);min-width:0}.block-library-result span{min-width:0;overflow-wrap:anywhere}.block-library-result small{display:block;color:var(--muted)}.block-library-result button{flex:none}.block-library-empty{padding:8px;color:var(--muted)}@media(max-width:560px){.block-library-results{grid-template-columns:1fr}}</style>
   <link rel="stylesheet" href="brand.css?v=2">
 </head>
-<body data-coding-studio-build="2026-12-02-dice-probability">
+<body data-coding-studio-build="2026-12-06-data-storage">
 <header class="top"><a class="brand" href="creative-studio.html"><span class="mark">C</span> ConfigKit Coding Studio</a><nav class="topnav" aria-label="Main navigation"><a href="creative-studio.html">Creative Studio</a><a href="scratch-studio.html">Scratch Studio</a><a href="coding-studio-docs.html">Docs</a><a href="dashboard.html">Dashboard</a></nav></header>
 <main class="workspace">
 <section class="heading"><div><h1>Build with blocks. Make it run.</h1><p>Snap together visual code, switch to text code, and run your creation without leaving ConfigKit.</p></div><div class="toolbar"><input class="name" id="project-name" aria-label="Project name" value="My first program"><button class="btn" id="new-project">New</button><button class="btn" id="save-project">Save</button><select class="saved-select" id="saved-projects" aria-label="Saved projects"><option value="">Saved projects…</option></select><button class="btn" id="open-project">Open</button><button class="btn" id="export-project">Export</button><button class="btn" id="import-project">Import</button><input type="file" id="import-file" accept=".json,application/json" class="hidden"><span class="status" id="save-status" role="status" aria-live="polite">Ready</span></div></section>
@@ -359,6 +359,7 @@ extensions.push(...[{"id":"ckx5000_001","name":"Motion Lab 001","icon":"🧩","d
 extensions.push({id:'game-inventory',name:'Game Inventory',icon:'🎒',description:'Build item systems: add, remove, check, count and inspect collected items.',blocks:['ckx_inventory_add','ckx_inventory_remove','ckx_inventory_has','ckx_inventory_count','ckx_inventory_get','ckx_inventory_list','ckx_inventory_clear']});
 extensions.push({id:'dice-probability',name:'Dice & Probability',icon:'🎲',description:'Roll dice, generate random numbers, test percentage chances, and pick or shuffle list items.',blocks:['ckx_random_integer','ckx_random_decimal','ckx_roll_die','ckx_flip_coin','ckx_chance_percent','ckx_random_sign','ckx_pick_random_item','ckx_shuffle_copy']});
 extensions.push({id:'json-structured-data',name:'JSON & Structured Data',icon:'🗂️',description:'Convert values to JSON, safely parse JSON text, count list items and inspect object property names.',blocks:['ckx_json_stringify','ckx_json_parse','ckx_array_length','ckx_object_keys']});
+extensions.push({id:'data-storage',name:'Data Storage',icon:'💾',description:'Save, load, check, delete and clear project key-value data in the browser, with Python dictionary equivalents.',blocks:['ckx_storage_set','ckx_storage_get','ckx_storage_has','ckx_storage_delete','ckx_storage_clear']});
 // 100 additional extension packs, each exposing 50 new block variations.
 for(let pack=0;pack<100;pack++){
  const source=extensions.find(x=>x.id==='ckx5000_'+String(pack+1).padStart(3,'0'));
@@ -597,6 +598,36 @@ Blockly.Python.forBlock.ckx_pick_random_item=(b,g)=>'(lambda _items: __import__(
 Blockly.Python.forBlock.ckx_shuffle_copy=(b,g)=>'(lambda _items: __import__("random").sample(_items,len(_items)))(list('+diceInputValue(b,g,'ITEMS','[]')+' or []))';
 
 
+
+
+ // Data Storage — project-scoped browser persistence and Python dictionary equivalents.
+ window.ConfigKitDataStore=window.ConfigKitDataStore||(()=>{
+  const prefix='configkit-project-data-v1:';
+  const safe=key=>prefix+String(key??'').slice(0,160);
+  return {
+   set(key,value){try{localStorage.setItem(safe(key),JSON.stringify(value));return true}catch(e){return false}},
+   get(key,fallback=null){try{const raw=localStorage.getItem(safe(key));return raw===null?fallback:JSON.parse(raw)}catch(e){return fallback}},
+   has(key){try{return localStorage.getItem(safe(key))!==null}catch(e){return false}},
+   remove(key){try{localStorage.removeItem(safe(key));return true}catch(e){return false}},
+   clear(){try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>localStorage.removeItem(k));return true}catch(e){return false}}
+  };
+ })();
+ Blockly.Blocks.ckx_storage_set={init(){this.appendValueInput('KEY').setCheck('String').appendField('save value under key');this.appendValueInput('VALUE').appendField('value');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(185)}};
+ Blockly.Blocks.ckx_storage_get={init(){this.appendValueInput('KEY').setCheck('String').appendField('load saved value at key');this.setOutput(true);this.setColour(185)}};
+ Blockly.Blocks.ckx_storage_has={init(){this.appendValueInput('KEY').setCheck('String').appendField('saved data has key');this.setOutput(true,'Boolean');this.setColour(185)}};
+ Blockly.Blocks.ckx_storage_delete={init(){this.appendValueInput('KEY').setCheck('String').appendField('delete saved key');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(185)}};
+ Blockly.Blocks.ckx_storage_clear={init(){this.appendDummyInput().appendField('clear all project saved data');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(185)}};
+ const storageInput=(b,g,n,d)=>g.valueToCode(b,n,g.ORDER_NONE)||d;
+ Blockly.JavaScript.forBlock.ckx_storage_set=(b,g)=>'window.ConfigKitDataStore.set('+storageInput(b,g,'KEY','""')+','+storageInput(b,g,'VALUE','null')+');\\n';
+ Blockly.JavaScript.forBlock.ckx_storage_get=(b,g)=>['window.ConfigKitDataStore.get('+storageInput(b,g,'KEY','""')+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
+ Blockly.JavaScript.forBlock.ckx_storage_has=(b,g)=>['window.ConfigKitDataStore.has('+storageInput(b,g,'KEY','""')+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
+ Blockly.JavaScript.forBlock.ckx_storage_delete=(b,g)=>'window.ConfigKitDataStore.remove('+storageInput(b,g,'KEY','""')+');\\n';
+ Blockly.JavaScript.forBlock.ckx_storage_clear=()=>'window.ConfigKitDataStore.clear();\\n';
+ Blockly.Python.forBlock.ckx_storage_set=(b,g)=>'project_storage = globals().setdefault("project_storage", {})\\nproject_storage[str('+storageInput(b,g,'KEY',"''")+')] = '+storageInput(b,g,'VALUE','None')+'\\n';
+ Blockly.Python.forBlock.ckx_storage_get=(b,g)=>'globals().get("project_storage", {}).get(str('+storageInput(b,g,'KEY',"''")+'))';
+ Blockly.Python.forBlock.ckx_storage_has=(b,g)=>'(str('+storageInput(b,g,'KEY',"''")+') in globals().get("project_storage", {}))';
+ Blockly.Python.forBlock.ckx_storage_delete=(b,g)=>'globals().get("project_storage", {}).pop(str('+storageInput(b,g,'KEY',"''")+'), None)\\n';
+ Blockly.Python.forBlock.ckx_storage_clear=()=>'globals().setdefault("project_storage", {}).clear()\\n';
 
  // JSON & Structured Data — conversion and inspection helpers.
  Blockly.Blocks.ckx_json_stringify={init(){this.appendValueInput('VALUE').appendField('convert value to JSON text');this.setOutput(true,'String');this.setColour(260)}};
