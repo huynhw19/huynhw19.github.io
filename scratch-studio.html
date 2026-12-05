@@ -199,45 +199,27 @@ document.getElementById('scratch-import-form').addEventListener('submit',async e
    id=match[1];
   }
  }catch(err){status('scratch-import-status',err.message||'Enter a valid Scratch project URL or ID.',true);return;}
- btn.disabled=true;status('scratch-import-status','Checking Scratch project details…');
- const request=async(url)=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{return await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});}finally{clearTimeout(timer);}};
+ btn.disabled=true;
+ status('scratch-import-status','Securely importing the public Scratch project…');
  try{
-  let meta=null,lastLookupError=null;
-  for(const endpoint of ['https://trampoline.turbowarp.org/api/projects/'+id,'https://api.scratch.mit.edu/projects/'+id]){
+  // Scratch blocks some browser-origin downloads. The authenticated Edge Function
+  // fetches the .sb3 server-side and writes it directly into this user's private Drive.
+  const {data,error}=await db.functions.invoke('scratch-project-import',{body:{projectId:id}});
+  if(error){
+   let message=error.message||'Scratch import failed.';
    try{
-    const response=await request(endpoint);
-    if(response.status===404)throw new Error('Project not found or not shared publicly.');
-    if(!response.ok)throw new Error('Project lookup returned HTTP '+response.status+'.');
-    const candidate=await response.json();
-    if(!candidate||typeof candidate!=='object'||Array.isArray(candidate))throw new Error('Scratch returned invalid project details.');
-    meta=candidate;break;
-   }catch(err){lastLookupError=err;}
+    const detail=await error.context?.json();
+    if(detail?.error)message=detail.error;
+   }catch(_){}
+   throw new Error(message);
   }
-  if(!meta)throw new Error(lastLookupError?.name==='AbortError'?'Scratch project lookup timed out. Please try again.':lastLookupError?.message||'Could not reach Scratch. Check your connection and try again.');
-  const projectUrls=[];
-  const token=meta.project_token||meta.projectToken;
-  if(token)projectUrls.push('https://projects.scratch.mit.edu/'+id+'?token='+encodeURIComponent(token));
-  projectUrls.push('https://projects.scratch.mit.edu/'+id);
-  let blob=null,lastDownloadError=null;
-  for(const url of projectUrls){
-   try{
-    status('scratch-import-status','Downloading Scratch project file…');
-    const response=await request(url);
-    if(!response.ok)throw new Error('Project download returned HTTP '+response.status+'.');
-    const candidate=await response.blob();
-    if(!candidate.size)throw new Error('Scratch returned an empty project file.');
-    if(candidate.size>MAX_PROJECT)throw new Error('Project file exceeds the 50 MB limit.');
-    blob=candidate;break;
-   }catch(err){lastDownloadError=err;}
-  }
-  if(!blob)throw new Error(lastDownloadError?.name==='AbortError'?'Scratch project download timed out. Please try again.':lastDownloadError?.message||'Scratch could not provide this project file. Make sure it is shared publicly.');
-  const title=cleanName(meta.title||('Scratch project '+id));
-  const file=new File([blob],title+'.sb3',{type:'application/octet-stream'});
-  await createProject(file,title,meta.description||'Imported from Scratch','other');
-  await loadDriveAndProjects();$('scratch-import-url').value='';
-  status('scratch-import-status','Imported privately to ConfigKit Drive.');
- }catch(err){status('scratch-import-status',err.message||'Import failed. Check that the project is public.',true);}
- finally{btn.disabled=false;}
+  if(!data?.success)throw new Error(data?.error||'Scratch import did not complete.');
+  $('scratch-import-url').value='';
+  await loadDriveAndProjects();
+  status('scratch-import-status','Imported “'+(data.title||'Scratch project')+'” to your private ConfigKit Drive.');
+ }catch(err){
+  status('scratch-import-status',err.message||'Import failed. Check that the project is public and try again.',true);
+ }finally{btn.disabled=false;}
 });
 document.getElementById('coach-form').addEventListener('submit',e=>{e.preventDefault();const q=$('coach-question').value.trim().toLowerCase();let a='Break the project into one small behaviour at a time. Add a temporary say block or show the relevant variables, test with one input, then add the next behaviour.';if(/fall|platform|jump|gravity/.test(q))a='Platformer tip: create a vertical speed variable; apply gravity in a loop; move by that speed; detect platform collision while falling; set vertical speed to 0 and snap the player to the platform top.';else if(/score|point|life|health/.test(q))a='Scoring tip: create Score and Lives variables. Initialise them at the green flag. Increase Score only inside the collectible event, then hide or delete the collectible to prevent repeated scoring.';else if(/move|control|keyboard|arrow/.test(q))a='Movement tip: initialise position on the green flag, check key presses in a forever loop, change x/y by a small amount, and keep movement inside the stage. Use velocity variables for smoother movement.';else if(/clone|enemy|spawn/.test(q))a='Clone tip: create clones from a controlled spawn loop, initialise each clone in “when I start as a clone”, and delete it when it leaves the stage or is defeated. Add a short spawn delay.';else if(/bug|debug|not work|error|stuck/.test(q))a='Debug checklist: confirm the event fires; show variables; add temporary say blocks before and after the suspected block; check for another script resetting the same variable; disable unrelated scripts and retest.';$('coach-answer').textContent=a;$('coach-answer').classList.remove('hidden');});
 async function loadCollaborators(){const id=$('collab-project').value;if(!id||!user){$('collaborator-list').innerHTML='<div class="empty">Choose a project.</div>';return;}const {data,error}=await db.from('scratch_project_collaborators').select('user_id,role,created_at').eq('project_id',id).order('created_at',{ascending:false});if(error){$('collaborator-list').textContent=error.message;return;}$('collaborator-list').innerHTML=(data||[]).map(c=>'<div class="listrow"><div><strong>'+escapeHtml(c.user_id)+'</strong><small>'+escapeHtml(c.role)+' · '+date(c.created_at)+'</small></div><button class="btn danger small" data-remove-collab="'+escapeHtml(c.user_id)+'">Remove</button></div>').join('')||'<div class="empty">No collaborators yet.</div>';}$('collab-project').addEventListener('change',loadCollaborators);$('collaborator-form').addEventListener('submit',async e=>{e.preventDefault();const projectId=$('collab-project').value,memberId=$('collab-user-id').value.trim(),role=$('collab-role').value;if(!projectId||!memberId){status('collab-status','Choose a project and enter a member ID.',true);return;}if(memberId===user.id){status('collab-status','You already own this project.',true);return;}const {error}=await db.from('scratch_project_collaborators').upsert({project_id:projectId,user_id:memberId,role,invited_by:user.id},{onConflict:'project_id,user_id'});if(error){status('collab-status',error.message,true);return;}status('collab-status','Collaborator access saved.');$('collab-user-id').value='';await loadCollaborators();});$('collaborator-list').addEventListener('click',async e=>{const b=e.target.closest('[data-remove-collab]');if(!b)return;const {error}=await db.from('scratch_project_collaborators').delete().eq('project_id',$('collab-project').value).eq('user_id',b.dataset.removeCollab);if(error){setStatus(error.message,true);return;}await loadCollaborators();setStatus('Collaborator access removed.');});
