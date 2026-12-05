@@ -116,6 +116,7 @@
 </div>
 <script src="auth-config.js?v=security-alerts-20261130b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),bucket='configkit-drive-files',publicBucket='configkit-scratch-public',MAX_PROJECT=50*1024*1024,MAX_ASSET=25*1024*1024;
@@ -187,6 +188,7 @@ async function loadActivity(){if(!db||!user)return;const {data,error}=await db.f
 document.getElementById('scratch-import-form').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!user){status('scratch-import-status','Sign in before importing.',true);return;}
+ if(!window.JSZip){status('scratch-import-status','The project packager did not load. Refresh and try again.',true);return;}
  const raw=$('scratch-import-url').value.trim(),btn=e.submitter;
  let id='';
  try{
@@ -200,23 +202,83 @@ document.getElementById('scratch-import-form').addEventListener('submit',async e
   }
  }catch(err){status('scratch-import-status',err.message||'Enter a valid Scratch project URL or ID.',true);return;}
  btn.disabled=true;
- status('scratch-import-status','Securely importing the public Scratch project…');
+ let saved=null;
  try{
-  // Scratch blocks some browser-origin downloads. The authenticated Edge Function
-  // fetches the .sb3 server-side and writes it directly into this user's private Drive.
-  const {data,error}=await db.functions.invoke('scratch-project-import',{body:{projectId:id}});
-  if(error){
-   let message=error.message||'Scratch import failed.';
-   try{
-    const detail=await error.context?.json();
-    if(detail?.error)message=detail.error;
-   }catch(_){}
-   throw new Error(message);
+  status('scratch-import-status','Reading Scratch project details…');
+  const invokeScratch=async(action,payload)=>{
+   const {data,error}=await db.functions.invoke('scratch-project-import',{body:{action,...payload}});
+   if(error){
+    let message=error.message||'Scratch import failed.';
+    try{const detail=await error.context?.json();if(detail?.error)message=detail.error;}catch(_){}
+    throw new Error(message);
+   }
+   if(!data?.success)throw new Error(data?.error||'Scratch import did not complete.');
+   return data;
+  };
+  const manifest=await invokeScratch('manifest',{projectId:id});
+  const names=manifest.assetNames||[];
+  const jsonBytes=new TextEncoder().encode(manifest.projectJson);
+  if(jsonBytes.byteLength>50*1024*1024)throw new Error('The Scratch project JSON exceeds the 50 MB limit.');
+  const zip=new window.JSZip();
+  zip.file('project.json',manifest.projectJson);
+  let completed=0,totalBytes=jsonBytes.byteLength,next=0,failure=null;
+  const decodeBase64=(value)=>{
+   const binary=atob(value),out=new Uint8Array(binary.length);
+   for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i);
+   return out;
+  };
+  const fetchBatch=async(batch)=>{
+   try{return await invokeScratch('assets',{names:batch});}
+   catch(err){
+    if(batch.length<=1)throw err;
+    const middle=Math.ceil(batch.length/2);
+    const left=await fetchBatch(batch.slice(0,middle));
+    const right=await fetchBatch(batch.slice(middle));
+    return {assets:[...left.assets,...right.assets]};
+   }
+  };
+  const worker=async()=>{
+   while(!failure){
+    const start=next;next+=20;
+    if(start>=names.length)return;
+    const batch=names.slice(start,start+20);
+    try{
+     const result=await fetchBatch(batch);
+     for(const asset of result.assets){
+      const bytes=decodeBase64(asset.data);
+      totalBytes+=bytes.byteLength;
+      if(totalBytes>50*1024*1024)throw new Error('The project and its assets exceed ConfigKit’s 50 MB import limit.');
+      zip.file(asset.name,bytes);
+      completed++;
+     }
+     status('scratch-import-status','Downloading project assets: '+completed+' of '+names.length+'…');
+    }catch(err){failure=err;return;}
+   }
+  };
+  status('scratch-import-status','Preparing '+names.length.toLocaleString()+' project assets…');
+  await Promise.all(Array.from({length:Math.min(4,Math.max(1,Math.ceil(names.length/20)))},()=>worker()));
+  if(failure)throw failure;
+  status('scratch-import-status','Building the SB3 archive in your browser…');
+  const archive=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:1}},meta=>{
+   if(meta.percent%10<1)status('scratch-import-status','Building SB3 archive: '+Math.floor(meta.percent)+'%…');
+  });
+  if(!archive.size||archive.size>50*1024*1024)throw new Error('The generated SB3 archive is empty or exceeds the 50 MB limit.');
+  const title=String(manifest.title||('Scratch project '+id)).trim().slice(0,120)||'Scratch project';
+  const filename=title.replace(/\.sb3$/i,'').replace(/\.scratch$/i,'')+'.scratch.sb3';
+  status('scratch-import-status','Saving the completed SB3 file to your private Drive…');
+  saved=await driveUpload(archive,filename,'application/x-scratch-project');
+  const {data:project,error:projectError}=await db.from('scratch_projects').insert({
+   owner_id:user.id,drive_item_id:saved.id,title,description:manifest.description||'Imported from Scratch',category:'other'
+  }).select('*').single();
+  if(projectError){
+   await db.from('drive_items').delete().eq('id',saved.id).eq('user_id',user.id);
+   await db.storage.from(bucket).remove([saved.path]);
+   saved=null;
+   throw projectError;
   }
-  if(!data?.success)throw new Error(data?.error||'Scratch import did not complete.');
   $('scratch-import-url').value='';
   await loadDriveAndProjects();
-  status('scratch-import-status','Imported “'+(data.title||'Scratch project')+'” to your private ConfigKit Drive.');
+  status('scratch-import-status','Imported “'+title+'” to your private ConfigKit Drive.');
  }catch(err){
   status('scratch-import-status',err.message||'Import failed. Check that the project is public and try again.',true);
  }finally{btn.disabled=false;}
