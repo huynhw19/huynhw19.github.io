@@ -142,10 +142,11 @@ function hideProgress(){ $('load-progress-wrap').hidden=true; }
 function readFileWithProgress(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onprogress=e=>{if(e.lengthComputable)progress(e.loaded/e.total*25,'Reading project file…');else progress(8,'Reading project file…');};reader.onerror=()=>reject(reader.error||new Error('Could not read this file.'));reader.onabort=()=>reject(new Error('File reading was cancelled.'));reader.onload=()=>{progress(25,'File ready. Preparing Scratch player…');resolve(reader.result);};reader.readAsArrayBuffer(file);});}
 function downloadArrayBuffer(url,label){
  return new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();xhr.open('GET',url,true);xhr.responseType='arraybuffer';
+  const xhr=new XMLHttpRequest();xhr.open('GET',url,true);xhr.responseType='arraybuffer';xhr.timeout=30000;
   xhr.onprogress=e=>{if(e.lengthComputable)progress(25+(e.loaded/e.total*20),label+'… '+Math.round(e.loaded/e.total*100)+'%');else progress(25,label+'… '+(e.loaded/1048576).toFixed(1)+' MB');};
   xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300&&xhr.response){progress(45,label+' downloaded. Preparing player…');resolve(xhr.response);}else reject(new Error('Project download failed (HTTP '+xhr.status+').'));};
-  xhr.onerror=()=>reject(new Error('Network error while downloading the Scratch project.'));
+  xhr.onerror=()=>reject(new Error('Network/CORS error while downloading the Scratch project. If Scratch blocks this browser request, download the .sb3 from Scratch and upload it here.'));
+   xhr.ontimeout=()=>reject(new Error('Scratch project download timed out after 30 seconds. Try again or upload the .sb3 file directly.'));
   xhr.onabort=()=>reject(new Error('Project download was cancelled.'));
   xhr.send();
  });
@@ -176,9 +177,24 @@ function projectIdFrom(value){
  if(!match) throw new Error('That link does not contain a Scratch project ID.');
  return match[1];
 }
+async function ensurePlayerEngine(){
+ if(window.Scaffolding?.Scaffolding)return;
+ const sources=['https://unpkg.com/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-min.js','https://cdn.jsdelivr.net/npm/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-min.js'];
+ let lastError=null;
+ for(const src of sources){
+  try{await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=src;script.async=true;
+   script.onload=()=>window.Scaffolding?.Scaffolding?resolve():reject(new Error('Player engine script loaded without its runtime.'));
+   script.onerror=()=>reject(new Error('Could not download player engine from '+new URL(src).hostname+'.'));
+   document.head.appendChild(script);
+  });if(window.Scaffolding?.Scaffolding)return;
+  }catch(error){lastError=error;}
+ }
+ throw new Error('Scratch player engine could not load from either supported CDN. Check your connection or content blocker and reload. '+(lastError?.message||''));
+}
 async function setupPlayer(){
  if(player) return player;
- if(!window.Scaffolding||!window.Scaffolding.Scaffolding) throw new Error('The Scratch player engine did not load. Check your connection and reload this page.');
+ await ensurePlayerEngine();
  const candidate=new window.Scaffolding.Scaffolding();
  try{
   candidate.width=480;candidate.height=360;candidate.resizeMode='preserve-ratio';candidate.shouldConnectPeripherals=false;
