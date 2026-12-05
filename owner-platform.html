@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ConfigKit · Platform Owner Console</title>
+<link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e1e9e3;--paper:#f4f7f4;--green:#226b51;--dark:#174b39;--mint:#e8f4ed;--red:#9b3030;--gold:#fff7e8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}button,input,select{font:inherit}header{background:#fff;border-bottom:1px solid var(--line)}.head,main,footer{width:min(1320px,calc(100% - 32px));margin:auto}.head{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.brand{font-weight:850;text-decoration:none;color:var(--ink)}nav{display:flex;gap:14px;flex-wrap:wrap}main{padding:28px 0 60px}.hero,.panel,.metric{background:#fff;border:1px solid var(--line);border-radius:15px}.hero{padding:25px;background:linear-gradient(130deg,#fff,#eff8f1);margin-bottom:16px}.eyebrow{font-size:.74rem;letter-spacing:.13em;font-weight:850;color:var(--green)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.05;margin:6px 0 10px;letter-spacing:-.04em}h2{font-size:1.2rem;margin:0 0 10px}.muted{color:var(--muted)}.status{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:14px 0}.status.good{background:var(--mint)}.status.error{background:#fff2f2;color:var(--red)}.status.pending{background:var(--gold)}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}.metric{padding:14px}.metric strong{display:block;font-size:1.7rem;line-height:1.2}.metric span{font-size:.85rem;color:var(--muted)}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}.side,.panel{padding:17px;min-width:0}.side{position:sticky;top:12px}.side button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:10px 12px;border-radius:9px;font-weight:700;color:var(--ink);cursor:pointer}.side button.active,.side button:hover{background:var(--mint);color:var(--dark)}.tab{display:none}.tab.active{display:block}.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.toolbar input,.toolbar select{max-width:340px;flex:1;min-width:160px}input,select{padding:10px 11px;border:1px solid #cbd6cf;border-radius:9px;background:#fff;color:var(--ink);width:100%}button.action{border:1px solid var(--green);border-radius:9px;padding:9px 13px;background:var(--green);color:white;font-weight:750;cursor:pointer}button.secondary{background:#fff;color:var(--dark);border-color:var(--line)}button.danger{background:#fff;color:var(--red);border-color:#e7caca}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}.item{border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0;background:#fff}.item p{margin:6px 0;color:var(--muted);font-size:.9rem}.pill{display:inline-block;border-radius:99px;background:var(--mint);color:var(--dark);padding:2px 8px;font-size:.76rem;font-weight:750}.pill.warn{background:var(--gold);color:#79531b}.pill.bad{background:#fff0f0;color:var(--red)}.feature-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.feature-head strong{display:block}.feature-controls{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;margin-top:10px}.empty{padding:22px;text-align:center;border:1px dashed #cbd8cf;border-radius:11px;color:var(--muted)}.small{font-size:.85rem}footer{padding:0 0 30px;color:var(--muted)}.field{display:grid;gap:5px;margin:12px 0}.field label{font-weight:700}.notice{padding:12px;border-radius:10px;background:#f7faf7;border:1px solid var(--line);margin:12px 0}.hidden{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:4px;padding:8px}.side button{white-space:nowrap;width:auto}.hero{padding:19px}.feature-controls{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="head"><a class="brand" href="dashboard.html">⌘ ConfigKit · Platform Owner</a><nav><a href="dashboard.html">Dashboard</a><a href="admin-portal.html">Admin portal</a><a href="account-settings.html">Account</a></nav></div></header>
+<main>
+<section class="hero"><div class="eyebrow">CONFIGKIT · PLATFORM CONTROL</div><h1>Owner console</h1><p class="muted">Manage platform-level feature availability, review platform health and appoint additional Owners. Every privileged change is checked by Supabase and written to the Owner audit log.</p><div id="identity" class="small muted">Verifying sign-in…</div></section>
+<div id="status" class="status" role="status" aria-live="polite">Connecting to ConfigKit…</div>
+<section id="console" class="hidden">
+<div class="metrics" id="metrics"></div>
+<div class="layout">
+<aside class="side panel" aria-label="Owner sections">
+<button class="active" data-tab="overview">Overview</button><button data-tab="features">Feature catalogue · 60</button><button data-tab="owners">Owner appointments</button><button data-tab="audit">Audit history</button>
+</aside>
+<section class="panel">
+<div class="tab active" id="tab-overview"><h2>Platform overview</h2><p class="muted">Aggregated operational counts only. This console does not expose customer messages, files, passwords, payment credentials or private workspace content.</p><div id="overview" class="cards"></div><div class="notice small">Feature catalogue entries are rollout controls/entitlement definitions. A feature changes in the product only after its application code checks the corresponding key. Do not treat a catalogue entry alone as proof that a complete product workflow has shipped.</div></div>
+<div class="tab" id="tab-features"><h2>Work and Organisation / Enterprise features</h2><p class="muted">60 catalogue entries: 30 Work and 30 Organisation / Enterprise. Use the state selector to mark availability, preview, planned or disabled. The enabled switch is a central registry value.</p><div class="toolbar"><input id="feature-search" placeholder="Search features"><select id="audience-filter"><option value="all">All account types</option><option value="work">Work · 30</option><option value="organisation_enterprise">Organisation / Enterprise · 30</option></select></div><div id="features" class="cards"></div></div>
+<div class="tab" id="tab-owners"><h2>Owner appointments</h2><p class="muted">The initial Owner remains in place. Only an existing Owner can appoint another Owner. Appointments and revocations are audited; the final Owner cannot be removed.</p><form id="grant-form"><div class="field"><label for="owner-user-id">Existing ConfigKit account user ID</label><input id="owner-user-id" required placeholder="UUID from the account record"></div><div class="field"><label for="owner-note">Appointment note</label><input id="owner-note" maxlength="500" value="Appointed by ConfigKit platform owner"></div><button class="action" type="submit">Appoint Owner</button></form><div id="owners-list" class="cards"></div></div>
+<div class="tab" id="tab-audit"><h2>Owner audit history</h2><p class="muted">Recent feature changes and Owner appointments.</p><div id="audit-list"></div></div>
+<div class="toolbar"><button class="action secondary" id="refresh">↻ Refresh console</button></div>
+</section>
+</div>
+</section>
+</main>
+<footer>ConfigKit Platform Owner Console · Server-side authorization is authoritative.</footer>
+<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{};let db,user,features=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(message,type=''){const el=$('status');el.textContent=message;el.className='status '+type}
+function metric(label,value){return '<div class="metric"><strong>'+esc(value??0)+'</strong><span>'+esc(label)+'</span></div>'}
+function date(value){return value?new Date(value).toLocaleString():'—'}
+async function rpc(name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
+async function load(){
+ const [summary,featureRows,owners,audit]=await Promise.all([
+  rpc('configkit_owner_dashboard_summary'),
+  db.from('configkit_platform_features').select('feature_key,audience,category,name,description,enabled,rollout_state,updated_at,updated_by').order('audience').order('category').order('name'),
+  rpc('configkit_owner_list_owners'),
+  db.from('configkit_platform_audit_logs').select('id,actor_id,action,entity_type,entity_key,details,created_at').order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(featureRows.error)throw featureRows.error;if(audit.error)throw audit.error;
+ features=featureRows.data||[];
+ $('metrics').innerHTML=[metric('Registered accounts',summary.users),metric('Workspaces',summary.workspaces),metric('Cloud workspaces',summary.cloud_workspaces),metric('Business workspaces',summary.business_workspaces),metric('Feature catalogue',summary.features_total),metric('Enabled entries',summary.features_enabled),metric('Owners',summary.owners),metric('Audit events · 7 days',summary.recent_audit)].join('');
+ $('overview').innerHTML=[['Registered accounts',summary.users],['Cloud workspaces',summary.cloud_workspaces],['Business workspaces',summary.business_workspaces],['Feature catalogue',summary.features_total+' total · '+summary.features_enabled+' enabled'],['Owner appointments',summary.owners],['Audit events in the last 7 days',summary.recent_audit]].map(([k,v])=>'<article class="item"><strong>'+esc(k)+'</strong><p>'+esc(v)+'</p></article>').join('');
+ renderFeatures();renderOwners(owners||[]);renderAudit(audit.data||[]);
+}
+function renderFeatures(){
+ const term=$('feature-search').value.trim().toLowerCase(),aud=$('audience-filter').value;
+ const rows=features.filter(f=>(aud==='all'||f.audience===aud)&&[f.name,f.description,f.category,f.feature_key].some(v=>String(v||'').toLowerCase().includes(term)));
+ $('features').innerHTML=rows.length?rows.map(f=>'<article class="item" data-key="'+esc(f.feature_key)+'"><div class="feature-head"><div><strong>'+esc(f.name)+'</strong><span class="small muted">'+esc(f.category)+' · '+(f.audience==='work'?'Work':'Organisation / Enterprise')+'</span></div><span class="pill '+(f.rollout_state==='planned'?'warn':f.rollout_state==='disabled'?'bad':'')+'">'+esc(f.rollout_state)+'</span></div><p>'+esc(f.description)+'</p><div class="feature-controls"><select data-state="'+esc(f.feature_key)+'" aria-label="Rollout state for '+esc(f.name)+'"><option value="available" '+(f.rollout_state==='available'?'selected':'')+'>Available</option><option value="preview" '+(f.rollout_state==='preview'?'selected':'')+'>Preview</option><option value="planned" '+(f.rollout_state==='planned'?'selected':'')+'>Planned</option><option value="disabled" '+(f.rollout_state==='disabled'?'selected':'')+'>Disabled</option></select><button class="action '+(f.enabled?'secondary':'')+'" data-toggle="'+esc(f.feature_key)+'" data-enabled="'+(!f.enabled)+'">'+(f.enabled?'Enabled':'Disabled')+'</button></div></article>').join(''): '<div class="empty">No features match this search.</div>';
+ $('features').querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click',async()=>{try{await rpc('configkit_owner_update_feature',{p_feature_key:b.dataset.toggle,p_enabled:b.dataset.enabled==='true'});await load();show('Feature registry updated.','good')}catch(e){show(e.message,'error')}}));
+ $('features').querySelectorAll('[data-state]').forEach(s=>s.addEventListener('change',async()=>{try{const f=features.find(x=>x.feature_key===s.dataset.state);await rpc('configkit_owner_update_feature',{p_feature_key:f.feature_key,p_enabled:f.enabled,p_rollout_state:s.value});await load();show('Feature rollout state updated.','good')}catch(e){show(e.message,'error')}}));
+}
+function renderOwners(rows){$('owners-list').innerHTML=rows.length?rows.map(o=>'<article class="item"><strong>'+esc(o.email||'Account without email')+'</strong><p class="small">User ID: '+esc(o.user_id)+'</p><p class="small">Granted: '+esc(date(o.granted_at))+'</p><p>'+esc(o.note||'')+'</p>'+(o.user_id!==user.id?'<button class="action danger" data-revoke="'+esc(o.user_id)+'">Revoke Owner</button>':'<span class="pill">Current session</span>')+'</article>').join(''):'<div class="empty">No Owner accounts were returned.</div>';
+ $('owners-list').querySelectorAll('[data-revoke]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Revoke this Owner appointment? This will be recorded in the audit log.'))return;try{await rpc('configkit_owner_revoke_owner',{p_user_id:b.dataset.revoke,p_note:'Revoked from Owner Console'});await load();show('Owner appointment revoked.','good')}catch(e){show(e.message,'error')}}));
+}
+function renderAudit(rows){$('audit-list').innerHTML=rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th align="left">When</th><th align="left">Action</th><th align="left">Entity</th><th align="left">Details</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(date(r.created_at))+'</td><td>'+esc(r.action)+'</td><td>'+esc(r.entity_type)+' · '+esc(r.entity_key||'—')+'</td><td><code>'+esc(JSON.stringify(r.details||{}))+'</code></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No Owner audit events yet.</div>'}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id==='tab-'+b.dataset.tab))}));
+$('feature-search').addEventListener('input',renderFeatures);$('audience-filter').addEventListener('change',renderFeatures);
+$('grant-form').addEventListener('submit',async e=>{e.preventDefault();const id=$('owner-user-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){show('Enter a valid account UUID.','error');return}try{const result=await rpc('configkit_owner_grant_owner',{p_user_id:id,p_note:$('owner-note').value.trim()});$('grant-form').reset();await load();show(result.already_owner?'That account is already an Owner.':'Owner appointment created.','good')}catch(e){show(e.message,'error')}});
+$('refresh').addEventListener('click',()=>load().then(()=>show('Owner console refreshed.','good')).catch(e=>show(e.message,'error')));
+async function start(){
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('Authentication configuration is unavailable. Check auth-config.js.');
+ db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ if(!data.session){$('identity').textContent='Not signed in.';show('Sign in to ConfigKit before opening the Owner Console.','error');return}
+ user=data.session.user;$('identity').textContent='Signed in · '+(user.email||user.id);
+ // The database RPC is the authority; no browser-side user ID or metadata grants Owner access.
+ await rpc('configkit_owner_dashboard_summary');
+ $('console').classList.remove('hidden');await load();show('Owner access verified by Supabase.','good');
+}
+start().catch(e=>{console.error('Owner console:',e);show(e.message||'Could not verify Owner access.','error')});
+})();
+</script>
+</body></html>
