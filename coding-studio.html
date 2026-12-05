@@ -618,16 +618,16 @@ Blockly.Python.forBlock.ckx_shuffle_copy=(b,g)=>'(lambda _items: __import__("ran
  Blockly.Blocks.ckx_storage_delete={init(){this.appendValueInput('KEY').setCheck('String').appendField('delete saved key');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(185)}};
  Blockly.Blocks.ckx_storage_clear={init(){this.appendDummyInput().appendField('clear all project saved data');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(185)}};
  const storageInput=(b,g,n,d)=>g.valueToCode(b,n,g.ORDER_NONE)||d;
- Blockly.JavaScript.forBlock.ckx_storage_set=(b,g)=>'window.ConfigKitDataStore.set('+storageInput(b,g,'KEY','""')+','+storageInput(b,g,'VALUE','null')+');\\n';
+ Blockly.JavaScript.forBlock.ckx_storage_set=(b,g)=>'window.ConfigKitDataStore.set('+storageInput(b,g,'KEY','""')+','+storageInput(b,g,'VALUE','null')+');\n';
  Blockly.JavaScript.forBlock.ckx_storage_get=(b,g)=>['window.ConfigKitDataStore.get('+storageInput(b,g,'KEY','""')+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
  Blockly.JavaScript.forBlock.ckx_storage_has=(b,g)=>['window.ConfigKitDataStore.has('+storageInput(b,g,'KEY','""')+')',Blockly.JavaScript.ORDER_FUNCTION_CALL];
- Blockly.JavaScript.forBlock.ckx_storage_delete=(b,g)=>'window.ConfigKitDataStore.remove('+storageInput(b,g,'KEY','""')+');\\n';
- Blockly.JavaScript.forBlock.ckx_storage_clear=()=>'window.ConfigKitDataStore.clear();\\n';
- Blockly.Python.forBlock.ckx_storage_set=(b,g)=>'project_storage = globals().setdefault("project_storage", {})\\nproject_storage[str('+storageInput(b,g,'KEY',"''")+')] = '+storageInput(b,g,'VALUE','None')+'\\n';
+ Blockly.JavaScript.forBlock.ckx_storage_delete=(b,g)=>'window.ConfigKitDataStore.remove('+storageInput(b,g,'KEY','""')+');\n';
+ Blockly.JavaScript.forBlock.ckx_storage_clear=()=>'window.ConfigKitDataStore.clear();\n';
+ Blockly.Python.forBlock.ckx_storage_set=(b,g)=>'project_storage = globals().setdefault("project_storage", {})\nproject_storage[str('+storageInput(b,g,'KEY',"''")+')] = '+storageInput(b,g,'VALUE','None')+'\n';
  Blockly.Python.forBlock.ckx_storage_get=(b,g)=>'globals().get("project_storage", {}).get(str('+storageInput(b,g,'KEY',"''")+'))';
  Blockly.Python.forBlock.ckx_storage_has=(b,g)=>'(str('+storageInput(b,g,'KEY',"''")+') in globals().get("project_storage", {}))';
- Blockly.Python.forBlock.ckx_storage_delete=(b,g)=>'globals().get("project_storage", {}).pop(str('+storageInput(b,g,'KEY',"''")+'), None)\\n';
- Blockly.Python.forBlock.ckx_storage_clear=()=>'globals().setdefault("project_storage", {}).clear()\\n';
+ Blockly.Python.forBlock.ckx_storage_delete=(b,g)=>'globals().get("project_storage", {}).pop(str('+storageInput(b,g,'KEY',"''")+'), None)\n';
+ Blockly.Python.forBlock.ckx_storage_clear=()=>'globals().setdefault("project_storage", {}).clear()\n';
 
  // JSON & Structured Data — conversion and inspection helpers.
  Blockly.Blocks.ckx_json_stringify={init(){this.appendValueInput('VALUE').appendField('convert value to JSON text');this.setOutput(true,'String');this.setColour(260)}};
