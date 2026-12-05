@@ -32,7 +32,7 @@
 </section>
 </main>
 <footer>ConfigKit Platform Owner Console · Server-side authorization is authoritative.</footer>
-<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{};let db,user,features=[];
@@ -70,7 +70,7 @@ $('feature-search').addEventListener('input',renderFeatures);$('audience-filter'
 $('grant-form').addEventListener('submit',async e=>{e.preventDefault();const id=$('owner-user-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){show('Enter a valid account UUID.','error');return}try{const result=await rpc('configkit_owner_grant_owner',{p_user_id:id,p_note:$('owner-note').value.trim()});$('grant-form').reset();await load();show(result.already_owner?'That account is already an Owner.':'Owner appointment created.','good')}catch(e){show(e.message,'error')}});
 $('refresh').addEventListener('click',()=>load().then(()=>show('Owner console refreshed.','good')).catch(e=>show(e.message,'error')));
 async function start(){
- if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('Authentication configuration is unavailable. Check auth-config.js.');
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('Authentication configuration is unavailable. Check auth-config.js?v=auth-activity-20261205.');
  db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await db.auth.getSession();if(error)throw error;
  if(!data.session){$('identity').textContent='Not signed in.';show('Sign in to ConfigKit before opening the Owner Console.','error');return}
