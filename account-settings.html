@@ -183,7 +183,7 @@
           <div class="field"><label for="instagram-url">Instagram</label><input id="instagram-url" type="url" maxlength="2048" placeholder="https://instagram.com/username"></div>
           <div class="field"><label for="youtube-url">YouTube</label><input id="youtube-url" type="url" maxlength="2048" placeholder="https://youtube.com/@username"></div>
           <div class="field"><label for="facebook-url">Facebook</label><input id="facebook-url" type="url" maxlength="2048" placeholder="https://facebook.com/username"></div>
-          <div class="field"><label for="account-type">Account type</label><select id="account-type" name="accountType"><option value="personal">Personal account</option><option value="developer">Developer account</option><option value="education">Education account</option><option value="work">Work account</option><option value="organization">Organization account</option></select></div>
+          <div class="field"><label for="account-type">Account type</label><select id="account-type" name="accountType"><option value="personal">Personal account</option><option value="developer">Developer account</option><option value="education">Education account</option><option value="work">Work account</option><option value="organization">Organization account</option><option value="enterprise">Enterprise account</option></select></div>
           <div class="field" id="workplace-field" hidden><label for="workplace">Company or workplace</label><input id="workplace" name="workplace" maxlength="120" autocomplete="organization" placeholder="Name of your company or workplace"></div>
           <div class="field" id="institution-field" hidden><label for="institution">School or educational institution</label><input id="institution" name="institution" maxlength="120" autocomplete="organization" placeholder="Name of your school or institution"></div>
           <div class="field" id="organization-field" hidden><label for="organization-name">Organization name</label><input id="organization-name" name="organizationName" maxlength="120" autocomplete="organization" placeholder="Name of your organization"></div>
@@ -1598,7 +1598,7 @@
           avatarUploadButton.disabled = true;
         }
       });
-      const validAccountTypes = ['personal', 'developer', 'education', 'work', 'organization'];
+      const validAccountTypes = ['personal', 'developer', 'education', 'work', 'organization', 'enterprise'];
       accountTypeInput.value = validAccountTypes.includes(metadata.account_type) ? metadata.account_type : 'personal';
       workplaceInput.value = metadata.workplace || '';
       institutionInput.value = metadata.institution || '';
@@ -1608,7 +1608,7 @@
         const type = accountTypeInput.value;
         const isWork = type === 'work';
         const isEducation = type === 'education';
-        const isOrganization = type === 'organization';
+        const isOrganization = type === 'organization' || type === 'enterprise';
         document.getElementById('workplace-field').hidden = !isWork;
         workplaceInput.required = isWork;
         document.getElementById('institution-field').hidden = !isEducation;
@@ -1782,7 +1782,7 @@
           updatedMetadata.institution = institutionInput.value.trim();
           delete updatedMetadata.workplace;
           delete updatedMetadata.organization_name;
-        } else if (accountTypeInput.value === 'organization') {
+        } else if (accountTypeInput.value === 'organization' || accountTypeInput.value === 'enterprise') {
           updatedMetadata.organization_name = organizationNameInput.value.trim();
           delete updatedMetadata.workplace;
           delete updatedMetadata.institution;
