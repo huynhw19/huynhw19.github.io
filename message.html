@@ -49,4 +49,5 @@ async function openCallConversation(){ $('chat-title').textContent='Call';$('cha
 $('endCall').addEventListener('click',async()=>{try{const peer=await findPeer();await sendSignal('hangup',{},peer);await client.from('configkit_call_sessions').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',activeCallId)}catch(_){}await cleanupCall();say('Call ended.')});
 await loadConversations();setInterval(()=>{incomingCalls().catch(()=>{})},4000);
 })();
-</script></body></html>
+</script>  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
+</body></html>
