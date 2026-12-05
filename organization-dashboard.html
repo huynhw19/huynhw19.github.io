@@ -1,143 +1,25 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Organization workspace and getting-started guide for ConfigKit profile tools.">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Organization dashboard — ConfigKit</title>
-  <style>
-    :root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--white:#fff;--green:#226b51;--green-dark:#174b39;--mint:#e8f4ed;--red:#9b3030;--shadow:0 12px 32px rgba(23,35,31,.08)}
-    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--green)}header,main,footer{width:min(100% - 32px,1000px);margin:0 auto}header{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line)}.brand{font-weight:700;text-decoration:none;color:var(--ink)}nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}button,.button{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:.7rem;padding:.65rem .9rem;background:var(--white);color:var(--ink);cursor:pointer}button:hover,.button:hover{border-color:var(--green)}main{padding:2rem 0 3rem}.status,.card,.welcome{background:var(--white);border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}.status{padding:1rem;margin:1rem 0}.status.error{color:var(--red)}.welcome{padding:1.5rem;margin:1rem 0 1.25rem}.eyebrow{display:inline-block;padding:.3rem .7rem;border-radius:999px;background:var(--mint);color:var(--green-dark);font-size:.85rem;font-weight:700}.badge{display:inline-block;margin-left:.4rem;padding:.25rem .65rem;background:var(--mint);border-radius:999px;color:var(--green-dark);font-size:.85rem;font-weight:700}h1{margin:.65rem 0;font-size:clamp(2rem,5vw,3rem);line-height:1.15}h2{margin:.1rem 0 .6rem}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin:1rem 0 2rem}.card{padding:1.2rem}.card p{margin:.35rem 0 .8rem;color:var(--muted)}.getting-started ol{padding-left:1.4rem}.getting-started li{padding:.25rem 0}.notice{padding:.9rem 1rem;margin-top:1rem;border-radius:.75rem;background:#fff7e8;border:1px solid #f0dfbd}.footer{padding:1.5rem 0 2rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:600px){header{padding:.8rem 0;align-items:flex-start;flex-direction:column}nav{gap:.65rem}}
-  </style>
-  <link rel="stylesheet" href="brand.css?v=1">
-  <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
-</head>
-<body>
-  <header>
-    <a class="brand" href="index.html">⌘ ConfigKit</a>
-    <nav aria-label="Account navigation">
-      <a href="dashboard.html">Main dashboard</a>
-      <a href="account-settings.html">Account settings</a>
-      <a href="workspace-settings.html?workspace=organization">⚙️ Settings &amp; ‼️ Danger Zone</a>
-      <button id="signout" type="button" hidden>Sign out</button>
-    </nav>
-  </header>
-
-  <main>
-    <p id="status" class="status" role="status" aria-live="polite">Checking your sign-in…</p>
-    <div id="organization-dashboard" hidden>
-      <section class="welcome" aria-labelledby="welcome-title">
-        <span class="eyebrow">Organization workspace</span>
-        <span id="account-type-badge" class="badge">Organization account</span>
-        <h1 id="welcome-title">Welcome to your ConfigKit workspace</h1>
-        <p id="organization-label" class="muted"></p>
-        <p class="muted">Use this page as a starting point for building and reviewing configuration profiles for your organization.</p>
-        <div class="notice"><strong>Account scope:</strong> Organization name and account type are self-declared profile details. This demo does not verify organizations, provide organization-managed access, manage members, or store profiles.</div>
-      </section>
-
-      <section class="card getting-started" aria-labelledby="getting-started-title">
-        <h2 id="getting-started-title">Getting started with ConfigKit for your organization</h2>
-        <p class="muted">A practical checklist for creating profiles and reviewing them before using them with your team.</p>
-        <ol>
-          <li><strong>Choose a profile builder.</strong> Use <a href="mobileconfig-builder.html">Mobileconfig Studio</a> to combine supported payloads, or start with the focused <a href="index.html#wifi-builder">Wi‑Fi</a>, <a href="dns-builder.html">DNS</a>, or <a href="webclip-builder.html">web clip</a> builder.</li>
-          <li><strong>Review before use.</strong> Open <a href="prepare-profile.html">Prepare or inspect a profile</a> to examine its XML and metadata. Compare settings with <a href="examples.html">examples</a> and read the <a href="safety.html">safety guidance</a>.</li>
-          <li><strong>Test carefully.</strong> Try the unsigned profile on a test device first. Confirm the payloads, network settings, and intended device behavior before distributing it.</li>
-          <li><strong>Share through approved channels.</strong> Use your organization’s established device-management and communication processes. Do not send passwords or sensitive profile contents through public channels.</li>
-          <li><strong>Keep sensitive data local and protected.</strong> ConfigKit generates profiles in your browser and does not store the generated profile XML or Wi‑Fi credentials. Treat downloaded profiles as sensitive files.</li>
-        </ol>
-      </section>
-
-      <h2>Organization tools</h2>
-      <section class="grid" aria-label="Organization profile tools">
-        <article class="card"><h2>Mobileconfig Studio</h2><p>Combine supported Wi‑Fi, web clip, and encrypted DNS payloads into a profile.</p><a href="mobileconfig-builder.html">Open Mobileconfig Studio →</a></article>
-        <article class="card"><h2>Build a Wi‑Fi profile</h2><p>Create a Wi‑Fi configuration in your browser and download it for review.</p><a href="index.html#wifi-builder">Open Wi‑Fi builder →</a></article>
-        <article class="card"><h2>Build a DNS profile</h2><p>Configure a DNS-over-HTTPS or DNS-over-TLS resolver.</p><a href="dns-builder.html">Open DNS builder →</a></article>
-        <article class="card"><h2>Inspect a profile</h2><p>Review local XML, profile metadata, and payload types before use.</p><a href="prepare-profile.html">Open profile inspector →</a></article>
-        <article class="card"><h2>Groups</h2><p>Explore the existing ConfigKit group tools. These are separate from organization account membership.</p><a href="groups.html">Open groups →</a></article>
-        <article class="card"><h2>Account settings</h2><p>Review your sign-in and profile details.</p><a href="account-settings.html">Manage account →</a></article>
-      </section>
-      <p class="muted"><strong>Privacy reminder:</strong> Do not put credentials, private keys, or other secrets into profile fields unless you understand the consequences and have authorization. Review generated files before installing or sharing them.</p>
-    </div>
-  </main>
-
-  <footer class="footer">ConfigKit · Independent mobileconfig builder demo · <a href="safety.html">Safety &amp; contact</a></footer>
-
-  <script src="auth-config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    (() => {
-      const status = document.getElementById('status');
-      const dashboard = document.getElementById('organization-dashboard');
-      const signout = document.getElementById('signout');
-      const config = window.CONFIGKIT_AUTH || {};
-      const setStatus = (message, isError = false) => {
-        status.hidden = false;
-        status.classList.toggle('error', isError);
-        status.textContent = message;
-      };
-
-      if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) {
-        setStatus('Authentication is not configured. Ask the site owner to finish Supabase setup.', true);
-        return;
-      }
-
-      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-        auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}
-      });
-
-      async function renderSession() {
-        try {
-          const {data, error} = await client.auth.getSession();
-          if (error) throw error;
-          if (!data.session) {
-            window.location.replace('login.html');
-            return;
-          }
-
-          const user = data.session.user;
-          const metadata = user.user_metadata || {};
-          const isOwnerTester = user.id === 'dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
-          if (metadata.account_type !== 'organization' && !isOwnerTester) {
-            setStatus('This page is available only to accounts marked as organization accounts. Account types are self-declared.');
-            const link = document.createElement('a');
-            link.href = 'dashboard.html';
-            link.textContent = ' Return to the main dashboard.';
-            status.append(link);
-            return;
-          }
-
-          document.getElementById('welcome-title').textContent = metadata.display_name
-            ? `Welcome, ${metadata.display_name}`
-            : 'Welcome to your ConfigKit workspace';
-          document.getElementById('organization-label').textContent = isOwnerTester ? 'Owner testing access · Huynhw19' : metadata.organization_name
-            ? `Organization: ${metadata.organization_name}`
-            : (user.email ? `Signed in as ${user.email}` : 'Organization account signed in.');
-          status.hidden = true;
-          dashboard.hidden = false;
-          signout.hidden = false;
-        } catch (error) {
-          setStatus(error.message || 'Could not check your sign-in. Please refresh and try again.', true);
-        }
-      }
-
-      signout.addEventListener('click', async () => {
-        signout.disabled = true;
-        const {error} = await client.auth.signOut();
-        signout.disabled = false;
-        if (error) {
-          setStatus('Could not sign out. Please try again.', true);
-          return;
-        }
-        window.location.replace('login.html');
-      });
-
-      client.auth.onAuthStateChange((_event, session) => {
-        if (!session) window.location.replace('login.html');
-      });
-      void renderSession();
-    })();
-  </script>
-  <script src="/cookie-consent.js?v=2" defer></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Organization Dashboard with 30 ConfigKit workspace features backed by Supabase."><title>Organization Dashboard — ConfigKit</title>
+<link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--white:#fff;--green:#226b51;--green-dark:#174b39;--mint:#e8f4ed;--red:#9b3030}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header,main,footer{width:min(100% - 32px,1120px);margin:0 auto}header{padding:18px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}nav{display:flex;gap:14px;flex-wrap:wrap}main{padding:24px 0 48px}.hero,.panel,.feature-card{background:var(--white);border:1px solid var(--line);border-radius:16px}.hero{padding:clamp(20px,4vw,32px);margin-bottom:18px}.eyebrow,.role-pill{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--mint);color:var(--green-dark);font-size:.82rem;font-weight:700}.hero h1{margin:8px 0;font-size:clamp(2rem,5vw,2.8rem);line-height:1.12}.muted{color:var(--muted)}.status{padding:12px 14px;background:var(--mint);border-radius:10px;margin:12px 0}.status.error{background:#fff0ef;color:var(--red)}.metrics,.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric,.panel{padding:16px}.metric strong{display:block;font-size:1.6rem}.feature-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 12px}.feature-toolbar input,.panel input,.panel textarea,.panel select{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbd6d0;border-radius:9px;background:#fff;color:var(--ink)}.feature-toolbar input{max-width:360px}.feature-card{padding:15px;min-height:174px;display:flex;flex-direction:column;gap:7px}.feature-number{font-size:.75rem;color:var(--green);font-weight:800;letter-spacing:.08em}.feature-card h3{font-size:1.02rem;margin:0}.feature-card p{margin:0;color:var(--muted);font-size:.92rem;flex:1}.feature-link{font-weight:700;text-decoration:none}.panel{margin:18px 0}.panel h2{margin:0 0 8px}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.panel label{display:block;font-weight:650;margin:9px 0 5px}.panel textarea{min-height:80px;resize:vertical}.panel button,.button-secondary{font:inherit;border:0;border-radius:8px;padding:9px 13px;background:var(--green);color:#fff;cursor:pointer;margin-top:10px}.panel button:disabled{opacity:.6;cursor:wait}.button-secondary{background:var(--mint);color:var(--green-dark)}.data-list{display:grid;gap:9px;margin-top:12px}.data-item{border:1px solid var(--line);border-radius:10px;padding:12px}.data-item p{margin:6px 0}.data-item small{display:block}.inline-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.inline-actions select,.data-item select{width:auto;min-width:130px}.empty-state{color:var(--muted);padding:8px 0}.role-pill{margin-top:8px}.small-note{font-size:.88rem;color:var(--muted)}footer{padding:18px 0 28px;color:var(--muted)}[hidden]{display:none!important}
+</style></head><body>
+<header><a href="dashboard.html">← Main dashboard</a><nav><a href="account-settings.html">Account settings</a><a href="workspace-settings.html?workspace=organization">Workspace preferences</a><a href="support.html">Support</a><button id="signout" class="button-secondary" type="button">Sign out</button></nav></header>
+<main><p id="workspace-status" class="status" role="status" aria-live="polite">Connecting to Supabase…</p>
+<div id="workspace-app" data-workspace-type="organization" hidden>
+<section class="hero" id="workspace-overview"><span class="eyebrow" id="workspace-type-label">Organization Dashboard</span><h1>Organization Dashboard</h1><p id="workspace-description" class="muted">A shared workspace for organisation members, projects, tasks, announcements and governance.</p><p><strong id="workspace-name">Loading workspace…</strong> · <span id="workspace-owner-label">Checking role…</span></p>
+<div class="metrics"><div class="metric panel"><span class="muted">Members</span><strong id="metric-members">0</strong></div><div class="metric panel"><span class="muted">Open tasks</span><strong id="metric-tasks">0</strong></div><div class="metric panel"><span class="muted">Active projects</span><strong id="metric-projects">0</strong></div><div class="metric panel"><span class="muted">Announcements</span><strong id="metric-announcements">0</strong></div></div></section>
+<div class="feature-toolbar"><div><h2>Workspace features</h2><span id="feature-count" class="muted">30 features</span></div><input id="feature-search" type="search" placeholder="Search workspace features" aria-label="Search workspace features"></div>
+<section id="feature-grid" class="feature-grid" aria-label="Workspace features"></section>
+<section class="panel" id="tasks-panel"><h2>Shared task board</h2><p class="muted">Tasks are stored in Supabase and visible to active workspace members. Creators and workspace admins can update or delete each task.</p><form id="task-form"><div class="form-grid"><div><label for="task-title">Task title</label><input id="task-title" maxlength="160" required></div><div><label for="task-priority">Priority</label><select id="task-priority"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div><div><label for="task-due">Due date</label><input id="task-due" type="date"></div></div><label for="task-description">Description</label><textarea id="task-description" maxlength="3000"></textarea><button id="task-submit" type="submit">Add task</button></form><div id="task-list" class="data-list"></div></section>
+<section class="panel" id="projects-panel"><h2>Workspace projects</h2><p class="muted">Owners, admins and managers can create projects. All active members can view them.</p><form id="project-form"><div class="form-grid"><div><label for="project-name">Project name</label><input id="project-name" maxlength="140" required></div><div><label for="project-description">Description</label><input id="project-description" maxlength="3000"></div></div><button id="project-submit" type="submit">Create project</button></form><div id="project-list" class="data-list"></div></section>
+<section class="panel" id="members-panel"><h2>Member directory &amp; roles</h2><p id="role-note" class="small-note">Loading membership…</p><div id="member-list" class="data-list"></div></section>
+<section class="panel" id="announcements-panel"><h2>Workspace announcements</h2><p class="muted">Owners and admins can publish announcements to active members.</p><form id="announcement-form"><label for="announcement-title">Announcement title</label><input id="announcement-title" maxlength="160" required><label for="announcement-body">Message</label><textarea id="announcement-body" maxlength="5000" required></textarea><button id="announcement-submit" type="submit">Publish announcement</button></form><div id="announcement-list" class="data-list"></div></section>
+<section class="panel" id="settings-panel"><h2>Workspace settings</h2><p id="settings-role-note" class="small-note">Workspace settings are managed by the owner or an admin.</p><form id="workspace-settings-form" hidden><div class="form-grid"><div><label for="workspace-name-input">Workspace name</label><input id="workspace-name-input" maxlength="120" required></div><div><label for="workspace-department">Department</label><input id="workspace-department" maxlength="120"></div><div><label for="workspace-team">Team</label><input id="workspace-team" maxlength="120"></div><div><label for="workspace-timezone">Time zone</label><input id="workspace-timezone" maxlength="80"></div></div><label for="workspace-description-input">Workspace description</label><textarea id="workspace-description-input" maxlength="1000"></textarea><button id="settings-save" type="submit">Save workspace settings</button></form><button id="settings-prefill" class="button-secondary" type="button">Load current settings</button></section>
+<section class="panel" id="audit-panel"><h2>Workspace audit trail</h2><p class="muted">The database records workspace membership, task, project and announcement changes. Audit details are available to owners and admins.</p><div id="audit-list" class="data-list"></div></section>
+<p class="small-note">Account type is a profile selection, not proof of employment or legal organisation status. Workspace access is controlled by Supabase membership and row-level security. Linked ConfigKit tools continue to use their existing permissions and sharing rules; this dashboard does not silently convert personal files into organisation-owned data.</p>
+</div></main><footer>ConfigKit · Supabase-backed workspaces</footer>
+<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script><script src="workspace-dashboard.js?v=20261205a"></script><script src="/cookie-consent.js?v=2" defer></script>
+</body></html>
