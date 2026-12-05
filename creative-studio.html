@@ -38,5 +38,6 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 <script>
 (()=>{const search=document.getElementById('tool-search'),cards=[...document.querySelectorAll('.card[data-category]')],filters=[...document.querySelectorAll('.filter')],empty=document.getElementById('empty-state');let category='all';function update(){const q=search.value.trim().toLowerCase();let shown=0;cards.forEach(card=>{const matchCategory=category==='all'||card.dataset.category===category;const matchText=(card.dataset.search+' '+card.innerText).toLowerCase().includes(q);const visible=matchCategory&&matchText;card.hidden=!visible;if(visible)shown++});empty.style.display=shown?'none':'block'}filters.forEach(btn=>btn.addEventListener('click',()=>{category=btn.dataset.filter;filters.forEach(item=>item.setAttribute('aria-pressed',String(item===btn)));update()}));search.addEventListener('input',update);})();
 </script>
+  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
 </body>
 </html>
