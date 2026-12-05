@@ -286,6 +286,66 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     }
   };
 
+  // One shared, accessible activity overlay for session checks and auth actions.
+  const activity = (() => {
+    let active = new Map();
+    let timer = null;
+    let overlay = null;
+    const ensure = () => {
+      if (overlay?.isConnected) return overlay;
+      const style = document.createElement('style');
+      style.id = 'ck-auth-activity-style';
+      style.textContent = `
+        #ck-auth-activity{position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;background:rgba(247,250,248,.82);backdrop-filter:blur(5px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility .18s ease}
+        #ck-auth-activity.ck-visible{opacity:1;visibility:visible;pointer-events:all}
+        #ck-auth-activity .ck-auth-card{display:grid;justify-items:center;gap:13px;min-width:210px;padding:24px 28px;border:1px solid #dce9e0;border-radius:20px;background:#fff;color:#174b39;box-shadow:0 18px 55px rgba(20,65,43,.16);font:700 14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+        #ck-auth-activity .ck-auth-mark{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:#176344;color:#fff;font:900 28px/1 system-ui,sans-serif;animation:ck-auth-bob .9s ease-in-out infinite}
+        #ck-auth-activity .ck-auth-ring{width:27px;height:27px;border:3px solid #dcece2;border-top-color:#176344;border-right-color:#75c9a4;border-radius:50%;animation:ck-auth-spin .7s linear infinite}
+        @keyframes ck-auth-spin{to{transform:rotate(360deg)}}
+        @keyframes ck-auth-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-4deg)}}
+        @media(prefers-reduced-motion:reduce){#ck-auth-activity *,#ck-auth-activity{animation:none!important;transition:none!important}}
+      `;
+      if (!document.getElementById(style.id)) document.head.append(style);
+      overlay = document.createElement('div');
+      overlay.id = 'ck-auth-activity';
+      overlay.setAttribute('role','status');
+      overlay.setAttribute('aria-live','polite');
+      overlay.setAttribute('aria-atomic','true');
+      overlay.innerHTML = '<div class="ck-auth-card"><div class="ck-auth-mark" aria-hidden="true">C</div><span class="ck-auth-label">Checking your session…</span><div class="ck-auth-ring" aria-hidden="true"></div></div>';
+      (document.body || document.documentElement).append(overlay);
+      return overlay;
+    };
+    const render = () => {
+      if (!active.size) {
+        if (overlay) overlay.classList.remove('ck-visible');
+        return;
+      }
+      const node = ensure();
+      node.querySelector('.ck-auth-label').textContent = [...active.values()].at(-1);
+      node.classList.add('ck-visible');
+    };
+    return {
+      begin(label) {
+        const id = Symbol('auth-activity');
+        active.set(id,label);
+        if (!timer) timer = setTimeout(() => { timer = null; render(); },120);
+        return () => {
+          active.delete(id);
+          if (!active.size) {
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (overlay) overlay.classList.remove('ck-visible');
+          } else render();
+        };
+      }
+    };
+  })();
+
+  window.CONFIGKIT_AUTH = window.CONFIGKIT_AUTH || {};
+  window.CONFIGKIT_AUTH.withActivity = (label, task) => {
+    const finish = activity.begin(label);
+    return Promise.resolve().then(task).finally(finish);
+  };
+
   const protectClient = client => {
     if (!client?.auth || client.auth.__configKitCaptcha) return client;
     const auth = client.auth;
@@ -368,6 +428,47 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
         args[1] = {...options, captchaToken};
       });
     }
+    // Wrap auth operations after CAPTCHA protection so every supported sign-in
+    // method, including OAuth and passkeys, gets the same visible feedback.
+    const activityLabels = {
+      getSession: 'Checking your session…',
+      signUp: 'Creating your account…',
+      signInWithPassword: 'Signing you in…',
+      signInWithOtp: 'Sending your sign-in link…',
+      signInWithOAuth: 'Connecting your sign-in provider…',
+      signInWithPasskey: 'Verifying your passkey…',
+      signInWithIdToken: 'Signing you in…',
+      signInWithSSO: 'Connecting your sign-in provider…',
+      verifyOtp: 'Verifying your sign-in…',
+      updateUser: 'Updating account settings…',
+      setSession: 'Restoring your session…',
+      refreshSession: 'Checking your session…',
+      resend: 'Sending verification…',
+      resetPasswordForEmail: 'Sending password reset…',
+      signOut: 'Signing you out…'
+    };
+    for (const [methodName,label] of Object.entries(activityLabels)) {
+      if (typeof auth[methodName] !== 'function' || auth[methodName].__configKitActivity) continue;
+      const original = auth[methodName].bind(auth);
+      const wrapped = (...args) => window.CONFIGKIT_AUTH.withActivity(label, () => original(...args));
+      wrapped.__configKitActivity = true;
+      auth[methodName] = wrapped;
+    }
+
+    // Account settings also persist profile/preferences through Supabase REST,
+    // not only auth.updateUser. Show the same feedback while those writes run.
+    if (location.pathname.endsWith('/account-settings.html') && !window.__configKitSettingsFetchActivity) {
+      window.__configKitSettingsFetchActivity = true;
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (resource, options = {}) => {
+        const url = typeof resource === 'string' ? resource : resource?.url || '';
+        const method = String(options.method || resource?.method || 'GET').toUpperCase();
+        const isSettingsWrite = url.includes('/rest/v1/') && ['POST','PUT','PATCH','DELETE'].includes(method);
+        if (!isSettingsWrite) return nativeFetch(resource,options);
+        return window.CONFIGKIT_AUTH.withActivity('Updating account settings…', () => nativeFetch(resource,options));
+      };
+    }
+
     config.trackSession?.(client);
     return client;
   };
