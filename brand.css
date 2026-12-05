@@ -1,13 +1,8 @@
-/* ConfigKit shared brand layer — v1.0 */
+/* ConfigKit shared brand layer — v1.1 */
 :root{
-  --ck-forest:#174B39;
-  --ck-green:#226B51;
-  --ck-mint:#75C9A4;
-  --ck-soft-mint:#E8F4ED;
-  --ck-ink:#17231F;
-  --ck-muted:#66736D;
-  --ck-paper:#F7F9F6;
-  --ck-line:#E4EAE6;
+  --ck-forest:#174B39;--ck-green:#226B51;--ck-mint:#75C9A4;
+  --ck-soft-mint:#E8F4ED;--ck-ink:#17231F;--ck-muted:#66736D;
+  --ck-paper:#F7F9F6;--ck-line:#E4EAE6;
 }
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ck-mint);outline-offset:2px}
@@ -15,3 +10,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .configkit-brand-symbol{display:inline-block;width:1.45em;height:1.45em;object-fit:contain;vertical-align:-.32em;flex:0 0 auto}
 .brand .configkit-brand-symbol{width:1.8rem;height:1.8rem}
 .logo .configkit-brand-symbol{width:100%;height:100%}
+/* Shared page-entry animation: automatically clears and never blocks interaction. */
+body:before{content:"C\A Loading ConfigKit";white-space:pre;position:fixed;z-index:2147483000;inset:0;display:grid;place-content:center;text-align:center;padding-top:0;background:rgba(247,250,248,.97);color:#174b39;font:800 17px/2 system-ui,sans-serif;letter-spacing:.01em;animation:ck-page-loader-out 1.65s ease 0s forwards;pointer-events:none}
+body:after{content:"";position:fixed;z-index:2147483001;left:calc(50% - 24px);top:calc(50% - 62px);width:48px;height:48px;border:4px solid #dcece2;border-top-color:#176344;border-right-color:#75c9a4;border-radius:50%;animation:ck-page-loader-spin .75s linear infinite,ck-page-loader-out 1.65s ease 0s forwards;pointer-events:none}
+@keyframes ck-page-loader-spin{to{transform:rotate(360deg)}}
+@keyframes ck-page-loader-out{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important;opacity:0!important;visibility:hidden!important}}
