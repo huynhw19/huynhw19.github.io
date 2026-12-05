@@ -63,7 +63,12 @@
       };
       const measureUpload = async bytes => {
         const body = new Uint8Array(bytes);
-        if (crypto.getRandomValues) crypto.getRandomValues(body);
+        if (crypto.getRandomValues) {
+          // Web Crypto limits each getRandomValues call to 65,536 bytes.
+          for (let offset = 0; offset < body.length; offset += 65536) {
+            crypto.getRandomValues(body.subarray(offset, Math.min(offset + 65536, body.length)));
+          }
+        }
         const started = performance.now();
         const response = await timedFetch(`${endpoint}/__up`, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body});
         if (!response.ok) throw new Error('Upload test failed.');
