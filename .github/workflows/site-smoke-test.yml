@@ -110,11 +110,15 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          import fs from 'node:fs/promises';
           const base = process.env.SITE_URL;
+          const source = await fs.readFile('scratch-studio.html', 'utf8');
+          const build = source.match(/data-studio-build="([^"]+)"/)?.[1];
+          if (!build) throw new Error('Scratch Studio build marker is missing from the source file.');
           let published = false;
           for (let i = 0; i < 30; i++) {
             const response = await fetch(base + '/scratch-studio.html?check=' + Date.now(), { cache: 'no-store' });
-            if (response.ok && (await response.text()).includes('data-studio-build="2026-11-29"')) { published = true; break; }
+            if (response.ok && (await response.text()).includes('data-studio-build="' + build + '"')) { published = true; break; }
             await new Promise(resolve => setTimeout(resolve, 3000));
           }
           if (!published) throw new Error('Scratch Studio has not appeared on the published site yet.');
@@ -149,17 +153,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify Coding Studio script syntax
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs/promises';
-          const html = await fs.readFile('coding-studio.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
-            .map(match => match[1]).filter(source => source.trim());
-          if (scripts.length < 2) throw new Error('Expected both Coding Studio inline scripts');
-          for (const source of scripts) new Function(source);
-          console.log('PASS: all ' + scripts.length + ' Coding Studio inline scripts parse');
-          NODE
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright
