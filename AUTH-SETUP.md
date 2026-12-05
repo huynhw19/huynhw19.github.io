@@ -8,19 +8,34 @@ The site is static GitHub Pages, so it must not contain OAuth client secrets or 
 2. Add the deployed site URL to the allowed redirect URLs, for example `https://huynhw19.github.io/login.html`. If you use a custom domain, add that URL too. Set the site URL to your actual deployed homepage.
 3. Copy the project URL and the publishable key (or legacy anon key) from the project's API settings. Put them into `auth-config.js` as `supabaseUrl` and `supabaseAnonKey`. These are intended for browser use; never put a `service_role` key or OAuth client secret in this repository.
 
-## 2. Enable GitHub OAuth
+## 2. Configure reliable Auth email delivery (required for magic links and password resets)
+
+Supabase's built-in email sender is intended for limited testing and is not a reliable production mail service. Configure a custom SMTP provider before relying on email confirmation, magic links, or password recovery.
+
+1. Choose an email provider that supports transactional SMTP (for example, Resend, Postmark, or Amazon SES).
+2. Use a domain you control for the sender address (for example, `auth@your-domain.example`). Verify the domain with the email provider and publish the exact SPF/DKIM DNS records it gives you. Add DMARC as recommended by the provider.
+3. In [Supabase Auth SMTP Settings](https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/smtp), enable custom SMTP and enter the provider's SMTP host, port, username, and password/API credential. Set the sender email to the verified address and use a recognizable sender name such as `ConfigKit`.
+4. Save the SMTP settings, then check the provider's email activity/event log for accepted, delivered, bounced, or blocked messages. A successful response from the Supabase Auth API alone does not prove delivery.
+5. In [Supabase Auth Email Templates](https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/templates), review the Magic Link and Reset Password templates. Keep the generated secure link in the message using Supabase's `{{ .ConfirmationURL }}` template variable. Do not replace it with a hard-coded URL.
+6. In [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/url-configuration), set the Site URL to `https://huynhw19.github.io` and allow `https://huynhw19.github.io/login.html` as a redirect URL. Add other callback URLs only when the site actually uses them.
+7. If your SMTP provider has click/link tracking, disable it for Auth messages so it cannot rewrite or consume Supabase's single-use authentication links.
+8. Test one magic-link request and one password-reset request, then verify both in the provider's delivery log. Check spam/junk and provider suppression/bounce lists if they are not delivered.
+
+**Important:** Do not put SMTP credentials, email-provider API keys, or Supabase service-role/secret keys in this GitHub repository or browser code. The SMTP credential belongs only in Supabase's dashboard. If you do not own a domain yet, you will need one before most providers can verify a sender domain.
+
+## 3. Enable GitHub OAuth
 
 1. Create a GitHub OAuth app in GitHub Developer Settings. Set its authorization callback URL to the Supabase project's provider callback URL shown in **Authentication → Providers → GitHub** (usually `https://<project-ref>.supabase.co/auth/v1/callback`).
 2. Copy the GitHub client ID and client secret into the Supabase GitHub provider configuration and enable the provider.
 
-## 3. Enable Bitbucket OAuth
+## 4. Enable Bitbucket OAuth
 
 1. In Bitbucket, open your workspace settings and create an **OAuth consumer** under **Apps and Features → OAuth consumers**.
 2. Set its callback URL to the Supabase project's provider callback URL shown under **Authentication → Providers → Bitbucket** (usually `https://<project-ref>.supabase.co/auth/v1/callback`). Grant the minimum permissions required; email and read access are generally sufficient.
 3. Copy the consumer key and secret into the Supabase Bitbucket provider settings, then enable the provider. Keep the consumer secret only in Supabase; never add it to this repository.
 4. The login page calls Supabase Auth with the `bitbucket` provider. Add `https://huynhw19.github.io/login.html` to the Supabase allowed redirect URLs if it is not already present.
 
-## 4. Enable Microsoft OAuth
+## 5. Enable Microsoft OAuth
 
 **Important:** Microsoft sign-in cannot be enabled from frontend code alone. Supabase requires an Azure/Microsoft Entra application registration with a client ID and client secret. Someone with permission to register applications in the relevant Entra tenant must create/provide these credentials and configure the Supabase Azure provider. Do not put the client secret in this GitHub repository.
 
@@ -31,7 +46,7 @@ The login page includes an enabled **Continue with Microsoft** button. It uses S
 3. Enable the Azure provider. The login page requests `openid email profile` scopes.
 
 
-## 5. Enable Figma OAuth
+## 6. Enable Figma OAuth
 
 1. Open the [Figma developer settings](https://www.figma.com/developers/apps) and create a new OAuth app.
 2. Configure its OAuth redirect/callback URL as the Supabase project's provider callback URL: `https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/callback`. If the Figma app setup asks for scopes, request only the scopes your app actually needs.
@@ -41,13 +56,13 @@ The login page includes an enabled **Continue with Microsoft** button. It uses S
 
 The Figma button is displayed by the site, but provider authentication will not succeed until the Figma app credentials are configured and Figma is enabled in Supabase.
 
-## 6. Phone authentication is not available on the website
+## 7. Phone authentication is not available on the website
 
 Phone-number sign-in and phone-based multi-factor authentication (SMS MFA) have been removed from the ConfigKit website. The login and Account settings pages use email/password, configured identity providers, authenticator-app TOTP and passkeys instead.
 
 This is a website-interface change only. It does not delete or modify phone numbers or phone MFA factors already stored in Supabase Auth. Those existing records remain in Supabase and may still be subject to the project's Auth configuration and database policies. The website does not provide controls to inspect, enroll, remove, or use those phone factors. Do not assume an existing phone factor can be used to complete sign-in through this website.
 
-## 7. Configure one-time authenticator recovery codes
+## 8. Configure one-time authenticator recovery codes
 
 ConfigKit provides a separate recovery-code backup for users who have enabled authenticator-app TOTP. It generates 10 random 128-bit codes. Each code can be redeemed once after the user completes their primary email/password or provider sign-in; it is not a password and cannot create a primary session by itself.
 
@@ -64,13 +79,13 @@ Security properties:
 - Restrictive RLS policies accept a native AAL2 session or a server-issued recovery-code session while recovery codes are enabled.
 - Recovery codes are a backup second factor only. They do not bypass the primary sign-in step. Users should keep a fresh TOTP factor enrolled and replace codes if they may have been exposed.
 
-## 8. Test
+## 9. Test
 
 Deploy the site, open `login.html`, and test each provider in a private browser window. Test recovery codes by enabling TOTP, generating a set in Account settings, saving the codes, signing out, and using one code after the primary sign-in step. Confirm that the remaining count decreases, that a used code is rejected on replay, and that protected Data API requests remain blocked for an unverified session. Also test normal TOTP sign-in after recovery codes have been enabled. The Supabase project must allow the exact callback URL. First successful provider sign-in creates an account; subsequent sign-ins use the same identity. Review provider/Supabase account-linking and email-confirmation settings before launch.
 
 Supabase and the identity providers process authentication data under their own privacy terms. Other ConfigKit features may also store account-related data in Supabase. Update the site's privacy policy accordingly before inviting users.
 
-## 9. Enable Zoom OAuth
+## 10. Enable Zoom OAuth
 
 1. Open the [Zoom App Marketplace](https://marketplace.zoom.us/) and create an **OAuth** app. Configure the app's redirect URL / OAuth redirect URL to the Supabase provider callback: `https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/callback`.
 2. In the Zoom app's OAuth settings, add the same callback URL to the allow list if Zoom presents a separate allow-list field. Configure the app's scopes to request only the identity/profile information needed for sign-in.
@@ -80,14 +95,14 @@ Supabase and the identity providers process authentication data under their own 
 
 The Zoom button is now available on the login/sign-up page, but authentication will only succeed after the Zoom app credentials are configured and the Zoom provider is enabled in Supabase.
 
-## 10. Invited-member onboarding
+## 11. Invited-member onboarding
 
 ConfigKit now has a dedicated invitation acceptance flow. For invitations sent through Supabase Admin Auth, set the per-invitation `redirectTo` URL to `https://huynhw19.github.io/accept-invitation.html?type=invite`. Add that exact URL to Supabase's allowed redirect URLs. The invited member is guided through the welcome and agreement page, password creation, and the optional account-security setup.
 
 See [INVITATION-ONBOARDING-SETUP.md](INVITATION-ONBOARDING-SETUP.md) for the server-side invitation example and the full flow. Invitation sending must happen from a trusted server or Edge Function using the service-role/secret key; never expose that key in browser code.
 
 
-## 11. ConfigKit Authentication — shared account and session
+## 12. ConfigKit Authentication — shared account and session
 
 All ConfigKit applications on `https://huynhw19.github.io` use the same Supabase Auth project and the shared browser session configured in `auth-config.js`. The shared `CONFIGKIT_AUTH.createClient()` factory applies persistent sessions, automatic token refresh, URL callback detection (unless an app explicitly opts out), and the common Supabase storage key.
 
