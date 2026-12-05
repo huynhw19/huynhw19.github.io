@@ -24,5 +24,5 @@ Each Work dashboard and each Organization/Enterprise dashboard contains 30 featu
 ## Limitations
 - Account type and organization name are self-declared.
 - Workspace invitations and email delivery are not part of this release.
-- Role management applies to existing workspace members.
+- Role management applies to existing workspace members. No invitation or external email-delivery flow is included yet.
 - Organization/Enterprise workspace creation does not grant paid enterprise features, legal verification, SSO, device management, or external email delivery.
