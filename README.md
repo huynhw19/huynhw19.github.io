@@ -358,7 +358,7 @@ See the repository's Markdown files for additional setup, troubleshooting and fe
 
 These guides describe ConfigKit's shared platform capabilities and how to work with them:
 
-- [Platform architecture and operations](CONFIGKIT-PLATFORM-GUIDE.md) — application architecture, Supabase boundaries, account roles, OAuth, announcements and administration.
+- [Platform architecture and operations](CONFIGKIT-PLATFORM-GUIDE.md) — application architecture, Supabase boundaries, account roles, OAuth, announcements and administration.\n- [Platform Owner Console](OWNER-CONSOLE.md) — Owner-only feature catalogue, appointments, audit history and access boundaries.
 - [Universal Search documentation](docs/UNIVERSAL-SEARCH.md) — searchable sources, filters, query behaviour, privacy boundaries and maintenance notes.
 - [Scratch Project Studio documentation](docs/SCRATCH-PROJECT-STUDIO.md) — workspace architecture, Drive compatibility, versions, publishing and security boundaries.
 - [Universal Search](https://huynhw19.github.io/universal-search.html) — find tools, guides and permitted account or community content.
