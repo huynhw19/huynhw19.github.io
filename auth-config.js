@@ -346,6 +346,20 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     return Promise.resolve().then(task).finally(finish);
   };
 
+  // Install before the Supabase SDK/client is created so its REST transport
+  // inherits this wrapper for account preference/profile writes.
+  if (location.pathname.endsWith('/account-settings.html') && !window.__configKitSettingsFetchActivity) {
+    window.__configKitSettingsFetchActivity = true;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (resource, options = {}) => {
+      const url = typeof resource === 'string' ? resource : resource?.url || '';
+      const method = String(options?.method || resource?.method || 'GET').toUpperCase();
+      const isSettingsWrite = url.includes('/rest/v1/') && ['POST','PUT','PATCH','DELETE'].includes(method);
+      if (!isSettingsWrite) return nativeFetch(resource,options);
+      return window.CONFIGKIT_AUTH.withActivity('Updating account settings…', () => nativeFetch(resource,options));
+    };
+  }
+
   const protectClient = client => {
     if (!client?.auth || client.auth.__configKitCaptcha) return client;
     const auth = client.auth;
@@ -455,18 +469,23 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
       auth[methodName] = wrapped;
     }
 
-    // Account settings also persist profile/preferences through Supabase REST,
-    // not only auth.updateUser. Show the same feedback while those writes run.
-    if (location.pathname.endsWith('/account-settings.html') && !window.__configKitSettingsFetchActivity) {
-      window.__configKitSettingsFetchActivity = true;
-      const nativeFetch = window.fetch.bind(window);
-      window.fetch = (resource, options = {}) => {
-        const url = typeof resource === 'string' ? resource : resource?.url || '';
-        const method = String(options.method || resource?.method || 'GET').toUpperCase();
-        const isSettingsWrite = url.includes('/rest/v1/') && ['POST','PUT','PATCH','DELETE'].includes(method);
-        if (!isSettingsWrite) return nativeFetch(resource,options);
-        return window.CONFIGKIT_AUTH.withActivity('Updating account settings…', () => nativeFetch(resource,options));
-      };
+    // Multi-factor authentication is exposed as a nested auth namespace.
+    const mfaLabels = {
+      getAuthenticatorAssuranceLevel: 'Checking your sign-in security…',
+      listFactors: 'Checking your sign-in security…',
+      challenge: 'Preparing verification…',
+      verify: 'Verifying your sign-in…',
+      enroll: 'Setting up account security…',
+      unenroll: 'Updating account security…'
+    };
+    if (auth.mfa) {
+      for (const [methodName,label] of Object.entries(mfaLabels)) {
+        if (typeof auth.mfa[methodName] !== 'function' || auth.mfa[methodName].__configKitActivity) continue;
+        const original = auth.mfa[methodName].bind(auth.mfa);
+        const wrapped = (...args) => window.CONFIGKIT_AUTH.withActivity(label, () => original(...args));
+        wrapped.__configKitActivity = true;
+        auth.mfa[methodName] = wrapped;
+      }
     }
 
     config.trackSession?.(client);
