@@ -621,7 +621,7 @@
           document.getElementById('welcome-title').textContent = name ? `Welcome, ${name}` : 'Welcome to ConfigKit';
           document.getElementById('account-label').textContent = user.email ? `Signed in as ${user.email}` : 'You are signed in to your ConfigKit account.';
           const badge = document.getElementById('account-type-badge');
-          badge.textContent = isOwnerTester ? 'Owner testing access' : type === 'developer' ? 'Developer account' : type === 'work' ? 'Work account' : type === 'education' ? 'Education account' : (type === 'organization' || type === 'enterprise') ? 'Enterprise account' : 'Personal account';
+          badge.textContent = isOwnerTester ? 'Owner testing access' : type === 'developer' ? 'Developer account' : type === 'work' ? 'Work account' : type === 'education' ? 'Education account' : type === 'organization' ? 'Organization account' : type === 'enterprise' ? 'Enterprise account' : 'Personal account';
           badge.hidden = false;
           const isWork = type === 'work' || isOwnerTester;
           const isPersonal = type === 'personal';
@@ -633,6 +633,10 @@
           document.getElementById('work-collaboration-card').hidden = !isWork;
           document.getElementById('work-getting-started').hidden = !isWork;
           document.getElementById('enterprise-dashboard-card').hidden = !isEnterprise;
+          const enterpriseLink = document.querySelector('#enterprise-dashboard-card a');
+          if (enterpriseLink) { enterpriseLink.href = type === 'organization' ? 'organization-dashboard.html' : 'enterprise-dashboard.html'; enterpriseLink.textContent = type === 'organization' ? 'Open organization workspace →' : 'Open enterprise workspace →'; }
+          const enterpriseHeading = document.querySelector('#enterprise-dashboard-card h2');
+          if (enterpriseHeading) enterpriseHeading.textContent = type === 'organization' ? 'Organization dashboard' : 'Enterprise dashboard';
           const {data: developerApproval, error: developerApprovalError} = await client
             .from('configkit_developer_applications')
             .select('id')
