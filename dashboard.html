@@ -623,11 +623,11 @@
           const badge = document.getElementById('account-type-badge');
           badge.textContent = isOwnerTester ? 'Owner testing access' : type === 'developer' ? 'Developer account' : type === 'work' ? 'Work account' : type === 'education' ? 'Education account' : type === 'organization' ? 'Organization account' : type === 'enterprise' ? 'Enterprise account' : 'Personal account';
           badge.hidden = false;
-          const isWork = type === 'work' || isOwnerTester;
+          const isWork = type === 'work';
           const isPersonal = type === 'personal';
           document.getElementById('family-nav-link').hidden = !isPersonal;
           document.getElementById('family-dashboard-card').hidden = !isPersonal;
-          const isEnterprise = type === 'enterprise' || type === 'organization' || isOwnerTester;
+          const isEnterprise = type === 'enterprise' || type === 'organization';
           document.getElementById('workspace-details').hidden = !isWork;
           document.getElementById('workplace-label').textContent = metadata.workplace ? `Company or workplace: ${metadata.workplace}` : 'No company or workplace name has been added.';
           document.getElementById('work-collaboration-card').hidden = !isWork;
