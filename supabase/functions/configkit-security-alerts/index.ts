@@ -13,6 +13,53 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
 });
+
+const PROJECT_OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
+const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const OUTLOOK_CLIENT_ID = Deno.env.get("OUTLOOK_CLIENT_ID") || "";
+const OUTLOOK_CLIENT_SECRET = Deno.env.get("OUTLOOK_CLIENT_SECRET") || "";
+const OUTLOOK_TOKEN_ENCRYPTION_KEY = Deno.env.get("OUTLOOK_TOKEN_ENCRYPTION_KEY") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const REDIRECT_URI = SUPABASE_URL + "/functions/v1/configkit-outlook";
+const SCOPES = "openid profile email offline_access User.Read https://graph.microsoft.com/Mail.ReadWrite https://graph.microsoft.com/Mail.Send";
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+const unb64 = (value: string) => Uint8Array.from(atob(value.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - value.length % 4) % 4)), c => c.charCodeAt(0));
+async function encryptionKey() {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(OUTLOOK_TOKEN_ENCRYPTION_KEY));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["decrypt", "encrypt"]);
+}
+async function decrypt(value: string) {
+  const [iv, ciphertext] = value.split(".");
+  return decoder.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await encryptionKey(), unb64(ciphertext)));
+}
+async function encrypt(value: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await encryptionKey(), encoder.encode(value));
+  return b64(iv) + "." + b64(new Uint8Array(ciphertext));
+}
+async function db(path: string, method = "GET", body?: unknown, prefer?: string) {
+  const headers: Record<string,string> = { apikey:SERVICE_ROLE, Authorization:"Bearer "+SERVICE_ROLE, "Content-Type":"application/json" };
+  if (prefer) headers.Prefer = prefer;
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, { method, headers, body:body===undefined?undefined:JSON.stringify(body) });
+  const text = await response.text();
+  if (!response.ok) throw new Error("Secure Outlook connection lookup failed.");
+  return text ? JSON.parse(text) : null;
+}
+async function getOutlookAccessToken() {
+  const rows = await db("mail_outlook_connections?user_id=eq."+encodeURIComponent(PROJECT_OWNER_ID)+"&select=user_id,email,refresh_token_ciphertext&limit=1");
+  const connection = rows?.[0];
+  if (!connection?.refresh_token_ciphertext) throw new Error("The ConfigKit Outlook mailbox is not connected.");
+  const refreshToken = await decrypt(connection.refresh_token_ciphertext);
+  const form = new URLSearchParams({client_id:OUTLOOK_CLIENT_ID,client_secret:OUTLOOK_CLIENT_SECRET,grant_type:"refresh_token",refresh_token:refreshToken,redirect_uri:REDIRECT_URI,scope:SCOPES});
+  const response = await fetch("https://login.microsoftonline.com/consumers/oauth2/v2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form});
+  const token = await response.json();
+  if (!response.ok || !token.access_token) throw new Error("Outlook authorization needs to be reconnected.");
+  if (token.refresh_token) await db("mail_outlook_connections?user_id=eq."+encodeURIComponent(PROJECT_OWNER_ID),"PATCH",{refresh_token_ciphertext:await encrypt(token.refresh_token),updated_at:new Date().toISOString()},"return=minimal");
+  return token.access_token as string;
+}
+
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char] || char));
@@ -55,24 +102,31 @@ Deno.serve(async (req: Request) => {
     return json({ message: "Email alerts are turned off in your preferences." });
   }
 
-  const resendKey = Deno.env.get("RESEND_API_KEY") || "";
-  const sender = Deno.env.get("CONFIGKIT_SECURITY_ALERT_FROM") || "";
-  if (!resendKey || !sender) {
-    return json({ error: "Email delivery is not configured yet. Add RESEND_API_KEY and CONFIGKIT_SECURITY_ALERT_FROM to the Supabase Edge Function secrets, then try again." }, 503);
+  if (!OUTLOOK_CLIENT_ID || !OUTLOOK_CLIENT_SECRET || !OUTLOOK_TOKEN_ENCRYPTION_KEY || !SERVICE_ROLE || !SUPABASE_URL) {
+    return json({ error: "The ConfigKit Outlook security email connection is not fully configured." }, 503);
   }
 
   const sendEmail = async (subject: string, html: string, textBody: string) => {
     try {
-      const response = await fetch("https://api.resend.com/emails", {
+      const accessToken = await getOutlookAccessToken();
+      const response = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
         method: "POST",
-        headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: sender, to: [user.email], subject, html, text: textBody }),
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            subject,
+            body: { contentType: "HTML", content: html },
+            toRecipients: [{ emailAddress: { address: user.email! } }],
+          },
+          saveToSentItems: true,
+        }),
       });
-      const responseText = await response.text();
-      let responseBody: Record<string, unknown> = {};
-      try { responseBody = JSON.parse(responseText); } catch { /* provider error text is not shown to the user */ }
-      return { ok: response.ok, id: typeof responseBody.id === "string" ? responseBody.id : "", status: response.status };
-    } catch {
+      if (response.status === 202 || response.status === 204) return { ok: true, id: "", status: response.status };
+      const detail = await response.text();
+      console.error("Microsoft Graph security email send failed:", response.status, detail.slice(0, 400));
+      return { ok: false, id: "", status: response.status };
+    } catch (error) {
+      console.error("Outlook security email sender:", error instanceof Error ? error.message : "Unknown send error");
       return { ok: false, id: "", status: 0 };
     }
   };
