@@ -1,0 +1,27 @@
+-- ConfigKit comprehensive database change capture.
+-- Applied as Supabase migrations:
+-- capture_all_public_table_changes
+-- audit_auth_storage_and_legacy_audit_sources
+--
+-- private.configkit_capture_table_change() records INSERT/UPDATE/DELETE metadata
+-- for public application tables. It records no row values or content, only
+-- operation, changed field names (with sensitive names filtered), entity and IDs.
+-- The actor comes from the verified PostgREST JWT claim; target is inferred
+-- from common user-reference columns.
+--
+-- auth.users changes are separately captured without logging email, password,
+-- confirmation tokens, recovery tokens, phone numbers, or user metadata.
+-- storage.objects changes record object ID, owner ID, operation, and bucket only;
+-- file names, paths, metadata, and contents are not copied into the audit log.
+--
+-- Existing audit source tables are mirrored into configkit_audit_events:
+-- platform audit logs and security alerts use their existing triggers;
+-- admin, workspace, cloud, extension, and response audit tables use the
+-- legacy-audit mirror trigger.
+--
+-- Audit rows remain protected by RLS and are accessed through the
+-- configkit-audit-events Edge Function. These triggers capture direct
+-- PostgREST writes and database-side changes. Service-role Edge Functions
+-- that perform writes without the user's JWT claim must explicitly insert
+-- an audit event with the actor resolved from auth.getUser(token), otherwise
+-- the database trigger can identify the affected account but not the human actor.
