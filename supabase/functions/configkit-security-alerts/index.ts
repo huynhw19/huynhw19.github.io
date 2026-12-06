@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           message: {
             subject,
-            body: { contentType: "HTML", content: html },
+            body: { contentType: "Text", content: textBody },
             toRecipients: [{ emailAddress: { address: user.email! } }],
           },
           saveToSentItems: true,
@@ -153,12 +153,12 @@ Deno.serve(async (req: Request) => {
   };
 
   if (action === "test") {
-    const testSubject = "ConfigKit security alerts are enabled";
+    const testSubject = "ConfigKit email delivery test";
     const sentCheckSince = new Date(Date.now() - 60000).toISOString();
     const result = await sendEmail(
       testSubject,
       '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#17231f;line-height:1.6"><h2>ConfigKit security alerts</h2><p>This is a test message. Your ConfigKit account email can receive security notifications.</p><p><a href="https://huynhw19.github.io/security-alerts.html">Open Security Alerts</a></p></body></html>',
-      "This is a test message. Your ConfigKit account email can receive security notifications. Open https://huynhw19.github.io/security-alerts.html",
+      "ConfigKit email delivery test. This is a plain-text test from ConfigKit security alerts. If you receive it, replies are not monitored. Manage alerts: https://huynhw19.github.io/security-alerts.html",
     );
     if (!result.ok) return json({ error: "Outlook could not accept the security-alert test message. Check the connected ConfigKit Outlook mailbox." }, 502);
     await new Promise(resolve => setTimeout(resolve, 1200));
