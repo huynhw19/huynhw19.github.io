@@ -9,7 +9,7 @@
 - Existing administrator, workspace, cloud, extension and response audit records.
 - The previously wired sign-in and admin moderation events.
 
-The live schema currently has 263 public tables. Database triggers were installed on 253 of them; the remaining tables are audit sources or the central audit table and are handled separately to avoid recursion and duplicate events.
+The live schema currently has 263 public tables. Database triggers were installed on 252 of them; the remaining tables are audit sources or the central audit table and are handled separately to avoid recursion and duplicate events.
 
 ## Privacy safeguards
 
