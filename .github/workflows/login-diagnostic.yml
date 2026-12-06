@@ -1,0 +1,36 @@
+name: ConfigKit login diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'login.html'
+      - '.github/workflows/login-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  login-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract and syntax-check the exact login script
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('login.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const inline = scripts.find(match => !/\\bsrc\\s*=/.test(match[1]));
+          if (!inline) throw new Error('Could not locate the inline login script');
+          await fs.writeFile('/tmp/configkit-login-inline.js', inline[2]);
+          console.log('Extracted login script (' + inline[2].split('\\n').length + ' lines).');
+          NODE
+          node --check /tmp/configkit-login-inline.js
