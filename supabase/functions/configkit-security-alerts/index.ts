@@ -183,7 +183,7 @@ Deno.serve(async (req: Request) => {
   const { data: pending, error: pendingError } = await admin.from("configkit_security_alerts")
     .select("id,event_key,title,message,details,created_at,email_status")
     .eq("user_id", user.id).eq("email_status", "pending")
-    .order("created_at", { ascending: true }).limit(5);
+    .order("created_at", { ascending: false }).limit(5);
   if (pendingError) return json({ error: "Could not load pending security emails." }, 500);
 
   let sent = 0;
