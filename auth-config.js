@@ -464,7 +464,21 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     for (const [methodName,label] of Object.entries(activityLabels)) {
       if (typeof auth[methodName] !== 'function' || auth[methodName].__configKitActivity) continue;
       const original = auth[methodName].bind(auth);
-      const wrapped = (...args) => window.CONFIGKIT_AUTH.withActivity(label, () => original(...args));
+      const wrapped = methodName === 'getSession'
+        ? (...args) => {
+            // A stalled session restore must never leave the full-screen overlay
+            // blocking the login page. Let the request continue, but release the
+            // visual lock after seven seconds so sign-in controls remain usable.
+            const finish = activity.begin(label);
+            const safetyTimer = setTimeout(finish, 7000);
+            return Promise.resolve()
+              .then(() => original(...args))
+              .finally(() => {
+                clearTimeout(safetyTimer);
+                finish();
+              });
+          }
+        : (...args) => window.CONFIGKIT_AUTH.withActivity(label, () => original(...args));
       wrapped.__configKitActivity = true;
       auth[methodName] = wrapped;
     }
