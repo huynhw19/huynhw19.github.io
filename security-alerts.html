@@ -187,6 +187,10 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
  client.channel('configkit-security-alerts-'+user.id)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_security_alerts',filter:'user_id=eq.'+user.id},async payload=>{
      await loadAlerts();say('A new ConfigKit security alert arrived.');
+     if(document.querySelector('[data-pref="email_enabled"]').checked){
+       await callEmail('dispatch');
+       await loadAlerts();
+     }
    })
    .subscribe();
 })().catch(error=>{const status=document.getElementById('status');status.textContent='Security Alerts could not load: '+(error.message||'Please try again.');status.classList.add('error')});
