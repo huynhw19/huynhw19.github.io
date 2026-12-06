@@ -20,7 +20,7 @@ ConfigKit Coding Studio is an in-site visual programming workspace at
 - Multi-file HTML/CSS/JavaScript editing with a sandboxed preview, snapshots and short learning challenges.
 - Starter projects and a responsive layout for desktop and mobile.
 
-## Project storage and privacy
+## Text Tools extension\n\nThe opt-in **Text Tools** category adds six JavaScript and Python blocks: contains, starts with, ends with, replace all matching text, split text into lines, and join a list with newline separators. These are pure expressions and do not require browser permissions or network access.\n\n## Project storage and privacy
 
 Projects are saved locally in this browser when you use Save. You can export a portable JSON project file for backup or transfer. If you explicitly choose **Save to Drive**, the project is uploaded to your private ConfigKit Drive; **Open from Drive** retrieves it again. Live collaboration uses a temporary Supabase Realtime room, and anyone with its invite link can edit while connected. Share room links only with intended collaborators. Clearing browser site data can remove local-only projects.
 
