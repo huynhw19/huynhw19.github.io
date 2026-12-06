@@ -60,6 +60,27 @@ async function getOutlookAccessToken() {
   return token.access_token as string;
 }
 
+
+async function findSentItem(accessToken: string, subject: string, recipient: string, since: string) {
+  const params = new URLSearchParams();
+  params.set("$filter", "subject eq '" + subject.replaceAll("'", "''") + "' and sentDateTime ge " + since);
+  params.set("$select", "id,subject,sentDateTime,toRecipients");
+  params.set("$top", "10");
+  const response = await fetch("https://graph.microsoft.com/v1.0/me/mailFolders/sentitems/messages?" + params.toString(), {
+    headers: { Authorization: "Bearer " + accessToken },
+  });
+  if (!response.ok) {
+    console.error("Microsoft Graph Sent Items check failed:", response.status);
+    return false;
+  }
+  const data = await response.json();
+  return Array.isArray(data.value) && data.value.some((message: any) =>
+    Array.isArray(message.toRecipients) && message.toRecipients.some((item: any) =>
+      String(item.emailAddress?.address || "").toLowerCase() === recipient.toLowerCase()
+    )
+  );
+}
+
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char] || char));
@@ -132,13 +153,24 @@ Deno.serve(async (req: Request) => {
   };
 
   if (action === "test") {
+    const testSubject = "ConfigKit security alerts are enabled";
+    const sentCheckSince = new Date(Date.now() - 60000).toISOString();
     const result = await sendEmail(
-      "ConfigKit security alerts are enabled",
+      testSubject,
       '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#17231f;line-height:1.6"><h2>ConfigKit security alerts</h2><p>This is a test message. Your ConfigKit account email can receive security notifications.</p><p><a href="https://huynhw19.github.io/security-alerts.html">Open Security Alerts</a></p></body></html>',
       "This is a test message. Your ConfigKit account email can receive security notifications. Open https://huynhw19.github.io/security-alerts.html",
     );
-    if (!result.ok) return json({ error: "The email provider rejected the test message. Check the verified sender and Resend account settings." }, 502);
-    return json({ ok: true, message: "Test email sent to your confirmed ConfigKit account address." });
+    if (!result.ok) return json({ error: "Outlook could not accept the security-alert test message. Check the connected ConfigKit Outlook mailbox." }, 502);
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const verificationToken = await getOutlookAccessToken();
+    const sentItemConfirmed = await findSentItem(verificationToken, testSubject, user.email, sentCheckSince);
+    return json({
+      ok: true,
+      sentItemConfirmed,
+      message: sentItemConfirmed
+        ? "The test message is visible in the connected Outlook Sent Items. Inbox delivery is not yet confirmed."
+        : "Outlook accepted the test message, but it is not yet visible in Sent Items. Inbox delivery is not confirmed.",
+    });
   }
 
   if (action === "retry") {
