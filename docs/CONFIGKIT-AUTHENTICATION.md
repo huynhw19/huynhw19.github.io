@@ -84,3 +84,5 @@ const client = config.createClient({
 ```
 
 Do not override the shared `storageKey` in an app.
+
+Security alert delivery note: the Security Alerts page provides a queued-email dispatch control, and newly received alerts are dispatched while that page is open. The test action checks Outlook Sent Items and distinguishes provider acceptance from inbox delivery.
