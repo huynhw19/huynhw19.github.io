@@ -16,7 +16,7 @@ j.forBlock.ckx_text_contains=(b,g)=>['String(',val(g,b,'TEXT'),').includes(Strin
 j.forBlock.ckx_text_starts=(b,g)=>['String(',val(g,b,'TEXT'),').startsWith(String(',val(g,b,'PREFIX'),'))',g.ORDER_FUNCTION_CALL];
 j.forBlock.ckx_text_ends=(b,g)=>['String(',val(g,b,'TEXT'),').endsWith(String(',val(g,b,'SUFFIX'),'))',g.ORDER_FUNCTION_CALL];
 j.forBlock.ckx_text_replace=(b,g)=>['String(',val(g,b,'TEXT'),').split(String(',val(g,b,'FIND'),')).join(String(',val(g,b,'WITH'),'))',g.ORDER_FUNCTION_CALL];
-j.forBlock.ckx_text_lines=(b,g)=>['String(',val(g,b,'TEXT'),').split(/\\r?\\n/)',g.ORDER_FUNCTION_CALL];
+j.forBlock.ckx_text_lines=(b,g)=>['String(',val(g,b,'TEXT'),').split(/\r?\n/)',g.ORDER_FUNCTION_CALL];
 j.forBlock.ckx_text_join_lines=(b,g)=>[val(g,b,'LIST','Array'),'.map(String).join("\\n")',g.ORDER_FUNCTION_CALL];
 const q=(g,s)=>g.quote_(s);
 p.forBlock.ckx_text_contains=(b,g)=>['(str(',val(g,b,'FIND'),') in str(',val(g,b,'TEXT'),'))',g.ORDER_FUNCTION_CALL];
