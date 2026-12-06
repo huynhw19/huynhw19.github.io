@@ -378,7 +378,16 @@
 
       async function renderSessionOnce() {
         if (passwordRecoveryActive) return;
-        const {data, error} = await client.auth.getSession();
+        let sessionTimeout;
+        const {data, error} = await Promise.race([
+          client.auth.getSession(),
+          new Promise(resolve => {
+            sessionTimeout = setTimeout(() => resolve({
+              data: {session:null},
+              error: new Error('The sign-in check is taking too long. You can still use the sign-in buttons; please refresh if this continues.')
+            }), 8000);
+          })
+        ]).finally(() => clearTimeout(sessionTimeout));
         if (error) { setStatus('Could not read the sign-in session. Please try again.', true); return; }
         if (data.session) {
           let recoveryCodes = {enabled:false,verified:false,remaining:0};
