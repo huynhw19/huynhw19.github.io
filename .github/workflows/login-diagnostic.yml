@@ -14,7 +14,7 @@ permissions:
 jobs:
   login-script:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -39,3 +39,37 @@ jobs:
           console.log('Extracted login script (' + source.split(String.fromCharCode(10)).length + ' lines).');
           NODE
           node --check /tmp/configkit-login-inline.js
+      - name: Install Chromium test browser
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify published login page starts
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage();
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+            await page.goto(process.env.SITE_URL + '/login.html?diagnostic=' + Date.now(), {
+              waitUntil: 'domcontentloaded',
+              timeout: 30000
+            });
+            await page.waitForFunction(() => {
+              const status = document.getElementById('status')?.textContent?.trim() || '';
+              return status !== 'Checking sign-in configuration…';
+            }, null, { timeout: 20000 });
+            const status = (await page.locator('#status').innerText()).trim();
+            console.log('Published login status:', status);
+            if (status.includes('library is unavailable') || status.includes('configuration is unavailable')) {
+              throw new Error('The published page could not initialise its authentication dependencies: ' + status);
+            }
+            if (pageErrors.length) throw new Error(pageErrors.join('\\n'));
+            console.log('PASS: published login page left its initial configuration-check state without JavaScript exceptions.');
+          } finally {
+            await browser.close();
+          }
+          NODE
