@@ -814,7 +814,7 @@
         try {
           const {error} = await client.auth.resetPasswordForEmail(email.value.trim(), {redirectTo:callbackUrl});
           if (error) throw error;
-          setStatus('Supabase accepted the password-reset request, but this does not confirm that an email reached your inbox. Check Spam/Junk. If nothing arrives, ConfigKit's Supabase Auth email sender needs a verified custom SMTP setup. Wait at least 60 seconds before requesting another reset.');
+          setStatus('Supabase accepted the password-reset request, but this does not confirm that an email reached your inbox. Check Spam/Junk. If nothing arrives, ConfigKit’s Supabase Auth email sender needs a verified custom SMTP setup. Wait at least 60 seconds before requesting another reset.');
         } catch (error) { setStatus(error.message || 'Could not send a password reset email.', true); }
         finally { setBusy(false); }
       });
