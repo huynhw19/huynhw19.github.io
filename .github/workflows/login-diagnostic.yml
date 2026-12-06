@@ -27,10 +27,15 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const html = await fs.readFile('login.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
-          const inline = scripts.find(match => !/\\bsrc\\s*=/.test(match[1]));
-          if (!inline) throw new Error('Could not locate the inline login script');
-          await fs.writeFile('/tmp/configkit-login-inline.js', inline[2]);
-          console.log('Extracted login script (' + inline[2].split('\\n').length + ' lines).');
+          const libraryTag = html.indexOf('src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js');
+          const libraryEnd = html.indexOf('</script>', libraryTag);
+          const start = html.indexOf('<script>', libraryEnd);
+          const end = html.indexOf('</script>', start);
+          if (libraryTag < 0 || libraryEnd < 0 || start < 0 || end < 0) {
+            throw new Error('Could not locate the inline login script after Supabase library');
+          }
+          const source = html.slice(start + '<script>'.length, end);
+          await fs.writeFile('/tmp/configkit-login-inline.js', source);
+          console.log('Extracted login script (' + source.split(String.fromCharCode(10)).length + ' lines).');
           NODE
           node --check /tmp/configkit-login-inline.js
