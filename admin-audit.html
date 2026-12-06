@@ -1,0 +1,53 @@
+<!doctype html><html lang="en-AU"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>ConfigKit Audit Log</title><link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e1e9e3;--paper:#f4f7f4;--green:#226b51;--mint:#e8f4ed;--red:#9b3030;--gold:#fff7e8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}a{color:var(--green)}header{background:#fff;border-bottom:1px solid var(--line)}.head,main,footer{width:min(1280px,calc(100% - 32px));margin:auto}.head{min-height:64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.head a{font-weight:700}main{padding:28px 0 60px}h1{font-size:clamp(2rem,5vw,3rem);margin:5px 0}.muted{color:var(--muted)}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin:16px 0}.status{padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:14px 0}.status.error{background:#fff1f1;color:var(--red)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:grid;gap:4px;flex:1;min-width:180px}.field input,.field select{width:100%;padding:10px;border:1px solid #cbd6cf;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}button{padding:10px 14px;border:0;border-radius:9px;background:var(--green);color:white;font:inherit;font-weight:700;cursor:pointer}.event{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}.event:first-child{border-top:0}.event h3{margin:0;font-size:1rem}.meta{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}.pill{display:inline-block;border-radius:99px;background:var(--mint);padding:2px 8px;font-size:.76rem;font-weight:750}.pill.denied,.pill.failed{background:#fff0f0;color:var(--red)}.pill.pending{background:var(--gold);color:#79531b}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;border-radius:8px;padding:10px;font-size:.82rem;margin:8px 0 0}.empty{padding:24px;text-align:center;color:var(--muted)}footer{padding:0 0 30px;color:var(--muted)}@media(max-width:650px){.event{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="head"><a href="admin-portal.html">← Admin Dashboard</a><a href="owner-platform.html">Platform Owner Console</a><a href="security-alerts.html">Security Alerts</a></div></header>
+<main><p class="pill">CONFIGKIT · ADMINISTRATOR ONLY</p><h1>Audit Log</h1>
+<p class="muted">A chronological record of account and administrator events. Actor is who performed the action; target is whose account was affected. User IDs are shown instead of private email addresses.</p>
+<div id="status" class="status" role="status" aria-live="polite">Verifying administrator access…</div>
+<section id="workspace" hidden><div class="panel"><div class="toolbar">
+<label class="field">Search events, action names or user IDs<input id="search" type="search" placeholder="Search the latest 250 events"></label>
+<label class="field" style="max-width:220px">Event source<select id="source"><option value="">All sources</option><option value="auth">Authentication</option><option value="admin">Administrator</option><option value="account">Account</option><option value="security">Security</option></select></label>
+<label class="field" style="max-width:220px">Outcome<select id="outcome"><option value="">All outcomes</option><option value="success">Success</option><option value="denied">Denied</option><option value="failed">Failed</option><option value="pending">Pending</option></select></label><button id="refresh" type="button">Refresh</button></div>
+<p id="summary" class="meta">Loading events…</p><div id="events" aria-live="polite"></div></div>
+<p class="meta">Ordinary users cannot read or modify this log. Sensitive values such as passwords, tokens, email addresses, recovery codes and session cookies are excluded. Only events wired into ConfigKit are recorded; this is not yet a complete record of every database change.</p></section></main>
+<footer><div class="head">ConfigKit · Trust, Safety &amp; Operations</div></footer>
+<script src="auth-config.js?v=audit-trail-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id),status=$('status'),workspace=$('workspace'),box=$('events');
+ let client,events=[];
+ const say=(m,bad=false)=>{status.textContent=m;status.classList.toggle('error',bad)};
+ const date=v=>{try{return new Date(v).toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'})}catch{return 'Unknown time'}};
+ function render(){
+  const q=$('search').value.trim().toLowerCase(),src=$('source').value,out=$('outcome').value;
+  const rows=events.filter(e=>[e.action_key,e.actor_user_id,e.target_user_id,e.entity_type,e.entity_id,e.source,JSON.stringify(e.details||{})].join(' ').toLowerCase().includes(q)&&(!src||e.source===src)&&(!out||e.outcome===out));
+  $('summary').textContent=rows.length+' matching event(s) · '+events.length+' loaded · newest first';box.replaceChildren();
+  if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=events.length?'No events match these filters.':'No audit events have been recorded yet.';box.append(p);return}
+  for(const e of rows){
+   const card=document.createElement('article');card.className='event';const left=document.createElement('div'),h=document.createElement('h3'),meta=document.createElement('div'),time=document.createElement('div');
+   h.textContent=e.action_key.replace(/[._-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());meta.className='meta';meta.textContent='Actor: '+(e.actor_user_id||'System / unavailable')+' · Target: '+(e.target_user_id||'Not specified')+' · '+e.entity_type+(e.entity_id?' #'+e.entity_id:'');time.className='meta';time.textContent=date(e.created_at)+' · Source: '+e.source;left.append(h,meta,time);
+   if(e.details&&Object.keys(e.details).length){const pre=document.createElement('pre');pre.textContent=JSON.stringify(e.details,null,2);left.append(pre)}
+   const badge=document.createElement('span');badge.className='pill '+e.outcome;badge.textContent=e.outcome;card.append(left,badge);box.append(card);
+  }
+ }
+ async function load(){
+  $('refresh').disabled=true;say('Loading the latest audit events…');
+  const {data,error}=await client.functions.invoke('configkit-audit-events',{body:{action:'list',limit:250}});
+  $('refresh').disabled=false;if(error||data?.error){say(data?.error||error?.message||'Could not load audit events.',true);return}
+  events=Array.isArray(data.events)?data.events:[];render();say('Audit log loaded. '+events.length+' event(s) available.');
+ }
+ try{
+  client=window.CONFIGKIT_AUTH.getClient();const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session){location.replace('login.html?next=admin-audit.html');return}
+  const {data,error:invokeError}=await client.functions.invoke('configkit-audit-events',{body:{action:'list',limit:1}});
+  if(invokeError||data?.error)throw new Error(data?.error||invokeError?.message||'Administrator access required.');
+  workspace.hidden=false;await load();
+ }catch(e){say(e.message||'Administrator access could not be verified.',true)}
+ $('refresh').addEventListener('click',load);['search','source','outcome'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+})();
+</script></body></html>
