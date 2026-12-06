@@ -18,6 +18,13 @@ window.CONFIGKIT_AUTH.trackSession = client => {
   if (!client?.auth?.onAuthStateChange || client.auth.__configKitSessionTracking) return client;
   client.auth.__configKitSessionTracking = true;
   client.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session?.user?.id) {
+      setTimeout(() => {
+        client.functions.invoke('configkit-audit-events', {
+          body: { action: 'record', action_key: 'auth.sign_in', target_user_id: session.user.id, details: { auth_event: 'SIGNED_IN' } }
+        }).then(({error}) => { if (error) console.debug('ConfigKit sign-in audit event was not recorded.', error.message); }).catch(() => {});
+      }, 0);
+    }
     if (!session?.access_token) return;
     setTimeout(async () => {
       try {
