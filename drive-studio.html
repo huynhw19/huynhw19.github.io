@@ -5,7 +5,7 @@ body{margin:0;background:#f7f9f6;color:#17231f;font:15px/1.6 system-ui}header,ma
 .focus-writing #doc-tools,.focus-writing .top,.focus-writing header,.focus-writing .panel:not(:has(#editor)){display:none!important}.focus-writing main{width:min(900px,calc(100% - 24px))}.grid.freeze-top thead th{position:sticky;top:0;z-index:2}.grid.freeze-first th:first-child,.grid.freeze-first td:first-child{position:sticky;left:0;z-index:3;background:#f1f5f2}.grid.freeze-first th:nth-child(2),.grid.freeze-first td:nth-child(2){position:sticky;left:44px;z-index:2;background:#fff}.present-overlay{position:fixed;inset:0;z-index:9999;background:#101a16;color:white;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:24px}.present-overlay[hidden]{display:none}.present-overlay #present-slide{width:min(1000px,94vw);flex-basis:100%}.present-overlay .slide-preview{min-height:65vh;padding:7vw}.present-overlay button{align-self:flex-start}@media print{header,.top,.status,.panel:not(:has(#editor)),#slide-tools,#doc-tools{display:none!important}.slide{break-after:page}.slide input,.slide textarea,.slide .toolbar{display:none!important}.slide-preview{break-after:page;min-height:85vh}}
 
  .media-gallery{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.media-item{border:1px solid #e4eae6;border-radius:10px;padding:8px;max-width:220px}.media-item img{display:block;max-width:200px;max-height:150px;object-fit:contain;border-radius:7px}.slide-links{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.slide-links a,.slide-links button{font-size:13px;padding:5px 9px}.slide-link-builder{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}.slide-link-builder input{max-width:190px}.slide-link-builder select{padding:8px;border:1px solid #dce5df;border-radius:7px}</style></head><body><header><a href="drive.html">← ConfigKit Drive</a> · <a href="workspace.html">Workspace</a> · <a href="configkit-ai.html">ConfigKit AI</a></header><main>
-<div class="top"><div><small style="color:#226b51;font-weight:800">CONFIGKIT DRIVE STUDIO</small><h1 id="title">Opening document…</h1><p id="meta" class="muted">Your work saves to ConfigKit Drive.</p></div><div class="bar"><button id="history" class="secondary">Version history</button><button id="share-open" class="secondary">Share</button><button id="ai-open" class="secondary">Ask ConfigKit AI</button><button id="export" class="secondary">Export</button><button id="save">Save now</button></div></div>
+<div class="top"><div><small style="color:#226b51;font-weight:800">CONFIGKIT DRIVE STUDIO</small><h1 id="title">Opening document…</h1><p id="meta" class="muted">Your work saves to ConfigKit Drive.</p></div><div class="bar"><button id="history" class="secondary">Version history</button><button id="share-open" class="secondary">Share</button><button id="ai-open" class="secondary">Ask ConfigKit AI</button><button id="export" class="secondary">Export</button><button id="save-device" class="secondary" type="button">Save to device</button><button id="load-device" class="secondary" type="button">Load from device</button><input id="device-file" type="file" accept=".json,.csv,.txt,.md,application/json,text/csv,text/plain,text/markdown" hidden><button id="save">Save now</button></div></div>
 <div id="status" class="status" role="status">Checking sign-in…</div><section id="app" hidden>
 <div class="panel bar"><span><span class="presence-dot"></span><strong id="presence">Connecting collaborators…</strong></span><span id="permission-label" class="muted">Checking access…</span></div>
 <div id="remote-conflict" class="panel" hidden><strong>A teammate saved a newer version.</strong><p class="muted">Your unsaved edits are kept in this tab. Load the latest version or export your draft before replacing it.</p><div class="bar"><button id="load-remote" class="secondary">Load latest version</button><button id="export-draft" class="secondary">Export my draft</button></div></div>
@@ -272,6 +272,33 @@ function exportDoc(contentOverride){
  else{text=c.text||'';ext='md'}
  const url=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement('a');a.href=url;a.download=doc.title.replace(/[^\w -]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
+function saveToDevice(){
+ const content=read(),payload={format:'configkit-drive-file',version:1,document_type:doc.document_type,title:doc.title||'Untitled',exported_at:new Date().toISOString(),content};
+ const safeName=(doc.title||'configkit-file').replace(/[^\\w .-]/g,'_').trim()||'configkit-file';
+ downloadText(safeName+'.configkit.json',JSON.stringify(payload,null,2),'application/json');
+ say('A portable ConfigKit file was saved to your device.')
+}
+async function loadFromDevice(file){
+ if(!file)return;
+ if(file.size>25*1024*1024)throw new Error('Choose a file smaller than 25 MB.');
+ const name=file.name.toLowerCase(),text=await file.text();let content;
+ if(name.endsWith('.csv')){
+  if(doc.document_type!=='spreadsheet')throw new Error('CSV files can only be loaded into a spreadsheet.');
+  content={cells:ensureCells(parseCSV(text)),images:doc.content?.images||[]};
+ }else if(name.endsWith('.txt')||name.endsWith('.md')){
+  if(doc.document_type==='spreadsheet'||doc.document_type==='presentation')throw new Error('Text files can only be loaded into notes or documents.');
+  content={text,images:doc.content?.images||[]};
+ }else{
+  let payload;try{payload=JSON.parse(text)}catch{throw new Error('This file is not valid JSON or a supported text file.')}
+  if(payload?.format!=='configkit-drive-file'||payload.version!==1||!payload.content)throw new Error('This is not a supported ConfigKit Drive file.');
+  if(payload.document_type!==doc.document_type)throw new Error('This file is for '+payload.document_type+', but this open file is '+doc.document_type+'. Open a matching Drive file to load it.');
+  content=payload.content;
+  if(doc.document_type==='spreadsheet'&&!Array.isArray(content.cells))throw new Error('The spreadsheet file is missing its cell data.');
+  if(doc.document_type==='presentation'&&!Array.isArray(content.slides))throw new Error('The presentation file is missing its slides.');
+  if(doc.document_type!=='spreadsheet'&&doc.document_type!=='presentation'&&typeof content.text!=='string')throw new Error('The document file is missing its text content.');
+ }
+ doc.content=content;render();changed();$('save-state').textContent='Imported — saving to Drive…';say('File loaded. Your imported content will be saved to ConfigKit Drive.')
+}
 function randomShareToken(){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);return Array.from(bytes).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function hashShareToken(token){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function createPublicShare(){
@@ -333,7 +360,7 @@ async function init(){
  if(!canEdit&&doc.workspace_id){const {data:membership}=await db.from('configkit_cloud_workspace_members').select('role').eq('workspace_id',doc.workspace_id).eq('user_id',user.id).maybeSingle().catch(()=>({data:null}));canEdit=['owner','admin','developer'].includes(membership?.role)}
  $('share-open').hidden=doc.owner_id!==user.id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();
 }
-$('save').onclick=save;$('export').onclick=async()=>{if(dirty&&canEdit)await save();exportDoc()};
+$('save').onclick=save;$('export').onclick=async()=>{if(dirty&&canEdit)await save();exportDoc()};$('save-device').onclick=()=>{try{saveToDevice()}catch(e){say(e.message)}};$('load-device').onclick=()=>{if(!canEdit)return say('You need edit access to load a file.');$('device-file').click()};$('device-file').onchange=async e=>{const file=e.target.files?.[0];try{if(file)await loadFromDevice(file)}catch(err){say(err.message||'Could not load that file.')}finally{e.target.value=''}};
 $('history').onclick=()=>showHistory().catch(e=>say(e.message));$('close').onclick=()=>$('versions').hidden=true;
 $('share-open').onclick=async()=>{$('share-panel').hidden=false;await loadShares().catch(e=>say(e.message))};$('share-close').onclick=()=>$('share-panel').hidden=true;$('share-add').onclick=addShare;$('public-share-create').onclick=createPublicShare;$('public-share-revoke').onclick=revokePublicShare;$('public-share-copy').onclick=()=>{const value=$('public-share-url').value;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>$('public-share-status').textContent='Link copied.');else{$('public-share-url').select();$('public-share-status').textContent='Select and copy the link.'}};
 $('ai-open').onclick=()=>$('ai-panel').hidden=false;$('ai-close').onclick=()=>$('ai-panel').hidden=true;$('ai-run').onclick=analyse;
