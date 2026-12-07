@@ -28,13 +28,23 @@
   const saveLocal = () => { try { const existing=localData(); localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:user?(existing.presets||[]):presets.slice(0,40),history:user?(existing.history||[]):history.slice(0,100),settings:state})); } catch (_) {} };
   const unlockAudio = async () => {
     try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) { say('Sound is not supported by this browser.'); return false; }
-      audioContext = audioContext || new Audio();
-      if (audioContext.state === 'suspended') await audioContext.resume();
-      return audioContext.state === 'running';
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) { say('This browser does not support Web Audio. Try a current version of Chrome, Edge, Firefox, or Safari.', true); return false; }
+      if (!audioContext || audioContext.state === 'closed') {
+        audioContext = new AudioContextClass();
+        const master = audioContext.createGain();
+        master.gain.value = 0.8;
+        master.connect(audioContext.destination);
+        audioContext.__configKitMaster = master;
+      }
+      if (audioContext.state !== 'running') await audioContext.resume();
+      if (audioContext.state !== 'running') {
+        say('Your browser has not enabled audio yet. Tap Test sound again, then check that the tab and device are not muted.', true);
+        return false;
+      }
+      return true;
     } catch (error) {
-      say('Could not enable sound. Check your browser audio settings: ' + error.message, true);
+      say('Could not enable audio: ' + (error.message || error.name || 'unknown browser error'), true);
       return false;
     }
   };
@@ -60,21 +70,25 @@
   const soundById = id => soundCatalog.find(sound=>sound.id===id)||soundCatalog[0];
   const playSound = async (id=state.soundId) => {
     try {
-      if (!await unlockAudio()) return;
-      const sound=soundById(id), now=audioContext.currentTime;
+      if (!await unlockAudio()) return false;
+      const sound=soundById(id), now=audioContext.currentTime, output=audioContext.__configKitMaster || audioContext.destination;
       sound.shape.forEach((step,index)=>{
         const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
         const variation=1+((sound.variant%7)*.012);
         const frequency=Math.max(90,Math.min(1800,sound.base*Math.pow(2,step/12)*variation));
-        const offset=index*.19, duration=.42;
+        const offset=index*.24, duration=.58;
         oscillator.type=sound.wave;oscillator.frequency.setValueAtTime(frequency,now+offset);
         gain.gain.setValueAtTime(.0001,now+offset);
-        gain.gain.exponentialRampToValueAtTime(.13,now+offset+.018);
+        gain.gain.exponentialRampToValueAtTime(.22,now+offset+.035);
         gain.gain.exponentialRampToValueAtTime(.0001,now+offset+duration);
-        oscillator.connect(gain);gain.connect(audioContext.destination);
-        oscillator.start(now+offset);oscillator.stop(now+offset+duration+.02);
+        oscillator.connect(gain);gain.connect(output);
+        oscillator.start(now+offset);oscillator.stop(now+offset+duration+.03);
       });
-    } catch (error) { say('Sound playback failed: '+error.message,true); }
+      return true;
+    } catch (error) {
+      say('Sound playback failed: '+(error.message || error.name || 'unknown browser error'),true);
+      return false;
+    }
   };
   const beep = async () => { if(state.sound) await playSound(state.soundId); };
   const renderSoundLibrary = () => {
@@ -204,7 +218,12 @@
   $('timer-sound-more').addEventListener('click',()=>{soundLimit+=30;renderSoundLibrary();});
   $('timer-sound-results').addEventListener('click',async e=>{const preview=e.target.closest('[data-sound-preview]'),select=e.target.closest('[data-sound-select]');if(preview){await playSound(preview.dataset.soundPreview);return;}if(select){state.soundId=select.dataset.soundSelect;saveLocal();renderSoundLibrary();say('Timer sound set to '+soundById(state.soundId).name+'.');}});
 
-  $('timer-test-sound').addEventListener('click',async()=>{if(!state.sound){state.sound=true;$('timer-sound').checked=true;}const ready=await unlockAudio();if(ready){await beep();say('Test sound played. If you could not hear it, check device volume and browser tab mute settings.');}});
+  $('timer-test-sound').addEventListener('click',async()=>{
+    state.sound=true;$('timer-sound').checked=true;saveLocal();
+    say('Enabling audio and playing a test tone…');
+    const played=await playSound(state.soundId);
+    if(played) say('Test tone sent to your device. If it is still silent, check device volume, silent mode, output device, and browser tab mute.');
+  });
   $('timer-reset').addEventListener('click',reset);
   $('timer-mode').addEventListener('change',e=>setMode(e.target.value));
   $('timer-set').addEventListener('click',()=>{state.duration=parseInputs();remaining=state.duration;state.mode='countdown';$('timer-mode').value='countdown';reset();say('Custom countdown set to '+fmt(state.duration)+'.');});
