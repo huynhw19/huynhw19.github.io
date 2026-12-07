@@ -117,7 +117,22 @@ workspace=Blockly.inject('blocklyDiv',{toolbox,renderer:'zelos',theme:Blockly.Th
 window.ConfigKitWorkspace=workspace;
 workspace.addChangeListener(e=>{if(e.isUiEvent||switchingWorkspace)return;if(codeTarget==='stage'){if(codeOverrides.javascript!==null||codeOverrides.python!==null){codeOverrides={javascript:null,python:null};if(editingCode)setCodeEditing(false)}}else if(codeTarget==='backdrop'){/* Backdrop blocks are persisted below with the active target. */}else{const id=Number(codeTarget.slice(7)),overrides=window.ConfigKitStage?.getSpriteCode(id);if(overrides&&(overrides.javascript!==null||overrides.python!==null)){window.ConfigKitStage?.setSpriteCode(id,'javascript',null);window.ConfigKitStage?.setSpriteCode(id,'python',null);if(editingCode)setCodeEditing(false)}}saveWorkspaceForTarget();refresh();status.textContent='Blocks changed — workspace saved for '+(codeTarget==='stage'?'the stage':codeTarget==='backdrop'?'the backdrop':'this sprite');});
 const starter={blocks:{languageVersion:0,blocks:[{type:'text_print',id:'starter-print',x:45,y:45,inputs:{TEXT:{block:{type:'text',fields:{TEXT:'Hello from ConfigKit!'}}}}}]}};
-try{Blockly.serialization.workspaces.load(starter,workspace)}catch(e){workspace.clear()}
+try{Blockly.serialization.workspaces.load(starter,workspace)}catch(e){
+console.error('ConfigKit starter workspace JSON load failed; building starter blocks directly:',e);
+workspace.clear();
+try{
+const printBlock=workspace.newBlock('text_print');
+const textBlock=workspace.newBlock('text');
+textBlock.setFieldValue('Hello from ConfigKit!','TEXT');
+const input=printBlock.getInput('TEXT');
+if(!input||!input.connection||!textBlock.outputConnection)throw new Error('Required text_print/text block connection is unavailable.');
+input.connection.connect(textBlock.outputConnection);
+printBlock.initSvg();textBlock.initSvg();printBlock.render();textBlock.render();printBlock.moveBy(45,45);
+}catch(fallbackError){
+console.error('ConfigKit starter block fallback failed:',fallbackError);
+status.textContent='Blockly loaded, but starter blocks could not be created: '+fallbackError.message;
+}
+}
 const params=new URLSearchParams(location.search);const project=params.get('project');if(project){try{const all=JSON.parse(localStorage.getItem('configkit-blockly-projects')||'{}');if(all[project]){Blockly.serialization.workspaces.load(all[project].workspace,workspace);$('project-name').value=all[project].name;}}catch(e){}}
 workspaceByTarget.stage=Blockly.serialization.workspaces.save(workspace);refresh();
 })();
