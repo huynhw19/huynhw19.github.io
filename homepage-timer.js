@@ -5,7 +5,7 @@
   root.dataset.ready = 'true';
   const $ = id => root.querySelector('#' + id);
   const STORAGE_KEY = 'configkit_home_timer_v1';
-  const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,notify:false,theme:'forest',format:'24',label:'Focus session'};
+  const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,notify:false,theme:'forest',label:'Focus session'};
   let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0, sessionStartedAt = 0;
   let db = null, user = null, presets = [], history = [], audioContext = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,7 +55,6 @@
     $('timer-notify').checked=state.notify;
     $('timer-auto-next').checked=state.autoNext;
     $('timer-theme').value=state.theme;
-    $('timer-format').value=state.format;
   };
   const stopLoop = () => { if(interval) clearInterval(interval); interval=null; running=false; };
   const finishSession = async completed => {
@@ -158,7 +157,6 @@
   $('timer-notify').addEventListener('change',async e=>{state.notify=e.target.checked;if(state.notify&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();state.notify=permission==='granted';e.target.checked=state.notify;}saveLocal();});
   $('timer-auto-next').addEventListener('change',e=>{state.autoNext=e.target.checked;saveLocal();});
   $('timer-theme').addEventListener('change',e=>{state.theme=e.target.value;applyTheme();saveLocal();});
-  $('timer-format').addEventListener('change',e=>{state.format=e.target.value;saveLocal();});
   $('timer-label').addEventListener('input',e=>{state.label=e.target.value.slice(0,80);});
   const updateIntervals=()=>{state.work=clamp($('timer-work-minutes').value,1,240)*60;state.rest=clamp($('timer-rest-minutes').value,1,120)*60;state.rounds=clamp($('timer-rounds').value,1,20);if(state.mode==='pomodoro'||state.mode==='interval'){round=1;phase='work';remaining=state.work;stopLoop();updateDisplay();}saveLocal();};
   ['timer-work-minutes','timer-rest-minutes','timer-rounds'].forEach(id=>$(id).addEventListener('change',updateIntervals));
