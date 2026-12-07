@@ -274,7 +274,7 @@ function exportDoc(contentOverride){
 }
 function saveToDevice(){
  const content=read(),payload={format:'configkit-drive-file',version:1,document_type:doc.document_type,title:doc.title||'Untitled',exported_at:new Date().toISOString(),content};
- const safeName=(doc.title||'configkit-file').replace(/[^\\w .-]/g,'_').trim()||'configkit-file';
+ const safeName=(doc.title||'configkit-file').replace(/[^\w .-]/g,'_').trim()||'configkit-file';
  downloadText(safeName+'.configkit.json',JSON.stringify(payload,null,2),'application/json');
  say('A portable ConfigKit file was saved to your device.')
 }
