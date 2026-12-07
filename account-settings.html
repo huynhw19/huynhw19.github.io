@@ -358,17 +358,23 @@
         <p id="export-data-status" class="muted" role="status" aria-live="polite"></p>
       </section>
       <section class="card" aria-labelledby="transfer-data-title" id="transfer-data">
-        <h2 id="transfer-data-title">Transfer data to another account</h2>
-        <p class="muted">Move supported ConfigKit records between two accounts you control. First download an export while signed into the old account. Then sign into the destination account and import that file here. The transfer uses your Supabase session and row-level security.</p>
-        <div class="notice"><strong>Before you begin</strong><p>This is a copy, not a move: the original account is not changed. Passwords, passkeys, MFA settings, recovery codes, sessions, provider tokens, private financial connection credentials, uploaded file contents, and records that belong to other users are not transferred. Existing destination records are kept; transferred records receive new IDs where needed.</p></div>
-        <h3>12-step transfer guide</h3>
+        <h2 id="transfer-data-title">Transfer data between devices</h2>
+        <p class="muted">Copy selected ConfigKit data from an original account to a different account using a short-lived six-digit pairing code. Back up your data first using Export your data above.</p>
+        <div class="notice"><strong>Safety first</strong><p>This copies selected records; it does not move or delete the original data. The code expires after 10 minutes and can only be used once. Never share it with anyone except your own other device. Passwords, passkeys, MFA settings, recovery codes, sessions, provider tokens and uploaded file contents are never transferred. Saved-profile and configuration-file entries transfer as metadata only, not the actual files. Existing records on the destination account are not overwritten.</p></div>
+        <h3>12-step guide</h3>
         <ol id="transfer-steps">
-          <li>Sign in to the account that currently holds your data.</li><li>Open Account Settings on that account.</li><li>Go to Export your data.</li><li>Choose Download my data and save the JSON file somewhere private.</li><li>Sign out of the original account.</li><li>Sign in to the destination ConfigKit account.</li><li>Open Account Settings on the destination account.</li><li>Choose the JSON export file below.</li><li>Review the file and the supported-record count.</li><li>Select Import to this account and confirm the transfer.</li><li>Wait for the import summary and review any skipped records.</li><li>Check your destination account, then keep or securely delete the backup file.</li>
+          <li>Back up your original account using Download my data above.</li><li>Sign in to your original ConfigKit account on the first device.</li><li>Open Account Settings and scroll to Transfer data between devices.</li><li>Choose Create a six-digit code.</li><li>Keep the code private. It expires in 10 minutes and works once.</li><li>On your other device, sign in to the destination ConfigKit account.</li><li>Open Account Settings and scroll to Transfer data between devices.</li><li>Choose Enter a six-digit code and enter the code from the first device.</li><li>Review the available data categories and choose one or more.</li><li>Read the transfer warning carefully, then confirm the copy.</li><li>Wait for the result and review the copied and skipped record counts.</li><li>Check your destination data. Keep the original account, or delete it separately from the original device only after checking your backup and transfer.</li>
         </ol>
-        <div class="field"><label for="transfer-import-file">Choose your ConfigKit export file</label><input id="transfer-import-file" type="file" accept=".json,application/json"></div>
-        <div id="transfer-import-preview" class="notice" hidden aria-live="polite"></div>
-        <div class="actions"><button type="button" class="secondary" id="transfer-validate-button">Validate file</button><button type="button" id="transfer-import-button" disabled>Import to this account</button></div>
-        <p id="transfer-import-status" class="muted" role="status" aria-live="polite"></p>
+        <div class="field"><h3>Create a code (original device)</h3><p class="muted">Use this while signed into the account that currently holds your data.</p><button type="button" id="transfer-create-code">Create a six-digit code</button>
+          <div id="transfer-code-panel" class="notice" hidden aria-live="polite"><strong>Your one-time transfer code</strong><p id="transfer-code-value" style="font-size:2rem;letter-spacing:.25em;font-weight:700"></p><p id="transfer-code-expiry" class="muted">Expires in 10 minutes. Keep it private.</p><button type="button" class="secondary" id="transfer-copy-code">Copy code</button></div>
+        </div>
+        <div class="field"><h3>Enter a code (destination device)</h3><label for="transfer-code-input">Six-digit code</label><input id="transfer-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button type="button" class="secondary" id="transfer-preview-button">Check code and preview data</button></div>
+        <div id="transfer-category-panel" class="notice" hidden><strong>Choose what to copy</strong><p class="muted">Select as many categories as you need. Counts are a preview; records may be skipped if they already exist or depend on a record you did not select.</p><div id="transfer-category-options" class="access-options"></div>
+          <div class="notice"><strong>Before you transfer</strong><p>The selected records will be copied into the account signed in on this device. Your original account remains unchanged. This does not combine login credentials, sessions, linked providers, or uploaded files. If anything fails part-way through, check the destination before trying again.</p></div>
+          <label class="field"><input type="checkbox" id="transfer-warning-confirm"> I understand this copies selected data into my current account and does not delete the original account.</label><button type="button" id="transfer-confirm-button" disabled>Transfer selected data</button>
+        </div>
+        <div id="transfer-complete-panel" class="notice" hidden aria-live="polite"><strong>Transfer result</strong><p id="transfer-result-summary"></p><p>What would you like to do with the original account?</p><div class="actions"><button type="button" class="secondary" id="transfer-keep-source">Keep the whole original account</button><button type="button" class="danger" id="transfer-source-delete-guidance">I want to delete the whole original account</button></div><p id="transfer-source-choice-status" class="muted" role="status"></p></div>
+        <p id="transfer-device-status" class="muted" role="status" aria-live="polite"></p>
       </section>
       <section class="card" aria-labelledby="delete-account-title">
         <h2 id="delete-account-title">Delete account</h2>
@@ -2061,76 +2067,18 @@
       // Export only records visible to this signed-in user through Supabase RLS.
       const exportButton = document.getElementById('export-account-data');
       const exportStatus = document.getElementById('export-data-status');
-      const transferFile=document.getElementById('transfer-import-file'),transferValidate=document.getElementById('transfer-validate-button'),transferImport=document.getElementById('transfer-import-button'),transferPreview=document.getElementById('transfer-import-preview'),transferStatus=document.getElementById('transfer-import-status');
-      let validatedTransfer=null;
-      const transferTables=[
-        {name:'community_profiles',owner:'user_id',single:true},
-        {name:'builder_discussions',owner:'user_id'},
-        {name:'mobileconfig_posts',owner:'user_id'},
-        {name:'enterprise_jobs',owner:'user_id'},
-        {name:'saved_profiles',owner:'user_id'},
-        {name:'configkit_developer_applications',owner:'user_id'},
-        {name:'configkit_timer_presets',owner:'user_id'},
-        {name:'configkit_timer_history',owner:'user_id'},
-        {name:'money_accounts',owner:'user_id'},
-        {name:'money_transactions',owner:'user_id',parent:['account_id','money_accounts']},
-        {name:'user_achievements',owner:'user_id'},
-        {name:'work_hours_settings',owner:'user_id',single:true},
-        {name:'builder_discussion_comments',owner:'user_id',parent:['discussion_id','builder_discussions']}
-      ];
-      transferFile.addEventListener('change',()=>{validatedTransfer=null;transferImport.disabled=true;transferPreview.hidden=true;transferStatus.textContent=transferFile.files?.[0]?'File selected. Choose Validate file to inspect it.':'';});
-      transferValidate.addEventListener('click',async()=>{
-        validatedTransfer=null;transferImport.disabled=true;transferPreview.hidden=true;
-        const file=transferFile.files?.[0];if(!file){transferStatus.textContent='Choose a ConfigKit JSON export file first.';return;}
-        if(file.size>25*1024*1024){transferStatus.textContent='This file is larger than 25 MB. Please use a smaller export.';return;}
-        transferValidate.disabled=true;transferStatus.textContent='Checking the export file…';
-        try{
-          const archive=JSON.parse(await file.text());
-          if(archive?.format!=='ConfigKit account data export'||archive?.version!==1||!archive?.account?.id||!archive?.data||typeof archive.data!=='object'||Array.isArray(archive.data))throw new Error('This is not a supported ConfigKit account export.');
-          if(archive.account.id===user.id)throw new Error('This export belongs to the account you are currently signed into. Sign into a different destination account first.');
-          const counts={};let total=0;
-          for(const spec of transferTables){const rows=Array.isArray(archive.data[spec.name])?archive.data[spec.name]:[];const valid=rows.filter(row=>row&&typeof row==='object'&&row[spec.owner]===archive.account.id);if(valid.length){counts[spec.name]=valid.length;total+=valid.length;}}
-          if(!total)throw new Error('No supported personal records were found in this export.');
-          validatedTransfer={archive,counts,total};transferPreview.replaceChildren();
-          const strong=document.createElement('strong');strong.textContent='Export validated';
-          const summary=document.createElement('p');summary.textContent=total+' supported records across '+Object.keys(counts).length+' data sets are ready to import.';
-          const list=document.createElement('ul');for(const [table,count] of Object.entries(counts)){const li=document.createElement('li');li.textContent=table.replaceAll('_',' ')+': '+count;list.append(li);}
-          const warning=document.createElement('p');warning.textContent='This adds copies to the destination account. Existing destination records are not overwritten.';
-          transferPreview.append(strong,summary,list,warning);transferPreview.hidden=false;transferImport.disabled=false;transferStatus.textContent='Validation complete. Review the summary before importing.';
-        }catch(error){transferStatus.textContent=error.message||'Could not validate this file.';transferStatus.classList.add('error');}
-        finally{transferValidate.disabled=false;}
-      });
-      transferImport.addEventListener('click',async()=>{
-        if(!validatedTransfer)return;
-        if(!window.confirm('Import '+validatedTransfer.total+' supported records into this account? Existing records will not be overwritten.'))return;
-        transferImport.disabled=true;transferValidate.disabled=true;transferStatus.classList.remove('error');
-        const {archive}=validatedTransfer,idMaps={};let inserted=0,skipped=0;
-        const remapId=(table,id)=>idMaps[table]?.get(id)||id;
-        try{
-          for(const spec of transferTables){
-            const sourceRows=(archive.data[spec.name]||[]).filter(row=>row&&typeof row==='object'&&row[spec.owner]===archive.account.id);
-            if(!sourceRows.length)continue;
-            const rows=[];
-            for(const source of sourceRows){
-              const row={...source};delete row.configkit_search_vector;row[spec.owner]=user.id;
-              if(spec.single){const {data:existing,error}=await client.from(spec.name).select(spec.owner).eq(spec.owner,user.id).maybeSingle();if(error)throw new Error('Could not check '+spec.name+': '+error.message);if(existing){skipped++;continue;}}
-              if(row.id){idMaps[spec.name]=idMaps[spec.name]||new Map();const newId=crypto.randomUUID();idMaps[spec.name].set(row.id,newId);row.id=newId;}
-              if(spec.parent&&source[spec.parent[0]]){
-                const parentId=idMaps[spec.parent[1]]?.get(source[spec.parent[0]]);
-                if(!parentId){skipped++;continue;}
-                row[spec.parent[0]]=parentId;
-              }
-              rows.push(row);
-            }
-            if(!rows.length)continue;
-            const {data,error}=await client.from(spec.name).upsert(rows,{ignoreDuplicates:true}).select();
-            if(error)throw new Error('Could not import '+spec.name+': '+error.message);
-            inserted+=(data||[]).length;skipped+=rows.length-(data||[]).length;transferStatus.textContent='Imported '+inserted+' records so far…';
-          }
-          transferStatus.textContent='Transfer complete. '+inserted+' records added; '+skipped+' existing or duplicate records skipped. The original account is unchanged.';
-        }catch(error){transferStatus.textContent='Transfer stopped after '+inserted+' records. '+(error.message||'Please try again. Earlier records may already be imported; repeating is safe because destination duplicates are skipped.');transferStatus.classList.add('error');}
-        finally{transferImport.disabled=false;transferValidate.disabled=false;}
-      });
+      const transferStatus=document.getElementById('transfer-device-status');
+      const transferCreate=document.getElementById('transfer-create-code'),transferCodePanel=document.getElementById('transfer-code-panel'),transferCodeValue=document.getElementById('transfer-code-value'),transferCodeInput=document.getElementById('transfer-code-input'),transferPreviewButton=document.getElementById('transfer-preview-button'),transferCategoryPanel=document.getElementById('transfer-category-panel'),transferCategoryOptions=document.getElementById('transfer-category-options'),transferConfirm=document.getElementById('transfer-confirm-button'),transferWarning=document.getElementById('transfer-warning-confirm'),transferComplete=document.getElementById('transfer-complete-panel');
+      let transferPreviewData=null,generatedTransferCode='';
+      const transferCall=async(body)=>{const {data,error}=await client.functions.invoke('configkit-account-transfer',{body});if(error)throw new Error(data?.error||error.message||'The transfer service could not be reached.');if(data?.error)throw new Error(data.error);return data;};
+      transferCreate.addEventListener('click',async()=>{transferCreate.disabled=true;transferStatus.textContent='Creating a secure one-time code…';try{const data=await transferCall({action:'create_code'});generatedTransferCode=data.code;transferCodeValue.textContent=data.code;transferCodePanel.hidden=false;transferStatus.textContent='Code created. It expires in 10 minutes and can only be used once.';}catch(error){transferStatus.textContent=error.message||'Could not create a code.';transferStatus.classList.add('error');}finally{transferCreate.disabled=false;}});
+      document.getElementById('transfer-copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(generatedTransferCode);transferStatus.textContent='Code copied. Share it only with your own other device.';}catch(_){transferStatus.textContent='Clipboard unavailable. Copy the code manually.';}});
+      transferPreviewButton.addEventListener('click',async()=>{const code=transferCodeInput.value.trim();if(!/^\d{6}$/.test(code)){transferStatus.textContent='Enter all six digits.';return;}transferPreviewButton.disabled=true;transferStatus.textContent='Checking the code and counting available records…';transferCategoryPanel.hidden=true;transferComplete.hidden=true;transferPreviewData=null;try{const data=await transferCall({action:'preview',code});transferPreviewData={code,categories:data.categories};transferCategoryOptions.replaceChildren();for(const [key,category] of Object.entries(data.categories)){const label=document.createElement('label');label.className='field';const input=document.createElement('input');input.type='checkbox';input.value=key;input.dataset.category=key;input.disabled=category.count===0;const text=document.createElement('span');text.textContent=' '+category.label+' ('+category.count+' records)';label.append(input,text);transferCategoryOptions.append(label);}transferWarning.checked=false;transferConfirm.disabled=true;transferCategoryPanel.hidden=false;transferStatus.textContent='Code accepted. Choose the categories you want to copy.';}catch(error){transferStatus.textContent=error.message||'Could not verify this code.';transferStatus.classList.add('error');}finally{transferPreviewButton.disabled=false;}});
+      const updateTransferReady=()=>{const chosen=transferCategoryOptions.querySelectorAll('input[type="checkbox"]:checked').length;transferConfirm.disabled=!transferPreviewData||!chosen||!transferWarning.checked;};
+      transferCategoryOptions.addEventListener('change',updateTransferReady);transferWarning.addEventListener('change',updateTransferReady);
+      transferConfirm.addEventListener('click',async()=>{if(!transferPreviewData||transferConfirm.disabled)return;const chosen=[...transferCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);if(!window.confirm('Copy the selected records into this signed-in account? The original account will not be deleted.'))return;transferConfirm.disabled=true;transferPreviewButton.disabled=true;transferStatus.textContent='Copying selected data securely…';try{const result=await transferCall({action:'transfer',code:transferPreviewData.code,categories:chosen});document.getElementById('transfer-result-summary').textContent=result.copied+' records copied; '+result.skipped+' records skipped. The original account is unchanged.';transferComplete.hidden=false;transferCategoryPanel.hidden=true;transferStatus.textContent='Transfer completed. Review the result and check your destination account.';transferPreviewData=null;transferCodeInput.value='';}catch(error){transferStatus.textContent=error.message||'The transfer could not be completed. Check the destination before retrying.';transferStatus.classList.add('error');}finally{transferConfirm.disabled=true;transferPreviewButton.disabled=false;}});
+      document.getElementById('transfer-keep-source').addEventListener('click',()=>{document.getElementById('transfer-source-choice-status').textContent='The whole original account will be kept. No deletion has been requested.';});
+      document.getElementById('transfer-source-delete-guidance').addEventListener('click',()=>{document.getElementById('transfer-source-choice-status').textContent='For safety, sign in to the original account on the original device, verify your backup and transferred data, then use the separate Delete account section below. The destination device cannot delete the original account.';});
 
       exportButton.addEventListener('click', async () => {
         exportButton.disabled = true;
