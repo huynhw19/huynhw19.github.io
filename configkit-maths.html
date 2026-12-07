@@ -47,7 +47,7 @@ function topicOf(g){return ({addition:'Addition',subtraction:'Subtraction',multi
 function updateVisit(){ $('statPlayed').textContent=visitPlayed;$('statAccuracy').textContent=visitPlayed?Math.round(visitCorrect/visitPlayed*100)+'%':'—';$('statStreak').textContent=streak;$('badges').textContent=(visitPlayed>=1?'🌱 First steps unlocked · ':'')+(visitCorrect>=5?'⭐ Five correct answers · ':'')+(streak>=5?'🔥 Five-answer streak · ':'')||'Play games to earn visit badges.'}
 async function init(){
 const cfg=window.CONFIGKIT_AUTH||{};
-if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);const {data}=await client.auth.getSession();user=data.session?.user||null;client.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;renderAccount();if(user)loadMemberData()});}
+if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){client=cfg.createClient();const {data}=await client.auth.getSession();user=data.session?.user||null;client.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;renderAccount();if(user)loadMemberData()});}
 renderAccount();await loadGames(true);if(user)await loadMemberData();
 }
 function renderAccount(){
