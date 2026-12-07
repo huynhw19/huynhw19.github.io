@@ -449,6 +449,21 @@
     .timer-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem}
     .timer-tools button,.timer-tools label{cursor:pointer;border:1px solid var(--line);border-radius:.7rem;background:#fff;padding:.55rem .7rem;font:inherit;font-size:.8rem;font-weight:650;color:var(--ink)}
     .timer-tools input[type=file]{display:none}
+    .timer-sound-library{margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--line)}
+    .timer-sound-library-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+    .timer-sound-count{font-size:.75rem;color:var(--muted);font-weight:700}
+    .timer-sound-search{width:100%;margin:.55rem 0 .7rem;border:1px solid var(--line);border-radius:.75rem;padding:.7rem .8rem;font:inherit;background:#fff;color:var(--ink)}
+    .timer-sound-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;max-height:420px;overflow:auto;padding:.1rem .15rem .1rem 0}
+    .timer-sound-item{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-width:0;border:1px solid var(--line);border-radius:.75rem;padding:.55rem;background:#fff}
+    .timer-sound-item.is-selected{border-color:var(--green);box-shadow:0 0 0 2px #2f875022}
+    .timer-sound-name{min-width:0;font-size:.78rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .timer-sound-actions{display:flex;gap:.25rem;flex-shrink:0}
+    .timer-sound-actions button,.timer-sound-more{border:1px solid var(--line);border-radius:.55rem;padding:.35rem .48rem;background:#f7fbf8;color:var(--ink);font:inherit;font-size:.7rem;font-weight:700;cursor:pointer}
+    .timer-sound-more{margin-top:.6rem;width:100%;padding:.6rem}
+    .timer-studio[data-theme="midnight"] .timer-sound-item,.timer-studio[data-theme="midnight"] .timer-sound-search{background:#183126;color:#f2faf4;border-color:#456552}
+    .timer-studio[data-theme="midnight"] .timer-sound-name{color:#f2faf4}
+    @media(max-width:620px){.timer-sound-results{grid-template-columns:1fr}.timer-feature-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
     .timer-feature-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem 1rem;padding-left:1.2rem;color:var(--muted);font-size:.83rem}
     .timer-feature-list li{padding:.1rem 0}
     .timer-studio[data-theme="midnight"]{background:linear-gradient(145deg,#172b24,#1d342b 52%,#203a30);border-color:#345846;color:#f2faf4}
@@ -576,6 +591,14 @@
             </div>
             <div class="timer-tools"><button type="button" id="timer-test-sound">Test sound</button><button type="button" id="timer-save-preset">Save preset</button><button type="button" id="timer-export">Export backup</button><label for="timer-import">Import backup<input id="timer-import" type="file" accept="application/json"></label></div>
           </div>
+          <section class="timer-side-block timer-sound-library" aria-labelledby="timer-sound-title">
+            <div class="timer-sound-library-head"><h3 id="timer-sound-title">Sound library</h3><span class="timer-sound-count" id="timer-sound-count">500 sounds</span></div>
+            <p class="timer-empty">Search, preview, and choose the timer completion sound.</p>
+            <input class="timer-sound-search" id="timer-sound-search" type="search" placeholder="Search 500 sounds…" aria-label="Search timer sounds">
+            <div class="timer-sound-results" id="timer-sound-results" aria-live="polite"></div>
+            <button type="button" class="timer-sound-more" id="timer-sound-more">Show more sounds</button>
+            <p class="timer-empty" id="timer-sound-selected" aria-live="polite">Selected: Classic Chime 01</p>
+          </section>
           <div class="timer-side-block"><h3>Saved presets</h3><div class="timer-presets" id="timer-presets"><p class="timer-empty">Loading presets…</p></div></div>
           <div class="timer-side-block"><h3>Recent sessions</h3><ul class="timer-history" id="timer-history"><li class="timer-empty">Loading history…</li></ul><div class="timer-tools"><button type="button" id="timer-clear-history">Clear history</button></div></div>
         </aside>
