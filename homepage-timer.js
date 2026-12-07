@@ -1,0 +1,168 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('configkit-timer');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = 'true';
+  const $ = id => root.querySelector('#' + id);
+  const STORAGE_KEY = 'configkit_home_timer_v1';
+  const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,notify:false,theme:'forest',format:'24',label:'Focus session'};
+  let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0;
+  let db = null, user = null, presets = [], history = [], audioContext = null;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const clamp = (n,min,max) => Math.min(max,Math.max(min,Number(n)||0));
+  const fmt = seconds => {
+    seconds = Math.max(0,Math.floor(seconds));
+    const h = Math.floor(seconds/3600), m = Math.floor(seconds%3600/60), s = seconds%60;
+    return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+  };
+  const parseInputs = () => {
+    const h=clamp($('timer-hours').value,0,168),m=clamp($('timer-minutes').value,0,59),s=clamp($('timer-seconds').value,0,59);
+    return Math.max(1,h*3600+m*60+s);
+  };
+  const durationInputs = seconds => {
+    const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
+    $('timer-hours').value=h;$('timer-minutes').value=m;$('timer-seconds').value=s;
+  };
+  const say = (message, error=false) => { $('timer-status').textContent=message; $('timer-status').classList.toggle('error',!!error); };
+  const localData = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch (_) { return {}; } };
+  const saveLocal = () => localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:presets.slice(0,40),history:history.slice(0,100),settings:state}));
+  const beep = () => {
+    if (!state.sound) return;
+    try {
+      audioContext = audioContext || new (window.AudioContext||window.webkitAudioContext)();
+      const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+      oscillator.type='sine';oscillator.frequency.value=880;gain.gain.setValueAtTime(.0001,audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.18,audioContext.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.65);
+      oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.7);
+    } catch (_) {}
+  };
+  const notify = message => {
+    if (state.notify && 'Notification' in window && Notification.permission==='granted') new Notification('ConfigKit Timer',{body:message,icon:'configkit-favicon.svg'});
+  };
+  const applyTheme = () => root.dataset.theme=state.theme;
+  const updateDisplay = () => {
+    const total = state.mode==='stopwatch' ? Math.max(1,elapsed) : state.mode==='interval' ? (phase==='work'?state.work:state.rest) : state.mode==='pomodoro' ? (phase==='work'?state.work:state.rest) : state.duration;
+    const value = state.mode==='stopwatch' ? elapsed : remaining;
+    $('timer-display').textContent=fmt(value);
+    $('timer-phase').textContent=state.mode==='stopwatch'?'Stopwatch':state.mode==='interval'?'Round '+round+' of '+state.rounds+' · '+(phase==='work'?'Work':'Rest'):state.mode==='pomodoro'?(phase==='work'?'Focus time':'Break time'):'Countdown';
+    $('timer-ring').style.setProperty('--progress',Math.max(0,Math.min(100,(value/Math.max(1,total))*100))+'%');
+    $('timer-round').textContent=state.mode==='interval'||state.mode==='pomodoro'?'Round '+round:'Ready';
+    $('timer-start').textContent=running?'Pause':'Start';
+    $('timer-start').setAttribute('aria-label',running?'Pause timer':'Start timer');
+    $('timer-start').classList.toggle('is-running',running);
+    $('timer-mode').value=state.mode;
+    $('timer-sound').checked=state.sound;
+    $('timer-notify').checked=state.notify;
+    $('timer-auto-next').checked=state.autoNext;
+    $('timer-theme').value=state.theme;
+    $('timer-format').value=state.format;
+  };
+  const stopLoop = () => { if(interval) clearInterval(interval); interval=null; running=false; };
+  const finishSession = async completed => {
+    stopLoop(); beep(); notify(completed?'Timer completed':'Timer stopped');
+    const item={label:state.label||'Timer session',mode:state.mode,planned_seconds:state.duration,elapsed_seconds:Math.max(0,elapsed),completed,completed_at:new Date().toISOString()};
+    history.unshift(item);history=history.slice(0,100);saveLocal();renderHistory();
+    if(user&&db){const {error}=await db.from('configkit_timer_history').insert({user_id:user.id,...item});if(error)say('Timer finished. Cloud history could not sync: '+error.message,true);else say(completed?'Session complete — saved to your account.':'Session saved to your account.');}
+    else say(completed?'Session complete — saved on this device.':'Session saved on this device.');
+  };
+  const advancePhase = () => {
+    beep();notify(phase==='work'?'Focus interval complete':'Break complete');
+    if(state.mode==='pomodoro'){
+      phase=phase==='work'?'rest':'work';remaining=phase==='work'?state.work:state.rest;
+      if(phase==='work') round++;
+      if(state.autoNext){endAt=Date.now()+remaining*1000;say(phase==='work'?'Break over — next focus session.':'Focus complete — time for a break.');}
+      else {stopLoop();say('Phase complete. Start when you are ready.');}
+    } else if(state.mode==='interval'){
+      if(phase==='work'){phase='rest';remaining=state.rest;}
+      else {round++;if(round>state.rounds){finishSession(true);return;}phase='work';remaining=state.work;}
+      if(state.autoNext){endAt=Date.now()+remaining*1000;say('Moving to '+phase+' · round '+round+'.');}
+      else {stopLoop();say('Interval complete. Start the next phase when ready.');}
+    } else finishSession(true);
+  };
+  const tick = () => {
+    if(state.mode==='stopwatch'){elapsed=Math.floor((Date.now()-startedAt)/1000);updateDisplay();return;}
+    remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    updateDisplay();
+    if(remaining<=0) advancePhase();
+  };
+  const start = () => {
+    if(running){stopLoop();say('Paused. Your timer is ready to resume.');updateDisplay();return;}
+    if(state.mode==='countdown' && remaining<=0) remaining=state.duration;
+    if((state.mode==='pomodoro'||state.mode==='interval')&&remaining<=0) remaining=phase==='work'?state.work:state.rest;
+    if(state.mode==='stopwatch') startedAt=Date.now()-elapsed*1000;
+    else endAt=Date.now()+remaining*1000;
+    running=true;startedAt=startedAt||Date.now();interval=setInterval(tick,200);say('Timer running. You can pause at any time.');updateDisplay();
+  };
+  const reset = () => {
+    stopLoop();round=1;phase='work';elapsed=0;remaining=state.mode==='stopwatch'?0:state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration;
+    updateDisplay();say('Timer reset.');
+  };
+  const setMode = mode => {
+    stopLoop();state.mode=mode;round=1;phase='work';elapsed=0;
+    if(mode==='stopwatch')remaining=0;
+    else if(mode==='pomodoro'||mode==='interval')remaining=state.work;
+    else {state.duration=parseInputs();remaining=state.duration;}
+    updateDisplay();saveLocal();
+  };
+  const renderPresets = () => {
+    $('timer-presets').innerHTML=presets.length?presets.map((p,i)=>'<button type="button" class="timer-preset" data-preset="'+i+'"><span>'+esc(p.name)+'</span><small>'+esc(fmt(p.duration_seconds))+'</small></button>').join(''):'<p class="timer-empty">Your saved presets will appear here.</p>';
+  };
+  const renderHistory = () => {
+    $('timer-history').innerHTML=history.length?history.slice(0,8).map(item=>'<li><span><strong>'+esc(item.label)+'</strong><small>'+esc(new Date(item.completed_at).toLocaleString())+'</small></span><b>'+esc(fmt(item.elapsed_seconds))+'</b></li>').join(''):'<li class="timer-empty">Your recent sessions will appear here.</li>';
+  };
+  const savePreset = async () => {
+    const name=$('timer-label').value.trim()||'My timer';
+    const preset={name,mode:state.mode,duration_seconds:state.mode==='stopwatch'?0:state.duration,settings:{work:state.work,rest:state.rest,rounds:state.rounds,autoNext:state.autoNext}};
+    if(user&&db){
+      const {data,error}=await db.from('configkit_timer_presets').insert({user_id:user.id,...preset}).select('id,name,mode,duration_seconds,settings').single();
+      if(error){say('Could not save preset to your account: '+error.message,true);return;}
+      presets.unshift(data);
+    } else presets.unshift({...preset,id:'local-'+Date.now()});
+    presets=presets.slice(0,40);saveLocal();renderPresets();say(user?'Preset saved to your ConfigKit account.':'Preset saved on this device.');
+  };
+  const loadPreset = p => {
+    stopLoop();state.mode=p.mode||'countdown';state.duration=p.duration_seconds||300;
+    state.work=p.settings?.work||1500;state.rest=p.settings?.rest||300;state.rounds=p.settings?.rounds||4;state.label=p.name||'Focus session';
+    $('timer-label').value=state.label;durationInputs(state.duration);round=1;phase='work';remaining=state.mode==='stopwatch'?0:(state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration);
+    updateDisplay();say('Loaded '+p.name+'.');
+  };
+  const syncAccount = async () => {
+    const cfg=window.CONFIGKIT_AUTH;
+    if(!cfg?.getClient||!window.supabase?.createClient){$('timer-account').textContent='Guest mode · local saving';return;}
+    try{
+      db=cfg.getClient();
+      const {data:{session}}=await db.auth.getSession();
+      user=session?.user||null;
+      if(!user){$('timer-account').textContent='Guest mode · local saving';return;}
+      $('timer-account').textContent='Signed in · syncing with Supabase';
+      const [p,h]=await Promise.all([
+        db.from('configkit_timer_presets').select('id,name,mode,duration_seconds,settings').order('updated_at',{ascending:false}).limit(40),
+        db.from('configkit_timer_history').select('label,mode,planned_seconds,elapsed_seconds,completed,completed_at').order('completed_at',{ascending:false}).limit(100)
+      ]);
+      if(!p.error)presets=p.data||[];
+      if(!h.error)history=h.data||[];
+      saveLocal();renderPresets();renderHistory();$('timer-account').textContent='Signed in · cloud sync active';
+    }catch(error){$('timer-account').textContent='Signed in · cloud sync unavailable';say('Timer is still usable. Cloud sync could not start: '+error.message,true);}
+  };
+  $('timer-start').addEventListener('click',start);
+  $('timer-reset').addEventListener('click',reset);
+  $('timer-mode').addEventListener('change',e=>setMode(e.target.value));
+  $('timer-set').addEventListener('click',()=>{state.duration=parseInputs();remaining=state.duration;state.mode='countdown';$('timer-mode').value='countdown';reset();say('Custom countdown set to '+fmt(state.duration)+'.');});
+  $('timer-presets-quick').addEventListener('click',e=>{const b=e.target.closest('[data-seconds]');if(!b)return;state.duration=Number(b.dataset.seconds);state.mode='countdown';durationInputs(state.duration);setMode('countdown');remaining=state.duration;updateDisplay();say('Quick timer set to '+fmt(remaining)+'.');});
+  $('timer-save-preset').addEventListener('click',savePreset);
+  $('timer-presets').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)loadPreset(presets[Number(b.dataset.preset)]);});
+  $('timer-sound').addEventListener('change',e=>{state.sound=e.target.checked;saveLocal();});
+  $('timer-notify').addEventListener('change',async e=>{state.notify=e.target.checked;if(state.notify&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();state.notify=permission==='granted';e.target.checked=state.notify;}saveLocal();});
+  $('timer-auto-next').addEventListener('change',e=>{state.autoNext=e.target.checked;saveLocal();});
+  $('timer-theme').addEventListener('change',e=>{state.theme=e.target.value;applyTheme();saveLocal();});
+  $('timer-format').addEventListener('change',e=>{state.format=e.target.value;saveLocal();});
+  $('timer-label').addEventListener('input',e=>{state.label=e.target.value.slice(0,80);});
+  $('timer-fullscreen').addEventListener('click',()=>{if(!document.fullscreenElement)root.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.();});
+  $('timer-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({presets,history,settings:state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='configkit-timer-backup.json';a.click();URL.revokeObjectURL(url);say('Timer backup exported.');});
+  $('timer-import').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(Array.isArray(data.presets))presets=[...data.presets,...presets].slice(0,40);if(Array.isArray(data.history))history=[...data.history,...history].slice(0,100);saveLocal();renderPresets();renderHistory();say('Timer backup imported on this device.');}catch(_){say('That backup file could not be read.',true);}e.target.value='';});
+  $('timer-clear-history').addEventListener('click',async()=>{if(!confirm('Clear the timer history shown on this device?'))return;history=[];saveLocal();renderHistory();if(user&&db){const {error}=await db.from('configkit_timer_history').delete().eq('user_id',user.id);if(error)say('Local history cleared; cloud history could not be cleared.',true);else say('Timer history cleared.');}else say('Timer history cleared.');});
+  document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'&&root.contains(document.activeElement)){e.preventDefault();start();}if(e.key.toLowerCase()==='r'&&root.contains(document.activeElement))reset();});
+  const saved=localData();state={...defaults,...saved.settings};presets=saved.presets||[];history=saved.history||[];
+  remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();updateDisplay();syncAccount();
+  if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED'){user=session?.user||null;syncAccount();}});
+})();
