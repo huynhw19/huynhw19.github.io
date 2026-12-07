@@ -28,7 +28,7 @@
 .block-library-search{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--white)}.block-library-search-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.block-library-search input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--paper);color:var(--ink)}.block-library-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-top:9px;max-height:230px;overflow:auto}.block-library-result{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);min-width:0}.block-library-result span{min-width:0;overflow-wrap:anywhere}.block-library-result small{display:block;color:var(--muted)}.block-library-result button{flex:none}.block-library-empty{padding:8px;color:var(--muted)}@media(max-width:560px){.block-library-results{grid-template-columns:1fr}}</style>
   <link rel="stylesheet" href="brand.css?v=2">
 </head>
-<body data-coding-studio-build="2026-12-06-data-storage">
+<body data-coding-studio-build="2026-12-07-clean-workspace">
 <header class="top"><a class="brand" href="creative-studio.html"><span class="mark">C</span> ConfigKit Coding Studio</a><nav class="topnav" aria-label="Main navigation"><a href="creative-studio.html">Creative Studio</a><a href="scratch-studio.html">Scratch Studio</a><a href="coding-studio-docs.html">Docs</a><a href="dashboard.html">Dashboard</a></nav></header>
 <main class="workspace">
 <section class="heading"><div><h1>Build with blocks. Make it run.</h1><p>Snap together visual code, switch to text code, and run your creation without leaving ConfigKit.</p></div><div class="toolbar"><input class="name" id="project-name" aria-label="Project name" value="My first program"><button class="btn" id="new-project">New</button><button class="btn" id="save-project">Save</button><select class="saved-select" id="saved-projects" aria-label="Saved projects"><option value="">Saved projects…</option></select><button class="btn" id="open-project">Open</button><button class="btn" id="export-project">Export</button><button class="btn" id="import-project">Import</button><input type="file" id="import-file" accept=".json,application/json" class="hidden"><span class="status" id="save-status" role="status" aria-live="polite">Ready</span></div></section>
@@ -116,23 +116,8 @@ Blockly.JavaScript.forBlock.text_print=(block,generator)=>{const message=generat
 workspace=Blockly.inject('blocklyDiv',{toolbox,renderer:'zelos',theme:Blockly.Theme.defineTheme('configkit',{base:Blockly.Themes.Classic,componentStyles:{workspaceBackgroundColour:'#ffffff',toolboxBackgroundColour:'#f6faf7',toolboxForegroundColour:'#33483b',flyoutBackgroundColour:'#edf5ef',flyoutForegroundColour:'#263d30',flyoutOpacity:1,scrollbarColour:'#b9c9bd',insertionMarkerColour:'#176b4a',insertionMarkerOpacity:.25,scrollbarOpacity:.45,markerColour:'#176b4a',cursorColour:'#176b4a'}}),grid:{spacing:24,length:3,colour:'#dce8df',snap:true},zoom:{controls:true,wheel:true,startScale:.95,maxScale:1.5,minScale:.5,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
 window.ConfigKitWorkspace=workspace;
 workspace.addChangeListener(e=>{if(e.isUiEvent||switchingWorkspace)return;if(codeTarget==='stage'){if(codeOverrides.javascript!==null||codeOverrides.python!==null){codeOverrides={javascript:null,python:null};if(editingCode)setCodeEditing(false)}}else if(codeTarget==='backdrop'){/* Backdrop blocks are persisted below with the active target. */}else{const id=Number(codeTarget.slice(7)),overrides=window.ConfigKitStage?.getSpriteCode(id);if(overrides&&(overrides.javascript!==null||overrides.python!==null)){window.ConfigKitStage?.setSpriteCode(id,'javascript',null);window.ConfigKitStage?.setSpriteCode(id,'python',null);if(editingCode)setCodeEditing(false)}}saveWorkspaceForTarget();refresh();status.textContent='Blocks changed — workspace saved for '+(codeTarget==='stage'?'the stage':codeTarget==='backdrop'?'the backdrop':'this sprite');});
-const starter={blocks:{languageVersion:0,blocks:[{type:'text_print',id:'starter-print',x:45,y:45,inputs:{TEXT:{block:{type:'text',fields:{TEXT:'Hello from ConfigKit!'}}}}}]}};
-try{Blockly.serialization.workspaces.load(starter,workspace)}catch(e){
-console.error('ConfigKit starter workspace JSON load failed; building starter blocks directly:',e);
+// Start with a clean workspace. Users add blocks from the toolbox; no starter program is injected.
 workspace.clear();
-try{
-const printBlock=workspace.newBlock('text_print');
-const textBlock=workspace.newBlock('text');
-textBlock.setFieldValue('Hello from ConfigKit!','TEXT');
-const input=printBlock.getInput('TEXT');
-if(!input||!input.connection||!textBlock.outputConnection)throw new Error('Required text_print/text block connection is unavailable.');
-input.connection.connect(textBlock.outputConnection);
-printBlock.initSvg();textBlock.initSvg();printBlock.render();textBlock.render();printBlock.moveBy(45,45);
-}catch(fallbackError){
-console.error('ConfigKit starter block fallback failed:',fallbackError);
-status.textContent='Blockly loaded, but starter blocks could not be created: '+fallbackError.message;
-}
-}
 const params=new URLSearchParams(location.search);const project=params.get('project');if(project){try{const all=JSON.parse(localStorage.getItem('configkit-blockly-projects')||'{}');if(all[project]){Blockly.serialization.workspaces.load(all[project].workspace,workspace);$('project-name').value=all[project].name;}}catch(e){}}
 workspaceByTarget.stage=Blockly.serialization.workspaces.save(workspace);refresh();
 })();
