@@ -368,6 +368,7 @@
       const setStatus = (message, isError = false) => { status.hidden = false; status.classList.toggle('error', isError); status.textContent = message; };
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { setStatus('Authentication is not configured. Ask the site owner to finish Supabase setup.', true); return; }
       const client = config.getClient ? config.getClient() : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const withAuthTimeout = (promise, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label+' timed out. Please refresh and try again.')), 20000))]);
       async function loadConfigKitCoins() {
         const visit=$('coin-visit-status');
         try {
@@ -490,18 +491,18 @@
       renderThemePreview();restoreTheme();
       async function renderSession() {
         try {
-          const {data, error} = await client.auth.getSession();
+          const {data, error} = await withAuthTimeout(client.auth.getSession(), 'Sign-in check');
           if (error) throw error;
           if (!data.session) {
             dashboard.hidden = true; signout.hidden = true; document.getElementById('about-nav-link').hidden = true; setStatus('You are signed out. ');
             const link = document.createElement('a'); link.href = 'login.html'; link.textContent = 'Go to sign in'; status.append(link); return;
           }
           // Run the independent security lookups together to avoid serial network waits.
-          const [recoveryResult, assuranceResult, claimsResult] = await Promise.all([
+          const [recoveryResult, assuranceResult, claimsResult] = await withAuthTimeout(Promise.all([
             client.functions.invoke('recovery-codes', {body:{action:'status'}}),
             client.auth.mfa.getAuthenticatorAssuranceLevel(),
             client.auth.getClaims(data.session.access_token)
-          ]);
+          ]), 'Account security check');
           const recoveryCodeStatus = recoveryResult.error ? {enabled:false,verified:false} : (recoveryResult.data || {enabled:false,verified:false});
           const {data: assurance, error: assuranceError} = assuranceResult;
           const {data: claimsData, error: claimsError} = claimsResult;
