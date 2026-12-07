@@ -183,7 +183,16 @@ jobs:
             page.on('pageerror', error => errors.push(error.stack || error.message));
             await page.goto(base + '/coding-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.waitForFunction(() => !!window.Blockly && !!window.Blockly.JavaScript && !!window.Blockly.Python, null, { timeout: 30000 });
-            await page.waitForFunction(() => document.querySelector('#code-view')?.textContent.includes('Hello from ConfigKit'), null, { timeout: 15000 });
+            try {
+              await page.waitForFunction(() => !!window.ConfigKitWorkspace && !!document.querySelector('#blocklyDiv .blocklySvg'), null, { timeout: 15000 });
+            } catch (error) {
+              throw new Error('Blockly workspace did not initialize or render. Browser errors: ' + (errors.join(' | ') || 'none captured') + '. ' + error.message);
+            }
+            for (const [id, tab] of [['javascript-tab','javascript'],['python-tab','python'],['html-tab','html'],['blocks-tab','blocks']]) {
+              await page.locator('#' + id).click();
+              const active = await page.locator('.panels').getAttribute('data-active-tab');
+              if (active !== tab) errors.push('Language tab ' + tab + ' did not activate (active tab: ' + active + ').');
+            }
             await page.locator('#extension-search').fill('Sound Lab');
             const soundLabOption = page.locator('#extension-grid label.extension-option').filter({ hasText: 'Create synthesised notes and tones with tempo, waveform, volume and rests.' });
             await soundLabOption.waitFor({ state: 'visible', timeout: 15000 });
