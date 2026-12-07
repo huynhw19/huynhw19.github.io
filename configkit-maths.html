@@ -47,24 +47,53 @@ function topicOf(g){return ({addition:'Addition',subtraction:'Subtraction',multi
 function updateVisit(){ $('statPlayed').textContent=visitPlayed;$('statAccuracy').textContent=visitPlayed?Math.round(visitCorrect/visitPlayed*100)+'%':'—';$('statStreak').textContent=streak;$('badges').textContent=(visitPlayed>=1?'🌱 First steps unlocked · ':'')+(visitCorrect>=5?'⭐ Five correct answers · ':'')+(streak>=5?'🔥 Five-answer streak · ':'')||'Play games to earn visit badges.'}
 async function init(){
 const cfg=window.CONFIGKIT_AUTH||{};
-if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){client=cfg.createClient();const {data}=await client.auth.getSession();user=data.session?.user||null;client.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;renderAccount();if(user)loadMemberData()});}
+if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){
+  // Reuse the shared page client: creating a second client with the same
+  // storage key can contend for Supabase's auth lock and stall both Auth and REST.
+  client=typeof cfg.getClient==='function'?cfg.getClient():cfg.createClient();
+  client.auth.onAuthStateChange((_event,session)=>{
+    user=session?.user||null;
+    renderAccount();
+    if(user)loadMemberData().catch(error=>setStatus('playStatus','Member data could not load: '+error.message));
+  });
+  try{
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    user=data.session?.user||null;
+  }catch(error){
+    console.warn('ConfigKit Maths session check failed:',error);
+    setStatus('playStatus','Your games can still load, but account status could not be checked. '+error.message);
+  }
+}else{
+  $('bankBadge').textContent='Library unavailable';
+  setStatus('searchStatus','Supabase configuration or SDK is unavailable.');
+}
 renderAccount();await loadGames(true);if(user)await loadMemberData();
 }
 function renderAccount(){
 const signed=!!user;$('accountBadge').textContent=signed?'Signed in · synced':'Guest mode';$('accountText').textContent=signed?'Your answers and saved games are linked to your ConfigKit account.':'You're playing as a guest. Sign in to sync your progress and unlock member tools.';$('memberPanel').classList.toggle('hidden',!signed);$('accountAction').textContent=signed?'Account settings':'Log in / Create account';$('accountAction').href=signed?'account-settings.html':'login.html';$('loginLink').textContent=signed?'Account':'Log in';if(signed)$('memberName').textContent=user.email||'ConfigKit member';
 }
 async function loadGames(reset=false){
-if(!client){setStatus('searchStatus','Supabase configuration is unavailable.');return}
+if(!client){$('bankBadge').textContent='Library unavailable';$('gameGrid').innerHTML='<div class="empty">The maths library could not connect. Please refresh and try again.</div>';setStatus('searchStatus','Supabase configuration is unavailable.');return}
 if(reset){offset=0;games=[]}
 setStatus('searchStatus','Loading games from Supabase…');
+try{
 const q=$('searchInput').value.trim(),grade=$('gradeFilter').value,diff=$('difficultyFilter').value,topic=$('topicFilter').value,sort=$('sortFilter').value;
 let query=client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic',{count:'exact'});
 if(q)query=query.or('title.ilike.%'+q+'%,prompt.ilike.%'+q+'%,explanation.ilike.%'+q+'%,topic.ilike.%'+q+'%');
 if(grade)query=query.eq('grade_level',Number(grade));if(diff)query=query.eq('difficulty',diff);if(topic)query=query.eq('topic',topic);
 query=query.order(sort==='easy'?'grade_level':sort==='hard'?'grade_level':'id',{ascending:sort==='easy'}).range(offset,offset+19);
-const {data,error,count}=await query;if(error){setStatus('searchStatus','Could not load games: '+error.message);return}
+const {data,error,count}=await query;
+if(error)throw error;
 total=count??total;games=reset?(data||[]):games.concat(data||[]);offset+=data?.length||0;
 $('statTotal').textContent=Number(total).toLocaleString();$('bankBadge').textContent=Number(total).toLocaleString()+' maths game records';setStatus('searchStatus','Showing '+games.length.toLocaleString()+' of '+Number(total).toLocaleString()+' matching records.');renderGames();$('moreBtn').disabled=games.length>=total;
+}catch(error){
+$('bankBadge').textContent='Library unavailable';
+$('statTotal').textContent='—';
+$('gameGrid').innerHTML='<div class="empty">The game library could not load. '+esc(error.message||'Please try again.')+'</div>';
+$('moreBtn').disabled=true;
+setStatus('searchStatus','Could not load games: '+(error.message||'Unknown error'));
+}
 }
 function renderGames(){
 $('gameGrid').innerHTML=games.length?games.map(g=>'<article class="gamecard"><span class="meta">Year '+esc(g.grade_level)+' · '+esc(g.difficulty)+'</span><h3>'+esc(g.title)+'</h3><p>'+esc(g.prompt)+'</p><div class="meta">'+esc(topicOf(g))+' · '+esc(g.game_type)+'</div><button style="margin-top:12px" data-play="'+g.id+'">Play this game</button></article>').join(''):'<div class="empty">No games matched. Try another search.</div>';
@@ -124,7 +153,7 @@ function startChallenge(){
 }
 $('timedBtn').addEventListener('click',startChallenge);
 $('searchBtn').addEventListener('click',()=>loadGames(true));$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')loadGames(true)});['gradeFilter','topicFilter','difficultyFilter','sortFilter'].forEach(id=>$(id).addEventListener('change',()=>loadGames(true)));$('moreBtn').addEventListener('click',()=>loadGames(false));$('randomBtn').addEventListener('click',async()=>{setStatus('playStatus','Picking a random question from the full library…');const start=Math.floor(Math.random()*50000)+1;let {data,error}=await client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic').gte('id',start).order('id',{ascending:true}).limit(1).maybeSingle();if(!data&&!error){const fallback=await client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic').order('id',{ascending:true}).limit(1).maybeSingle();data=fallback.data;error=fallback.error}if(error||!data){setStatus('playStatus','Could not find a random question. '+(error?.message||''));return}startGame(data)});async function nextAdaptiveQuestion(){if(!current)return;let difficulty=current.difficulty;if(user&&$('adaptiveToggle').checked){const {data}=await client.from('configkit_maths_progress').select('is_correct').eq('user_id',user.id).eq('topic',current.topic).order('created_at',{ascending:false}).limit(20);if(data?.length>=5){const rate=data.filter(x=>x.is_correct).length/data.length;if(rate<.6)difficulty=difficulty==='Challenge'?'Growing':'Starter';else if(rate>=.85)difficulty=difficulty==='Starter'?'Growing':'Challenge';}}let query=client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic',{count:'exact'}).eq('topic',current.topic).eq('difficulty',difficulty);if(user){const {data:p}=await client.from('configkit_maths_preferences').select('preferred_grade').eq('user_id',user.id).maybeSingle();if(p?.preferred_grade)query=query.eq('grade_level',p.preferred_grade)}$('nextBtn').disabled=true;const {count}=await query;let result=null;if(count){const skip=Math.floor(Math.random()*count);const r=await query.range(skip,skip).maybeSingle();result=r.data}if(!result){const r=await client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic').eq('topic',current.topic).order('id').limit(1).maybeSingle();result=r.data}if(result)startGame(result);else setStatus('playStatus','No matching question found.');$('nextBtn').disabled=false;} $('nextBtn').addEventListener('click',nextAdaptiveQuestion);$('hintBtn').addEventListener('click',()=>{if(current)setStatus('playStatus','Hint: '+current.hint)});$('bookmarkBtn').addEventListener('click',bookmark);$('saveGoal').addEventListener('click',async()=>{const goal=Math.max(1,Math.min(100,Number($('goalInput').value)||10));const {error}=await client.from('configkit_maths_preferences').upsert({user_id:user.id,daily_goal:goal,adaptive_enabled:$('adaptiveToggle').checked,updated_at:new Date().toISOString()});setStatus('playStatus',error?'Could not save settings: '+error.message:'Practice goal and adaptive difficulty settings saved!')});$('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');$('themeBtn').textContent=document.body.classList.contains('dark')?'☀️ Theme':'🌙 Theme'});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')===false&&$('nextBtn').disabled===false)$('nextBtn').click()});
-init().catch(e=>setStatus('searchStatus','Could not start ConfigKit Maths: '+e.message));
+init().catch(e=>{$('bankBadge').textContent='Library unavailable';$('gameGrid').innerHTML='<div class="empty">ConfigKit Maths could not start. '+esc(e.message||'Please refresh and try again.')+'</div>';setStatus('searchStatus','Could not start ConfigKit Maths: '+e.message)});
 })();
 </script>
 </body></html>
