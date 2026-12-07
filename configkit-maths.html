@@ -93,25 +93,56 @@ function renderAccount(){
 const signed=!!user;$('accountBadge').textContent=signed?'Signed in · synced':'Guest mode';$('accountText').textContent=signed?'Your answers and saved games are linked to your ConfigKit account.':'You're playing as a guest. Sign in to sync your progress and unlock member tools.';$('memberPanel').classList.toggle('hidden',!signed);$('accountAction').textContent=signed?'Account settings':'Log in / Create account';$('accountAction').href=signed?'account-settings.html':'login.html';$('loginLink').textContent=signed?'Account':'Log in';if(signed)$('memberName').textContent=user.email||'ConfigKit member';
 }
 async function loadGames(reset=false){
-if(!client){$('bankBadge').textContent='Library unavailable';$('gameGrid').innerHTML='<div class="empty">The maths library could not connect. Please refresh and try again.</div>';setStatus('searchStatus','Supabase configuration is unavailable.');return}
 if(reset){offset=0;games=[]}
-setStatus('searchStatus','Loading games from Supabase…');
+setStatus('searchStatus','Loading games from the public question bank…');
+$('bankBadge').textContent='Connecting to question bank…';
 try{
-const q=$('searchInput').value.trim(),grade=$('gradeFilter').value,diff=$('difficultyFilter').value,topic=$('topicFilter').value,sort=$('sortFilter').value;
-let query=client.from('configkit_maths_questions').select('id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic',{count:'exact'});
-if(q)query=query.or('title.ilike.%'+q+'%,prompt.ilike.%'+q+'%,explanation.ilike.%'+q+'%,topic.ilike.%'+q+'%');
-if(grade)query=query.eq('grade_level',Number(grade));if(diff)query=query.eq('difficulty',diff);if(topic)query=query.eq('topic',topic);
-query=query.order(sort==='easy'?'grade_level':sort==='hard'?'grade_level':'id',{ascending:sort==='easy'}).range(offset,offset+19);
-const {data,error,count}=await query;
-if(error)throw error;
-total=count??total;games=reset?(data||[]):games.concat(data||[]);offset+=data?.length||0;
-$('statTotal').textContent=Number(total).toLocaleString();$('bankBadge').textContent=Number(total).toLocaleString()+' maths game records';setStatus('searchStatus','Showing '+games.length.toLocaleString()+' of '+Number(total).toLocaleString()+' matching records.');renderGames();$('moreBtn').disabled=games.length>=total;
+  // The question bank is public. Fetch it directly from the REST endpoint so
+  // a stalled shared auth client/session lock cannot block guest browsing.
+  const cfg=window.CONFIGKIT_AUTH||{};
+  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey)throw new Error('Public Supabase configuration is missing.');
+  const params=new URLSearchParams();
+  params.set('select','id,title,grade_level,difficulty,game_type,prompt,choices,correct_answer,explanation,hint,topic');
+  const q=$('searchInput').value.trim(),grade=$('gradeFilter').value,diff=$('difficultyFilter').value,topic=$('topicFilter').value,sort=$('sortFilter').value;
+  if(q)params.set('or','(title.ilike.%'+q+'%,prompt.ilike.%'+q+'%,explanation.ilike.%'+q+'%,topic.ilike.%'+q+'%)');
+  if(grade)params.set('grade_level','eq.'+Number(grade));
+  if(diff)params.set('difficulty','eq.'+diff);
+  if(topic)params.set('topic','eq.'+topic);
+  params.set('order',sort==='easy'?'grade_level.asc,id.asc':sort==='hard'?'grade_level.desc,id.asc':'id.asc');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  let response;
+  try{
+    response=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/rest/v1/configkit_maths_questions?'+params.toString(),{
+      method:'GET',
+      headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey,Range:offset+'-'+(offset+19),'Range-Unit':'items',Prefer:'count=exact'},
+      cache:'no-store',
+      signal:controller.signal
+    });
+  }finally{clearTimeout(timeout)}
+  if(!response.ok){
+    const detail=await response.text().catch(()=> '');
+    throw new Error('Question bank returned HTTP '+response.status+(detail?' — '+detail.slice(0,220):''));
+  }
+  const data=await response.json();
+  const contentRange=response.headers.get('content-range')||'';
+  const match=contentRange.match(/\/(\d+)$/);
+  total=match?Number(match[1]):(total||50000);
+  games=reset?data:games.concat(data);
+  offset+=data.length;
+  $('statTotal').textContent=Number(total).toLocaleString();
+  $('bankBadge').textContent=Number(total).toLocaleString()+' maths game records';
+  setStatus('searchStatus','Showing '+games.length.toLocaleString()+' of '+Number(total).toLocaleString()+' matching records.');
+  renderGames();
+  $('moreBtn').disabled=games.length>=total||data.length===0;
 }catch(error){
-$('bankBadge').textContent='Library unavailable';
-$('statTotal').textContent='—';
-$('gameGrid').innerHTML='<div class="empty">The game library could not load. '+esc(error.message||'Please try again.')+'</div>';
-$('moreBtn').disabled=true;
-setStatus('searchStatus','Could not load games: '+(error.message||'Unknown error'));
+  const message=error.name==='AbortError'?'The question-bank request timed out after 15 seconds. Check your connection and try again.':(error.message||'Unknown error');
+  $('bankBadge').textContent='Library unavailable';
+  $('statTotal').textContent='—';
+  $('gameGrid').innerHTML='<div class="empty">The game library could not load. '+esc(message)+' <button type="button" class="secondary" id="retryLibraryBtn" style="margin-top:10px">Try again</button></div>';
+  $('retryLibraryBtn')?.addEventListener('click',()=>loadGames(true));
+  $('moreBtn').disabled=true;
+  setStatus('searchStatus','Could not load games: '+message);
 }
 }
 function renderGames(){
