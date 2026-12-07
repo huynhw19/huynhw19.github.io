@@ -47,26 +47,33 @@ function topicOf(g){return ({addition:'Addition',subtraction:'Subtraction',multi
 function updateVisit(){ $('statPlayed').textContent=visitPlayed;$('statAccuracy').textContent=visitPlayed?Math.round(visitCorrect/visitPlayed*100)+'%':'—';$('statStreak').textContent=streak;$('badges').textContent=(visitPlayed>=1?'🌱 First steps unlocked · ':'')+(visitCorrect>=5?'⭐ Five correct answers · ':'')+(streak>=5?'🔥 Five-answer streak · ':'')||'Play games to earn visit badges.'}
 async function init(){
 const cfg=window.CONFIGKIT_AUTH||{};
-if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){
+if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){
   $('bankBadge').textContent='Library unavailable';
-  $('gameGrid').innerHTML='<div class="empty">ConfigKit could not load its Supabase setup. Refresh the page and try again.</div>';
-  setStatus('searchStatus','Supabase configuration or SDK is unavailable.');
+  $('gameGrid').innerHTML='<div class="empty">ConfigKit could not load its public Supabase configuration. Please try again later.</div>';
+  setStatus('searchStatus','Public Supabase configuration is unavailable.');
   renderAccount();
+  return;
+}
+// The question bank is public and must never depend on the auth SDK.
+// Start this before checking or creating the optional member client.
+const libraryTask=loadGames(true);
+renderAccount();
+if(!window.supabase?.createClient){
+  console.warn('Supabase JS SDK unavailable; continuing in guest mode.');
+  $('accountBadge').textContent='Guest mode';
+  $('accountText').textContent='Member sign-in tools are unavailable right now, but the public maths library can still be used.';
+  await libraryTask;
   return;
 }
 try{
   client=typeof cfg.getClient==='function'?cfg.getClient():cfg.createClient();
 }catch(error){
-  $('bankBadge').textContent='Library unavailable';
-  $('gameGrid').innerHTML='<div class="empty">Could not connect to ConfigKit services. '+esc(error.message)+'</div>';
-  setStatus('searchStatus','Supabase client setup failed: '+error.message);
-  renderAccount();
+  console.warn('ConfigKit member client setup failed; continuing in guest mode:',error);
+  $('accountBadge').textContent='Guest mode';
+  $('accountText').textContent='Member sign-in tools are unavailable right now, but the public maths library can still be used.';
+  await libraryTask;
   return;
 }
-// Start the public question-bank request immediately. Previously init() awaited
-// auth.getSession() first, so a stalled session restore left the library spinner
-// visible forever even though the question bank is public.
-const libraryTask=loadGames(true);
 $('accountBadge').textContent='Checking account…';
 $('accountText').textContent='Checking your ConfigKit sign-in status…';
 client.auth.onAuthStateChange((_event,session)=>{
@@ -84,8 +91,8 @@ try{
   if(user)await loadMemberData();
 }catch(error){
   console.warn('ConfigKit Maths session check failed:',error);
-  $('accountBadge').textContent='Account status unavailable';
-  $('accountText').textContent='Your games can still be played, but ConfigKit could not confirm your sign-in. '+error.message;
+  $('accountBadge').textContent='Guest mode';
+  $('accountText').textContent='Your public games are available. ConfigKit could not confirm your sign-in, so member syncing is paused.';
 }
 await libraryTask;
 }
