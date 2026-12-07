@@ -12,7 +12,7 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 
 | I want to… | Start here |
 |---|---|
-| Understand ConfigKit and find its features | [Repository README](../README.md) and [Official Help Centre](https://huynhw19.github.io/wiki.html) |
+| Transfer data between devices or accounts | [Account and Device Transfer](ACCOUNT-TRANSFER.md) |\n| Understand ConfigKit and find its features | [Repository README](../README.md) and [Official Help Centre](https://huynhw19.github.io/wiki.html) |
 | Use the site as a member | [Complete User Guide](https://huynhw19.github.io/complete-guide.html), [Account Guide](https://huynhw19.github.io/account-docs.html) |
 | Build or review Apple configuration profiles | [Mobileconfig beginner guide](https://huynhw19.github.io/mobileconfig-guide.html), [Profile safety](https://huynhw19.github.io/safety.html) |
 | Set up authentication or connected providers | [Authentication setup](../AUTH-SETUP.md), [OAuth provider setup](../OAUTH-PROVIDER.md), [Authentication architecture](CONFIGKIT-AUTHENTICATION.md) |
