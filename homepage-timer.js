@@ -5,7 +5,7 @@
   root.dataset.ready = 'true';
   const $ = id => root.querySelector('#' + id);
   const STORAGE_KEY = 'configkit_home_timer_v1';
-  const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,notify:false,theme:'forest',label:'Focus session'};
+  const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,soundId:'chime-01',notify:false,theme:'forest',label:'Focus session'};
   let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0, sessionStartedAt = 0;
   let db = null, user = null, presets = [], history = [], audioContext = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,7 +25,7 @@
   };
   const say = (message, error=false) => { $('timer-status').textContent=message; $('timer-status').classList.toggle('error',!!error); };
   const localData = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch (_) { return {}; } };
-  const saveLocal = () => { if(user) return; try { localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:presets.slice(0,40),history:history.slice(0,100),settings:state})); } catch (_) {} };
+  const saveLocal = () => { try { const existing=localData(); localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:user?(existing.presets||[]):presets.slice(0,40),history:user?(existing.history||[]):history.slice(0,100),settings:state})); } catch (_) {} };
   const unlockAudio = async () => {
     try {
       const Audio = window.AudioContext || window.webkitAudioContext;
@@ -38,16 +38,56 @@
       return false;
     }
   };
-  const beep = async () => {
-    if (!state.sound) return;
+  const soundFamilies = [
+    {id:'chime',name:'Soft Chimes',wave:'sine',base:660,shape:[0,4,7]},
+    {id:'bell',name:'Bright Bells',wave:'sine',base:880,shape:[0,7,12]},
+    {id:'digital',name:'Digital Beeps',wave:'square',base:520,shape:[0,3,8]},
+    {id:'piano',name:'Warm Piano Tones',wave:'triangle',base:330,shape:[0,4,7]},
+    {id:'marimba',name:'Marimba Taps',wave:'triangle',base:440,shape:[0,7,3]},
+    {id:'riser',name:'Rising Alerts',wave:'sawtooth',base:420,shape:[0,5,10]},
+    {id:'wood',name:'Woodblock Tones',wave:'triangle',base:260,shape:[0,0,7]},
+    {id:'glass',name:'Glass Drops',wave:'sine',base:1040,shape:[0,12,7]},
+    {id:'arpeggio',name:'Arpeggios',wave:'triangle',base:392,shape:[0,4,7]},
+    {id:'gong',name:'Deep Resonance',wave:'sine',base:196,shape:[0,7,12]}
+  ];
+  const soundCatalog = soundFamilies.flatMap((family,fi)=>Array.from({length:50},(_,i)=>({
+    id:family.id+'-'+String(i+1).padStart(2,'0'),
+    name:family.name+' '+String(i+1).padStart(2,'0'),
+    family:family.id,wave:family.wave,base:family.base*Math.pow(2,((i%10)-5)/18),
+    shape:family.shape,variant:i,description:family.name+' variation '+(i+1)
+  })));
+  let soundLimit=30;
+  const soundById = id => soundCatalog.find(sound=>sound.id===id)||soundCatalog[0];
+  const playSound = async (id=state.soundId) => {
     try {
       if (!await unlockAudio()) return;
-      const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-      oscillator.type='sine';oscillator.frequency.value=880;gain.gain.setValueAtTime(.0001,audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.18,audioContext.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.65);
-      oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.7);
-    } catch (error) { say('Sound playback failed: ' + error.message, true); }
+      const sound=soundById(id), now=audioContext.currentTime;
+      sound.shape.forEach((step,index)=>{
+        const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+        const variation=1+((sound.variant%7)*.012);
+        const frequency=Math.max(90,Math.min(1800,sound.base*Math.pow(2,step/12)*variation));
+        const offset=index*.19, duration=.42;
+        oscillator.type=sound.wave;oscillator.frequency.setValueAtTime(frequency,now+offset);
+        gain.gain.setValueAtTime(.0001,now+offset);
+        gain.gain.exponentialRampToValueAtTime(.13,now+offset+.018);
+        gain.gain.exponentialRampToValueAtTime(.0001,now+offset+duration);
+        oscillator.connect(gain);gain.connect(audioContext.destination);
+        oscillator.start(now+offset);oscillator.stop(now+offset+duration+.02);
+      });
+    } catch (error) { say('Sound playback failed: '+error.message,true); }
   };
+  const beep = async () => { if(state.sound) await playSound(state.soundId); };
+  const renderSoundLibrary = () => {
+    const query=$('timer-sound-search').value.trim().toLowerCase();
+    const filtered=soundCatalog.filter(sound=>(sound.name+' '+sound.family+' '+sound.description).toLowerCase().includes(query));
+    const shown=filtered.slice(0,soundLimit);
+    $('timer-sound-count').textContent=filtered.length+' of 500 sounds';
+    $('timer-sound-results').innerHTML=shown.map(sound=>'<div class="timer-sound-item '+(sound.id===state.soundId?'is-selected':'')+'"><span class="timer-sound-name" title="'+esc(sound.name)+'">'+esc(sound.name)+'</span><span class="timer-sound-actions"><button type="button" data-sound-preview="'+sound.id+'" aria-label="Preview '+esc(sound.name)+'">▶</button><button type="button" data-sound-select="'+sound.id+'">'+(sound.id===state.soundId?'Selected':'Use')+'</button></span></div>').join('')||'<p class="timer-empty">No sounds match your search.</p>';
+    $('timer-sound-more').hidden=filtered.length<=soundLimit;
+    $('timer-sound-more').textContent='Show more sounds ('+Math.min(30,filtered.length-soundLimit)+' more)';
+    $('timer-sound-selected').textContent='Selected: '+soundById(state.soundId).name;
+  };
+
   const notify = message => {
     if (state.notify && 'Notification' in window && Notification.permission==='granted') new Notification('ConfigKit Timer',{body:message,icon:'configkit-favicon.svg'});
   };
@@ -126,7 +166,7 @@
   };
   const savePreset = async () => {
     const name=$('timer-label').value.trim()||'My timer';
-    const preset={name,mode:state.mode,duration_seconds:state.mode==='stopwatch'?0:state.duration,settings:{work:state.work,rest:state.rest,rounds:state.rounds,autoNext:state.autoNext}};
+    const preset={name,mode:state.mode,duration_seconds:state.mode==='stopwatch'?0:state.duration,settings:{work:state.work,rest:state.rest,rounds:state.rounds,autoNext:state.autoNext,soundId:state.soundId}};
     if(user&&db){
       const {data,error}=await db.from('configkit_timer_presets').insert({user_id:user.id,...preset}).select('id,name,mode,duration_seconds,settings').single();
       if(error){say('Could not save preset to your account: '+error.message,true);return;}
@@ -136,7 +176,7 @@
   };
   const loadPreset = p => {
     stopLoop();state.mode=p.mode||'countdown';state.duration=p.duration_seconds||300;
-    state.work=p.settings?.work||1500;state.rest=p.settings?.rest||300;state.rounds=p.settings?.rounds||4;state.label=p.name||'Focus session';
+    state.work=p.settings?.work||1500;state.rest=p.settings?.rest||300;state.rounds=p.settings?.rounds||4;state.soundId=p.settings?.soundId||state.soundId;state.label=p.name||'Focus session';
     $('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;
     $('timer-label').value=state.label;durationInputs(state.duration);round=1;phase='work';remaining=state.mode==='stopwatch'?0:(state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration);
     updateDisplay();say('Loaded '+p.name+'.');
@@ -148,7 +188,7 @@
       db=cfg.getClient();
       const {data:{session}}=await db.auth.getSession();
       user=session?.user||null;
-      if(!user){const guest=localData();presets=guest.presets||[];history=guest.history||[];state={...defaults,...guest.settings};remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();updateDisplay();$('timer-account').textContent='Guest mode · local saving';return;}
+      if(!user){const guest=localData();presets=guest.presets||[];history=guest.history||[];state={...defaults,...guest.settings};remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();renderSoundLibrary();updateDisplay();$('timer-account').textContent='Guest mode · local saving';return;}
       $('timer-account').textContent='Signed in · syncing with Supabase';
       const [p,h]=await Promise.all([
         db.from('configkit_timer_presets').select('id,name,mode,duration_seconds,settings').order('updated_at',{ascending:false}).limit(40),
@@ -160,6 +200,10 @@
     }catch(error){$('timer-account').textContent='Signed in · cloud sync unavailable';say('Timer is still usable. Cloud sync could not start: '+error.message,true);}
   };
   $('timer-start').addEventListener('click',start);
+  $('timer-sound-search').addEventListener('input',()=>{soundLimit=30;renderSoundLibrary();});
+  $('timer-sound-more').addEventListener('click',()=>{soundLimit+=30;renderSoundLibrary();});
+  $('timer-sound-results').addEventListener('click',async e=>{const preview=e.target.closest('[data-sound-preview]'),select=e.target.closest('[data-sound-select]');if(preview){await playSound(preview.dataset.soundPreview);return;}if(select){state.soundId=select.dataset.soundSelect;saveLocal();renderSoundLibrary();say('Timer sound set to '+soundById(state.soundId).name+'.');}});
+
   $('timer-test-sound').addEventListener('click',async()=>{if(!state.sound){state.sound=true;$('timer-sound').checked=true;}const ready=await unlockAudio();if(ready){await beep();say('Test sound played. If you could not hear it, check device volume and browser tab mute settings.');}});
   $('timer-reset').addEventListener('click',reset);
   $('timer-mode').addEventListener('change',e=>setMode(e.target.value));
@@ -179,7 +223,7 @@
   $('timer-import').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(user&&db){const modeOk=m=>['countdown','pomodoro','interval','stopwatch'].includes(m)?m:'countdown';const pRows=(Array.isArray(data.presets)?data.presets:[]).slice(0,40).map(p=>({user_id:user.id,name:String(p.name||'Imported timer').slice(0,80),mode:modeOk(p.mode),duration_seconds:clamp(p.duration_seconds,1,604800),settings:p.settings&&typeof p.settings==='object'?p.settings:{}}));const hRows=(Array.isArray(data.history)?data.history:[]).slice(0,100).map(h=>({user_id:user.id,label:String(h.label||'Imported session').slice(0,120),mode:modeOk(h.mode),planned_seconds:clamp(h.planned_seconds,0,604800),elapsed_seconds:clamp(h.elapsed_seconds,0,604800),completed:!!h.completed,completed_at:h.completed_at||new Date().toISOString()}));if(pRows.length){const {error}=await db.from('configkit_timer_presets').insert(pRows);if(error)throw error;}if(hRows.length){const {error}=await db.from('configkit_timer_history').insert(hRows);if(error)throw error;}await syncAccount();say('Backup imported and synced to your ConfigKit account.');}else{if(Array.isArray(data.presets))presets=[...data.presets,...presets].slice(0,40);if(Array.isArray(data.history))history=[...data.history,...history].slice(0,100);saveLocal();renderPresets();renderHistory();say('Timer backup imported on this device.');}}catch(error){say('That backup could not be imported: '+error.message,true);}e.target.value='';});
   $('timer-clear-history').addEventListener('click',async()=>{if(!confirm('Clear the timer history shown on this device?'))return;history=[];saveLocal();renderHistory();if(user&&db){const {error}=await db.from('configkit_timer_history').delete().eq('user_id',user.id);if(error)say('Local history cleared; cloud history could not be cleared.',true);else say('Timer history cleared.');}else say('Timer history cleared.');});
   document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'&&root.contains(document.activeElement)){e.preventDefault();start();}if(e.key.toLowerCase()==='r'&&root.contains(document.activeElement))reset();});
-  const saved=localData();state={...defaults,...saved.settings};presets=saved.presets||[];history=saved.history||[];
-  remaining=state.duration;durationInputs(state.duration);$('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;applyTheme();renderPresets();renderHistory();updateDisplay();syncAccount();
+  const saved=localData();state={...defaults,...saved.settings};if(!soundCatalog.some(sound=>sound.id===state.soundId))state.soundId=defaults.soundId;presets=saved.presets||[];history=saved.history||[];
+  remaining=state.duration;durationInputs(state.duration);$('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;applyTheme();renderPresets();renderHistory();renderSoundLibrary();updateDisplay();syncAccount();
   if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED'){user=session?.user||null;syncAccount();}});
 })();
