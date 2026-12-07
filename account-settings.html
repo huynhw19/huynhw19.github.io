@@ -2115,7 +2115,11 @@
               const row={...source};delete row.configkit_search_vector;row[spec.owner]=user.id;
               if(spec.single){const {data:existing,error}=await client.from(spec.name).select(spec.owner).eq(spec.owner,user.id).maybeSingle();if(error)throw new Error('Could not check '+spec.name+': '+error.message);if(existing){skipped++;continue;}}
               if(row.id){idMaps[spec.name]=idMaps[spec.name]||new Map();const newId=crypto.randomUUID();idMaps[spec.name].set(row.id,newId);row.id=newId;}
-              if(spec.parent&&source[spec.parent[0]])row[spec.parent[0]]=remapId(spec.parent[1],source[spec.parent[0]]);
+              if(spec.parent&&source[spec.parent[0]]){
+                const parentId=idMaps[spec.parent[1]]?.get(source[spec.parent[0]]);
+                if(!parentId){skipped++;continue;}
+                row[spec.parent[0]]=parentId;
+              }
               rows.push(row);
             }
             if(!rows.length)continue;
