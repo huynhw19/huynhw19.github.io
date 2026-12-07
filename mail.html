@@ -29,10 +29,12 @@
  const $=id=>document.getElementById(id),show=id=>$(id).classList.remove('hidden'),hide=id=>$(id).classList.add('hidden');
  const config=window.CONFIGKIT_AUTH||{};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){$('loading').textContent='Authentication is not configured. Please contact ConfigKit support.';return}
- const client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const client=config.getClient?config.getClient():config.createClient?config.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  let user=null,mailbox=null,view='inbox',currentMessage=null,lastMessages=[],folders=[],editingDraftId=null,replyThreadId=null,replyParentId=null,currentThreadMessages=[],lastOutlookMessages=[],currentOutlookMessage=null;
- const {data:{session},error:sessionError}=await client.auth.getSession();hide('loading');
- if(sessionError||!session?.user){show('signed-out');return}user=session.user;
+ let session;
+ try{const result=await client.auth.getSession();if(result.error)throw result.error;session=result.data?.session||null;hide('loading');}
+ catch(error){$('loading').textContent='Could not check your ConfigKit sign-in: '+(error.message||'Please refresh and try again.');return}
+ if(!session?.user){show('signed-out');return}user=session.user;
  async function loadMailbox(){const {data,error}=await client.from('mail_mailboxes').select('user_id,address').eq('user_id',user.id).maybeSingle();if(error)throw error;return data}
  try{mailbox=await loadMailbox()}catch(e){$('loading').textContent='Could not load your mailbox: '+e.message;show('loading');return}
  if(!mailbox){show('claim');$('username').value=(user.email||'').split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,24);$('preview').textContent=($('username').value||'yourname')+'@configkitmail.com'}
