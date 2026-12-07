@@ -357,6 +357,19 @@
         <div class="actions"><button id="export-account-data" type="button">Download my data</button></div>
         <p id="export-data-status" class="muted" role="status" aria-live="polite"></p>
       </section>
+      <section class="card" aria-labelledby="transfer-data-title" id="transfer-data">
+        <h2 id="transfer-data-title">Transfer data to another account</h2>
+        <p class="muted">Move supported ConfigKit records between two accounts you control. First download an export while signed into the old account. Then sign into the destination account and import that file here. The transfer uses your Supabase session and row-level security.</p>
+        <div class="notice"><strong>Before you begin</strong><p>This is a copy, not a move: the original account is not changed. Passwords, passkeys, MFA settings, recovery codes, sessions, provider tokens, private financial connection credentials, uploaded file contents, and records that belong to other users are not transferred. Existing destination records are kept; transferred records receive new IDs where needed.</p></div>
+        <h3>12-step transfer guide</h3>
+        <ol id="transfer-steps">
+          <li>Sign in to the account that currently holds your data.</li><li>Open Account Settings on that account.</li><li>Go to Export your data.</li><li>Choose Download my data and save the JSON file somewhere private.</li><li>Sign out of the original account.</li><li>Sign in to the destination ConfigKit account.</li><li>Open Account Settings on the destination account.</li><li>Choose the JSON export file below.</li><li>Review the file and the supported-record count.</li><li>Select Import to this account and confirm the transfer.</li><li>Wait for the import summary and review any skipped records.</li><li>Check your destination account, then keep or securely delete the backup file.</li>
+        </ol>
+        <div class="field"><label for="transfer-import-file">Choose your ConfigKit export file</label><input id="transfer-import-file" type="file" accept=".json,application/json"></div>
+        <div id="transfer-import-preview" class="notice" hidden aria-live="polite"></div>
+        <div class="actions"><button type="button" class="secondary" id="transfer-validate-button">Validate file</button><button type="button" id="transfer-import-button" disabled>Import to this account</button></div>
+        <p id="transfer-import-status" class="muted" role="status" aria-live="polite"></p>
+      </section>
       <section class="card" aria-labelledby="delete-account-title">
         <h2 id="delete-account-title">Delete account</h2>
         <div class="notice">
@@ -2048,6 +2061,73 @@
       // Export only records visible to this signed-in user through Supabase RLS.
       const exportButton = document.getElementById('export-account-data');
       const exportStatus = document.getElementById('export-data-status');
+      const transferFile=document.getElementById('transfer-import-file'),transferValidate=document.getElementById('transfer-validate-button'),transferImport=document.getElementById('transfer-import-button'),transferPreview=document.getElementById('transfer-import-preview'),transferStatus=document.getElementById('transfer-import-status');
+      let validatedTransfer=null;
+      const transferTables=[
+        {name:'community_profiles',owner:'user_id',single:true},
+        {name:'builder_discussions',owner:'user_id'},
+        {name:'mobileconfig_posts',owner:'user_id'},
+        {name:'enterprise_jobs',owner:'user_id'},
+        {name:'saved_profiles',owner:'user_id'},
+        {name:'configkit_developer_applications',owner:'user_id'},
+        {name:'configkit_timer_presets',owner:'user_id'},
+        {name:'configkit_timer_history',owner:'user_id'},
+        {name:'money_accounts',owner:'user_id'},
+        {name:'money_transactions',owner:'user_id',parent:['account_id','money_accounts']},
+        {name:'user_achievements',owner:'user_id'},
+        {name:'work_hours_settings',owner:'user_id',single:true},
+        {name:'builder_discussion_comments',owner:'user_id',parent:['discussion_id','builder_discussions']}
+      ];
+      transferFile.addEventListener('change',()=>{validatedTransfer=null;transferImport.disabled=true;transferPreview.hidden=true;transferStatus.textContent=transferFile.files?.[0]?'File selected. Choose Validate file to inspect it.':'';});
+      transferValidate.addEventListener('click',async()=>{
+        validatedTransfer=null;transferImport.disabled=true;transferPreview.hidden=true;
+        const file=transferFile.files?.[0];if(!file){transferStatus.textContent='Choose a ConfigKit JSON export file first.';return;}
+        if(file.size>25*1024*1024){transferStatus.textContent='This file is larger than 25 MB. Please use a smaller export.';return;}
+        transferValidate.disabled=true;transferStatus.textContent='Checking the export file…';
+        try{
+          const archive=JSON.parse(await file.text());
+          if(archive?.format!=='ConfigKit account data export'||archive?.version!==1||!archive?.account?.id||!archive?.data||typeof archive.data!=='object'||Array.isArray(archive.data))throw new Error('This is not a supported ConfigKit account export.');
+          if(archive.account.id===user.id)throw new Error('This export belongs to the account you are currently signed into. Sign into a different destination account first.');
+          const counts={};let total=0;
+          for(const spec of transferTables){const rows=Array.isArray(archive.data[spec.name])?archive.data[spec.name]:[];const valid=rows.filter(row=>row&&typeof row==='object'&&row[spec.owner]===archive.account.id);if(valid.length){counts[spec.name]=valid.length;total+=valid.length;}}
+          if(!total)throw new Error('No supported personal records were found in this export.');
+          validatedTransfer={archive,counts,total};transferPreview.replaceChildren();
+          const strong=document.createElement('strong');strong.textContent='Export validated';
+          const summary=document.createElement('p');summary.textContent=total+' supported records across '+Object.keys(counts).length+' data sets are ready to import.';
+          const list=document.createElement('ul');for(const [table,count] of Object.entries(counts)){const li=document.createElement('li');li.textContent=table.replaceAll('_',' ')+': '+count;list.append(li);}
+          const warning=document.createElement('p');warning.textContent='This adds copies to the destination account. Existing destination records are not overwritten.';
+          transferPreview.append(strong,summary,list,warning);transferPreview.hidden=false;transferImport.disabled=false;transferStatus.textContent='Validation complete. Review the summary before importing.';
+        }catch(error){transferStatus.textContent=error.message||'Could not validate this file.';transferStatus.classList.add('error');}
+        finally{transferValidate.disabled=false;}
+      });
+      transferImport.addEventListener('click',async()=>{
+        if(!validatedTransfer)return;
+        if(!window.confirm('Import '+validatedTransfer.total+' supported records into this account? Existing records will not be overwritten.'))return;
+        transferImport.disabled=true;transferValidate.disabled=true;transferStatus.classList.remove('error');
+        const {archive}=validatedTransfer,idMaps={};let inserted=0,skipped=0;
+        const remapId=(table,id)=>idMaps[table]?.get(id)||id;
+        try{
+          for(const spec of transferTables){
+            const sourceRows=(archive.data[spec.name]||[]).filter(row=>row&&typeof row==='object'&&row[spec.owner]===archive.account.id);
+            if(!sourceRows.length)continue;
+            const rows=[];
+            for(const source of sourceRows){
+              const row={...source};delete row.configkit_search_vector;row[spec.owner]=user.id;
+              if(spec.single){const {data:existing,error}=await client.from(spec.name).select(spec.owner).eq(spec.owner,user.id).maybeSingle();if(error)throw new Error('Could not check '+spec.name+': '+error.message);if(existing){skipped++;continue;}}
+              if(row.id){idMaps[spec.name]=idMaps[spec.name]||new Map();const newId=crypto.randomUUID();idMaps[spec.name].set(row.id,newId);row.id=newId;}
+              if(spec.parent&&source[spec.parent[0]])row[spec.parent[0]]=remapId(spec.parent[1],source[spec.parent[0]]);
+              rows.push(row);
+            }
+            if(!rows.length)continue;
+            const {data,error}=await client.from(spec.name).upsert(rows,{ignoreDuplicates:true}).select();
+            if(error)throw new Error('Could not import '+spec.name+': '+error.message);
+            inserted+=(data||[]).length;skipped+=rows.length-(data||[]).length;transferStatus.textContent='Imported '+inserted+' records so far…';
+          }
+          transferStatus.textContent='Transfer complete. '+inserted+' records added; '+skipped+' existing or duplicate records skipped. The original account is unchanged.';
+        }catch(error){transferStatus.textContent='Transfer stopped after '+inserted+' records. '+(error.message||'Please try again. Earlier records may already be imported; repeating is safe because destination duplicates are skipped.');transferStatus.classList.add('error');}
+        finally{transferImport.disabled=false;transferValidate.disabled=false;}
+      });
+
       exportButton.addEventListener('click', async () => {
         exportButton.disabled = true;
         exportStatus.classList.remove('error');
@@ -2111,7 +2191,8 @@
             ['education_learning_sessions','student_user_id'],['education_learning_session_files','student_user_id'],
             ['user_achievements','user_id'],['work_hours_settings','user_id'],
             ['mail_mailboxes','user_id'],['mail_folders','user_id'],['mail_drafts','user_id'],
-            ['configkit_developer_applications','user_id'],['configkit_tools','owner_id'],
+            ['configkit_developer_applications','user_id'],['configkit_timer_presets','user_id'],
+            ['configkit_timer_history','user_id'],['configkit_tools','owner_id'],
             ['configkit_oauth_apps','owner_id'],['configkit_apps','owner_id'],
             ['money_accounts','user_id'],['money_transactions','user_id'],
             ['community_games','created_by'],['community_store_items','seller_id'],
