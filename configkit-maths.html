@@ -32,7 +32,7 @@ body.dark{--bg:#151629;--paper:#20223a;--ink:#f4f3ff;--muted:#b2b3cb;--line:#383
 </aside></div>
 <footer class="foot">ConfigKit Maths · Built for curious learners · <a href="privacy.html">Privacy</a> · <a href="safety.html">Safety</a></footer>
 </main>
-<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="auth-config.js?v=maths-auth-library-fix-20261207"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 (() => {
 const $=id=>document.getElementById(id);
@@ -47,28 +47,47 @@ function topicOf(g){return ({addition:'Addition',subtraction:'Subtraction',multi
 function updateVisit(){ $('statPlayed').textContent=visitPlayed;$('statAccuracy').textContent=visitPlayed?Math.round(visitCorrect/visitPlayed*100)+'%':'—';$('statStreak').textContent=streak;$('badges').textContent=(visitPlayed>=1?'🌱 First steps unlocked · ':'')+(visitCorrect>=5?'⭐ Five correct answers · ':'')+(streak>=5?'🔥 Five-answer streak · ':'')||'Play games to earn visit badges.'}
 async function init(){
 const cfg=window.CONFIGKIT_AUTH||{};
-if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient){
-  // Reuse the shared page client: creating a second client with the same
-  // storage key can contend for Supabase's auth lock and stall both Auth and REST.
-  client=typeof cfg.getClient==='function'?cfg.getClient():cfg.createClient();
-  client.auth.onAuthStateChange((_event,session)=>{
-    user=session?.user||null;
-    renderAccount();
-    if(user)loadMemberData().catch(error=>setStatus('playStatus','Member data could not load: '+error.message));
-  });
-  try{
-    const {data,error}=await client.auth.getSession();
-    if(error)throw error;
-    user=data.session?.user||null;
-  }catch(error){
-    console.warn('ConfigKit Maths session check failed:',error);
-    setStatus('playStatus','Your games can still load, but account status could not be checked. '+error.message);
-  }
-}else{
+if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){
   $('bankBadge').textContent='Library unavailable';
+  $('gameGrid').innerHTML='<div class="empty">ConfigKit could not load its Supabase setup. Refresh the page and try again.</div>';
   setStatus('searchStatus','Supabase configuration or SDK is unavailable.');
+  renderAccount();
+  return;
 }
-renderAccount();await loadGames(true);if(user)await loadMemberData();
+try{
+  client=typeof cfg.getClient==='function'?cfg.getClient():cfg.createClient();
+}catch(error){
+  $('bankBadge').textContent='Library unavailable';
+  $('gameGrid').innerHTML='<div class="empty">Could not connect to ConfigKit services. '+esc(error.message)+'</div>';
+  setStatus('searchStatus','Supabase client setup failed: '+error.message);
+  renderAccount();
+  return;
+}
+// Start the public question-bank request immediately. Previously init() awaited
+// auth.getSession() first, so a stalled session restore left the library spinner
+// visible forever even though the question bank is public.
+const libraryTask=loadGames(true);
+$('accountBadge').textContent='Checking account…';
+$('accountText').textContent='Checking your ConfigKit sign-in status…';
+client.auth.onAuthStateChange((_event,session)=>{
+  user=session?.user||null;
+  renderAccount();
+  if(user)loadMemberData().catch(error=>setStatus('playStatus','Member data could not load: '+error.message));
+});
+try{
+  const sessionTask=client.auth.getSession();
+  const timeoutTask=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Sign-in check timed out. Your games are still available; refresh to retry account sync.')),8000));
+  const {data,error}=await Promise.race([sessionTask,timeoutTask]);
+  if(error)throw error;
+  user=data.session?.user||null;
+  renderAccount();
+  if(user)await loadMemberData();
+}catch(error){
+  console.warn('ConfigKit Maths session check failed:',error);
+  $('accountBadge').textContent='Account status unavailable';
+  $('accountText').textContent='Your games can still be played, but ConfigKit could not confirm your sign-in. '+error.message;
+}
+await libraryTask;
 }
 function renderAccount(){
 const signed=!!user;$('accountBadge').textContent=signed?'Signed in · synced':'Guest mode';$('accountText').textContent=signed?'Your answers and saved games are linked to your ConfigKit account.':'You're playing as a guest. Sign in to sync your progress and unlock member tools.';$('memberPanel').classList.toggle('hidden',!signed);$('accountAction').textContent=signed?'Account settings':'Log in / Create account';$('accountAction').href=signed?'account-settings.html':'login.html';$('loginLink').textContent=signed?'Account':'Log in';if(signed)$('memberName').textContent=user.email||'ConfigKit member';
