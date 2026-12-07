@@ -23,7 +23,7 @@ The flow uses a six-digit, short-lived pairing code. The code is generated on th
 4. Use **Download my data** and keep the resulting backup somewhere safe.
 5. Only after the export completes, generate a transfer code.
 
-The page requires a completed export in its current browser session before enabling code generation. This is a user-interface safeguard; it is not server-side proof that a backup file was safely stored. Do not treat it as a replacement for checking your backup.
+After downloading the export, tick the confirmation checkbox in the transfer section to enable code generation. This avoids leaving the code button permanently disabled when the export action and the transfer section are used in different ways. The checkbox is a user attestation only; it is not server-side proof that a backup file was safely stored. Do not treat it as a replacement for checking your backup.
 
 ## Transfer steps
 
@@ -32,7 +32,7 @@ The page requires a completed export in its current browser session before enabl
 1. Sign in to the account that currently owns the data.
 2. Open Account Settings and go to **Transfer data between devices**.
 3. Download your data backup and wait for the export to complete.
-4. Select **Generate transfer code**.
+4. Tick the backup confirmation checkbox, then select **Create a six-digit code**.
 5. Keep the six-digit code private and share it only with the destination session you control. It expires after 10 minutes.
 
 ### On the destination device
