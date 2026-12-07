@@ -6,7 +6,7 @@
   const $ = id => root.querySelector('#' + id);
   const STORAGE_KEY = 'configkit_home_timer_v1';
   const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,notify:false,theme:'forest',format:'24',label:'Focus session'};
-  let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0;
+  let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0, sessionStartedAt = 0;
   let db = null, user = null, presets = [], history = [], audioContext = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number(n)||0));
@@ -25,7 +25,7 @@
   };
   const say = (message, error=false) => { $('timer-status').textContent=message; $('timer-status').classList.toggle('error',!!error); };
   const localData = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch (_) { return {}; } };
-  const saveLocal = () => localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:presets.slice(0,40),history:history.slice(0,100),settings:state}));
+  const saveLocal = () => { if(user) return; try { localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:presets.slice(0,40),history:history.slice(0,100),settings:state})); } catch (_) {} };
   const beep = () => {
     if (!state.sound) return;
     try {
@@ -80,7 +80,8 @@
     } else finishSession(true);
   };
   const tick = () => {
-    if(state.mode==='stopwatch'){elapsed=Math.floor((Date.now()-startedAt)/1000);updateDisplay();return;}
+    elapsed=Math.max(0,Math.floor((Date.now()-sessionStartedAt)/1000));
+    if(state.mode==='stopwatch'){updateDisplay();return;}
     remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));
     updateDisplay();
     if(remaining<=0) advancePhase();
@@ -89,12 +90,13 @@
     if(running){stopLoop();say('Paused. Your timer is ready to resume.');updateDisplay();return;}
     if(state.mode==='countdown' && remaining<=0) remaining=state.duration;
     if((state.mode==='pomodoro'||state.mode==='interval')&&remaining<=0) remaining=phase==='work'?state.work:state.rest;
+    sessionStartedAt=Date.now()-elapsed*1000;
     if(state.mode==='stopwatch') startedAt=Date.now()-elapsed*1000;
     else endAt=Date.now()+remaining*1000;
     running=true;startedAt=startedAt||Date.now();interval=setInterval(tick,200);say('Timer running. You can pause at any time.');updateDisplay();
   };
   const reset = () => {
-    stopLoop();round=1;phase='work';elapsed=0;remaining=state.mode==='stopwatch'?0:state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration;
+    stopLoop();round=1;phase='work';elapsed=0;startedAt=0;sessionStartedAt=0;remaining=state.mode==='stopwatch'?0:state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration;
     updateDisplay();say('Timer reset.');
   };
   const setMode = mode => {
@@ -123,6 +125,7 @@
   const loadPreset = p => {
     stopLoop();state.mode=p.mode||'countdown';state.duration=p.duration_seconds||300;
     state.work=p.settings?.work||1500;state.rest=p.settings?.rest||300;state.rounds=p.settings?.rounds||4;state.label=p.name||'Focus session';
+    $('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;
     $('timer-label').value=state.label;durationInputs(state.duration);round=1;phase='work';remaining=state.mode==='stopwatch'?0:(state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration);
     updateDisplay();say('Loaded '+p.name+'.');
   };
@@ -133,7 +136,7 @@
       db=cfg.getClient();
       const {data:{session}}=await db.auth.getSession();
       user=session?.user||null;
-      if(!user){$('timer-account').textContent='Guest mode · local saving';return;}
+      if(!user){const guest=localData();presets=guest.presets||[];history=guest.history||[];state={...defaults,...guest.settings};remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();updateDisplay();$('timer-account').textContent='Guest mode · local saving';return;}
       $('timer-account').textContent='Signed in · syncing with Supabase';
       const [p,h]=await Promise.all([
         db.from('configkit_timer_presets').select('id,name,mode,duration_seconds,settings').order('updated_at',{ascending:false}).limit(40),
@@ -141,7 +144,7 @@
       ]);
       if(!p.error)presets=p.data||[];
       if(!h.error)history=h.data||[];
-      saveLocal();renderPresets();renderHistory();$('timer-account').textContent='Signed in · cloud sync active';
+      renderPresets();renderHistory();$('timer-account').textContent='Signed in · cloud sync active';
     }catch(error){$('timer-account').textContent='Signed in · cloud sync unavailable';say('Timer is still usable. Cloud sync could not start: '+error.message,true);}
   };
   $('timer-start').addEventListener('click',start);
@@ -157,12 +160,14 @@
   $('timer-theme').addEventListener('change',e=>{state.theme=e.target.value;applyTheme();saveLocal();});
   $('timer-format').addEventListener('change',e=>{state.format=e.target.value;saveLocal();});
   $('timer-label').addEventListener('input',e=>{state.label=e.target.value.slice(0,80);});
+  const updateIntervals=()=>{state.work=clamp($('timer-work-minutes').value,1,240)*60;state.rest=clamp($('timer-rest-minutes').value,1,120)*60;state.rounds=clamp($('timer-rounds').value,1,20);if(state.mode==='pomodoro'||state.mode==='interval'){round=1;phase='work';remaining=state.work;stopLoop();updateDisplay();}saveLocal();};
+  ['timer-work-minutes','timer-rest-minutes','timer-rounds'].forEach(id=>$(id).addEventListener('change',updateIntervals));
   $('timer-fullscreen').addEventListener('click',()=>{if(!document.fullscreenElement)root.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.();});
   $('timer-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({presets,history,settings:state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='configkit-timer-backup.json';a.click();URL.revokeObjectURL(url);say('Timer backup exported.');});
   $('timer-import').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(Array.isArray(data.presets))presets=[...data.presets,...presets].slice(0,40);if(Array.isArray(data.history))history=[...data.history,...history].slice(0,100);saveLocal();renderPresets();renderHistory();say('Timer backup imported on this device.');}catch(_){say('That backup file could not be read.',true);}e.target.value='';});
   $('timer-clear-history').addEventListener('click',async()=>{if(!confirm('Clear the timer history shown on this device?'))return;history=[];saveLocal();renderHistory();if(user&&db){const {error}=await db.from('configkit_timer_history').delete().eq('user_id',user.id);if(error)say('Local history cleared; cloud history could not be cleared.',true);else say('Timer history cleared.');}else say('Timer history cleared.');});
   document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'&&root.contains(document.activeElement)){e.preventDefault();start();}if(e.key.toLowerCase()==='r'&&root.contains(document.activeElement))reset();});
   const saved=localData();state={...defaults,...saved.settings};presets=saved.presets||[];history=saved.history||[];
-  remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();updateDisplay();syncAccount();
+  remaining=state.duration;durationInputs(state.duration);$('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;applyTheme();renderPresets();renderHistory();updateDisplay();syncAccount();
   if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED'){user=session?.user||null;syncAccount();}});
 })();
