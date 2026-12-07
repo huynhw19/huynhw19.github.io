@@ -417,7 +417,7 @@
     .timer-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:1rem;margin-top:1.3rem}
     .timer-main,.timer-side{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:1.1rem;padding:clamp(1rem,2.5vw,1.5rem);box-shadow:0 8px 22px rgba(18,54,37,.05)}
     .timer-main{text-align:center}
-    .timer-ring{--progress:100%;width:min(100%,310px);aspect-ratio:1;margin:.8rem auto 1.1rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) calc(var(--progress)*1%),#e6eee8 0);position:relative}
+    .timer-ring{--progress:100%;width:min(100%,310px);aspect-ratio:1;margin:.8rem auto 1.1rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) var(--progress),#e6eee8 0);position:relative}
     .timer-ring:before{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff}
     .timer-ring-inner{position:relative;z-index:1}
     .timer-display{font-variant-numeric:tabular-nums;font-size:clamp(2.5rem,8vw,4rem);font-weight:800;letter-spacing:-.06em;line-height:1.1;color:#173d2d}
@@ -433,7 +433,7 @@
     .timer-fields input,.timer-label-input{width:100%;min-width:0;border:1px solid var(--line);border-radius:.7rem;padding:.65rem;background:#fff;font:inherit;color:var(--ink)}
     .timer-side h3{margin:.1rem 0 .7rem;font-size:1.05rem}
     .timer-side-block+.timer-side-block{margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--line)}
-    .timer-options{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+    .timer-options{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}.timer-config-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.65rem 0}.timer-config-grid label{display:grid;gap:.2rem;color:var(--muted);font-size:.78rem;font-weight:700}.timer-config-grid input{width:100%;min-width:0;border:1px solid var(--line);border-radius:.65rem;padding:.5rem;background:#fff;font:inherit;color:var(--ink)}
     .timer-options label{display:flex;align-items:center;gap:.45rem;font-size:.87rem;color:var(--muted)}
     .timer-options select{width:100%;border:1px solid var(--line);border-radius:.65rem;padding:.55rem;background:#fff;font:inherit;color:var(--ink)}
     .timer-label-input{margin:.3rem 0 .7rem}
@@ -567,12 +567,12 @@
           <div class="timer-side-block">
             <h3>Personalise your timer</h3>
             <input class="timer-label-input" id="timer-label" maxlength="80" value="Focus session" aria-label="Timer name" placeholder="Name this timer">
+            <div class="timer-config-grid"><label>Focus / work (min)<input id="timer-work-minutes" type="number" min="1" max="240" value="25"></label><label>Break / rest (min)<input id="timer-rest-minutes" type="number" min="1" max="120" value="5"></label><label>Rounds<input id="timer-rounds" type="number" min="1" max="20" value="4"></label></div>
             <div class="timer-options">
               <label><input type="checkbox" id="timer-sound" checked> Sound alert</label>
               <label><input type="checkbox" id="timer-notify"> Browser notification</label>
               <label><input type="checkbox" id="timer-auto-next" checked> Auto-start next phase</label>
               <label>Theme<select id="timer-theme"><option value="forest">Forest</option><option value="midnight">Midnight</option></select></label>
-              <label>Clock<select id="timer-format"><option value="24">24-hour style</option><option value="12">12-hour style</option></select></label>
             </div>
             <div class="timer-tools"><button type="button" id="timer-save-preset">Save preset</button><button type="button" id="timer-export">Export backup</button><label for="timer-import">Import backup<input id="timer-import" type="file" accept="application/json"></label></div>
           </div>
