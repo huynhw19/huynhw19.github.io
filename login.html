@@ -100,14 +100,20 @@
         <p id="findEmailStatus" class="muted" role="status" aria-live="polite"></p>
       </section>
       <section id="password-recovery" class="education-note" hidden aria-labelledby="recovery-title">
-        <h2 id="recovery-title">Choose a new password</h2>
-        <p class="muted">Your recovery link has been verified. Choose a new password for your ConfigKit account.</p>
-        <form id="password-recovery-form">
+        <h2 id="recovery-title">Reset your ConfigKit password</h2>
+        <p class="muted">Enter the one-time verification code sent to your account email. After it is verified, you can choose a new password.</p>
+        <form id="recovery-code-form">
+          <label for="recovery-code">Email verification code</label>
+          <input id="recovery-code" name="recoveryCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" minlength="6" maxlength="8" required>
+          <div class="form-actions"><button id="verify-recovery-code" type="submit">Verify code</button><button class="secondary" id="cancel-password-recovery" type="button">Cancel</button></div>
+        </form>
+        <form id="password-recovery-form" hidden>
+          <p class="muted">Code verified. Create and confirm your new password.</p>
           <label for="new-password">New password</label>
           <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
           <label for="confirm-new-password">Confirm new password</label>
           <input id="confirm-new-password" name="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
-          <div class="form-actions"><button id="save-new-password" type="submit">Save new password</button><button class="secondary" id="cancel-password-recovery" type="button">Cancel</button></div>
+          <div class="form-actions"><button id="save-new-password" type="submit">Save new password</button><button class="secondary" id="cancel-password-recovery-confirm" type="button">Cancel</button></div>
         </form>
       </section>
       <div class="divider">or</div>
@@ -190,6 +196,8 @@
       const resetPassword = document.getElementById('resetPassword');
       const recoveryPanel = document.getElementById('password-recovery');
       const recoveryForm = document.getElementById('password-recovery-form');
+      const recoveryCodeForm = document.getElementById('recovery-code-form');
+      let recoveryEmail = '';
       const initialAuthParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       let passwordRecoveryActive = initialAuthParams.get('type') === 'recovery' || new URLSearchParams(window.location.search).get('type') === 'recovery';
       const loginTab = document.getElementById('loginTab');
@@ -759,6 +767,23 @@
           setStatus(error.message || 'Could not send a sign-in link. Please try again.', true);
         } finally { setBusy(false); }
       });
+      recoveryCodeForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const token = document.getElementById('recovery-code').value.trim();
+        const button = document.getElementById('verify-recovery-code');
+        if (!recoveryCodeForm.reportValidity()) return;
+        if (!recoveryEmail) { setStatus('Request a password reset email first.', true); return; }
+        button.disabled = true;
+        setStatus('Verifying your email code…');
+        try {
+          const {data,error} = await client.auth.verifyOtp({email:recoveryEmail,token,type:'recovery'});
+          if (error) throw error;
+          if (!data.session) throw new Error('The code was not accepted. Request a new code and try again.');
+          showPasswordRecovery();
+        } catch (error) {
+          setStatus(error.message || 'That code could not be verified. Check it and try again.', true);
+        } finally { button.disabled = false; }
+      });
       recoveryForm.addEventListener('submit', async event => {
         event.preventDefault();
         const nextPassword = document.getElementById('new-password');
@@ -785,14 +810,19 @@
           setStatus(error.message || 'Could not update your password. Request a new recovery email and try again.', true);
         } finally { button.disabled = false; }
       });
-      document.getElementById('cancel-password-recovery').addEventListener('click', async () => {
+      async function cancelPasswordRecovery() {
         passwordRecoveryActive = false;
+        recoveryEmail = '';
         await client.auth.signOut({scope:'local'});
         recoveryPanel.hidden = true;
+        recoveryForm.hidden = true;
+        recoveryCodeForm.hidden = false;
         form.hidden = false;
         setMode('login');
         setStatus('Password recovery cancelled. You can sign in again.');
-      });
+      }
+      document.getElementById('cancel-password-recovery').addEventListener('click', cancelPasswordRecovery);
+      document.getElementById('cancel-password-recovery-confirm').addEventListener('click', cancelPasswordRecovery);
       function showPasswordRecovery() {
         passwordRecoveryActive = true;
         recoveryPanel.hidden = false;
@@ -803,8 +833,10 @@
         document.getElementById('mfa-challenge').hidden = true;
         account.hidden = true;
         signout.hidden = true;
+        recoveryCodeForm.hidden = true;
+        recoveryForm.hidden = false;
         document.getElementById('new-password').focus();
-        setStatus('Password recovery verified. Enter and confirm your new password.');
+        setStatus('Email code verified. Enter and confirm your new password.');
       }
       resetPassword.addEventListener('click', async () => {
         if (!email.value.trim() || !email.checkValidity()) {
@@ -812,9 +844,14 @@
         }
         setBusy(true); setStatus('Sending password reset email…');
         try {
-          const {error} = await client.auth.resetPasswordForEmail(email.value.trim(), {redirectTo:callbackUrl});
+          recoveryEmail = email.value.trim();
+          const {error} = await client.auth.resetPasswordForEmail(recoveryEmail, {redirectTo:callbackUrl});
           if (error) throw error;
-          setStatus('Supabase accepted the password-reset request, but this does not confirm that an email reached your inbox. Check Spam/Junk. If nothing arrives, ConfigKit’s Supabase Auth email sender needs a verified custom SMTP setup. Wait at least 60 seconds before requesting another reset.');
+          recoveryPanel.hidden = false;
+          recoveryForm.hidden = true;
+          recoveryCodeForm.hidden = false;
+          document.getElementById('recovery-code').value = '';
+          setStatus('If this email belongs to a ConfigKit account, a recovery code has been sent. Check your inbox and Spam/Junk. Enter the code here to continue. The recovery email template must contain {{ .Token }} to send a code rather than a link.');
         } catch (error) { setStatus(error.message || 'Could not send a password reset email.', true); }
         finally { setBusy(false); }
       });
