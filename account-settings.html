@@ -2070,6 +2070,8 @@
       const transferStatus=document.getElementById('transfer-device-status');
       const transferCreate=document.getElementById('transfer-create-code'),transferCodePanel=document.getElementById('transfer-code-panel'),transferCodeValue=document.getElementById('transfer-code-value'),transferCodeInput=document.getElementById('transfer-code-input'),transferPreviewButton=document.getElementById('transfer-preview-button'),transferCategoryPanel=document.getElementById('transfer-category-panel'),transferCategoryOptions=document.getElementById('transfer-category-options'),transferConfirm=document.getElementById('transfer-confirm-button'),transferWarning=document.getElementById('transfer-warning-confirm'),transferComplete=document.getElementById('transfer-complete-panel');
       let transferPreviewData=null,generatedTransferCode='';
+      transferCreate.disabled=true;
+      transferStatus.textContent='Download a backup of the original account above before creating a transfer code.';
       const transferCall=async(body)=>{const {data,error}=await client.functions.invoke('configkit-account-transfer',{body});if(error)throw new Error(data?.error||error.message||'The transfer service could not be reached.');if(data?.error)throw new Error(data.error);return data;};
       transferCreate.addEventListener('click',async()=>{transferCreate.disabled=true;transferStatus.textContent='Creating a secure one-time code…';try{const data=await transferCall({action:'create_code'});generatedTransferCode=data.code;transferCodeValue.textContent=data.code;transferCodePanel.hidden=false;transferStatus.textContent='Code created. It expires in 10 minutes and can only be used once.';}catch(error){transferStatus.textContent=error.message||'Could not create a code.';transferStatus.classList.add('error');}finally{transferCreate.disabled=false;}});
       document.getElementById('transfer-copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(generatedTransferCode);transferStatus.textContent='Code copied. Share it only with your own other device.';}catch(_){transferStatus.textContent='Clipboard unavailable. Copy the code manually.';}});
@@ -2197,6 +2199,8 @@
           const tableCount = Object.keys(archive.data).length;
           const rowCount = Object.values(archive.data).reduce((sum,rows)=>sum+rows.length,0);
           exportStatus.textContent = 'Export downloaded: '+rowCount+' records across '+tableCount+' data sets.';
+          transferCreate.disabled = false;
+          transferStatus.textContent = 'Backup downloaded successfully. You can now create a six-digit transfer code.';
         } catch (error) {
           console.warn('Account data export failed:',error);
           exportStatus.textContent = error.message || 'Could not prepare your data export. Please try again.';
