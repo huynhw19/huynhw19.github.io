@@ -26,15 +26,27 @@
   const say = (message, error=false) => { $('timer-status').textContent=message; $('timer-status').classList.toggle('error',!!error); };
   const localData = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch (_) { return {}; } };
   const saveLocal = () => { if(user) return; try { localStorage.setItem(STORAGE_KEY,JSON.stringify({presets:presets.slice(0,40),history:history.slice(0,100),settings:state})); } catch (_) {} };
-  const beep = () => {
+  const unlockAudio = async () => {
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) { say('Sound is not supported by this browser.'); return false; }
+      audioContext = audioContext || new Audio();
+      if (audioContext.state === 'suspended') await audioContext.resume();
+      return audioContext.state === 'running';
+    } catch (error) {
+      say('Could not enable sound. Check your browser audio settings: ' + error.message, true);
+      return false;
+    }
+  };
+  const beep = async () => {
     if (!state.sound) return;
     try {
-      audioContext = audioContext || new (window.AudioContext||window.webkitAudioContext)();
+      if (!await unlockAudio()) return;
       const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
       oscillator.type='sine';oscillator.frequency.value=880;gain.gain.setValueAtTime(.0001,audioContext.currentTime);
       gain.gain.exponentialRampToValueAtTime(.18,audioContext.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.65);
       oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.7);
-    } catch (_) {}
+    } catch (error) { say('Sound playback failed: ' + error.message, true); }
   };
   const notify = message => {
     if (state.notify && 'Notification' in window && Notification.permission==='granted') new Notification('ConfigKit Timer',{body:message,icon:'configkit-favicon.svg'});
@@ -85,8 +97,9 @@
     updateDisplay();
     if(remaining<=0) advancePhase();
   };
-  const start = () => {
+  const start = async () => {
     if(running){stopLoop();say('Paused. Your timer is ready to resume.');updateDisplay();return;}
+    if(state.sound) await unlockAudio();
     if(state.mode==='countdown' && remaining<=0) remaining=state.duration;
     if((state.mode==='pomodoro'||state.mode==='interval')&&remaining<=0) remaining=phase==='work'?state.work:state.rest;
     sessionStartedAt=Date.now()-elapsed*1000;
@@ -147,6 +160,7 @@
     }catch(error){$('timer-account').textContent='Signed in · cloud sync unavailable';say('Timer is still usable. Cloud sync could not start: '+error.message,true);}
   };
   $('timer-start').addEventListener('click',start);
+  $('timer-test-sound').addEventListener('click',async()=>{if(!state.sound){state.sound=true;$('timer-sound').checked=true;}const ready=await unlockAudio();if(ready){await beep();say('Test sound played. If you could not hear it, check device volume and browser tab mute settings.');}});
   $('timer-reset').addEventListener('click',reset);
   $('timer-mode').addEventListener('change',e=>setMode(e.target.value));
   $('timer-set').addEventListener('click',()=>{state.duration=parseInputs();remaining=state.duration;state.mode='countdown';$('timer-mode').value='countdown';reset();say('Custom countdown set to '+fmt(state.duration)+'.');});
