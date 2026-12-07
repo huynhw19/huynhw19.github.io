@@ -179,7 +179,7 @@
     state.work=p.settings?.work||1500;state.rest=p.settings?.rest||300;state.rounds=p.settings?.rounds||4;state.soundId=p.settings?.soundId||state.soundId;state.label=p.name||'Focus session';
     $('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;
     $('timer-label').value=state.label;durationInputs(state.duration);round=1;phase='work';remaining=state.mode==='stopwatch'?0:(state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration);
-    updateDisplay();say('Loaded '+p.name+'.');
+    updateDisplay();renderSoundLibrary();say('Loaded '+p.name+'.');
   };
   const syncAccount = async () => {
     const cfg=window.CONFIGKIT_AUTH;
@@ -188,7 +188,7 @@
       db=cfg.getClient();
       const {data:{session}}=await db.auth.getSession();
       user=session?.user||null;
-      if(!user){const guest=localData();presets=guest.presets||[];history=guest.history||[];state={...defaults,...guest.settings};remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();renderSoundLibrary();updateDisplay();$('timer-account').textContent='Guest mode · local saving';return;}
+      if(!user){const guest=localData();presets=guest.presets||[];history=guest.history||[];state={...defaults,...guest.settings};if(!soundCatalog.some(sound=>sound.id===state.soundId))state.soundId=defaults.soundId;remaining=state.duration;durationInputs(state.duration);applyTheme();renderPresets();renderHistory();renderSoundLibrary();updateDisplay();$('timer-account').textContent='Guest mode · local saving';return;}
       $('timer-account').textContent='Signed in · syncing with Supabase';
       const [p,h]=await Promise.all([
         db.from('configkit_timer_presets').select('id,name,mode,duration_seconds,settings').order('updated_at',{ascending:false}).limit(40),
