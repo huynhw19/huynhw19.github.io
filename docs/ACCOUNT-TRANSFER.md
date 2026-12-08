@@ -1,6 +1,6 @@
 # ConfigKit Account and Device Transfer
 
-This guide explains how to copy supported ConfigKit account data from one signed-in account to another using a short-lived pairing code.
+This guide explains how to move supported ConfigKit account data from one signed-in account to another using a short-lived pairing code and a source-device confirmation.
 
 - **User interface:** [Account Settings](https://huynhw19.github.io/account-settings.html)
 - **Source repository:** [huynhw19/huynhw19.github.io](https://github.com/huynhw19/huynhw19.github.io)
@@ -9,11 +9,9 @@ This guide explains how to copy supported ConfigKit account data from one signed
 
 ## What the feature does
 
-Device-to-device transfer copies selected supported records from a source ConfigKit account to a different destination account. It is intended for moving useful workspace data when changing devices or accounts.
+Device-to-device transfer moves selected supported records from a source ConfigKit account to a different destination account. The destination must be a different authenticated user.
 
-**This is a copy, not a move.** The source account and its records are not changed by a successful transfer. The destination must be a different authenticated user.
-
-The flow uses a six-digit, short-lived pairing code. The code is generated on the source device and entered on the destination device. The destination previews category counts, chooses categories, reviews the warning and confirms the copy.
+The flow uses a six-digit, short-lived pairing code. The code is generated on the source device and entered on the destination device. The destination previews category counts, chooses categories, and confirms the transfer. Records are copied first; the source device must then confirm removal of matching, verified records. The original account itself is never deleted by this flow.
 
 ## Before you start
 
@@ -40,9 +38,10 @@ After downloading the export, tick the confirmation checkbox in the transfer sec
 1. Sign in to the destination account. It must be a different account from the source.
 2. Open Account Settings and enter the six-digit code.
 3. Preview the available category counts.
-4. Select one or more categories to copy.
+4. Select one or more categories to move.
 5. Read the transfer warning, tick the confirmation control and start the transfer.
-6. Review the copied and skipped record counts. Check the destination workspace before making any changes to the source account.
+6. Review the copied and skipped record counts, then check the destination workspace.
+7. Return to the original device. Review the destination, then choose **Confirm destination received data & finish move**. Only matching records verified in the destination are removed from the original account. Unverified and skipped records remain.
 
 Do not publish a pairing code, put it in a support ticket, or send it to someone you do not trust. Treat it like a temporary account-access secret.
 
@@ -89,23 +88,20 @@ Some saved-file or saved-profile records may be metadata only. A metadata record
 
 The pairing code is a temporary secret. Anyone who obtains it while it is valid may be able to preview and attempt the transfer while authenticated as a different account. Only share it with the destination session you control.
 
-## Data-copy details and failure handling
+## Move verification and failure handling
 
-- Records are copied with their existing UUIDs so related rows can retain their references.
+- Records are initially copied with their existing UUIDs so related rows can retain their references.
 - Upsert operations are used where supported to make retrying already-copied records safer.
 - Some single-row destination settings are skipped when the destination already has a row; existing destination data is not blindly replaced.
 - Achievement rows use the `user_id,achievement_key` conflict key and ignore duplicates.
 - Community comments and money transactions depend on their related parent records. Select the category that includes the parent and child records together.
-- The copy is performed as a sequence of database operations, not as one all-or-nothing database transaction.
+- The initial copy and later source cleanup are performed as sequences of database operations, not as one all-or-nothing database transaction. Source cleanup is separately authorized by the authenticated original account. Before deleting each source row, the function compares its destination counterpart (excluding the owner field and generated search vector). Only exact matches are removed. Rows skipped during the copy or not matching at confirmation are retained on the source. Child rows are processed before parent rows.
 
-**Partial failure:** some rows may have been copied before an error occurred. The code is consumed/cancelled, and the response reports copied and skipped counts where available. Check the destination before retrying. If you retry, generate a new code. Existing UUIDs and duplicate-safe writes reduce duplicate risk, but do not assume every row was copied or that every retry will be identical.
+**Partial failure:** some rows may have been copied before an error occurred. The code is consumed/cancelled, and the response reports copied and skipped counts where available. No source rows are removed during this phase. Check the destination before retrying. If you retry, generate a new code. During source confirmation, only destination-verified matches are removed; unverified rows stay on the source.
 
 ## Keep or delete the original account
 
-After transfer, the destination page offers two choices:
-
-- **Keep the whole original account:** the source account remains unchanged.
-- **I want to delete the whole original account:** this is guidance only. The destination device does not delete the source account and does not trigger automatic deletion.
+After the destination copy completes, the source device requires a separate confirmation before removing the verified selected records. The destination device cannot delete source records. The original account remains available, including its login and any unselected, skipped or unverified records.
 
 If you decide to delete the original account, first sign in to that original account on the original device, verify the backup and destination data, then use the separate **Delete Account** section there. Account deletion is a separate, destructive action and should only be performed after checking what will be lost.
 
@@ -136,11 +132,14 @@ Use two test accounts that you control and non-sensitive sample data.
 - [ ] The source account cannot be used as its own destination.
 - [ ] A valid code previews category counts for the destination.
 - [ ] One selected category copies the expected sample rows.
+- [ ] Source confirmation is accepted only while signed in to the original account.
+- [ ] Only records with an exact verified destination match are removed from the source.
+- [ ] Skipped or mismatched records remain in the source account.
 - [ ] Multiple selected categories copy their related parent/child rows.
 - [ ] Existing destination records are handled without unintended overwrites.
 - [ ] Reusing a completed code is rejected.
 - [ ] Rate limiting responds to repeated invalid attempts.
-- [ ] The source data remains unchanged.
+- [ ] Source records are removed only after source-device confirmation and destination verification.
 - [ ] Actual file contents and credentials are not copied.
 - [ ] Partial-failure messaging is understandable and a fresh code can be generated.
 - [ ] The destination's keep/delete choice does not delete or modify the source account.
@@ -151,4 +150,4 @@ Do not test by deleting an account that contains the only copy of important data
 
 The Account Settings page deployment associated with commit `a385f7bf4d041535001fbf58310ae3efb377114d` completed successfully on GitHub Pages. The corresponding website smoke-test workflow completed with a failure in the separate `coding-studio` job; the `admin-dashboard`, `drive-studio` and `scratch-studio` jobs succeeded. That workflow did not constitute an end-to-end test of a transfer between two authenticated accounts.
 
-The Edge Function was reported as active (version 4) with JWT verification enabled. A full live transfer using two real signed-in test accounts has not yet been verified. Treat the checklist above as outstanding manual validation, not as completed test results.
+The Edge Function was deployed as version 6 with JWT verification enabled. A full live move using two real signed-in test accounts has not yet been verified. Treat the checklist above as outstanding manual validation, not as completed test results.
