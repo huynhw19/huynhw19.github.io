@@ -206,7 +206,7 @@
         <div class="repo-layout">
           <div class="repo-files" id="repo-file-list" aria-label="Repository files and folders"></div>
           <section class="repo-preview" aria-label="File preview">
-            <div class="repo-preview-head"><strong id="repo-preview-title">Select a file to preview</strong><div id="repo-preview-meta" class="muted"></div></div>
+            <div class="repo-preview-head"><strong id="repo-preview-title">Select a file to preview</strong><div id="repo-preview-meta" class="muted"></div><button type="button" id="repo-file-download" hidden>Download file</button><span id="repo-download-status" class="muted" role="status" aria-live="polite"></span></div>
             <div id="repo-preview-empty" class="repo-preview-empty">Choose a text or code file from the list. Previews are displayed as text and never run as code.</div>
             <pre id="repo-preview-content" hidden><code></code></pre>
             <div id="repo-preview-media" class="repo-preview-media" hidden></div>
@@ -1091,6 +1091,8 @@
             const repoCrumb = document.getElementById('repo-file-breadcrumb');
             const repoPreviewTitle = document.getElementById('repo-preview-title');
             const repoPreviewMeta = document.getElementById('repo-preview-meta');
+            const repoDownloadButton = document.getElementById('repo-file-download');
+            const repoDownloadStatus = document.getElementById('repo-download-status');
             const repoPreviewEmpty = document.getElementById('repo-preview-empty');
             const repoPreview = document.querySelector('#repo-preview-content code');
             const repoPreviewBlock = document.getElementById('repo-preview-content');
@@ -1100,6 +1102,7 @@
             let repoFolder = '';
             let selectedRepoPath = '';
             let selectedRepoSha = '';
+            let selectedRepoEntry = null;
             let repoRefreshing = false;
             let repoLastRefresh = 0;
             const repoTextExtensions = /\\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonc|ya?ml|toml|md|mdx|txt|xml|svg|sql|sh|py|rb|go|rs|java|kt|swift|php|vue|svelte|graphql|gql|env\\.example|gitignore|editorconfig|conf|ini|log)$/i;
@@ -1108,6 +1111,8 @@
             const repoSetPreview = (title, meta, content, empty=false) => {
               repoPreviewTitle.textContent = title;
               repoPreviewMeta.textContent = meta || '';
+              repoDownloadButton.hidden = !selectedRepoEntry;
+              repoDownloadStatus.textContent = '';
               repoPreview.textContent = content || '';
               repoPreviewBlock.hidden = empty;
               repoPreviewMedia.hidden = true;
@@ -1118,6 +1123,8 @@
             const repoShowMedia = (title, meta, node) => {
               repoPreviewTitle.textContent = title;
               repoPreviewMeta.textContent = meta || '';
+              repoDownloadButton.hidden = !selectedRepoEntry;
+              repoDownloadStatus.textContent = '';
               repoPreviewBlock.hidden = true;
               repoPreviewEmpty.hidden = true;
               repoPreviewMedia.replaceChildren(node);
@@ -1186,8 +1193,36 @@
                 repoList.append(button);
               }
             };
+            const downloadSelectedRepoFile = async () => {
+              if(!selectedRepoEntry)return;
+              const entry=selectedRepoEntry;
+              repoDownloadButton.disabled=true;
+              repoDownloadButton.textContent='Preparing download…';
+              repoDownloadStatus.textContent='Fetching the original file…';
+              try{
+                const response=await fetch(repoRawUrl(entry.path),{cache:'no-store'});
+                if(!response.ok)throw new Error('GitHub returned HTTP '+response.status+' '+response.statusText);
+                const blob=await response.blob();
+                const objectUrl=URL.createObjectURL(blob);
+                const link=document.createElement('a');
+                link.href=objectUrl;
+                link.download=entry.path.split('/').pop()||'download';
+                link.style.display='none';
+                document.body.append(link);
+                link.click();
+                link.remove();
+                window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+                repoDownloadStatus.textContent='Download started · '+repoBytes(blob.size);
+              }catch(error){
+                repoDownloadStatus.textContent='Download failed: '+(error?.message||String(error));
+              }finally{
+                repoDownloadButton.disabled=false;
+                repoDownloadButton.textContent='Download file';
+              }
+            };
+            repoDownloadButton.addEventListener('click',downloadSelectedRepoFile);
             const previewRepoFile = async entry => {
-              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';renderRepoFiles();
+              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';selectedRepoEntry=entry;renderRepoFiles();
               const url=repoRawUrl(entry.path);
               const ext=(entry.path.match(/\\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
               const size=repoBytes(entry.size||0);
