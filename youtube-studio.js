@@ -105,6 +105,22 @@ $('youtube-url-form').addEventListener('submit',e=>{
 e.preventDefault();
 previewYouTube($('youtube-video-url').value,$('youtube-video-frame'),$('youtube-video-preview'),$('youtube-url-status'));
 });
+function saveVideoLink(inputId,statusId){
+const id=getYouTubeVideoId($(inputId).value.trim());
+if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)){$(statusId).textContent='Enter a valid YouTube video URL before saving.';return;}
+const url='https://www.youtube.com/watch?v='+id;let saved=[];
+try{saved=JSON.parse(localStorage.getItem('ck-youtube-saved-video-links')||'[]')}catch{saved=[];}
+if(!saved.some(x=>x.id===id))saved.unshift({id,url,savedAt:new Date().toISOString()});
+try{localStorage.setItem('ck-youtube-saved-video-links',JSON.stringify(saved.slice(0,100)));$(statusId).textContent='Video link saved in this browser. Save your planner project to keep it with your project.';}catch{$(statusId).textContent='Could not save the link in this browser.';}
+}
+function openOwnVideoDownloads(statusId){
+$(statusId).textContent='Opening YouTube Studio. Sign in, choose Content, then open the video menu and select Download for your own upload.';
+window.open('https://studio.youtube.com/','_blank','noopener');
+}
+$('quick-video-save').addEventListener('click',()=>saveVideoLink('project-youtube-url','quick-video-status'));
+$('quick-video-download').addEventListener('click',()=>openOwnVideoDownloads('quick-video-status'));
+$('youtube-video-save').addEventListener('click',()=>saveVideoLink('youtube-video-url','youtube-url-status'));
+$('youtube-video-download').addEventListener('click',()=>openOwnVideoDownloads('youtube-url-status'));
 $('quick-video-load').addEventListener('click',()=>{
 previewYouTube($('project-youtube-url').value,$('quick-video-frame'),$('quick-video-preview'),$('quick-video-status'));
 });
