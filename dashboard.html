@@ -1277,8 +1277,10 @@
               repoRefreshing=true;
               if(!silent)repoStatus.textContent='Checking the latest repository files and folders…';
               try{
-                const payload=await configkitGithubJson('https://api.github.com/repos/huynhw19/huynhw19.github.io/git/trees/'+repoBranch+'?recursive=1','repository-tree-live',900000);
-                if(payload.truncated)throw new Error('GitHub returned a truncated file list. Browse a smaller folder or try again.');
+                const indexResponse=await fetch('/configkit-repository-tree.json?refresh='+Date.now(),{cache:'no-store',headers:{Accept:'application/json'}});
+                if(!indexResponse.ok)throw new Error('Published repository index returned HTTP '+indexResponse.status+'. Refresh the dashboard after the next site deployment.');
+                const payload=await indexResponse.json();
+                if(payload.truncated)throw new Error('The published repository index is incomplete. Refresh after the next site deployment.');
                 const nextTree=(payload.tree||[]).filter(item=>item.type==='blob').map(item=>({path:item.path,size:item.size||0,sha:item.sha||''}));
                 nextTree.sort((a,b)=>a.path.localeCompare(b.path));
                 const oldPaths=new Set(repoTree.map(item=>item.path));
@@ -1287,8 +1289,7 @@
                 repoTree=nextTree;
                 repoLastRefresh=Date.now();
                 renderRepoFiles();
-                const stale=!!payload.__configkitStale;
-                repoStatus.textContent='Repository index: '+repoTree.length+' files on main. Checks for updates every 15 minutes.'+(newCount?' · '+newCount+' new file'+(newCount===1?'':'s')+' detected.':'')+(stale?' · Showing the last saved file list while GitHub API access is limited.':'');
+                repoStatus.textContent='Published repository index: '+repoTree.length+' files on main. Refreshes with site deployments; manual refresh reloads the published index.'+(newCount?' · '+newCount+' new file'+(newCount===1?'':'s')+' detected.':'');
                 if(selectedRepoPath){
                   if(!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoDownloadButton.hidden=true;repoSetPreview('File no longer exists','','This file was removed from the latest repository version. Select another file.',true);} else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
                   else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
