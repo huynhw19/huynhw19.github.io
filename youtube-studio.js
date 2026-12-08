@@ -6,17 +6,43 @@ const member=[
 const $=id=>document.getElementById(id);let client=null,user=null,projects=[],activeTab='tools';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function features(){const list=user?member:guest,term=$('feature-search').value.toLowerCase(),cat=$('feature-category').value;const shown=list.filter(x=>(cat==='all'||x[1]===cat)&&(x.join(' ').toLowerCase().includes(term)));$('feature-grid').innerHTML=shown.map((x,i)=>'<article class="feature"><small>'+String(i+1).padStart(2,'0')+' · '+esc(x[1])+'</small><h3>'+esc(x[0])+'</h3><p>'+esc(x[2])+'</p><button class="btn feature-open" type="button" data-feature="'+esc(x[0])+'">Open tool</button></article>').join('')||'<p>No matching features.</p>';$('feature-count').textContent=shown.length+' of 30 features';}
-function starter(title,category,description){
-const prompts={
-Planning:['Goal / audience','Key points','Next actions'],Metadata:['Primary option','Alternatives','Keywords / notes'],Publishing:['Before publishing','Final review','Follow-up'],Analytics:['Metric / observation','What changed?','Possible explanation','Next experiment'],Community:['Audience context','Draft / response','Follow-up'],Workflow:['To do','In progress','Done','Notes']
-};
-return title+'\\n'+description+'\\n\\n'+(prompts[category]||['Notes']).map(x=>x+'\\n- ').join('\\n\\n');
+function generateToolResult(item){
+const [title,category,description]=item;
+const topic=$('tool-topic').value.trim()||'your next video';
+const audience=$('tool-audience').value.trim()||'your intended viewers';
+const details=$('tool-details').value.trim()||'Add your key points here.';
+const lines=details.split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean);
+const bullets=(items)=>items.map((x,i)=>(i+1)+'. '+x).join('\\n');
+let output='';
+if(category==='Planning'){
+ if(/idea board|idea library/i.test(title)) output='VIDEO IDEA BOARD\\nTopic: '+topic+'\\nAudience: '+audience+'\\n\\n'+bullets(['Beginner guide to '+topic,'Common mistakes when learning '+topic,'A step-by-step walkthrough of '+topic,'Myth vs fact: '+topic,'Tools and resources for '+topic,'A real-world example of '+topic,'Frequently asked questions about '+topic,'A quick-start challenge for '+topic,'Behind the scenes: '+topic,'What I wish I knew about '+topic])+'\\n\\nFilter ideas by usefulness, originality and what you can demonstrate.';
+ else if(/script/i.test(title)) output='SCRIPT OUTLINE\\nTitle: '+topic+'\\nAudience: '+audience+'\\n\\nHOOK (first 5–15 seconds)\\nState the viewer problem and promise.\\n\\nINTRO\\nExplain why this matters.\\n\\nMAIN SECTIONS\\n'+bullets(lines.length?lines:['Context and setup','Main explanation or demonstration','Example / proof','Common questions'])+'\\n\\nCLOSING\\nSummarize the value and give one clear next step.';
+ else if(/hook/i.test(title)) output='HOOK WORKSHOP\\nTopic: '+topic+'\\n\\n'+bullets(['Question: Have you ever wondered about '+topic+'?','Problem: The most confusing part of '+topic+' is easier than it looks.','Outcome: By the end, you will know how to approach '+topic+'.','Curiosity: Here is one thing about '+topic+' people often miss.','Story: I learned an important lesson while working on '+topic+'.']);
+ else if(/shot list/i.test(title)) output='SHOT LIST\\nTopic: '+topic+'\\n\\n'+bullets(['Opening / establishing shot','Presenter introduction','Main demonstration, wide shot','Close-up of key details','Supporting B-roll','Screen capture or visual example','Summary / closing shot','Thumbnail still']);
+ else if(/calendar|editorial/i.test(title)) output='CONTENT CALENDAR\\nTopic: '+topic+'\\nAudience: '+audience+'\\n\\nWeek 1: Research and outline\\nWeek 2: Record and collect assets\\nWeek 3: Edit, captions and review\\nWeek 4: Publish and review feedback\\n\\nAdjust dates to your actual schedule; leave room for rest and revisions.';
+ else output=title.toUpperCase()+'\\nTopic: '+topic+'\\nAudience: '+audience+'\\n\\nObjective\\nWhat should viewers learn or do?\\n\\nKey points\\n'+bullets(lines.length?lines:['Main point one','Main point two','Example or demonstration'])+'\\n\\nNext actions\\n'+bullets(['Gather supporting sources and assets','Draft the structure','Review for accuracy and accessibility']);
+}else if(category==='Metadata'){
+ if(/title/i.test(title)) output='TITLE OPTIONS\\nTopic: '+topic+'\\n\\n'+bullets([topic+': A beginner-friendly guide','How to get started with '+topic,''+topic+' explained step by step','5 things to know about '+topic,'What I learned about '+topic])+'\\n\\nChoose an accurate title that matches the actual video.';
+ else if(/description/i.test(title)) output='VIDEO DESCRIPTION\\n\\n'+topic+'\\n\\nIn this video, '+audience+' will explore '+topic+'.\\n\\nIN THIS VIDEO\\n'+bullets(lines.length?lines:['Introduction','Main points','Examples and next steps'])+'\\n\\nRESOURCES\\nAdd only links you have checked.\\n\\nCHAPTERS\\nAdd timestamps after editing.\\n\\n#'+topic.replace(/[^a-z0-9]/gi,'');
+ else if(/tag|hashtag/i.test(title)) output='KEYWORD SET\\nTopic: '+topic+'\\n\\n'+[topic,...lines,'beginner guide','how to','tutorial','explained','tips'].map(x=>'#'+x.toLowerCase().replace(/[^a-z0-9]+/g,'')).join('  ')+'\\n\\nUse only relevant terms; avoid misleading or unrelated tags.';
+ else if(/chapter/i.test(title)) output='CHAPTER PLAN\\n\\n00:00 Introduction\\n01:00 What you need to know\\n03:00 '+topic+' explained\\n06:00 Examples and details\\n09:00 Common questions\\n11:00 Summary\\n\\nReplace placeholder times with exact timestamps after editing.';
+ else output=title.toUpperCase()+'\\nTopic: '+topic+'\\nAudience: '+audience+'\\n\\nVisual / metadata direction\\n'+details+'\\n\\nChecklist\\n'+bullets(['Clear and readable on mobile','Accurately represents the video','Consistent with channel style','No misleading claims or clutter']);
+}else if(category==='Publishing'){
+ output=title.toUpperCase()+'\\nVideo: '+topic+'\\n\\nPRE-PUBLISH CHECKLIST\\n'+bullets(['Title and description reviewed','Thumbnail is clear and accurate','Captions checked and corrected','Copyright and permissions checked','Audience setting and visibility reviewed','Links and end screen tested','Playlist and chapters reviewed','Final playback check completed','Publish date and time confirmed','Post-publish follow-up planned'])+'\\n\\nNotes\\n'+details;
+}else if(category==='Analytics'){
+ output=title.toUpperCase()+'\\nVideo / metric: '+topic+'\\nAudience context: '+audience+'\\n\\nOBSERVATIONS\\n'+details+'\\n\\nREVIEW FRAMEWORK\\n'+bullets(['Record the metric and date range','Compare with a similar video and similar time window','Note traffic source and audience context','Separate correlation from likely causes','Choose one small experiment','Review the result before drawing conclusions'])+'\\n\\nEnter real channel metrics; this tool does not fetch YouTube analytics.';
+}else if(category==='Community'){
+ output=title.toUpperCase()+'\\nTopic: '+topic+'\\nAudience: '+audience+'\\n\\nDRAFT\\n'+(details==='Add your key points here.'?'Thanks for sharing your thoughts about '+topic+'. I appreciate the feedback and will take it into account.':details)+'\\n\\nREVIEW BEFORE POSTING\\n'+bullets(['Be respectful and clear','Do not share private information','Answer the actual question','Avoid escalating arguments','Check links and factual claims']);
+}else{
+ output=title.toUpperCase()+'\\nProject: '+topic+'\\n\\nTASK BREAKDOWN\\n'+bullets(lines.length?lines:['Define the outcome','Gather materials and references','Complete the first draft','Review and improve','Prepare final delivery'])+'\\n\\nSTATUS TRACKER\\nTo do:\\nIn progress:\\nDone:';
+}
+return output+'\\n\\nTool: '+title+'\\n'+description;
 }
 function openFeature(title){
 const list=user?member:guest, item=list.find(x=>x[0]===title);if(!item)return;
 $('workbench-category').textContent=item[1].toUpperCase()+' TOOL';
 $('workbench-title').textContent=item[0];$('workbench-description').textContent=item[2];
-$('workbench-content').value=starter(...item);$('workbench-status').textContent=user?'Your work can be saved privately to your Supabase account.':'Your work is saved in this browser unless you sign in.';
+$('tool-topic').value=item[0];$('tool-audience').value='Your target viewers';$('tool-details').value='';$('workbench-content').value=generateToolResult(item);$('workbench-status').textContent=user?'Your work can be saved privately to your Supabase account.':'Your work is saved in this browser unless you sign in.';
 $('feature-workbench').hidden=false;$('feature-workbench').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function saveWorkbench(){
@@ -40,7 +66,7 @@ async function init(){if(!window.CONFIGKIT_AUTH?.getClient){$('auth-note').textC
 $('feature-grid').addEventListener('click',e=>{const b=e.target.closest('[data-feature]');if(b)openFeature(b.dataset.feature);});
 $('close-workbench').addEventListener('click',()=>$('feature-workbench').hidden=true);
 $('clear-workbench').addEventListener('click',()=>$('workbench-content').value='');
-$('save-workbench').addEventListener('click',saveWorkbench);
+$('generate-workbench').addEventListener('click',()=>{const item=(user?member:guest).find(x=>x[0]===$('workbench-title').textContent);if(item){$('workbench-content').value=generateToolResult(item);$('workbench-status').textContent='Draft generated. Review and edit it before saving.';}});$('save-workbench').addEventListener('click',saveWorkbench);
 $('copy-workbench').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('workbench-content').value);$('workbench-status').textContent='Copied to clipboard.';}catch{$('workbench-status').textContent='Clipboard access is unavailable in this browser.';}});
 $('feature-search').addEventListener('input',features);$('feature-category').addEventListener('change',features);document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));$('project-form').addEventListener('submit',saveProject);$('clear-form').addEventListener('click',()=>$('project-form').reset());$('refresh-saved').addEventListener('click',loadProjects);$('saved-projects').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(b)removeProject(b.dataset.delete)});$('copy-metadata').addEventListener('click',async()=>{const value='Title: '+$('project-title').value+'\nFormat: '+$('project-format').value+'\nDescription: '+$('project-description').value+'\nTags: '+$('project-tags').value;try{await navigator.clipboard.writeText(value);$('editor-status').textContent='Metadata copied.'}catch{$('editor-status').textContent='Clipboard unavailable in this browser.'}});
 $('sign-in').addEventListener('click',async()=>{if(!client)return;const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error)$('auth-note').textContent='Sign-in could not start: '+error.message;});$('sign-out').addEventListener('click',async()=>{const {error}=await client.auth.signOut();if(error)$('auth-note').textContent=error.message;});renderAuth();init();
