@@ -52,8 +52,8 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
 <label class="pref"><input type="checkbox" data-pref="email_app_access"><span><strong>Connected apps</strong><small>Apps authorized or disconnected.</small></span></label>
 <label class="pref"><input type="checkbox" data-pref="email_account_changed"><span><strong>Account details</strong><small>Profile and account detail changes.</small></span></label>
 </div>
-<div class="actions"><button id="save-preferences" type="button">Save preferences</button><button id="test-email" class="secondary" type="button">Send test email</button><button id="dispatch-email" class="secondary" type="button">Send queued alerts</button><button id="retry-email" class="secondary" type="button">Retry failed emails</button></div>
-<p id="email-status" class="meta" role="status">Email delivery requires the ConfigKit security email service to be configured.</p>
+<div class="actions"><button id="save-preferences" type="button">Save preferences</button></div>
+<p id="email-status" class="meta" role="status">When email alerts are enabled, ConfigKit sends notifications automatically when new alerts arrive while this page is open.</p>
 </section>
 <section class="panel">
 <h2>What ConfigKit monitors</h2>
@@ -85,10 +85,6 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
    const mode=$('alert-filter').value;
    const active=alerts.filter(a=>!a.dismissed_at&&(mode==='all'||(mode==='unread'?!a.read_at:!!a.read_at)));
    $('unread-count').textContent=alerts.filter(a=>!a.dismissed_at&&!a.read_at).length;
-   const queued=alerts.filter(a=>a.email_status==='pending').length;
-   const dispatchButton=$('dispatch-email');
-   dispatchButton.textContent=queued?'Send queued alerts ('+queued+')':'No queued emails';
-   dispatchButton.disabled=!queued;
    $('last-updated').textContent='Updated '+new Date().toLocaleTimeString();
    list.replaceChildren();
    if(!active.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=mode==='unread'?'You are all caught up.':'No security alerts to show.';list.append(empty);return}
@@ -156,28 +152,6 @@ footer{padding:12px 0 34px;color:var(--muted)}[hidden]{display:none!important}bu
    preferences=values;emailStatus.textContent='Your notification preferences have been saved.';
    if(!preferences.email_enabled)await client.from('configkit_security_alerts').update({email_status:'not_requested'}).eq('email_status','pending');
  });
- $('test-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences before sending a test.';return}await callEmail('test')});
- $('dispatch-email').addEventListener('click',async()=>{
-   const queued=alerts.filter(a=>a.email_status==='pending').length;
-   if(!queued)return;
-   if(!confirm('Send '+queued+' queued security alert emails to your ConfigKit account address?'))return;
-   const button=$('dispatch-email');button.disabled=true;
-   let sent=0,failed=0,remaining=queued;
-   try{
-     for(let batch=0;batch<12&&remaining>0;batch++){
-       const {data,error}=await client.functions.invoke('configkit-security-alerts',{body:{action:'dispatch'}});
-       if(error||data?.error){emailStatus.textContent=error?.message||data?.error||'Could not send queued security alerts.';break}
-       sent+=Number(data.sent||0);failed+=Number(data.failed||0);remaining=Number(data.remaining||0);
-       if(failed)break;
-     }
-     if(!failed&&remaining===0)emailStatus.textContent=sent+' queued security alert email(s) accepted by Outlook.';
-     else if(!failed)emailStatus.textContent=sent+' sent; '+remaining+' remain queued. Press Send queued alerts again to continue.';
-     else emailStatus.textContent=sent+' sent; '+failed+' failed. Use Retry failed emails after checking the mailbox connection.';
-     await loadAlerts();
-   }catch(error){emailStatus.textContent='Queue dispatch stopped: '+(error.message||'Please try again.')}
-   button.disabled=false;
- });
- $('retry-email').addEventListener('click',async()=>{if(!document.querySelector('[data-pref="email_enabled"]').checked){emailStatus.textContent='Turn on Email alerts and save your preferences first.';return}await callEmail('retry');await loadAlerts()});
  $('mark-all-read').addEventListener('click',async()=>{
    const {error}=await client.from('configkit_security_alerts').update({read_at:new Date().toISOString()}).is('read_at',null).is('dismissed_at',null);
    if(error){say('Could not mark alerts as read: '+error.message,true);return}await loadAlerts();
