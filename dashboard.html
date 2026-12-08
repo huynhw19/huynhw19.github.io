@@ -753,7 +753,7 @@
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
-                const payload = await configkitGithubJson('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/422391286/runs?per_page=1', 'smoke-runs');
+                const payload = await configkitGithubJson('/configkit-smoke-runs.json', 'smoke-runs');
                 const run = payload.workflow_runs?.[0];
                 if (!run) {
                   smokeState.className = 'smoke-test-state';
@@ -886,11 +886,8 @@
                   detailsButton.textContent = 'Loading details…';
                   details.textContent = 'Fetching job and step results for this deployment…';
                   try {
-                    const jobsUrl = run.jobs_url || ('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + run.id + '/jobs?per_page=100');
-                    const jobsResponse = await fetch(jobsUrl, {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
-                    if (!jobsResponse.ok) throw new Error('Could not retrieve deployment job details: HTTP ' + jobsResponse.status + ' ' + jobsResponse.statusText);
-                    const jobsPayload = await jobsResponse.json();
-                    const jobs = jobsPayload.jobs || [];
+                    const jobsPayload = await configkitGithubJson('/configkit-deployment-jobs.json', 'deployment-jobs', 300000);
+                    const jobs = jobsPayload[String(run.id)] || [];
                     const problems = jobs.filter(job => job.conclusion && job.conclusion !== 'success');
                     const lines = ['Run #' + run.run_number + ' · Overall result: ' + (run.conclusion || run.status || 'unknown')];
                     if (!jobs.length) {
@@ -929,7 +926,7 @@
               deploymentState.textContent = 'Checking deployment status…';
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
-                const payload = await configkitGithubJson('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/pages.yml/runs?per_page=100', 'deployment-runs', 300000);
+                const payload = await configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 300000);
                 deploymentRuns = payload.workflow_runs || [];
                 const latest = deploymentRuns[0];
                 if (!latest) {
@@ -968,7 +965,7 @@
             const repoPreviewEmpty = document.getElementById('repo-preview-empty');
             const repoPreview = document.querySelector('#repo-preview-content code');
             const repoPreviewBlock = document.getElementById('repo-preview-content');
-            const repoApi = 'https://api.github.com/repos/huynhw19/huynhw19.github.io';
+            const repoApi = '';
             const repoBranch = 'main';
             let repoTree = [];
             let repoFolder = '';
@@ -1059,7 +1056,7 @@
             const refreshRepoFiles = async () => {
               repoStatus.textContent='Loading the repository file index…';
               try{
-                const payload=await configkitGithubJson(repoApi+'/git/trees/'+repoBranch+'?recursive=1','repository-tree',900000);
+                const payload=await configkitGithubJson('/configkit-repository-tree.json','repository-tree',900000);
                 if(payload.truncated)throw new Error('GitHub returned a truncated file list. Browse a smaller folder or try again.');
                 repoTree=(payload.tree||[]).filter(item=>item.type==='blob').map(item=>({path:item.path,size:item.size||0}));
                 repoTree.sort((a,b)=>a.path.localeCompare(b.path));
