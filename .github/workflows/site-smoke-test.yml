@@ -36,6 +36,13 @@ jobs:
           if (start < 0 || end < 0) throw new Error('Could not locate the dashboard inline script');
           const source = html.slice(start + marker.length, end);
           new Function(source);
+          const dashboard = await fs.readFile('dashboard.html', 'utf8');
+          const dashboardScripts = [...dashboard.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+          if (!dashboardScripts.length) throw new Error('Dashboard inline scripts are missing.');
+          for (const script of dashboardScripts) new Function(script);
+          for (const marker of ['id="configkit-smoke-test"', 'id="smoke-test-state"', 'id="smoke-test-error"', 'if (isOwnerTester)', "run.status !== 'completed'", "run.conclusion === 'success'", "smokeState.textContent = 'Failed'", 'smoke-test-state success', 'smoke-test-state running', 'smoke-test-state failed', 'actions/workflows/422391286/runs']) {
+            if (!dashboard.includes(marker)) throw new Error('Dashboard smoke-test panel is missing required owner/status wiring: ' + marker);
+          }
           const alerts = await fs.readFile('security-alerts.html', 'utf8');
           const alertScripts = [...alerts.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
           if (!alertScripts.length) throw new Error('Security Alerts inline script is missing.');
