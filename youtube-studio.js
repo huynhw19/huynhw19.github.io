@@ -58,7 +58,7 @@ $('workbench-status').textContent=user?'Saved privately to your Supabase project
 loadProjects();
 }
 function tab(name){activeTab=name;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['tools','editor','saved'].forEach(n=>$(n+'-view').hidden=n!==name);if(name==='saved')loadProjects();}
-function renderAuth(){ $('account-state').textContent=user?'Signed in':'Guest mode';$('workspace-title').textContent=user?'Your private creator workspace':'Guest creator tools';$('workspace-copy').textContent=user?'All 30 member features are available. Your saved projects are private to your account.':'All 30 guest tools work without any account. Optional email sign-in adds private cloud sync.';$('sign-in').hidden=!!user;$('email-signin').parentElement.hidden=!!user;$('sign-out').hidden=!user;$('auth-note').textContent=user?'Signed in. Saved projects are protected by Supabase row-level security.':'Guest mode: use all creator tools without Google, a phone number or an account. Drafts stay in this browser.';features();loadProjects();}
+function renderAuth(){ $('account-state').textContent=user?'Signed in':'Guest mode';loadSavedVideoLinks();$('workspace-title').textContent=user?'Your private creator workspace':'Guest creator tools';$('workspace-copy').textContent=user?'All 30 member features are available. Your saved projects are private to your account.':'All 30 guest tools work without any account. Optional email sign-in adds private cloud sync.';$('sign-in').hidden=!!user;$('email-signin').parentElement.hidden=!!user;$('sign-out').hidden=!user;$('auth-note').textContent=user?'Signed in. Saved projects are protected by Supabase row-level security.':'Guest mode: use all creator tools without Google, a phone number or an account. Drafts stay in this browser.';features();loadProjects();}
 async function migrateGuestProjects(){
 if(!user||!client)return;
 let local=[];try{local=JSON.parse(localStorage.getItem('ck-youtube-guest-projects')||'[]')}catch{return;}
@@ -131,22 +131,46 @@ $('youtube-url-form').addEventListener('submit',e=>{
 e.preventDefault();
 previewYouTube($('youtube-video-url').value,$('youtube-video-frame'),$('youtube-video-preview'),$('youtube-url-status'));
 });
-function saveVideoLink(inputId,statusId){
+async function saveVideoLink(inputId,statusId){
 const id=getYouTubeVideoId($(inputId).value.trim());
 if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)){$(statusId).textContent='Enter a valid YouTube video URL before saving.';return;}
-const url='https://www.youtube.com/watch?v='+id;let saved=[];
-try{saved=JSON.parse(localStorage.getItem('ck-youtube-saved-video-links')||'[]')}catch{saved=[];}
-if(!saved.some(x=>x.id===id))saved.unshift({id,url,savedAt:new Date().toISOString()});
-try{localStorage.setItem('ck-youtube-saved-video-links',JSON.stringify(saved.slice(0,100)));$(statusId).textContent='Video link saved in this browser. Save your planner project to keep it with your project.';}catch{$(statusId).textContent='Could not save the link in this browser.';}
+if(!user||!client){$(statusId).textContent='Sign in with your email first. Saved video links are kept in your Supabase account.';return;}
+const url='https://www.youtube.com/watch?v='+id;
+const {error}=await client.from('youtube_saved_videos').upsert({user_id:user.id,video_id:id,video_url:url},{onConflict:'user_id,video_id'});
+if(error){$(statusId).textContent='Could not save to your account: '+error.message;return;}
+$(statusId).textContent='Saved to your Supabase account.';
+await loadSavedVideoLinks();
 }
-function openOwnVideoDownloads(statusId){
-$(statusId).textContent='Opening YouTube Studio. Sign in, choose Content, then open the video menu and select Download for your own upload.';
-window.open('https://studio.youtube.com/','_blank','noopener');
+async function loadSavedVideoLinks(){
+const target=$('saved-video-links');if(!target)return;
+if(!user||!client){target.innerHTML='<p>Sign in to see your saved video links.</p>';return;}
+const {data,error}=await client.from('youtube_saved_videos').select('id,video_id,video_url,created_at').order('created_at',{ascending:false}).limit(100);
+if(error){target.textContent='Could not load saved links: '+error.message;return;}
+target.innerHTML=data?.length?data.map(v=>'<article class="saved-video-item"><a href="'+esc(v.video_url)+'" target="_blank" rel="noopener noreferrer">YouTube video · '+esc(v.video_id)+'</a><button class="btn" type="button" data-remove-video="'+esc(v.id)+'">Remove</button></article>').join(''):'<p>No videos saved to this account yet.</p>';
+}
+async function downloadSelectedVideo(statusId){
+if(!user||!client){$(statusId).textContent='Sign in first to store and download a file in your private account.';return;}
+const picker=$('video-file-upload'),file=picker?.files?.[0];
+if(!file){$(statusId).textContent='Choose a video file you own first, then tap Download again.';picker?.focus();return;}
+if(!file.type.startsWith('video/')){$(statusId).textContent='Please choose a video file.';return;}
+if(file.size>100*1024*1024){$(statusId).textContent='This file is over the 100 MB limit for this workspace.';return;}
+const safeName=file.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-100)||'my-video.mp4';
+const path=user.id+'/'+Date.now()+'-'+safeName;
+$(statusId).textContent='Uploading your file to your private account…';
+const {error:uploadError}=await client.storage.from('configkit-videos').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+if(uploadError){$(statusId).textContent='Upload failed: '+uploadError.message;return;}
+const {data,error}=await client.storage.from('configkit-videos').download(path);
+if(error){$(statusId).textContent='File saved privately, but download failed: '+error.message;return;}
+const objectUrl=URL.createObjectURL(data),a=document.createElement('a');
+a.href=objectUrl;a.download=safeName;document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+$(statusId).textContent='Your video file was saved privately and the download has started.';
 }
 $('quick-video-save').addEventListener('click',()=>saveVideoLink('project-youtube-url','quick-video-status'));
-$('quick-video-download').addEventListener('click',()=>openOwnVideoDownloads('quick-video-status'));
+$('quick-video-download').addEventListener('click',()=>downloadSelectedVideo('quick-video-status'));
 $('youtube-video-save').addEventListener('click',()=>saveVideoLink('youtube-video-url','youtube-url-status'));
-$('youtube-video-download').addEventListener('click',()=>openOwnVideoDownloads('youtube-url-status'));
+$('youtube-video-download').addEventListener('click',()=>downloadSelectedVideo('youtube-url-status'));
+$('saved-video-links')?.addEventListener('click',async e=>{const b=e.target.closest('[data-remove-video]');if(!b||!user)return;const {error}=await client.from('youtube_saved_videos').delete().eq('id',b.dataset.removeVideo);if(error){$('youtube-url-status').textContent='Could not remove saved link: '+error.message;return;}loadSavedVideoLinks();});
 $('quick-video-load').addEventListener('click',()=>{
 previewYouTube($('project-youtube-url').value,$('quick-video-frame'),$('quick-video-preview'),$('quick-video-status'));
 });
