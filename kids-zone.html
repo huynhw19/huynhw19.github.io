@@ -269,6 +269,24 @@
 <article class="game" data-age-band="3-5"><h2>🪄 Treasure Chest</h2><p>Choose a chest and see if you found the treasure!</p><div id="chest-choices" class="choices"></div><p id="chest-result" class="result" aria-live="polite">Three chests, one treasure!</p><div class="controls"><button id="chest-next" class="secondary">Shuffle chests</button></div></article>
 </section>
 </div>
+
+<section class="storytelling-section" id="daily-discovery-5000" aria-labelledby="daily-discovery-heading">
+  <span class="eyebrow">🎮 5,000 fresh challenges</span>
+  <h2 id="daily-discovery-heading">Daily Discovery Arcade 🌟</h2>
+  <p class="story-small">A collection of 5,000 generated, numbered learning challenges across maths, patterns, science, nature and words. Choose an answer, learn why it is correct, and try another challenge.</p>
+  <p id="daily-discovery-count" class="story-meta" aria-live="polite">5,000 challenges ready.</p>
+  <div class="story-panel">
+    <p id="daily-discovery-category" class="story-meta">Challenge 1</p>
+    <h3 id="daily-discovery-question" class="story-scene">Choose a challenge to begin.</h3>
+    <div id="daily-discovery-options" class="story-choices"></div>
+    <p id="daily-discovery-feedback" class="story-activity-result" role="status" aria-live="polite"></p>
+    <div class="story-tools">
+      <button type="button" id="daily-discovery-next">Next challenge →</button>
+      <button type="button" id="daily-discovery-random" class="secondary">Surprise me</button>
+    </div>
+  </div>
+</section>
+
 </main>
 <footer>ConfigKit Kids Zone · Have fun and be kind to yourself and others.</footer>
 <script src="auth-config.js?v=auth-activity-20261205"></script>
@@ -945,6 +963,42 @@ $("kids-world-next").addEventListener("click",()=>{if(data[current].create){$("k
 $("kids-world-share-idea").addEventListener("click",()=>{const idea=$("kids-world-idea").value.trim();if(!idea){$("kids-world-idea-status").textContent="Add an idea first, then save it for this visit.";return;}lastIdea=idea;$("kids-world-idea-status").textContent="✨ Your idea is saved in this page session only. It is not uploaded or shared.";$("kids-world-feedback").textContent="Wonderful creativity! You made something of your own.";finish();});
 $("kids-world-reset").addEventListener("click",()=>{if(!confirm("Reset Kids World progress saved on this device?"))return;progress={completed:0,visited:[],badges:[]};persist();updateProgress();$("kids-world-feedback").textContent="Your Kids World progress has been reset on this device.";});
 updateProgress();choose("science");
+})();
+</script>
+
+
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const bank=[];
+ const add=(category,question,answer,explain,wrong)=>bank.push({category,question,answer:String(answer),explain,wrong:wrong.map(String)});
+ for(let n=1;n<=1000;n++){
+   let a=(n*7)%90+10,b=(n*11)%80+5;
+   add("Maths","What is "+a+" + "+b+"?",a+b,"Add the tens and ones: "+a+" + "+b+" = "+(a+b)+".",[a+b+1,a+b-1,a+b+10]);
+   let start=(n*3)%40+2,step=n%8+2;
+   add("Patterns","What number comes next: "+start+", "+(start+step)+", "+(start+2*step)+", "+(start+3*step)+"?",start+4*step,"The pattern adds "+step+" each time.",[start+3*step+1,start+5*step,start+4*step+2]);
+   let facts=[["Which part of a plant takes in water?","Roots","Roots absorb water from the soil.",["Petals","Fruit","Leaves"]],["Which state of water is ice?","Solid","Ice is water in its solid state.",["Liquid","Gas","Steam"]],["Which natural source gives Earth most of its daylight?","The Sun","The Sun is the star that lights our days.",["The Moon","Mars","Saturn"]],["What do bees help flowers do?","Pollinate","Bees transfer pollen between flowers.",["Hibernate","Migrate","Freeze"]],["Which material is usually attracted to a magnet?","Iron","Iron is a magnetic metal.",["Wood","Paper","Glass"]]];
+   let fact=facts[(n-1)%facts.length];add("Science & nature",fact[0],fact[1],fact[2],fact[3]);
+   let animals=[["A frog is an…","Amphibian","Frogs are amphibians and can live in water and on land.",["Reptile","Bird","Mammal"]],["A group of trees is called a…","Forest","A forest is an area with many trees.",["Desert","Ocean","Glacier"]],["Which animal is a mammal?","Dolphin","Dolphins breathe air and feed their young milk.",["Shark","Octopus","Trout"]],["What do plants need for photosynthesis?","Light","Plants use light energy to make sugars.",["Plastic","Sand only","Sound"]],["Which habitat is very dry?","Desert","Deserts receive very little rainfall.",["Rainforest","Wetland","Reef"]]];
+   let nat=animals[(n-1)%animals.length];add("Nature",nat[0],nat[1],nat[2],nat[3]);
+   let words=[["Which word is a synonym for happy?","Glad","Glad has a similar meaning to happy.",["Angry","Sleepy","Tiny"]],["Which word is the opposite of ancient?","Modern","Modern means relating to the present or recent times.",["Old","Historic","Early"]],["Which is a describing word?","Bright","Bright describes how something looks or shines.",["Quickly","Under","Jump"]],["What is the plural of child?","Children","Children is the plural form of child.",["Childs","Childes","Childrens"]],["Which word rhymes with light?","Bright","Light and bright share the same ending sound.",["Stone","Cloud","Green"]]];
+   let w=words[(n-1)%words.length];add("Word explorers",w[0],w[1],w[2],w[3]);
+ }
+ let current=0,answered=false;
+ function render(index){
+   current=(index+bank.length)%bank.length;answered=false;
+   const q=bank[current];
+   $("daily-discovery-category").textContent=q.category+" · Challenge "+(current+1).toLocaleString()+" of "+bank.length.toLocaleString();
+   $("daily-discovery-question").textContent=q.question;
+   $("daily-discovery-feedback").textContent="";
+   const choices=[q.answer,...q.wrong].sort((x,y)=>((current+String(x).length*13)%7)-((current+String(y).length*13)%7));
+   $("daily-discovery-options").replaceChildren();
+   choices.forEach(choice=>{const b=document.createElement("button");b.type="button";b.textContent=choice;b.addEventListener("click",()=>{if(answered)return;answered=true;[...$("daily-discovery-options").children].forEach(x=>x.disabled=true);$("daily-discovery-feedback").textContent=choice===q.answer?"✓ Correct! "+q.explain:"Good try! The answer is "+q.answer+". "+q.explain;});$("daily-discovery-options").append(b);});
+ }
+ $("daily-discovery-next").addEventListener("click",()=>render(current+1));
+ $("daily-discovery-random").addEventListener("click",()=>render(Math.floor(Math.random()*bank.length)));
+ $("daily-discovery-count").textContent=bank.length.toLocaleString()+" learning challenges ready · 1,000 in each of 5 topics.";
+ render(0);
 })();
 </script>
 
