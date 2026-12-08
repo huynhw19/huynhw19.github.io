@@ -144,9 +144,9 @@ await loadSavedVideoLinks();
 async function loadSavedVideoLinks(){
 const target=$('saved-video-links');if(!target)return;
 if(!user||!client){target.innerHTML='<p>Sign in to see your saved video links.</p>';return;}
-const {data,error}=await client.from('youtube_saved_videos').select('id,video_id,video_url,created_at').order('created_at',{ascending:false}).limit(100);
-if(error){target.textContent='Could not load saved links: '+error.message;return;}
-target.innerHTML=data?.length?data.map(v=>'<article class="saved-video-item"><a href="'+esc(v.video_url)+'" target="_blank" rel="noopener noreferrer">YouTube video · '+esc(v.video_id)+'</a><button class="btn" type="button" data-remove-video="'+esc(v.id)+'">Remove</button></article>').join(''):'<p>No videos saved to this account yet.</p>';
+const {data,error}=await client.from('youtube_saved_videos').select('id,video_id,video_url,storage_path,file_name,file_size,created_at').order('created_at',{ascending:false}).limit(100);
+if(error){target.textContent='Could not load saved videos: '+error.message;return;}
+target.innerHTML=data?.length?data.map(v=>'<article class="saved-video-item">'+(v.storage_path?'<span>📁 '+esc(v.file_name||'Saved video file')+' · '+Math.max(1,Math.round((v.file_size||0)/1048576))+' MB</span><button class="btn" type="button" data-download-saved="'+esc(v.id)+'">Download</button>':'<a href="'+esc(v.video_url)+'" target="_blank" rel="noopener noreferrer">YouTube link · '+esc(v.video_id)+'</a>')+'<button class="btn" type="button" data-remove-video="'+esc(v.id)+'">Remove</button></article>').join(''):'<p>No videos saved to this account yet.</p>';
 }
 async function downloadSelectedVideo(statusId){
 if(!user||!client){$(statusId).textContent='Sign in first to store and download a file in your private account.';return;}
@@ -159,18 +159,33 @@ const path=user.id+'/'+Date.now()+'-'+safeName;
 $(statusId).textContent='Uploading your file to your private account…';
 const {error:uploadError}=await client.storage.from('configkit-videos').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
 if(uploadError){$(statusId).textContent='Upload failed: '+uploadError.message;return;}
+const {error:recordError}=await client.from('youtube_saved_videos').insert({user_id:user.id,storage_path:path,file_name:safeName,file_size:file.size,mime_type:file.type||'application/octet-stream'});
+if(recordError){await client.storage.from('configkit-videos').remove([path]);$(statusId).textContent='File uploaded but could not be added to your saved videos: '+recordError.message;return;}
+await loadSavedVideoLinks();
 const {data,error}=await client.storage.from('configkit-videos').download(path);
-if(error){$(statusId).textContent='File saved privately, but download failed: '+error.message;return;}
-const objectUrl=URL.createObjectURL(data),a=document.createElement('a');
-a.href=objectUrl;a.download=safeName;document.body.appendChild(a);a.click();a.remove();
+if(error){$(statusId).textContent='File is saved in your account, but download failed: '+error.message;return;}
+triggerVideoDownload(data,safeName);
+$(statusId).textContent='Video saved to your Supabase account. Download started.';
+}
+function triggerVideoDownload(blob,name){
+const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
+a.href=objectUrl;a.download=name||'saved-video';document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-$(statusId).textContent='Your video file was saved privately and the download has started.';
+}
+async function downloadSavedVideo(rowId,statusId='youtube-url-status'){
+if(!user||!client)return;
+const {data:row,error:rowError}=await client.from('youtube_saved_videos').select('storage_path,file_name').eq('id',rowId).single();
+if(rowError||!row?.storage_path){$(statusId).textContent='Could not find that saved video file.';return;}
+const {data,error}=await client.storage.from('configkit-videos').download(row.storage_path);
+if(error){$(statusId).textContent='Download failed: '+error.message;return;}
+triggerVideoDownload(data,row.file_name);
+$(statusId).textContent='Download started.';
 }
 $('quick-video-save').addEventListener('click',()=>saveVideoLink('project-youtube-url','quick-video-status'));
 $('quick-video-download').addEventListener('click',()=>downloadSelectedVideo('quick-video-status'));
 $('youtube-video-save').addEventListener('click',()=>saveVideoLink('youtube-video-url','youtube-url-status'));
 $('youtube-video-download').addEventListener('click',()=>downloadSelectedVideo('youtube-url-status'));
-$('saved-video-links')?.addEventListener('click',async e=>{const b=e.target.closest('[data-remove-video]');if(!b||!user)return;const {error}=await client.from('youtube_saved_videos').delete().eq('id',b.dataset.removeVideo);if(error){$('youtube-url-status').textContent='Could not remove saved link: '+error.message;return;}loadSavedVideoLinks();});
+$('saved-video-links')?.addEventListener('click',async e=>{const d=e.target.closest('[data-download-saved]');if(d){downloadSavedVideo(d.dataset.downloadSaved);return;}const b=e.target.closest('[data-remove-video]');if(!b||!user)return;const {data:row}=await client.from('youtube_saved_videos').select('storage_path').eq('id',b.dataset.removeVideo).single();if(row?.storage_path){const {error:storageError}=await client.storage.from('configkit-videos').remove([row.storage_path]);if(storageError){$('youtube-url-status').textContent='Could not remove stored file: '+storageError.message;return;}}const {error}=await client.from('youtube_saved_videos').delete().eq('id',b.dataset.removeVideo);if(error){$('youtube-url-status').textContent='Could not remove saved video: '+error.message;return;}loadSavedVideoLinks();});
 $('quick-video-load').addEventListener('click',()=>{
 previewYouTube($('project-youtube-url').value,$('quick-video-frame'),$('quick-video-preview'),$('quick-video-status'));
 });
