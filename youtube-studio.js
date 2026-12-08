@@ -82,13 +82,21 @@ async function removeProject(id){if(user){const {error}=await client.from('youtu
 async function init(){if(!window.CONFIGKIT_AUTH?.getClient){$('auth-note').textContent='Supabase configuration could not be loaded. Guest tools still work.';renderAuth();return;}try{client=window.CONFIGKIT_AUTH.getClient();const {data}=await client.auth.getSession();user=data.session?.user||null;if(user)await migrateGuestProjects();client.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)migrateGuestProjects().then(renderAuth);else renderAuth();});}catch(e){$('auth-note').textContent='Account status unavailable: '+e.message;}renderAuth();}
 function getYouTubeVideoId(raw){
 try{
-const url=new URL(raw.trim());
-const host=url.hostname.toLowerCase().replace(/^www\./,'');
-if(host==='youtu.be')return url.pathname.split('/').filter(Boolean)[0]||'';
-if(!['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))return '';
-if(url.pathname==='/watch')return url.searchParams.get('v')||'';
-const match=url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
-return match?match[1]:'';
+let value=String(raw||'').trim().replace(/&amp;/g,'&').replace(/^<|>$/g,'');
+if(!value)return '';
+if(!/^https?:\/\//i.test(value))value='https://'+value;
+const url=new URL(value);
+const host=url.hostname.toLowerCase().replace(/^www\./,'').replace(/\.$/,'');
+const isYouTube=host==='youtu.be'||host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtube-nocookie.com'||host.endsWith('.youtube-nocookie.com');
+if(!isYouTube)return '';
+let candidate='';
+if(host==='youtu.be')candidate=url.pathname.split('/').filter(Boolean)[0]||'';
+else candidate=url.searchParams.get('v')||'';
+if(!candidate){
+const match=url.pathname.match(/\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/i);
+if(match)candidate=match[1];
+}
+return /^[A-Za-z0-9_-]{11}$/.test(candidate)?candidate:'';
 }catch{return '';}
 }
 function previewYouTube(raw,frame,container,status){
