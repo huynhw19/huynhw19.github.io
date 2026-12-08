@@ -70,10 +70,10 @@ localStorage.removeItem('ck-youtube-guest-projects');
 $('auth-note').textContent='Your guest drafts were imported into your private Supabase workspace.';
 }
 async function loadProjects(){if(user){const {data,error}=await client.from('youtube_studio_projects').select('id,title,description,format,stage,tags,updated_at').order('updated_at',{ascending:false}).limit(100);if(error){$('saved-projects').textContent='Could not load saved projects: '+error.message;return;}projects=data||[];}else{try{projects=JSON.parse(localStorage.getItem('ck-youtube-guest-projects')||'[]')}catch{projects=[];}}$('saved-count').textContent=projects.length;$('saved-projects').innerHTML=projects.length?projects.map(p=>'<article class="saved-item"><div><strong>'+esc(p.title)+'</strong><p>'+esc(p.format)+' · '+esc(p.stage)+' · '+esc((p.tags||[]).join(', '))+'</p></div><div class="saved-actions"><button class="btn" data-edit="'+esc(p.id)+'">Edit</button><button class="btn" data-delete="'+esc(p.id)+'">Delete</button></div></article>').join(''):'<p>No projects saved yet.</p>';}
-async function saveProject(e){e.preventDefault();const record={title:$('project-title').value.trim(),description:$('project-description').value.trim(),format:$('project-format').value,stage:$('project-stage').value,tags:$('project-tags').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),updated_at:new Date().toISOString()};if(!record.title)return;let error;if(user){const query=client.from('youtube_studio_projects');const result=editingProjectId?await query.update(record).eq('id',editingProjectId):await query.insert(record);error=result.error;}else{if(editingProjectId){projects=projects.map(p=>p.id===editingProjectId?{...p,...record,updated_at:new Date().toISOString()}:p);}else{projects.unshift({id:crypto.randomUUID(),...record,updated_at:new Date().toISOString()});}localStorage.setItem('ck-youtube-guest-projects',JSON.stringify(projects.slice(0,50)));}if(error){$('editor-status').textContent='Save failed: '+error.message;return;}editingProjectId=null;$('editor-status').textContent=user?'Project saved privately to Supabase.':'Project saved in this browser. Sign in for private cloud sync.';$('project-form').reset();$('project-form').querySelector('[type=submit]').textContent='Save project';loadProjects();}
+async function saveProject(e){e.preventDefault();const videoUrl=$('project-youtube-url').value.trim();const baseDescription=$('project-description').value.trim();const record={title:$('project-title').value.trim(),description:baseDescription+(videoUrl?projectVideoMarker+videoUrl:''),format:$('project-format').value,stage:$('project-stage').value,tags:$('project-tags').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),updated_at:new Date().toISOString()};if(!record.title)return;let error;if(user){const query=client.from('youtube_studio_projects');const result=editingProjectId?await query.update(record).eq('id',editingProjectId):await query.insert(record);error=result.error;}else{if(editingProjectId){projects=projects.map(p=>p.id===editingProjectId?{...p,...record,updated_at:new Date().toISOString()}:p);}else{projects.unshift({id:crypto.randomUUID(),...record,updated_at:new Date().toISOString()});}localStorage.setItem('ck-youtube-guest-projects',JSON.stringify(projects.slice(0,50)));}if(error){$('editor-status').textContent='Save failed: '+error.message;return;}editingProjectId=null;$('editor-status').textContent=user?'Project saved privately to Supabase.':'Project saved in this browser. Sign in for private cloud sync.';$('project-form').reset();$('project-form').querySelector('[type=submit]').textContent='Save project';loadProjects();}
 function editProject(id){
 const p=projects.find(x=>x.id===id);if(!p)return;
-editingProjectId=id;$('project-title').value=p.title||'';$('project-description').value=p.description||'';
+editingProjectId=id;$('project-title').value=p.title||'';const savedDescription=String(p.description||'');const marker='\\n\\nYouTube video URL: ';const markerAt=savedDescription.lastIndexOf(marker);$('project-description').value=markerAt>=0?savedDescription.slice(0,markerAt):savedDescription;$('project-youtube-url').value=markerAt>=0?savedDescription.slice(markerAt+marker.length):'';$('quick-video-preview').hidden=true;$('quick-video-frame').src='about:blank';$('quick-video-status').textContent='';
 $('project-format').value=p.format||'Long-form';$('project-stage').value=p.stage||'Idea';
 $('project-tags').value=(p.tags||[]).join(', ');$('project-form').querySelector('[type=submit]').textContent='Update project';
 $('editor-status').textContent='Editing '+p.title;tab('editor');
@@ -83,26 +83,33 @@ async function init(){if(!window.CONFIGKIT_AUTH?.getClient){$('auth-note').textC
 function getYouTubeVideoId(raw){
 try{
 const url=new URL(raw.trim());
-const host=url.hostname.toLowerCase().replace(/^www\\./,'');
+const host=url.hostname.toLowerCase().replace(/^www\./,'');
 if(host==='youtu.be')return url.pathname.split('/').filter(Boolean)[0]||'';
 if(!['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))return '';
 if(url.pathname==='/watch')return url.searchParams.get('v')||'';
-const match=url.pathname.match(/^\\/(?:embed|shorts|live)\\/([A-Za-z0-9_-]{11})(?:\\/|$)/);
+const match=url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
 return match?match[1]:'';
 }catch{return '';}
 }
+function previewYouTube(raw,frame,container,status){
+const id=getYouTubeVideoId(raw);
+if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)){
+status.textContent='Enter a valid YouTube video link (youtube.com or youtu.be).';
+container.hidden=true;frame.src='about:blank';return false;
+}
+frame.src='https://www.youtube-nocookie.com/embed/'+id;
+container.hidden=false;status.textContent='Video loaded below.';return true;
+}
+const projectVideoMarker='\\n\\nYouTube video URL: ';
 $('youtube-url-form').addEventListener('submit',e=>{
 e.preventDefault();
-const id=getYouTubeVideoId($('youtube-video-url').value);
-if(!id||! /^[A-Za-z0-9_-]{11}$/.test(id)){
-$('youtube-url-status').textContent='Enter a valid YouTube video link (youtube.com or youtu.be).';
-$('youtube-video-preview').hidden=true;
-$('youtube-video-frame').src='about:blank';
-return;
-}
-$('youtube-video-frame').src='https://www.youtube-nocookie.com/embed/'+id;
-$('youtube-video-preview').hidden=false;
-$('youtube-url-status').textContent='Video loaded below.';
+previewYouTube($('youtube-video-url').value,$('youtube-video-frame'),$('youtube-video-preview'),$('youtube-url-status'));
+});
+$('quick-video-load').addEventListener('click',()=>{
+previewYouTube($('project-youtube-url').value,$('quick-video-frame'),$('quick-video-preview'),$('quick-video-status'));
+});
+$('project-youtube-url').addEventListener('input',()=>{
+$('quick-video-preview').hidden=true;$('quick-video-frame').src='about:blank';$('quick-video-status').textContent='';
 });
 $('feature-grid').addEventListener('click',e=>{const b=e.target.closest('[data-feature]');if(b)openFeature(b.dataset.feature);});
 $('close-workbench').addEventListener('click',()=>$('feature-workbench').hidden=true);
