@@ -93,12 +93,30 @@ return match?match[1]:'';
 }
 function previewYouTube(raw,frame,container,status){
 const id=getYouTubeVideoId(raw);
+let fallback=document.getElementById(container.id+'-fallback');
+if(!fallback){
+fallback=document.createElement('p');
+fallback.id=container.id+'-fallback';
+fallback.className='youtube-fallback';
+container.insertAdjacentElement('afterend',fallback);
+}
 if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)){
 status.textContent='Enter a valid YouTube video link (youtube.com or youtu.be).';
-container.hidden=true;frame.src='about:blank';return false;
+container.hidden=true;fallback.hidden=true;frame.src='about:blank';return false;
 }
 frame.src='https://www.youtube-nocookie.com/embed/'+id;
-container.hidden=false;status.textContent='Video loaded below.';return true;
+container.hidden=false;
+fallback.hidden=false;
+fallback.replaceChildren();
+fallback.append('Having trouble playing it here? ');
+const link=document.createElement('a');
+link.href='https://www.youtube.com/watch?v='+id;
+link.target='_blank';
+link.rel='noopener noreferrer';
+link.textContent='Watch this video on YouTube';
+fallback.append(link,'. If YouTube says a livestream recording is unavailable, its replay cannot be played; try a regular video instead.');
+status.textContent='Preview loaded. If playback is unavailable here, use the YouTube link below.';
+return true;
 }
 const projectVideoMarker='\\n\\nYouTube video URL: ';
 $('youtube-url-form').addEventListener('submit',e=>{
