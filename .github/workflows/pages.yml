@@ -12,6 +12,7 @@ on:
 permissions:
   actions: read
   contents: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -44,6 +45,7 @@ jobs:
             if (!response.ok) throw new Error('GitHub API ' + response.status + ' for ' + path + ': ' + await response.text());
             return response.json();
           };
+          const pullRequests = await api('/pulls?state=all&per_page=100&sort=updated&direction=desc');
           const smoke = await api('/actions/workflows/site-smoke-test.yml/runs?per_page=20');
           const smokeJobs = {};
           for (const run of (smoke.workflow_runs || [])) {
@@ -72,9 +74,10 @@ jobs:
             fs.writeFile('configkit-deployment-runs.json', JSON.stringify(deployments)),
             fs.writeFile('configkit-deployment-commits.json', JSON.stringify({ commits: deploymentCommits })),
             fs.writeFile('configkit-deployment-jobs.json', JSON.stringify(jobs)),
-            fs.writeFile('configkit-repository-tree.json', JSON.stringify({ truncated: false, tree }))
+            fs.writeFile('configkit-repository-tree.json', JSON.stringify({ truncated: false, tree })),
+            fs.writeFile('configkit-pull-requests.json', JSON.stringify({ pull_requests: pullRequests }))
           ]);
-          console.log('Published owner dashboard snapshots:', { smokeRuns: smoke.workflow_runs?.length || 0, deploymentRuns: deployments.workflow_runs?.length || 0, repositoryFiles: tree.length });
+          console.log('Published owner dashboard snapshots:', { smokeRuns: smoke.workflow_runs?.length || 0, deploymentRuns: deployments.workflow_runs?.length || 0, repositoryFiles: tree.length, pullRequests: pullRequests.length });
           NODE
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
