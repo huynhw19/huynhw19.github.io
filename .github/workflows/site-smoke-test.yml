@@ -43,7 +43,21 @@ jobs:
           for (const control of ['id="test-email"', 'id="dispatch-email"', 'id="retry-email"', 'Send test email', 'Send queued alerts', 'Retry failed emails']) {
             if (alerts.includes(control)) throw new Error('Security Alerts still contains removed email control: ' + control);
           }
-          console.log('PASS: Admin Dashboard and Security Alerts scripts parse; manual email controls are absent.');
+          const forms = await fs.readFile('forms.html', 'utf8');
+          const formScripts = [...forms.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+          if (!formScripts.length) throw new Error('Forms inline script is missing.');
+          for (const script of formScripts) new Function(script);
+          const parserMatch = forms.match(/function parseFormsAiJson\\(raw\\)\\{[\\s\\S]*?\\n\\}/);
+          if (!parserMatch) throw new Error('ConfigKit Forms AI JSON parser is missing.');
+          const parseFormsAiJson = new Function(parserMatch[0] + '; return parseFormsAiJson;')();
+          const draft = parseFormsAiJson('\\u0060\\u0060\\u0060json\\n{"title":"Smoke test","description":"","fields":[]}\\n\\u0060\\u0060\\u0060');
+          if (draft.title !== 'Smoke test' || !Array.isArray(draft.fields)) throw new Error('ConfigKit Forms AI parser failed a valid JSON response.');
+          for (const malformed of ['{"title":"broken","fields":[', '{"title":"extra","fields":[]} trailing']) {
+            let rejected = false;
+            try { parseFormsAiJson(malformed); } catch { rejected = true; }
+            if (!rejected) throw new Error('ConfigKit Forms AI parser accepted an incomplete or contaminated JSON response.');
+          }
+          console.log('PASS: Admin Dashboard, Security Alerts and Forms scripts parse; Forms AI JSON parsing handles valid, incomplete and extra-text responses.');
           NODE
       - name: Install browser test dependency
         run: |
