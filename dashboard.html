@@ -73,6 +73,24 @@
     .theme-row-actions{display:flex;gap:.4rem;flex-wrap:wrap}
     .theme-row-actions button{padding:.4rem .65rem;font-size:.9rem}
     .theme-swatch{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #0002;margin-right:.3rem;vertical-align:middle}
+
+    .repo-browser{padding:1.2rem;margin:1rem 0 1.5rem}
+    .repo-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+    .repo-toolbar input{flex:1;min-width:220px;font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.7rem}
+    .repo-layout{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.4fr);gap:1rem}
+    .repo-files,.repo-preview{border:1px solid var(--line);border-radius:.75rem;min-width:0;background:#fff}
+    .repo-files{max-height:34rem;overflow:auto;padding:.6rem}
+    .repo-file-button{display:block;width:100%;text-align:left;font-weight:500;padding:.55rem .65rem;margin:.15rem 0;overflow-wrap:anywhere}
+    .repo-file-button[aria-current="true"]{background:var(--mint);border-color:#b9d8c5;color:var(--green-dark)}
+    .repo-file-button small{display:block;color:var(--muted);font-weight:400}
+    .repo-preview{overflow:hidden}
+    .repo-preview-head{padding:.8rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+    .repo-preview pre{margin:0;padding:1rem;max-height:34rem;overflow:auto;white-space:pre;tab-size:2;font: .84rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;background:#fbfcfb}
+    .repo-preview-empty{padding:1rem;color:var(--muted)}
+    .repo-breadcrumb{font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+    .repo-breadcrumb button{padding:.2rem .45rem;font-size:.85rem}
+    @media(max-width:720px){.repo-layout{grid-template-columns:1fr}.repo-files{max-height:18rem}}
+
   </style>
   <link rel="stylesheet" href="brand.css?v=2">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -164,6 +182,28 @@
         <p id="deployment-count" class="smoke-test-meta"></p>
         <div id="deployment-list" class="deployment-list" aria-live="polite"></div>
         <p><a href="https://github.com/huynhw19/huynhw19.github.io/actions/workflows/pages.yml" target="_blank" rel="noopener">Open deployment workflow →</a></p>
+      </section>
+
+
+      <section class="card repo-browser" id="configkit-repository-browser" aria-labelledby="repo-browser-title" hidden>
+        <span class="eyebrow">Owner only · GitHub repository</span>
+        <h2 id="repo-browser-title">ConfigKit Repository Explorer</h2>
+        <p class="muted">Browse files in the ConfigKit GitHub repository, search by filename or folder, and preview text and code safely without executing it.</p>
+        <div class="repo-toolbar">
+          <label for="repo-file-search" style="position:absolute;left:-10000px">Search repository files</label>
+          <input id="repo-file-search" type="search" placeholder="Search files and folders…" autocomplete="off">
+          <button type="button" id="repo-file-refresh">Refresh files</button>
+        </div>
+        <p id="repo-file-status" class="muted" role="status" aria-live="polite">Loading repository files…</p>
+        <div class="repo-breadcrumb" id="repo-file-breadcrumb"></div>
+        <div class="repo-layout">
+          <div class="repo-files" id="repo-file-list" aria-label="Repository files and folders"></div>
+          <section class="repo-preview" aria-label="File preview">
+            <div class="repo-preview-head"><strong id="repo-preview-title">Select a file to preview</strong><div id="repo-preview-meta" class="muted"></div></div>
+            <div id="repo-preview-empty" class="repo-preview-empty">Choose a text or code file from the list. Previews are displayed as text and never run as code.</div>
+            <pre id="repo-preview-content" hidden><code></code></pre>
+          </section>
+        </div>
       </section>
 
       <section class="card" id="configkit-password-launch" aria-labelledby="password-launch-title" style="padding:1.2rem;margin:1rem 0">
@@ -888,10 +928,132 @@
             deploymentSearch.addEventListener('input', renderDeploymentHistory);
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
+
             window.setInterval(refreshDeployments, 60000);
+
+            // Owner-only, read-only GitHub repository browser. Public repository contents
+            // are fetched without credentials; previews are rendered with textContent only.
+            const repoPanel = document.getElementById('configkit-repository-browser');
+            repoPanel.hidden = false;
+            const repoSearch = document.getElementById('repo-file-search');
+            const repoStatus = document.getElementById('repo-file-status');
+            const repoList = document.getElementById('repo-file-list');
+            const repoCrumb = document.getElementById('repo-file-breadcrumb');
+            const repoPreviewTitle = document.getElementById('repo-preview-title');
+            const repoPreviewMeta = document.getElementById('repo-preview-meta');
+            const repoPreviewEmpty = document.getElementById('repo-preview-empty');
+            const repoPreview = document.querySelector('#repo-preview-content code');
+            const repoPreviewBlock = document.getElementById('repo-preview-content');
+            const repoApi = 'https://api.github.com/repos/huynhw19/huynhw19.github.io';
+            const repoBranch = 'main';
+            let repoTree = [];
+            let repoFolder = '';
+            let selectedRepoPath = '';
+            const repoTextExtensions = /\\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonc|ya?ml|toml|md|mdx|txt|xml|svg|sql|sh|py|rb|go|rs|java|kt|swift|php|vue|svelte|graphql|gql|env\\.example|gitignore|editorconfig|conf|ini|log)$/i;
+            const repoEsc = value => String(value || '');
+            const repoBytes = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
+            const repoSetPreview = (title, meta, content, empty=false) => {
+              repoPreviewTitle.textContent = title;
+              repoPreviewMeta.textContent = meta || '';
+              repoPreview.textContent = content || '';
+              repoPreviewBlock.hidden = empty;
+              repoPreviewEmpty.hidden = !empty;
+              if (empty) repoPreviewEmpty.textContent = content || 'Choose a file to preview.';
+            };
+            const renderRepoBreadcrumb = () => {
+              repoCrumb.replaceChildren();
+              const root = document.createElement('button');
+              root.type='button'; root.textContent='Repository root';
+              root.addEventListener('click',()=>{repoFolder='';renderRepoFiles();});
+              repoCrumb.append(root);
+              if(repoFolder){
+                const sep=document.createTextNode(' / ');repoCrumb.append(sep);
+                const label=document.createElement('span');label.textContent=repoFolder;repoCrumb.append(label);
+              }
+            };
+            const renderRepoFiles = () => {
+              const query=repoSearch.value.trim().toLowerCase();
+              repoList.replaceChildren();
+              renderRepoBreadcrumb();
+              const entries=new Map();
+              for(const item of repoTree){
+                const path=item.path;
+                if(query){
+                  if(path.toLowerCase().includes(query)) entries.set(path,{type:'file',path,size:item.size||0});
+                  continue;
+                }
+                if(!path.startsWith(repoFolder ? repoFolder+'/' : '')) continue;
+                const rest=path.slice(repoFolder ? repoFolder.length+1 : 0);
+                if(!rest) continue;
+                const slash=rest.indexOf('/');
+                if(slash>=0){
+                  const name=rest.slice(0,slash);
+                  const folderPath=(repoFolder ? repoFolder+'/' : '')+name;
+                  entries.set(folderPath,{type:'dir',path:folderPath});
+                } else {
+                  entries.set(path,{type:'file',path,size:item.size||0});
+                }
+              }
+              const sorted=[...entries.values()].sort((a,b)=>a.type===b.type?a.path.localeCompare(b.path):a.type==='dir'?-1:1);
+              if(!sorted.length){
+                const empty=document.createElement('p');empty.className='repo-preview-empty';
+                empty.textContent=query?'No repository paths match your search.':'This folder is empty.';
+                repoList.append(empty);return;
+              }
+              for(const entry of sorted){
+                const button=document.createElement('button');button.type='button';button.className='repo-file-button';
+                button.setAttribute('aria-current',String(entry.path===selectedRepoPath));
+                const name=document.createElement('span');
+                name.textContent=(entry.type==='dir'?'📁 ':'📄 ')+entry.path.split('/').pop();
+                button.append(name);
+                const detail=document.createElement('small');
+                detail.textContent=entry.type==='dir'?'Folder':entry.path+' · '+repoBytes(entry.size);
+                button.append(detail);
+                button.addEventListener('click',()=>{
+                  if(entry.type==='dir'){repoFolder=entry.path;repoSearch.value='';selectedRepoPath='';repoSetPreview('Select a file to preview','','Choose a text or code file from the list.',true);renderRepoFiles();}
+                  else previewRepoFile(entry);
+                });
+                repoList.append(button);
+              }
+            };
+            const previewRepoFile = async entry => {
+              selectedRepoPath=entry.path;renderRepoFiles();
+              if(entry.size>1048576){repoSetPreview(entry.path,repoBytes(entry.size),'This file is larger than the 1 MB preview limit. Open it in GitHub to inspect it.',true);return;}
+              if(!repoTextExtensions.test(entry.path)){
+                repoSetPreview(entry.path,repoBytes(entry.size),'This file type is not previewed as text. Open it in GitHub or download it to inspect safely.',true);return;
+              }
+              repoSetPreview(entry.path,'Loading preview…','',true);
+              try{
+                const url='https://raw.githubusercontent.com/huynhw19/huynhw19.github.io/'+repoBranch+'/'+entry.path.split('/').map(encodeURIComponent).join('/');
+                const response=await fetch(url,{cache:'no-store'});
+                if(!response.ok)throw new Error('GitHub returned HTTP '+response.status+' '+response.statusText);
+                const content=await response.text();
+                if(content.length>1200000)throw new Error('This file is too large for an in-dashboard preview.');
+                repoSetPreview(entry.path,repoBytes(entry.size)+' · '+content.split('\\n').length+' lines',content,false);
+              }catch(error){repoSetPreview(entry.path,'Preview failed',error?.message||String(error),true);}
+            };
+            const refreshRepoFiles = async () => {
+              repoStatus.textContent='Loading the repository file index…';
+              try{
+                const response=await fetch(repoApi+'/git/trees/'+repoBranch+'?recursive=1',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+                if(!response.ok)throw new Error('GitHub repository API returned HTTP '+response.status+' '+response.statusText);
+                const payload=await response.json();
+                if(payload.truncated)throw new Error('GitHub returned a truncated file list. Browse a smaller folder or try again.');
+                repoTree=(payload.tree||[]).filter(item=>item.type==='blob').map(item=>({path:item.path,size:item.size||0}));
+                repoTree.sort((a,b)=>a.path.localeCompare(b.path));
+                repoFolder='';selectedRepoPath='';
+                repoStatus.textContent='Loaded '+repoTree.length+' repository files from the main branch. Search covers every indexed file path.';
+                repoSetPreview('Select a file to preview','','Choose a text or code file from the list. Previews are displayed as text and never run as code.',true);
+                renderRepoFiles();
+              }catch(error){repoStatus.textContent='Could not load repository files: '+(error?.message||String(error));}
+            };
+            repoSearch.addEventListener('input',()=>{repoFolder='';renderRepoFiles();});
+            document.getElementById('repo-file-refresh').addEventListener('click',refreshRepoFiles);
+            refreshRepoFiles();
           } else {
             smokePanel.hidden = true;
             document.getElementById('configkit-deployments').hidden = true;
+            document.getElementById('configkit-repository-browser').hidden = true;
           }
           document.getElementById('welcome-title').textContent = name ? `Welcome, ${name}` : 'Welcome to ConfigKit';
           document.getElementById('account-label').textContent = user.email ? `Signed in as ${user.email}` : 'You are signed in to your ConfigKit account.';
