@@ -10,6 +10,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -43,7 +44,12 @@ jobs:
             if (!response.ok) throw new Error('GitHub API ' + response.status + ' for ' + path + ': ' + await response.text());
             return response.json();
           };
-          const smoke = await api('/actions/workflows/422391286/runs?per_page=1');
+          const smoke = await api('/actions/workflows/site-smoke-test.yml/runs?per_page=20');
+          const smokeJobs = {};
+          for (const run of (smoke.workflow_runs || [])) {
+            try { smokeJobs[String(run.id)] = (await api('/actions/runs/' + run.id + '/jobs?per_page=100')).jobs || []; }
+            catch (error) { console.warn('Could not snapshot smoke-test jobs for run ' + run.id + ': ' + error.message); smokeJobs[String(run.id)] = []; }
+          }
           const deployments = await api('/actions/workflows/pages.yml/runs?per_page=100');
           const latest = deployments.workflow_runs?.find(run => String(run.id) === process.env.GH_RUN_ID);
           if (latest) { latest.status = 'completed'; latest.conclusion = 'success'; }
@@ -60,6 +66,7 @@ jobs:
           tree.sort((a, b) => a.path.localeCompare(b.path));
           await Promise.all([
             fs.writeFile('configkit-smoke-runs.json', JSON.stringify(smoke)),
+            fs.writeFile('configkit-smoke-jobs.json', JSON.stringify(smokeJobs)),
             fs.writeFile('configkit-deployment-runs.json', JSON.stringify(deployments)),
             fs.writeFile('configkit-deployment-jobs.json', JSON.stringify(jobs)),
             fs.writeFile('configkit-repository-tree.json', JSON.stringify({ truncated: false, tree }))
