@@ -865,16 +865,24 @@
               mergeRefresh.disabled = true;
               mergeStatus.textContent = 'Checking GitHub pull requests…';
               try {
-                if (githubToken) {
-                  const profile = await githubApi('/user');
-                  verifiedGithubOwner = String(profile.login || '').toLowerCase() === 'huynhw19';
-                } else {
-                  verifiedGithubOwner = false;
-                }
-                const pulls = githubToken
-                  ? await githubApi('/repos/huynhw19/huynhw19.github.io/pulls?state=all&per_page=100&sort=updated&direction=desc')
-                  : await configkitGithubJson('/repos/huynhw19/huynhw19.github.io/pulls?state=all&per_page=100&sort=updated&direction=desc', 'configkit-owner-pulls', 60000);
+                // Pull-request listing is public for this public repository. Keep it independent
+                // from the user's OAuth token so an expired/restricted token cannot cause HTTP 404.
+                const pulls = await configkitGithubJson(
+                  'https://api.github.com/repos/huynhw19/huynhw19.github.io/pulls?state=all&per_page=100&sort=updated&direction=desc',
+                  'configkit-owner-pulls',
+                  60000
+                );
                 mergePullRequests = Array.isArray(pulls) ? pulls : [];
+                verifiedGithubOwner = false;
+                if (githubToken) {
+                  try {
+                    const profile = await githubApi('/user');
+                    verifiedGithubOwner = String(profile.login || '').toLowerCase() === 'huynhw19';
+                  } catch (_) {
+                    // Keep PRs visible in read-only mode if OAuth verification fails.
+                    verifiedGithubOwner = false;
+                  }
+                }
                 renderMergePullRequests();
                 mergeStatus.textContent = verifiedGithubOwner
                   ? 'Showing ' + mergePullRequests.filter(pr => pr.merged_at || pr.state === 'open').length + ' open or merged pull requests. Owner verification passed.'
