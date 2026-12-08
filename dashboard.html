@@ -681,12 +681,16 @@
             if (achievementsError) throw achievementsError;
             const earned = new Map((earnedRows || []).map(row => [row.achievement_key, row.earned_at]));
             const grid = document.getElementById('achievement-grid');
+            const achievementCount = document.getElementById('achievement-count');
+            if (!grid || !achievementCount) {
+              throw new Error('Achievements panel is missing its grid or count element.');
+            }
             grid.replaceChildren();
-            document.getElementById('achievement-count').textContent = `${earned.size} / ${achievementDefinitions.length}`;
+            achievementCount.textContent = `${earned.size} / ${achievementDefinitions.length}`;
             for (const [key, icon, title, description] of achievementDefinitions) {
               const earnedAt = earned.get(key);
               const item = document.createElement('article');
-              item.className = `achievement-item ${earnedAt ? 'earned' : 'locked'}`;
+              item.classList.add('achievement-item', earnedAt ? 'earned' : 'locked');
               const symbol = document.createElement('span');
               symbol.className = 'achievement-icon';
               symbol.setAttribute('aria-hidden', 'true');
@@ -703,7 +707,10 @@
               grid.append(item);
             }
           } catch (achievementError) {
-            document.getElementById('achievement-grid').textContent = 'Achievements could not be loaded. Please refresh to try again.';
+            const achievementGrid = document.getElementById('achievement-grid');
+            if (achievementGrid) {
+              achievementGrid.textContent = 'Achievements could not be loaded. Please refresh to try again.';
+            }
             console.error('Could not load achievements:', achievementError);
           }
           window.CONFIGKIT_ACTIVITY_CENTRE?.(client, user.id);
