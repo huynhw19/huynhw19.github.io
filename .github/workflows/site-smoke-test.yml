@@ -306,6 +306,7 @@ jobs:
             if (!toolboxNames.some(label => label.trim() === '🎹 Sound Lab')) errors.push('Re-enabling Sound Lab did not restore its toolbox category.');
             await page.locator('#extension-search').fill('');
             console.log('Visible toolbox categories:', toolboxNames.join(' | '));
+            const runnerMarker = 'ConfigKit smoke test passed';
             await page.getByRole('tab', { name: 'Python' }).click();
             const pythonPrintWorks = await page.evaluate(marker => {
               const block = window.ConfigKitWorkspace?.getBlocksByType('text_print')[0];
