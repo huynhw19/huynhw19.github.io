@@ -46,6 +46,22 @@ jobs:
             return response.json();
           };
           const pullRequests = await api('/pulls?state=all&per_page=100&sort=updated&direction=desc');
+          // Snapshot review decisions and CI checks for the latest 30 open or merged pull requests.
+          const pullRequestDetails = {};
+          for (const pr of pullRequests.filter(item => item.merged_at || item.state === 'open').slice(0, 30)) {
+            const sha = pr.head?.sha;
+            if (!sha) continue;
+            const [reviews, checks, combinedStatus] = await Promise.all([
+              api('/pulls/' + pr.number + '/reviews').catch(error => { console.warn('Reviews unavailable for PR #' + pr.number + ': ' + error.message); return []; }),
+              api('/commits/' + sha + '/check-runs?per_page=100').catch(error => { console.warn('Checks unavailable for PR #' + pr.number + ': ' + error.message); return { check_runs: [] }; }),
+              api('/commits/' + sha + '/status').catch(error => { console.warn('Commit status unavailable for PR #' + pr.number + ': ' + error.message); return { state: 'unknown' }; })
+            ]);
+            pullRequestDetails[String(pr.number)] = {
+              reviews: Array.isArray(reviews) ? reviews : [],
+              check_runs: Array.isArray(checks?.check_runs) ? checks.check_runs : [],
+              combined_status: combinedStatus
+            };
+          }
           const smoke = await api('/actions/workflows/site-smoke-test.yml/runs?per_page=20');
           const smokeJobs = {};
           for (const run of (smoke.workflow_runs || [])) {
@@ -75,7 +91,7 @@ jobs:
             fs.writeFile('configkit-deployment-commits.json', JSON.stringify({ commits: deploymentCommits })),
             fs.writeFile('configkit-deployment-jobs.json', JSON.stringify(jobs)),
             fs.writeFile('configkit-repository-tree.json', JSON.stringify({ truncated: false, tree })),
-            fs.writeFile('configkit-pull-requests.json', JSON.stringify({ pull_requests: pullRequests }))
+            fs.writeFile('configkit-pull-requests.json', JSON.stringify({ pull_requests: pullRequests, pull_request_details: pullRequestDetails }))
           ]);
           console.log('Published owner dashboard snapshots:', { smokeRuns: smoke.workflow_runs?.length || 0, deploymentRuns: deployments.workflow_runs?.length || 0, repositoryFiles: tree.length, pullRequests: pullRequests.length });
           NODE
