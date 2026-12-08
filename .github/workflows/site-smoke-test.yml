@@ -307,16 +307,6 @@ jobs:
             await page.locator('#extension-search').fill('');
             console.log('Visible toolbox categories:', toolboxNames.join(' | '));
             const runnerMarker = 'ConfigKit smoke test passed';
-            await page.getByRole('tab', { name: 'Python' }).click();
-            const pythonPrintWorks = await page.evaluate(marker => {
-              const block = window.ConfigKitWorkspace?.getBlocksByType('text_print')[0];
-              const generator = Blockly.Python?.forBlock?.text_print;
-              if (!block || typeof generator !== 'function') return false;
-              const code = generator(block, { ORDER_NONE: 0, valueToCode: () => JSON.stringify(marker) });
-              return typeof code === 'string' && code.includes('print(') && code.includes(marker);
-            }, runnerMarker);
-            if (!pythonPrintWorks) errors.push('Python print block generator did not produce a print statement.');
-            await page.getByRole('tab', { name: 'JavaScript' }).click();
             const generatedRunnerReady = await page.evaluate(marker => {
               const workspace = window.ConfigKitWorkspace;
               if (!workspace || !Blockly.Blocks.text_print || !Blockly.Blocks.text) return false;
@@ -332,6 +322,16 @@ jobs:
               return Blockly.JavaScript.workspaceToCode(workspace).includes(marker);
             }, runnerMarker);
             if (!generatedRunnerReady) errors.push('Could not build a deterministic JavaScript print program for the runner test.');
+            await page.getByRole('tab', { name: 'Python' }).click();
+            const pythonPrintWorks = await page.evaluate(marker => {
+              const block = window.ConfigKitWorkspace?.getBlocksByType('text_print')[0];
+              const generator = Blockly.Python?.forBlock?.text_print;
+              if (!block || typeof generator !== 'function') return false;
+              const code = generator(block, { ORDER_NONE: 0, valueToCode: () => JSON.stringify(marker) });
+              return typeof code === 'string' && code.includes('print(') && code.includes(marker);
+            }, runnerMarker);
+            if (!pythonPrintWorks) errors.push('Python print block generator did not produce a print statement.');
+            await page.getByRole('tab', { name: 'JavaScript' }).click();
             await page.locator('#run-code').click();
             await page.waitForFunction(marker => document.querySelector('#output')?.innerText.includes(marker), runnerMarker, { timeout: 10000 });
             await page.locator('#project-name').fill('CI Coding Project');
