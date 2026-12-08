@@ -554,6 +554,30 @@
         <article class="quick-path"><strong>My ConfigKit workspace</strong><p>Open Drive, Studio, AI, Dashboard and Backup Center from one place.</p><a href="workspace.html">Open workspace →</a></article>
       </section>
 
+    <section class="video-panel" id="configkit-video-downloader" aria-labelledby="video-downloader-title">
+      <span class="section-kicker">ConfigKit media tools</span>
+      <h2 id="video-downloader-title">ConfigKit Video Downloader</h2>
+      <p>Paste a YouTube link to preview the video. No Google API key is needed. For copyright and platform compliance, downloads are handled by YouTube's own options; this tool does not extract video streams.</p>
+      <form id="video-downloader-form" class="form-grid" novalidate>
+        <div class="field" style="grid-column:1/-1">
+          <label for="youtube-video-url">YouTube video URL</label>
+          <input id="youtube-video-url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." required>
+        </div>
+        <div class="cta-row" style="margin-top:0">
+          <button class="button primary" type="submit">Preview video</button>
+          <button class="button" id="youtube-video-clear" type="button">Clear</button>
+        </div>
+      </form>
+      <div id="youtube-video-status" class="status" role="status" aria-live="polite">Enter a valid YouTube video link to preview it.</div>
+      <div id="youtube-video-preview-wrap" hidden style="margin-top:1rem">
+        <div class="video-frame"><iframe id="youtube-video-preview" title="YouTube video preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+        <div class="cta-row">
+          <a class="button primary" id="youtube-video-download" href="#" target="_blank" rel="noopener noreferrer">Open YouTube download options</a>
+          <a class="button" id="youtube-video-watch" href="#" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+        </div>
+        <p class="password-note">YouTube may offer offline downloads for eligible videos and accounts. If this is your own upload, you can also download it through YouTube Studio. Availability is controlled by YouTube.</p>
+      </div>
+    </section>
 
     <section class="timer-studio" id="configkit-timer" aria-labelledby="timer-title">
       <div class="timer-head">
@@ -1275,6 +1299,7 @@
   })();
   </script>
 
+  <script src="configkit-video-downloader.js?v=1" defer></script>
   <script src="youtube-studio-home.js"></script>
   <script src="auth-config.js?v=auth-activity-20261205"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
