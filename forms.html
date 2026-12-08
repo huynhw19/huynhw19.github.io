@@ -136,8 +136,8 @@ function exportCsv(){const rowsFiltered=getFilteredResponses();if(!rowsFiltered.
 function addField(type){if(!selected)return;syncEditorFields();const f=makeField(type||$('new-field-type').value);const questions=selected.fields.filter(x=>x.type!=='page').length;if(f.type!=='page'&&questions>=50){say('A form can contain up to 50 questions.',true);return}if(f.type==='page'&&selected.fields.filter(x=>x.type==='page').length>=9){say('A form can contain up to 10 pages.',true);return}selected.fields=[...selected.fields,f];renderFields();scheduleAutosave();say(f.type==='page'?'New page added. Saving automatically…':'Question added. Saving automatically…')}
 let formsAiDraft=null;
 function parseFormsAiJson(raw){
- let text=String(raw||'').trim().replace(/^\\uFEFF/,'');
- text=text.replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,'').trim();
+ let text=String(raw||'').trim().replace(/^\uFEFF/,'');
+ text=text.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
  const start=text.indexOf('{');
  if(start<0)throw new Error('ConfigKit AI returned an empty form draft. Please try again.');
  let depth=0,inString=false,escaped=false,end=-1;
