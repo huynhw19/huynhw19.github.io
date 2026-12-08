@@ -51,6 +51,8 @@ jobs:
             catch (error) { console.warn('Could not snapshot smoke-test jobs for run ' + run.id + ': ' + error.message); smokeJobs[String(run.id)] = []; }
           }
           const deployments = await api('/actions/workflows/pages.yml/runs?per_page=100');
+          const recentCommits = await api('/commits?sha=main&per_page=20');
+          const deploymentCommits = (recentCommits || []).map(commit => ({ sha: commit.sha, html_url: commit.html_url, commit: { message: commit.commit?.message || '', author: { date: commit.commit?.author?.date || null } } }));
           const latest = deployments.workflow_runs?.find(run => String(run.id) === process.env.GH_RUN_ID);
           if (latest) { latest.status = 'completed'; latest.conclusion = 'success'; }
           const jobs = {};
@@ -68,6 +70,7 @@ jobs:
             fs.writeFile('configkit-smoke-runs.json', JSON.stringify(smoke)),
             fs.writeFile('configkit-smoke-jobs.json', JSON.stringify(smokeJobs)),
             fs.writeFile('configkit-deployment-runs.json', JSON.stringify(deployments)),
+            fs.writeFile('configkit-deployment-commits.json', JSON.stringify({ commits: deploymentCommits })),
             fs.writeFile('configkit-deployment-jobs.json', JSON.stringify(jobs)),
             fs.writeFile('configkit-repository-tree.json', JSON.stringify({ truncated: false, tree }))
           ]);
