@@ -13,6 +13,7 @@
     .smoke-test-state{font-weight:800}
     .smoke-test-state.success{color:#16803c}
     .smoke-test-state.running{color:#b45309}
+    .smoke-test-state.pending{color:#64748b}
     .smoke-test-state.failed{color:#c62828}
     .smoke-test-error{white-space:pre-wrap;overflow-wrap:anywhere;color:#c62828;background:#fff4f4;border:1px solid #f0caca;border-radius:.65rem;padding:.85rem;max-height:24rem;overflow:auto}
     .smoke-test-meta{font-size:.9rem;color:var(--muted)}
@@ -753,11 +754,11 @@
             const smokeList = document.getElementById('smoke-test-list');
             let smokeRuns = [];
             let smokeJobs = {};
-            const smokeStatus = run => run.status !== 'completed'
-              ? (run.status === 'queued' ? 'Queued' : 'Running — in progress')
+            const smokeStatus = run => run.status === 'pending' ? 'Pending — waiting to start'
+              : run.status !== 'completed' ? (run.status === 'queued' ? 'Queued — waiting for a runner' : 'Running — in progress')
               : run.conclusion === 'success' ? 'Success'
               : 'Failed — ' + (run.conclusion || 'unknown');
-            const smokeClass = run => run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+            const smokeClass = run => run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
             const renderSmokeRuns = () => {
               smokeCount.textContent = 'Showing ' + Math.min(smokeRuns.length, 10) + ' of ' + smokeRuns.length + ' recent runs.';
               smokeList.replaceChildren();
@@ -834,8 +835,8 @@
                 smokeLink.href = run.html_url;
                 smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.status === 'completed' && run.updated_at ? ' · Completed ' + new Date(run.updated_at).toLocaleString() : '');
                 if (run.status !== 'completed') {
-                  smokeState.className = 'smoke-test-state running';
-                  smokeState.textContent = run.status === 'queued' ? 'Queued — waiting for a runner' : 'Running — in progress';
+                  smokeState.className = 'smoke-test-state ' + (run.status === 'pending' ? 'pending' : 'running');
+                  smokeState.textContent = smokeStatus(run);
                 } else if (run.conclusion === 'success') {
                   smokeState.className = 'smoke-test-state success';
                   smokeState.textContent = 'Success';
