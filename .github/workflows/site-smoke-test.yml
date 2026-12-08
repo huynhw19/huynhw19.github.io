@@ -317,7 +317,6 @@ jobs:
             }, runnerMarker);
             if (!pythonPrintWorks) errors.push('Python print block generator did not produce a print statement.');
             await page.getByRole('tab', { name: 'JavaScript' }).click();
-            const runnerMarker = 'ConfigKit smoke test passed';
             const generatedRunnerReady = await page.evaluate(marker => {
               const workspace = window.ConfigKitWorkspace;
               if (!workspace || !Blockly.Blocks.text_print || !Blockly.Blocks.text) return false;
