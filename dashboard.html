@@ -167,6 +167,9 @@
         <pre id="smoke-test-error" class="smoke-test-error" hidden></pre>
         <p><a id="smoke-test-run-link" href="https://github.com/huynhw19/huynhw19.github.io/actions/workflows/site-smoke-test.yml" target="_blank" rel="noopener">Open smoke-test workflow →</a></p>
         <button type="button" id="smoke-test-refresh">Refresh status</button>
+        <h3 class="section-title">Recent smoke tests</h3>
+        <p id="smoke-test-count" class="smoke-test-meta"></p>
+        <div id="smoke-test-list" class="deployment-list" aria-live="polite"></div>
       </section>
 
       <section class="card deployment-panel" id="configkit-deployments" aria-labelledby="deployment-title" hidden>
@@ -746,15 +749,82 @@
             const smokeMeta = document.getElementById('smoke-test-meta');
             const smokeError = document.getElementById('smoke-test-error');
             const smokeLink = document.getElementById('smoke-test-run-link');
+            const smokeCount = document.getElementById('smoke-test-count');
+            const smokeList = document.getElementById('smoke-test-list');
+            let smokeRuns = [];
+            let smokeJobs = {};
+            const smokeStatus = run => run.status !== 'completed'
+              ? (run.status === 'queued' ? 'Queued' : 'Running — in progress')
+              : run.conclusion === 'success' ? 'Success'
+              : 'Failed — ' + (run.conclusion || 'unknown');
+            const smokeClass = run => run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+            const renderSmokeRuns = () => {
+              smokeCount.textContent = 'Showing ' + Math.min(smokeRuns.length, 10) + ' of ' + smokeRuns.length + ' recent runs.';
+              smokeList.replaceChildren();
+              for (const run of smokeRuns.slice(0, 10)) {
+                const item = document.createElement('article');
+                item.className = 'deployment-item';
+                const title = document.createElement('strong');
+                title.textContent = 'Smoke test run #' + run.run_number;
+                const status = document.createElement('span');
+                status.className = 'deployment-item-status ' + smokeClass(run);
+                status.textContent = smokeStatus(run);
+                const meta = document.createElement('small');
+                meta.textContent = (run.event || 'event unavailable') + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.updated_at && run.status === 'completed' ? ' · Finished ' + new Date(run.updated_at).toLocaleString() : '');
+                const commit = document.createElement('small');
+                commit.textContent = 'Commit ' + (run.head_sha || '').slice(0, 7) + ' · ' + (run.head_commit?.message?.split('\n')[0] || 'Commit message unavailable');
+                const links = document.createElement('p');
+                const link = document.createElement('a');
+                link.href = run.html_url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = 'Open smoke test run';
+                links.append(link);
+                const details = document.createElement('pre');
+                details.className = 'deployment-error-details';
+                details.hidden = true;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'deployment-details-button';
+                button.textContent = 'Show run details';
+                button.setAttribute('aria-expanded', 'false');
+                button.addEventListener('click', () => {
+                  const opening = details.hidden;
+                  details.hidden = !opening;
+                  button.setAttribute('aria-expanded', String(opening));
+                  button.textContent = opening ? 'Hide run details' : 'Show run details';
+                  if (!opening) return;
+                  const jobs = smokeJobs[String(run.id)] || [];
+                  const lines = ['Run #' + run.run_number, 'Status: ' + smokeStatus(run), 'Event: ' + (run.event || 'unknown'), 'Branch: ' + (run.head_branch || 'unknown'), 'Commit: ' + (run.head_sha || 'unknown'), 'Started: ' + (run.created_at || 'unknown'), 'Updated: ' + (run.updated_at || 'unknown')];
+                  if (!jobs.length) lines.push('Job details are not present in this dashboard snapshot.');
+                  for (const job of jobs) {
+                    lines.push('', 'Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                    for (const step of (job.steps || [])) lines.push('  ' + step.name + ' — ' + (step.conclusion || step.status || 'unknown'));
+                  }
+                  details.textContent = lines.join('\n');
+                });
+                item.append(title, status, meta, commit, links, button, details);
+                smokeList.append(item);
+              }
+            };
             const refreshSmokeTest = async () => {
               smokeState.className = 'smoke-test-state running';
-              smokeState.textContent = 'Running status check…';
-              smokeMeta.textContent = 'Fetching the latest GitHub Actions run.';
+              smokeState.textContent = 'Refreshing smoke-test status…';
+              smokeMeta.textContent = 'Fetching a fresh dashboard snapshot (cache bypass enabled).';
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
-                const payload = await configkitGithubJson('/configkit-smoke-runs.json', 'smoke-runs');
-                const run = payload.workflow_runs?.[0];
+                const [response, jobsResponse] = await Promise.all([
+                  fetch('/configkit-smoke-runs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}}),
+                  fetch('/configkit-smoke-jobs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}})
+                ]);
+                if (!response.ok) throw new Error('Smoke-test snapshot returned HTTP ' + response.status);
+                if (!jobsResponse.ok) throw new Error('Smoke-test job snapshot returned HTTP ' + jobsResponse.status);
+                const payload = await response.json();
+                smokeJobs = await jobsResponse.json();
+                smokeRuns = payload.workflow_runs || [];
+                renderSmokeRuns();
+                const run = smokeRuns[0];
                 if (!run) {
                   smokeState.className = 'smoke-test-state';
                   smokeState.textContent = 'No smoke-test runs found.';
@@ -762,38 +832,30 @@
                   return;
                 }
                 smokeLink.href = run.html_url;
-                smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (payload.__configkitStale ? ' · Showing cached status while GitHub API is rate-limited' : '');
+                smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.status === 'completed' && run.updated_at ? ' · Completed ' + new Date(run.updated_at).toLocaleString() : '');
                 if (run.status !== 'completed') {
                   smokeState.className = 'smoke-test-state running';
-                  smokeState.textContent = 'Running — in progress';
-                  smokeMeta.textContent += run.status === 'queued' ? ' · Waiting for a runner' : '';
-                  return;
-                }
-                if (run.conclusion === 'success') {
+                  smokeState.textContent = run.status === 'queued' ? 'Queued — waiting for a runner' : 'Running — in progress';
+                } else if (run.conclusion === 'success') {
                   smokeState.className = 'smoke-test-state success';
                   smokeState.textContent = 'Success';
-                  smokeMeta.textContent += ' · Completed ' + (run.updated_at ? new Date(run.updated_at).toLocaleString() : '');
-                  return;
+                } else {
+                  smokeState.className = 'smoke-test-state failed';
+                  smokeState.textContent = 'Failed — ' + (run.conclusion || 'unknown');
+                  const jobs = smokeJobs[String(run.id)] || [];
+                  const lines = jobs.filter(job => job.conclusion && job.conclusion !== 'success').map(job => {
+                    const failedSteps = (job.steps || []).filter(step => step.conclusion && step.conclusion !== 'success' && step.conclusion !== 'skipped');
+                    return 'Job: ' + job.name + ' — ' + (job.conclusion || job.status) + (failedSteps.length ? '\n' + failedSteps.map(step => 'Step: ' + step.name + ' — ' + step.conclusion).join('\n') : '');
+                  });
+                  smokeError.textContent = lines.length ? lines.join('\n\n') : 'The workflow did not succeed. Open the linked run for complete logs.';
+                  smokeError.hidden = false;
                 }
-                smokeState.className = 'smoke-test-state failed';
-                smokeState.textContent = 'Failed';
-                smokeMeta.textContent += ' · Conclusion: ' + (run.conclusion || 'unknown');
-                const jobsResponse = await fetch(run.jobs_url || ('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + run.id + '/jobs?per_page=100'), {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
-                if (!jobsResponse.ok) throw new Error('Run failed (' + (run.conclusion || 'unknown') + '). Could not retrieve job details: HTTP ' + jobsResponse.status + ' ' + jobsResponse.statusText + '. Open the run link for complete logs.');
-                const jobsPayload = await jobsResponse.json();
-                const failedJobs = (jobsPayload.jobs || []).filter(job => job.conclusion === 'failure' || job.conclusion === 'timed_out' || job.conclusion === 'cancelled');
-                const details = failedJobs.map(job => {
-                  const failedSteps = (job.steps || []).filter(step => step.conclusion === 'failure' || step.conclusion === 'timed_out' || step.conclusion === 'cancelled');
-                  return 'Job: ' + job.name + ' (' + job.conclusion + ')' + (failedSteps.length ? '\n' + failedSteps.map(step => 'Step: ' + step.name + ' (' + step.conclusion + ')').join('\n') : '');
-                });
-                smokeError.textContent = details.length ? details.join('\n\n') + '\n\nOpen the linked workflow run for the complete GitHub Actions error logs.' : 'The workflow concluded with ' + (run.conclusion || 'an unknown result') + ', but GitHub did not report failed job details. Open the linked workflow run for complete logs.';
-                smokeError.hidden = false;
               } catch (error) {
                 smokeState.className = 'smoke-test-state failed';
-                smokeState.textContent = 'Failed to load smoke-test status';
+                smokeState.textContent = 'Unable to refresh smoke-test status';
                 smokeError.textContent = error?.stack || error?.message || String(error);
                 smokeError.hidden = false;
-                smokeMeta.textContent = 'The status request itself failed; this does not mean the smoke-test workflow failed.';
+                smokeMeta.textContent = 'The status snapshot could not be loaded; this does not indicate a failed smoke test.';
               }
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
