@@ -37,7 +37,7 @@ jobs:
           const source = html.slice(start + marker.length, end);
           new Function(source);
           const alerts = await fs.readFile('security-alerts.html', 'utf8');
-          const alertScripts = [...alerts.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+          const alertScripts = [...alerts.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
           if (!alertScripts.length) throw new Error('Security Alerts inline script is missing.');
           for (const script of alertScripts) new Function(script);
           for (const control of ['id="test-email"', 'id="dispatch-email"', 'id="retry-email"', 'Send test email', 'Send queued alerts', 'Retry failed emails']) {
