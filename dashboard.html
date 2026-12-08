@@ -1013,7 +1013,7 @@
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
                 const [payload, commitPayload] = await Promise.all([
-                  configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 300000),
+                  configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000),
                   fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/commits?sha=main&per_page=20', {
                     cache: 'no-store',
                     headers: { Accept: 'application/vnd.github+json' }
@@ -1047,7 +1047,7 @@
                   const latestStatus = latest.status === 'pending' ? 'pending' : latest.status !== 'completed' ? 'running' : latest.conclusion === 'success' ? 'success' : 'failed';
                   deploymentState.className = 'deployment-state ' + latestStatus;
                   deploymentState.textContent = latest.commitOnly ? 'Pending — deployment starting' : latest.status !== 'completed' ? (latest.status === 'pending' ? 'Pending — waiting to start' : latest.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
-                  deploymentMeta.textContent = 'Run #' + latest.run_number + ' · Commit ' + (latest.head_sha || '').slice(0,7) + ' · ' + (latest.head_commit?.message?.split('\n')[0] || 'Commit message unavailable') + ' · Started ' + (latest.created_at ? new Date(latest.created_at).toLocaleString() : 'time unavailable');
+                  deploymentMeta.textContent = (latest.commitOnly ? 'Commit awaiting deployment' : 'Run #' + latest.run_number) + ' · Commit ' + (latest.head_sha || '').slice(0,7) + ' · ' + (latest.head_commit?.message?.split('\n')[0] || 'Commit message unavailable') + ' · ' + (latest.commitOnly ? 'Added ' : 'Started ') + (latest.created_at ? new Date(latest.created_at).toLocaleString() : 'time unavailable');
                 }
                 renderDeploymentHistory();
               } catch (error) {
@@ -1060,7 +1060,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 300000);
+            window.setInterval(refreshDeployments, 15000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
