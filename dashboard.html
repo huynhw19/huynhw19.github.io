@@ -22,6 +22,7 @@
     .deployment-state{font-weight:800}
     .deployment-state.success{color:#16803c}
     .deployment-state.running{color:#b45309}
+    .deployment-state.pending{color:#64748b}
     .deployment-state.failed{color:#c62828}
     .deployment-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
     .deployment-toolbar input{flex:1;min-width:220px;font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.7rem}
@@ -32,6 +33,7 @@
     .deployment-item .deployment-item-status{font-weight:750}
     .deployment-item-status.success{color:#16803c}
     .deployment-item-status.running{color:#b45309}
+    .deployment-item-status.pending{color:#64748b}
     .deployment-item-status.failed{color:#c62828}
     .deployment-item-status.cancelled{color:#64748b}
     .deployment-details-button{margin-top:.35rem}
@@ -895,10 +897,10 @@
                 title.textContent = 'Deployment run #' + run.run_number;
                 const status = document.createElement('span');
                 const isCancelled = run.status === 'completed' && run.conclusion === 'cancelled';
-                const stateClass = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : isCancelled ? 'cancelled' : 'failed';
+                const stateClass = run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : isCancelled ? 'cancelled' : 'failed';
                 status.className = 'deployment-item-status ' + stateClass;
                 status.textContent = run.status !== 'completed'
-                  ? (run.status === 'queued' ? 'Queued' : 'Deploying — in progress')
+                  ? (run.status === 'pending' ? 'Pending — waiting to start' : run.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress')
                   : run.conclusion === 'success' ? 'Deployed successfully'
                   : isCancelled ? 'Cancelled'
                   : 'Deployment failed — ' + (run.conclusion || 'unknown');
@@ -997,9 +999,9 @@
                   deploymentState.textContent = 'No deployment recorded yet';
                   deploymentMeta.textContent = 'No GitHub Pages deployment workflow runs were found.';
                 } else {
-                  const latestStatus = latest.status !== 'completed' ? 'running' : latest.conclusion === 'success' ? 'success' : 'failed';
+                  const latestStatus = latest.status === 'pending' ? 'pending' : latest.status !== 'completed' ? 'running' : latest.conclusion === 'success' ? 'success' : 'failed';
                   deploymentState.className = 'deployment-state ' + latestStatus;
-                  deploymentState.textContent = latest.status !== 'completed' ? (latest.status === 'queued' ? 'Deployment queued' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
+                  deploymentState.textContent = latest.status !== 'completed' ? (latest.status === 'pending' ? 'Pending — waiting to start' : latest.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
                   deploymentMeta.textContent = 'Run #' + latest.run_number + ' · Commit ' + (latest.head_sha || '').slice(0,7) + ' · ' + (latest.head_commit?.message?.split('\n')[0] || 'Commit message unavailable') + ' · Started ' + (latest.created_at ? new Date(latest.created_at).toLocaleString() : 'time unavailable');
                 }
                 renderDeploymentHistory();
