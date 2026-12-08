@@ -1014,7 +1014,21 @@
               try {
                 const [payload, commitPayload] = await Promise.all([
                   configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 300000),
-                  configkitGithubJson('/configkit-deployment-commits.json', 'deployment-commits', 300000)
+                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/commits?sha=main&per_page=20', {
+                    cache: 'no-store',
+                    headers: { Accept: 'application/vnd.github+json' }
+                  }).then(response => {
+                    if (!response.ok) throw new Error('GitHub commit API returned ' + response.status);
+                    return response.json();
+                  }).then(commits => ({ commits: (commits || []).map(commit => ({
+                    sha: commit.sha,
+                    html_url: commit.html_url,
+                    commit: { message: commit.commit?.message || '', author: { date: commit.commit?.author?.date || null } }
+                  })) }))
+                    .catch(async error => {
+                      console.warn('Live commit lookup failed; using the published commit snapshot.', error);
+                      return configkitGithubJson('/configkit-deployment-commits.json', 'deployment-commits', 300000);
+                    })
                 ]);
                 deploymentRuns = payload.workflow_runs || [];
                 deploymentCommits = commitPayload.commits || [];
