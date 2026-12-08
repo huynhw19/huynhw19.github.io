@@ -80,6 +80,30 @@ $('editor-status').textContent='Editing '+p.title;tab('editor');
 }
 async function removeProject(id){if(user){const {error}=await client.from('youtube_studio_projects').delete().eq('id',id);if(error){$('auth-note').textContent='Delete failed: '+error.message;return;}}else{projects=projects.filter(p=>p.id!==id);localStorage.setItem('ck-youtube-guest-projects',JSON.stringify(projects));}loadProjects();}
 async function init(){if(!window.CONFIGKIT_AUTH?.getClient){$('auth-note').textContent='Supabase configuration could not be loaded. Guest tools still work.';renderAuth();return;}try{client=window.CONFIGKIT_AUTH.getClient();const {data}=await client.auth.getSession();user=data.session?.user||null;if(user)await migrateGuestProjects();client.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)migrateGuestProjects().then(renderAuth);else renderAuth();});}catch(e){$('auth-note').textContent='Account status unavailable: '+e.message;}renderAuth();}
+function getYouTubeVideoId(raw){
+try{
+const url=new URL(raw.trim());
+const host=url.hostname.toLowerCase().replace(/^www\\./,'');
+if(host==='youtu.be')return url.pathname.split('/').filter(Boolean)[0]||'';
+if(!['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))return '';
+if(url.pathname==='/watch')return url.searchParams.get('v')||'';
+const match=url.pathname.match(/^\\/(?:embed|shorts|live)\\/([A-Za-z0-9_-]{11})(?:\\/|$)/);
+return match?match[1]:'';
+}catch{return '';}
+}
+$('youtube-url-form').addEventListener('submit',e=>{
+e.preventDefault();
+const id=getYouTubeVideoId($('youtube-video-url').value);
+if(!id||! /^[A-Za-z0-9_-]{11}$/.test(id)){
+$('youtube-url-status').textContent='Enter a valid YouTube video link (youtube.com or youtu.be).';
+$('youtube-video-preview').hidden=true;
+$('youtube-video-frame').src='about:blank';
+return;
+}
+$('youtube-video-frame').src='https://www.youtube-nocookie.com/embed/'+id;
+$('youtube-video-preview').hidden=false;
+$('youtube-url-status').textContent='Video loaded below.';
+});
 $('feature-grid').addEventListener('click',e=>{const b=e.target.closest('[data-feature]');if(b)openFeature(b.dataset.feature);});
 $('close-workbench').addEventListener('click',()=>$('feature-workbench').hidden=true);
 $('clear-workbench').addEventListener('click',()=>$('workbench-content').value='');
