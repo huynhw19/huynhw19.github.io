@@ -865,14 +865,15 @@
               mergeRefresh.disabled = true;
               mergeStatus.textContent = 'Checking GitHub pull requests…';
               try {
-                // Pull-request listing is public for this public repository. Keep it independent
-                // from the user's OAuth token so an expired/restricted token cannot cause HTTP 404.
-                const pulls = await configkitGithubJson(
-                  'https://api.github.com/repos/huynhw19/huynhw19.github.io/pulls?state=all&per_page=100&sort=updated&direction=desc',
-                  'configkit-owner-pulls',
-                  60000
-                );
-                mergePullRequests = Array.isArray(pulls) ? pulls : [];
+                // Read the pull-request snapshot generated during the authenticated Pages build.
+                // This same-origin file avoids browser-side GitHub API rate limits entirely.
+                const response = await fetch('/configkit-pull-requests.json?refresh=' + Date.now(), {
+                  cache: 'no-store',
+                  headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) throw new Error('Published pull-request snapshot returned HTTP ' + response.status + '. It will be available after the next Pages deployment.');
+                const snapshot = await response.json();
+                mergePullRequests = Array.isArray(snapshot.pull_requests) ? snapshot.pull_requests : [];
                 verifiedGithubOwner = false;
                 if (githubToken) {
                   try {
