@@ -32,6 +32,9 @@
     .deployment-item-status.success{color:#16803c}
     .deployment-item-status.running{color:#b45309}
     .deployment-item-status.failed{color:#c62828}
+    .deployment-item-status.cancelled{color:#64748b}
+    .deployment-details-button{margin-top:.35rem}
+    .deployment-error-details{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-muted,#f3f4f6);border-radius:.6rem;padding:.75rem;margin:.65rem 0 0;font-size:.86rem}
 
     .calendar-time-panel{margin:1rem 0 1.5rem;padding:1.2rem}
     .ct-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
@@ -762,9 +765,14 @@
                 const title = document.createElement('strong');
                 title.textContent = 'Deployment run #' + run.run_number;
                 const status = document.createElement('span');
-                const stateClass = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+                const isCancelled = run.status === 'completed' && run.conclusion === 'cancelled';
+                const stateClass = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : isCancelled ? 'cancelled' : 'failed';
                 status.className = 'deployment-item-status ' + stateClass;
-                status.textContent = run.status !== 'completed' ? (run.status === 'queued' ? 'Queued' : 'Deploying — in progress') : run.conclusion === 'success' ? 'Deployed successfully' : 'Deployment ' + (run.conclusion || 'finished');
+                status.textContent = run.status !== 'completed'
+                  ? (run.status === 'queued' ? 'Queued' : 'Deploying — in progress')
+                  : run.conclusion === 'success' ? 'Deployed successfully'
+                  : isCancelled ? 'Cancelled'
+                  : 'Deployment failed — ' + (run.conclusion || 'unknown');
                 const message = document.createElement('small');
                 message.textContent = run.head_commit?.message?.split('\n')[0] || 'Commit message unavailable';
                 const commit = document.createElement('small');
@@ -786,7 +794,67 @@
                   commitLink.textContent = 'View commit ' + shortSha;
                   links.append(separator, commitLink);
                 }
-                item.append(title, status, message, commit, links);
+                const detailsButton = document.createElement('button');
+                detailsButton.type = 'button';
+                detailsButton.className = 'deployment-details-button';
+                detailsButton.textContent = 'Show error details';
+                detailsButton.setAttribute('aria-expanded', 'false');
+                const details = document.createElement('pre');
+                details.className = 'deployment-error-details';
+                details.hidden = true;
+                let detailsLoaded = false;
+                detailsButton.addEventListener('click', async () => {
+                  if (!details.hidden) {
+                    details.hidden = true;
+                    detailsButton.textContent = 'Show error details';
+                    detailsButton.setAttribute('aria-expanded', 'false');
+                    return;
+                  }
+                  details.hidden = false;
+                  detailsButton.setAttribute('aria-expanded', 'true');
+                  if (detailsLoaded) {
+                    detailsButton.textContent = 'Hide error details';
+                    return;
+                  }
+                  detailsButton.disabled = true;
+                  detailsButton.textContent = 'Loading details…';
+                  details.textContent = 'Fetching job and step results for this deployment…';
+                  try {
+                    const jobsUrl = run.jobs_url || ('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + run.id + '/jobs?per_page=100');
+                    const jobsResponse = await fetch(jobsUrl, {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
+                    if (!jobsResponse.ok) throw new Error('Could not retrieve deployment job details: HTTP ' + jobsResponse.status + ' ' + jobsResponse.statusText);
+                    const jobsPayload = await jobsResponse.json();
+                    const jobs = jobsPayload.jobs || [];
+                    const problems = jobs.filter(job => job.conclusion && job.conclusion !== 'success');
+                    const lines = ['Run #' + run.run_number + ' · Overall result: ' + (run.conclusion || run.status || 'unknown')];
+                    if (!jobs.length) {
+                      lines.push('GitHub has not reported any job details for this run yet.');
+                    } else if (!problems.length) {
+                      lines.push(run.conclusion === 'success'
+                        ? 'No failed, timed-out, or cancelled jobs were reported.'
+                        : 'No job-level error was reported. This run may have been cancelled before a deployment job started. Check the workflow run for the cancellation event and full logs.');
+                      for (const job of jobs) lines.push('Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                    } else {
+                      for (const job of problems) {
+                        lines.push('Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                        const steps = (job.steps || []).filter(step => step.conclusion && step.conclusion !== 'success' && step.conclusion !== 'skipped');
+                        if (steps.length) {
+                          for (const step of steps) lines.push('  Step: ' + step.name + ' — ' + step.conclusion);
+                        } else {
+                          lines.push('  No individual step error was reported for this job.');
+                        }
+                      }
+                    }
+                    details.textContent = lines.join('\n');
+                    detailsLoaded = true;
+                  } catch (error) {
+                    details.textContent = error?.stack || error?.message || String(error);
+                  } finally {
+                    detailsButton.disabled = false;
+                    detailsButton.textContent = 'Hide error details';
+                  }
+                });
+                item.append(title, status, message, commit, links, detailsButton, details);
                 deploymentList.append(item);
               }
             };
