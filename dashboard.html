@@ -1105,7 +1105,7 @@
             let selectedRepoEntry = null;
             let repoRefreshing = false;
             let repoLastRefresh = 0;
-            const repoTextExtensions = /\\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonc|ya?ml|toml|md|mdx|txt|xml|svg|sql|sh|py|rb|go|rs|java|kt|swift|php|vue|svelte|graphql|gql|env\\.example|gitignore|editorconfig|conf|ini|log)$/i;
+            const repoTextExtensions = /\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonc|ya?ml|toml|md|mdx|txt|text|csv|tsv|xml|svg|sql|sh|bash|zsh|py|rb|go|rs|java|kt|swift|php|vue|svelte|graphql|gql|ipynb|diff|patch|rst|adoc|properties|pem|crt|cer|key|lock|env\.example|gitignore|gitattributes|editorconfig|conf|ini|log|cfg|gradle|makefile)$/i;
             const repoEsc = value => String(value || '');
             const repoBytes = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
             const repoSetPreview = (title, meta, content, empty=false) => {
@@ -1187,7 +1187,7 @@
                 detail.textContent=entry.type==='dir'?'Folder':entry.path+' · '+repoBytes(entry.size);
                 button.append(detail);
                 button.addEventListener('click',()=>{
-                  if(entry.type==='dir'){repoFolder=entry.path;repoSearch.value='';selectedRepoPath='';repoSetPreview('Select a file to preview','','Choose a text or code file from the list.',true);renderRepoFiles();}
+                  if(entry.type==='dir'){repoFolder=entry.path;repoSearch.value='';selectedRepoPath='';selectedRepoEntry=null;repoDownloadButton.hidden=true;
                   else previewRepoFile(entry);
                 });
                 repoList.append(button);
@@ -1222,9 +1222,9 @@
             };
             repoDownloadButton.addEventListener('click',downloadSelectedRepoFile);
             const previewRepoFile = async entry => {
-              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';selectedRepoEntry=entry;renderRepoFiles();
+              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';selectedRepoEntry=entry;repoDownloadButton.hidden=false;repoDownloadStatus.textContent='';repoDownloadButton.disabled=false;repoDownloadButton.textContent='Download file';renderRepoFiles();
               const url=repoRawUrl(entry.path);
-              const ext=(entry.path.match(/\\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
+              const ext=(entry.path.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
               const size=repoBytes(entry.size||0);
               if((entry.size||0)>25000000){
                 repoSetPreview(entry.path,size,'This file is too large for an in-dashboard preview. Use the link below to open or download it.',true);
@@ -1255,7 +1255,7 @@
                 if(ext==='json'||ext==='jsonc'||ext==='ipynb'){
                   try{display=JSON.stringify(JSON.parse(content),null,2);}catch(_){}
                 }
-                repoSetPreview(entry.path,size+' · '+display.split('\\n').length+' lines',display,false);
+                repoSetPreview(entry.path,size+' · '+display.split('\n').length+' lines',display,false);
               }catch(error){repoSetPreview(entry.path,'Preview failed',error?.message||String(error),true);repoPreviewEmpty.append(document.createElement('br'),repoDownloadLink(url,entry.path));}
             };
             const refreshRepoFiles = async (silent=false) => {
@@ -1276,7 +1276,7 @@
                 const stale=!!payload.__configkitStale;
                 repoStatus.textContent='Live repository index: '+repoTree.length+' files on main. Automatically checks for changes every minute.'+(newCount?' · '+newCount+' new file'+(newCount===1?'':'s')+' detected.':'')+(stale?' · Showing cached data because GitHub API is temporarily unavailable.':'');
                 if(selectedRepoPath){
-                  if(!selected){selectedRepoPath='';selectedRepoSha='';repoSetPreview('File no longer exists','','This file was removed from the latest repository version. Select another file.',true);}
+                  if(!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoDownloadButton.hidden=true;
                   else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
                 }
               }catch(error){
