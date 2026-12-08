@@ -36,7 +36,14 @@ jobs:
           if (start < 0 || end < 0) throw new Error('Could not locate the dashboard inline script');
           const source = html.slice(start + marker.length, end);
           new Function(source);
-          console.log('PASS: repository Admin Dashboard script parses');
+          const alerts = await fs.readFile('security-alerts.html', 'utf8');
+          const alertScripts = [...alerts.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+          if (!alertScripts.length) throw new Error('Security Alerts inline script is missing.');
+          for (const script of alertScripts) new Function(script);
+          for (const control of ['id="test-email"', 'id="dispatch-email"', 'id="retry-email"', 'Send test email', 'Send queued alerts', 'Retry failed emails']) {
+            if (alerts.includes(control)) throw new Error('Security Alerts still contains removed email control: ' + control);
+          }
+          console.log('PASS: Admin Dashboard and Security Alerts scripts parse; manual email controls are absent.');
           NODE
       - name: Install browser test dependency
         run: |
@@ -302,8 +309,24 @@ jobs:
             await page.getByRole('tab', { name: 'Python' }).click();
             if (!(await page.locator('#code-view').innerText()).includes('print')) errors.push('Python code generation did not produce a print statement.');
             await page.getByRole('tab', { name: 'JavaScript' }).click();
+            const runnerMarker = 'ConfigKit smoke test passed';
+            const generatedRunnerReady = await page.evaluate(marker => {
+              const workspace = window.ConfigKitWorkspace;
+              if (!workspace || !Blockly.Blocks.text_print || !Blockly.Blocks.text) return false;
+              workspace.clear();
+              const printBlock = workspace.newBlock('text_print');
+              const textBlock = workspace.newBlock('text');
+              textBlock.setFieldValue(marker, 'TEXT');
+              printBlock.getInput('TEXT').connection.connect(textBlock.outputConnection);
+              printBlock.initSvg();
+              textBlock.initSvg();
+              printBlock.render();
+              textBlock.render();
+              return Blockly.JavaScript.workspaceToCode(workspace).includes(marker);
+            }, runnerMarker);
+            if (!generatedRunnerReady) errors.push('Could not build a deterministic JavaScript print program for the runner test.');
             await page.locator('#run-code').click();
-            await page.waitForFunction(() => document.querySelector('#output')?.innerText.includes('Hello from ConfigKit!'), null, { timeout: 10000 });
+            await page.waitForFunction(marker => document.querySelector('#output')?.innerText.includes(marker), runnerMarker, { timeout: 10000 });
             await page.locator('#project-name').fill('CI Coding Project');
             await page.locator('#save-project').click();
             if (!(await page.locator('#saved-projects option').evaluateAll(options => options.some(option => option.value === 'CI Coding Project')))) errors.push('Saved project did not appear in the project list.');
