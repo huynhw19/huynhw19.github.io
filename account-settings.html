@@ -145,10 +145,65 @@
         <h3>API keys</h3>
         <div id="hv-key-list" aria-live="polite" class="muted">Loading your human-verification keys…</div>
         <p id="hv-key-status" class="muted" role="status" aria-live="polite"></p>
-        <details><summary>Integration endpoint and request format</summary>
+        <details><summary>Quick integration reference</summary>
           <p><strong>POST</strong> <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification</code></p>
-          <p>Send JSON with <code>action: "verify"</code> and <code>token</code>, plus the Supabase publishable <code>apikey</code> header and <code>x-configkit-site-key</code> and <code>x-configkit-secret-key</code> headers. Call this endpoint from your server only. It returns <code>success: true</code> only after Turnstile validates the single-use challenge token.</p>
-          <p>Use your Cloudflare Turnstile site key in the browser widget; keep its matching provider secret in Supabase Edge Function secrets. ConfigKit API secrets must also remain server-side.</p>
+          <p>Send JSON containing <code>{ "action": "verify", "token": "TURNSTILE_TOKEN" }</code>, with these headers:</p>
+          <ul>
+            <li><code>Content-Type: application/json</code></li>
+            <li><code>apikey: YOUR_SUPABASE_PUBLISHABLE_KEY</code></li>
+            <li><code>x-configkit-site-key: YOUR_ck_hv_site_KEY</code></li>
+            <li><code>x-configkit-secret-key: YOUR_ck_hv_secret_KEY</code></li>
+          </ul>
+          <p>Make this request from your application server, not directly from browser code. Treat the result as verified only when the HTTP response is successful and the JSON body contains <code>success: true</code>.</p>
+        </details>
+        <details>
+          <summary>Step-by-step setup guide</summary>
+          <ol>
+            <li><strong>Set up Cloudflare Turnstile.</strong> In your Cloudflare account, create a Turnstile widget for the hostnames where your app will run. Choose the widget mode that suits your site and copy its <em>Turnstile site key</em> and <em>Turnstile secret key</em>.</li>
+            <li><strong>Configure the provider secret.</strong> In the Supabase project that hosts ConfigKit's verification function, open Edge Function Secrets and set <code>CONFIGKIT_TURNSTILE_SECRET_KEY</code> to the Turnstile secret key. The legacy <code>TURNSTILE_SECRET_KEY</code> name is accepted as a fallback. Do not put this provider secret in your website's HTML, JavaScript, or a public repository. This provider setup is managed by the project administrator; creating an API key below does not configure it automatically.</li>
+            <li><strong>Create a ConfigKit API key.</strong> Enter a recognizable name above and, preferably, list the exact hostnames that are allowed to use it. Create the key and immediately copy both values somewhere secure. The <code>ck_hv_site_…</code> value identifies your ConfigKit integration; the <code>ck_hv_secret_…</code> value authenticates your server. Neither value is the Cloudflare Turnstile site key.</li>
+            <li><strong>Add the Turnstile widget to your app.</strong> Use the Cloudflare Turnstile site key in the browser widget. When the visitor completes the challenge, the widget supplies a short-lived, single-use token. Send that token to your own backend over HTTPS.</li>
+            <li><strong>Verify on your backend.</strong> Your backend sends the token to the ConfigKit endpoint above using the four headers and JSON body shown in the quick reference. Keep the ConfigKit secret key and Supabase publishable key in server-side configuration. Do not forward the secret to the browser.</li>
+            <li><strong>Protect the action.</strong> Only continue with the protected action if ConfigKit returns <code>success: true</code>. If it returns false, an error, or the request times out, do not treat the visitor as verified. Ask them to complete a fresh challenge and retry as appropriate.</li>
+          </ol>
+          <p><strong>Example backend request (Node.js):</strong></p>
+          <pre><code>const response = await fetch(
+  "https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-human-verification",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": process.env.SUPABASE_PUBLISHABLE_KEY,
+      "x-configkit-site-key": process.env.CONFIGKIT_HV_SITE_KEY,
+      "x-configkit-secret-key": process.env.CONFIGKIT_HV_SECRET_KEY
+    },
+    body: JSON.stringify({
+      action: "verify",
+      token: turnstileToken // received by your backend from your own frontend
+    })
+  }
+);
+const result = await response.json();
+
+if (!response.ok || result.success !== true) {
+  throw new Error("Human verification was not successful");
+}
+// Continue with the protected server-side action only here.</code></pre>
+          <p>Store the three environment variables in your backend's secret manager. Never commit them to source control or log their values. The Turnstile token is single-use, so verify it promptly and obtain a new one after a failed or expired attempt.</p>
+        </details>
+        <details>
+          <summary>API key management and troubleshooting</summary>
+          <ul>
+            <li><strong>Allowed domains:</strong> The hostname reported by Turnstile must exactly match one of the allowed hostnames. If you leave the list blank, the key is not restricted by this ConfigKit hostname check. For production, use an explicit allowlist.</li>
+            <li><strong>Secret displayed once:</strong> ConfigKit stores a hash of the API secret and cannot show it again. If you lose it, revoke that key and create a replacement.</li>
+            <li><strong>Revoking a key:</strong> Use the Revoke button in the API key list. Requests using a revoked key will be rejected.</li>
+            <li><strong>401 response:</strong> Check that the site key and matching ConfigKit secret are correct, active, and sent in the required headers.</li>
+            <li><strong>403 response:</strong> Check the allowed-domain list against the hostname returned by Turnstile.</li>
+            <li><strong>503 response:</strong> The project administrator has not configured the Turnstile provider secret in Supabase Edge Function Secrets, or the secret name/value is incorrect.</li>
+            <li><strong>502 response:</strong> The verification provider could not be reached. Do not bypass verification; retry with a fresh challenge token.</li>
+            <li><strong><code>success: false</code>:</strong> The challenge was not accepted. Obtain a fresh Turnstile token and retry.</li>
+          </ul>
+          <p><strong>Security note:</strong> Human verification helps reduce automated abuse; it does not prove a person's legal identity, age, or trustworthiness, and it should not be your only access-control or authorization check.</p>
         </details>
       </section>
       <section class="card" aria-labelledby="connected-apps-title"><h2 id="connected-apps-title">Connected applications</h2><p class="muted">Review and revoke third-party applications that you have authorized to access your ConfigKit account.</p><a href="connected-apps.html">Manage connected apps →</a></section>
