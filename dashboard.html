@@ -16,6 +16,23 @@
     .smoke-test-state.failed{color:#c62828}
     .smoke-test-error{white-space:pre-wrap;overflow-wrap:anywhere;color:#c62828;background:#fff4f4;border:1px solid #f0caca;border-radius:.65rem;padding:.85rem;max-height:24rem;overflow:auto}
     .smoke-test-meta{font-size:.9rem;color:var(--muted)}
+
+    .deployment-panel{padding:1.2rem;margin:1rem 0 1.5rem}
+    .deployment-state{font-weight:800}
+    .deployment-state.success{color:#16803c}
+    .deployment-state.running{color:#b45309}
+    .deployment-state.failed{color:#c62828}
+    .deployment-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+    .deployment-toolbar input{flex:1;min-width:220px;font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.7rem}
+    .deployment-list{display:grid;gap:.7rem;margin-top:1rem}
+    .deployment-item{border:1px solid var(--line);border-radius:.75rem;padding:.85rem;background:#fff}
+    .deployment-item strong{display:block}
+    .deployment-item small{display:block;color:var(--muted);overflow-wrap:anywhere}
+    .deployment-item .deployment-item-status{font-weight:750}
+    .deployment-item-status.success{color:#16803c}
+    .deployment-item-status.running{color:#b45309}
+    .deployment-item-status.failed{color:#c62828}
+
     .calendar-time-panel{margin:1rem 0 1.5rem;padding:1.2rem}
     .ct-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
     .ct-clock{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.04em;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -129,6 +146,21 @@
         <pre id="smoke-test-error" class="smoke-test-error" hidden></pre>
         <p><a id="smoke-test-run-link" href="https://github.com/huynhw19/huynhw19.github.io/actions/workflows/site-smoke-test.yml" target="_blank" rel="noopener">Open smoke-test workflow →</a></p>
         <button type="button" id="smoke-test-refresh">Refresh status</button>
+      </section>
+
+      <section class="card deployment-panel" id="configkit-deployments" aria-labelledby="deployment-title" hidden>
+        <span class="eyebrow">Owner only · Deployment history</span>
+        <h2 id="deployment-title">ConfigKit Deployment</h2>
+        <p id="deployment-state" class="deployment-state" role="status" aria-live="polite">Checking latest deployment…</p>
+        <p id="deployment-meta" class="smoke-test-meta"></p>
+        <div class="deployment-toolbar">
+          <label for="deployment-search" style="position:absolute;left:-10000px">Search deployment history</label>
+          <input id="deployment-search" type="search" placeholder="Search commits, commit SHA, run number, or status…" autocomplete="off">
+          <button type="button" id="deployment-refresh">Refresh deployments</button>
+        </div>
+        <p id="deployment-count" class="smoke-test-meta"></p>
+        <div id="deployment-list" class="deployment-list" aria-live="polite"></div>
+        <p><a href="https://github.com/huynhw19/huynhw19.github.io/actions/workflows/pages.yml" target="_blank" rel="noopener">Open deployment workflow →</a></p>
       </section>
 
       <section class="card" id="configkit-password-launch" aria-labelledby="password-launch-title" style="padding:1.2rem;margin:1rem 0">
@@ -698,8 +730,100 @@
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
             refreshSmokeTest();
             window.setInterval(refreshSmokeTest, 30000);
+
+            const deploymentPanel = document.getElementById('configkit-deployments');
+            deploymentPanel.hidden = false;
+            const deploymentState = document.getElementById('deployment-state');
+            const deploymentMeta = document.getElementById('deployment-meta');
+            const deploymentSearch = document.getElementById('deployment-search');
+            const deploymentCount = document.getElementById('deployment-count');
+            const deploymentList = document.getElementById('deployment-list');
+            let deploymentRuns = [];
+            const renderDeploymentHistory = () => {
+              const query = deploymentSearch.value.trim().toLowerCase();
+              const filtered = deploymentRuns.filter(run => {
+                const sha = run.head_sha || '';
+                const message = run.head_commit?.message || '';
+                const status = run.status === 'completed' ? (run.conclusion || 'unknown') : run.status;
+                return [String(run.run_number || ''), sha, message, status, run.event || ''].join(' ').toLowerCase().includes(query);
+              });
+              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + deploymentRuns.length + ' deployment runs (latest 100).';
+              deploymentList.replaceChildren();
+              if (!filtered.length) {
+                const empty = document.createElement('p');
+                empty.className = 'muted';
+                empty.textContent = deploymentRuns.length ? 'No deployments match that search.' : 'No deployment history is available yet.';
+                deploymentList.append(empty);
+                return;
+              }
+              for (const run of filtered) {
+                const item = document.createElement('article');
+                item.className = 'deployment-item';
+                const title = document.createElement('strong');
+                title.textContent = 'Deployment run #' + run.run_number;
+                const status = document.createElement('span');
+                const stateClass = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+                status.className = 'deployment-item-status ' + stateClass;
+                status.textContent = run.status !== 'completed' ? (run.status === 'queued' ? 'Queued' : 'Deploying — in progress') : run.conclusion === 'success' ? 'Deployed successfully' : 'Deployment ' + (run.conclusion || 'finished');
+                const message = document.createElement('small');
+                message.textContent = run.head_commit?.message?.split('\n')[0] || 'Commit message unavailable';
+                const commit = document.createElement('small');
+                const shortSha = (run.head_sha || '').slice(0, 7);
+                commit.textContent = 'Commit: ' + (shortSha || 'unavailable') + ' · ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'date unavailable');
+                const links = document.createElement('p');
+                const runLink = document.createElement('a');
+                runLink.href = run.html_url;
+                runLink.target = '_blank';
+                runLink.rel = 'noopener';
+                runLink.textContent = 'Open deployment run';
+                links.append(runLink);
+                if (run.head_sha) {
+                  const separator = document.createTextNode(' · ');
+                  const commitLink = document.createElement('a');
+                  commitLink.href = 'https://github.com/huynhw19/huynhw19.github.io/commit/' + encodeURIComponent(run.head_sha);
+                  commitLink.target = '_blank';
+                  commitLink.rel = 'noopener';
+                  commitLink.textContent = 'View commit ' + shortSha;
+                  links.append(separator, commitLink);
+                }
+                item.append(title, status, message, commit, links);
+                deploymentList.append(item);
+              }
+            };
+            const refreshDeployments = async () => {
+              deploymentState.className = 'deployment-state running';
+              deploymentState.textContent = 'Checking deployment status…';
+              deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
+              try {
+                const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/pages.yml/runs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
+                if (!response.ok) throw new Error('Deployment status API returned HTTP ' + response.status + ' ' + response.statusText);
+                const payload = await response.json();
+                deploymentRuns = payload.workflow_runs || [];
+                const latest = deploymentRuns[0];
+                if (!latest) {
+                  deploymentState.className = 'deployment-state';
+                  deploymentState.textContent = 'No deployment recorded yet';
+                  deploymentMeta.textContent = 'No GitHub Pages deployment workflow runs were found.';
+                } else {
+                  const latestStatus = latest.status !== 'completed' ? 'running' : latest.conclusion === 'success' ? 'success' : 'failed';
+                  deploymentState.className = 'deployment-state ' + latestStatus;
+                  deploymentState.textContent = latest.status !== 'completed' ? (latest.status === 'queued' ? 'Deployment queued' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
+                  deploymentMeta.textContent = 'Run #' + latest.run_number + ' · Commit ' + (latest.head_sha || '').slice(0,7) + ' · ' + (latest.head_commit?.message?.split('\n')[0] || 'Commit message unavailable') + ' · Started ' + (latest.created_at ? new Date(latest.created_at).toLocaleString() : 'time unavailable');
+                }
+                renderDeploymentHistory();
+              } catch (error) {
+                deploymentState.className = 'deployment-state failed';
+                deploymentState.textContent = 'Failed to load deployment status';
+                deploymentMeta.textContent = error?.stack || error?.message || String(error);
+              }
+            };
+            deploymentSearch.addEventListener('input', renderDeploymentHistory);
+            document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
+            refreshDeployments();
+            window.setInterval(refreshDeployments, 60000);
           } else {
             smokePanel.hidden = true;
+            document.getElementById('configkit-deployments').hidden = true;
           }
           document.getElementById('welcome-title').textContent = name ? `Welcome, ${name}` : 'Welcome to ConfigKit';
           document.getElementById('account-label').textContent = user.email ? `Signed in as ${user.email}` : 'You are signed in to your ConfigKit account.';
