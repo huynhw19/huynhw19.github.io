@@ -717,6 +717,27 @@
           const name = metadata.display_name || metadata.full_name || metadata.name || metadata.preferred_username;
           const type = metadata.account_type || 'personal';
           const isOwnerTester = user.id === 'dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
+          // Cache GitHub responses across owner panels to prevent unauthenticated API quota exhaustion.
+          const configkitGithubJson = async (url, cacheKey, ttl = 300000) => {
+            let cached = null;
+            try { cached = JSON.parse(localStorage.getItem('configkit-gh-cache:' + cacheKey) || 'null'); } catch (_) {}
+            const now = Date.now();
+            if (cached?.data && now - cached.savedAt < ttl) return cached.data;
+            try {
+              const response = await fetch(url, {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
+              if (!response.ok) {
+                const reset = Number(response.headers.get('x-ratelimit-reset') || 0);
+                const resetText = reset ? ' Try again after ' + new Date(reset * 1000).toLocaleTimeString() + '.' : '';
+                throw new Error('GitHub API returned HTTP ' + response.status + ' ' + response.statusText + (response.status === 403 ? '. The public API rate limit may have been reached.' + resetText : ''));
+              }
+              const data = await response.json();
+              try { localStorage.setItem('configkit-gh-cache:' + cacheKey, JSON.stringify({savedAt:now,data})); } catch (_) {}
+              return data;
+            } catch (error) {
+              if (cached?.data) { cached.data.__configkitStale = true; return cached.data; }
+              throw error;
+            }
+          };
           document.getElementById('owner-dashboard-link').hidden = !isOwnerTester;
           const smokePanel = document.getElementById('configkit-smoke-test');
           if (isOwnerTester) {
@@ -732,9 +753,7 @@
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
-                const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/422391286/runs?per_page=1', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
-                if (!response.ok) throw new Error('GitHub Actions API returned HTTP ' + response.status + ' ' + response.statusText);
-                const payload = await response.json();
+                const payload = await configkitGithubJson('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/422391286/runs?per_page=1', 'smoke-runs');
                 const run = payload.workflow_runs?.[0];
                 if (!run) {
                   smokeState.className = 'smoke-test-state';
@@ -743,7 +762,7 @@
                   return;
                 }
                 smokeLink.href = run.html_url;
-                smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable');
+                smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (payload.__configkitStale ? ' · Showing cached status while GitHub API is rate-limited' : '');
                 if (run.status !== 'completed') {
                   smokeState.className = 'smoke-test-state running';
                   smokeState.textContent = 'Running — in progress';
@@ -779,7 +798,7 @@
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
             refreshSmokeTest();
-            window.setInterval(refreshSmokeTest, 30000);
+            window.setInterval(refreshSmokeTest, 300000);
 
             const deploymentPanel = document.getElementById('configkit-deployments');
             deploymentPanel.hidden = false;
@@ -910,9 +929,7 @@
               deploymentState.textContent = 'Checking deployment status…';
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
-                const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/pages.yml/runs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
-                if (!response.ok) throw new Error('Deployment status API returned HTTP ' + response.status + ' ' + response.statusText);
-                const payload = await response.json();
+                const payload = await configkitGithubJson('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/pages.yml/runs?per_page=100', 'deployment-runs', 300000);
                 deploymentRuns = payload.workflow_runs || [];
                 const latest = deploymentRuns[0];
                 if (!latest) {
@@ -936,7 +953,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 60000);
+            window.setInterval(refreshDeployments, 300000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
@@ -1042,14 +1059,12 @@
             const refreshRepoFiles = async () => {
               repoStatus.textContent='Loading the repository file index…';
               try{
-                const response=await fetch(repoApi+'/git/trees/'+repoBranch+'?recursive=1',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-                if(!response.ok)throw new Error('GitHub repository API returned HTTP '+response.status+' '+response.statusText);
-                const payload=await response.json();
+                const payload=await configkitGithubJson(repoApi+'/git/trees/'+repoBranch+'?recursive=1','repository-tree',900000);
                 if(payload.truncated)throw new Error('GitHub returned a truncated file list. Browse a smaller folder or try again.');
                 repoTree=(payload.tree||[]).filter(item=>item.type==='blob').map(item=>({path:item.path,size:item.size||0}));
                 repoTree.sort((a,b)=>a.path.localeCompare(b.path));
                 repoFolder='';selectedRepoPath='';
-                repoStatus.textContent='Loaded '+repoTree.length+' repository files from the main branch. Search covers every indexed file path.';
+                repoStatus.textContent='Loaded '+repoTree.length+' repository files from the main branch. Search covers every indexed file path.'+(payload.__configkitStale?' Showing the cached file index because GitHub API is rate-limited.':'');
                 repoSetPreview('Select a file to preview','','Choose a text or code file from the list. Previews are displayed as text and never run as code.',true);
                 renderRepoFiles();
               }catch(error){repoStatus.textContent='Could not load repository files: '+(error?.message||String(error));}
