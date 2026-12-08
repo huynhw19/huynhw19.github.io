@@ -817,15 +817,23 @@
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
-                const [response, jobsResponse] = await Promise.all([
-                  fetch('/configkit-smoke-runs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}}),
+                const [runsResult, jobsResponse] = await Promise.all([
+                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}}),
                   fetch('/configkit-smoke-jobs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}})
                 ]);
-                if (!response.ok) throw new Error('Smoke-test snapshot returned HTTP ' + response.status);
                 if (!jobsResponse.ok) throw new Error('Smoke-test job snapshot returned HTTP ' + jobsResponse.status);
-                const payload = await response.json();
                 smokeJobs = await jobsResponse.json();
-                smokeRuns = payload.workflow_runs || [];
+                if (runsResult.ok) {
+                  const livePayload = await runsResult.json();
+                  smokeRuns = (livePayload.workflow_runs || [])
+                    .filter(item => (item.name || '').toLowerCase().includes('smoke'))
+                    .slice(0, 20);
+                } else {
+                  const fallbackResponse = await fetch('/configkit-smoke-runs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}});
+                  if (!fallbackResponse.ok) throw new Error('Live workflow API returned HTTP ' + runsResult.status + ' and smoke-test snapshot returned HTTP ' + fallbackResponse.status);
+                  const fallbackPayload = await fallbackResponse.json();
+                  smokeRuns = fallbackPayload.workflow_runs || [];
+                }
                 renderSmokeRuns();
                 const run = smokeRuns[0];
                 if (!run) {
