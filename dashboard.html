@@ -1276,7 +1276,7 @@
                 const stale=!!payload.__configkitStale;
                 repoStatus.textContent='Live repository index: '+repoTree.length+' files on main. Automatically checks for changes every minute.'+(newCount?' · '+newCount+' new file'+(newCount===1?'':'s')+' detected.':'')+(stale?' · Showing cached data because GitHub API is temporarily unavailable.':'');
                 if(selectedRepoPath){
-                  if(!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoDownloadButton.hidden=true;
+                  if(!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoDownloadButton.hidden=true;repoSetPreview('File no longer exists','','This file was removed from the latest repository version. Select another file.',true);} else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
                   else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
                 }
               }catch(error){
