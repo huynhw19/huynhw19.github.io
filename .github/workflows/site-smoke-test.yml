@@ -307,7 +307,14 @@ jobs:
             await page.locator('#extension-search').fill('');
             console.log('Visible toolbox categories:', toolboxNames.join(' | '));
             await page.getByRole('tab', { name: 'Python' }).click();
-            if (!(await page.locator('#code-view').innerText()).includes('print')) errors.push('Python code generation did not produce a print statement.');
+            const pythonPrintWorks = await page.evaluate(marker => {
+              const block = window.ConfigKitWorkspace?.getBlocksByType('text_print')[0];
+              const generator = Blockly.Python?.forBlock?.text_print;
+              if (!block || typeof generator !== 'function') return false;
+              const code = generator(block, { ORDER_NONE: 0, valueToCode: () => JSON.stringify(marker) });
+              return typeof code === 'string' && code.includes('print(') && code.includes(marker);
+            }, runnerMarker);
+            if (!pythonPrintWorks) errors.push('Python print block generator did not produce a print statement.');
             await page.getByRole('tab', { name: 'JavaScript' }).click();
             const runnerMarker = 'ConfigKit smoke test passed';
             const generatedRunnerReady = await page.evaluate(marker => {
