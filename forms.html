@@ -136,17 +136,27 @@ function exportCsv(){const rowsFiltered=getFilteredResponses();if(!rowsFiltered.
 function addField(type){if(!selected)return;syncEditorFields();const f=makeField(type||$('new-field-type').value);const questions=selected.fields.filter(x=>x.type!=='page').length;if(f.type!=='page'&&questions>=50){say('A form can contain up to 50 questions.',true);return}if(f.type==='page'&&selected.fields.filter(x=>x.type==='page').length>=9){say('A form can contain up to 10 pages.',true);return}selected.fields=[...selected.fields,f];renderFields();scheduleAutosave();say(f.type==='page'?'New page added. Saving automatically…':'Question added. Saving automatically…')}
 let formsAiDraft=null;
 function parseFormsAiJson(raw){
- let text=String(raw||'').trim().replace(/^\uFEFF/,'');
- text=text.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
- const start=text.indexOf('{'),end=text.lastIndexOf('}');
- if(start<0||end<=start)throw new Error('AI did not return a valid form draft. Please try again.');
- return JSON.parse(text.slice(start,end+1));
+ let text=String(raw||'').trim().replace(/^\\uFEFF/,'');
+ text=text.replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,'').trim();
+ const start=text.indexOf('{');
+ if(start<0)throw new Error('ConfigKit AI returned an empty form draft. Please try again.');
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<text.length;i++){
+  const ch=text[i];
+  if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+  if(ch==='"'){inString=true;continue;}
+  if(ch==='{')depth++;
+  else if(ch==='}'&&--depth===0){end=i;break;}
+ }
+ if(end<0)throw new Error('ConfigKit AI returned incomplete JSON. Try a shorter request or generate again.');
+ try{return JSON.parse(text.slice(start,end+1));}
+ catch(error){throw new Error('ConfigKit AI returned malformed JSON. Please generate the draft again.');}
 }
 function validateFormsAiDraft(value){
  const allowed=new Set(['short','paragraph','email','phone','url','number','date','time','datetime','single','multi','dropdown','checkbox','rating','scale','address','currency','color','month','week']);
  if(!value||typeof value!=='object'||typeof value.title!=='string'||!Array.isArray(value.fields))throw new Error('The AI draft was missing its title or questions.');
  const fields=value.fields;
- if(fields.length<1||fields.length>30)throw new Error('AI drafts must contain between 1 and 30 questions.');
+ if(fields.length<1||fields.length>12)throw new Error('AI drafts must contain between 1 and 12 questions.');
  return {title:value.title.trim().slice(0,140)||'AI form draft',description:String(value.description||'').trim().slice(0,3000),fields:fields.map((f,i)=>{
   if(!f||!allowed.has(f.type)||typeof f.label!=='string'||!f.label.trim())throw new Error('The AI draft included an unsupported question. Please try again.');
   const options=['single','multi','dropdown'].includes(f.type)?(Array.isArray(f.options)?f.options:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,20):[];
