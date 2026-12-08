@@ -831,13 +831,22 @@
                 } else {
                   const button = document.createElement('button');
                   button.type = 'button';
-                  button.textContent = 'Merge Now';
-                  button.disabled = !verifiedGithubOwner || pr.draft || pr.mergeable === false;
-                  button.title = !verifiedGithubOwner
-                    ? 'Sign in to GitHub as huynhw19 to enable merging.'
-                    : pr.draft ? 'Draft pull requests cannot be merged here.' : pr.mergeable === false ? 'GitHub reports merge conflicts.' : 'Merge this pull request.';
+                  button.textContent = verifiedGithubOwner ? 'Merge Now' : 'Continue to merge';
+                  button.disabled = pr.draft || pr.mergeable === false;
+                  button.title = pr.draft
+                    ? 'Draft pull requests cannot be merged.'
+                    : pr.mergeable === false
+                      ? 'GitHub reports merge conflicts.'
+                      : verifiedGithubOwner
+                        ? 'Merge this pull request from ConfigKit.'
+                        : 'Open this pull request so you can complete the merge with GitHub.';
                   button.addEventListener('click', async () => {
-                    if (!verifiedGithubOwner || pr.state !== 'open' || pr.merged_at) return;
+                    if (pr.state !== 'open' || pr.merged_at) return;
+                    if (!verifiedGithubOwner) {
+                      if (pr.html_url) window.open(pr.html_url, '_blank', 'noopener,noreferrer');
+                      mergeStatus.textContent = 'Opened pull request #' + pr.number + '. Direct merging in ConfigKit needs a verified GitHub sign-in.';
+                      return;
+                    }
                     if (!window.confirm('Merge pull request #' + pr.number + ' — ' + pr.title + '? This will merge its changes into the default branch.')) return;
                     button.disabled = true;
                     button.textContent = 'Merging…';
