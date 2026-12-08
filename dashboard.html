@@ -683,9 +683,9 @@
                 const failedJobs = (jobsPayload.jobs || []).filter(job => job.conclusion === 'failure' || job.conclusion === 'timed_out' || job.conclusion === 'cancelled');
                 const details = failedJobs.map(job => {
                   const failedSteps = (job.steps || []).filter(step => step.conclusion === 'failure' || step.conclusion === 'timed_out' || step.conclusion === 'cancelled');
-                  return 'Job: ' + job.name + ' (' + job.conclusion + ')' + (failedSteps.length ? '\\n' + failedSteps.map(step => 'Step: ' + step.name + ' (' + step.conclusion + ')').join('\\n') : '');
+                  return 'Job: ' + job.name + ' (' + job.conclusion + ')' + (failedSteps.length ? '\n' + failedSteps.map(step => 'Step: ' + step.name + ' (' + step.conclusion + ')').join('\n') : '');
                 });
-                smokeError.textContent = details.length ? details.join('\\n\\n') + '\\n\\nOpen the linked workflow run for the complete GitHub Actions error logs.' : 'The workflow concluded with ' + (run.conclusion || 'an unknown result') + ', but GitHub did not report failed job details. Open the linked workflow run for complete logs.';
+                smokeError.textContent = details.length ? details.join('\n\n') + '\n\nOpen the linked workflow run for the complete GitHub Actions error logs.' : 'The workflow concluded with ' + (run.conclusion || 'an unknown result') + ', but GitHub did not report failed job details. Open the linked workflow run for complete logs.';
                 smokeError.hidden = false;
               } catch (error) {
                 smokeState.className = 'smoke-test-state failed';
