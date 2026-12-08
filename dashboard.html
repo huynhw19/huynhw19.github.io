@@ -873,20 +873,38 @@
             const deploymentCount = document.getElementById('deployment-count');
             const deploymentList = document.getElementById('deployment-list');
             let deploymentRuns = [];
+            let deploymentCommits = [];
             const renderDeploymentHistory = () => {
+              const knownShas = new Set(deploymentRuns.map(run => run.head_sha).filter(Boolean));
+              const commitOnlyRuns = deploymentCommits
+                .filter(commit => commit.sha && !knownShas.has(commit.sha))
+                .map(commit => ({
+                  id: null,
+                  run_number: null,
+                  head_sha: commit.sha,
+                  head_commit: { message: commit.commit?.message || '' },
+                  created_at: commit.commit?.author?.date || null,
+                  status: 'pending',
+                  conclusion: null,
+                  event: 'push',
+                  html_url: commit.html_url || '',
+                  commitOnly: true
+                }));
+              const allDeployments = [...deploymentRuns, ...commitOnlyRuns]
+                .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
               const query = deploymentSearch.value.trim().toLowerCase();
-              const filtered = deploymentRuns.filter(run => {
+              const filtered = allDeployments.filter(run => {
                 const sha = run.head_sha || '';
                 const message = run.head_commit?.message || '';
                 const status = run.status === 'completed' ? (run.conclusion || 'unknown') : run.status;
                 return [String(run.run_number || ''), sha, message, status, run.event || ''].join(' ').toLowerCase().includes(query);
               });
-              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + deploymentRuns.length + ' deployment runs (latest 100).';
+              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + allDeployments.length + ' deployment activities (latest 100 runs and 20 commits).';
               deploymentList.replaceChildren();
               if (!filtered.length) {
                 const empty = document.createElement('p');
                 empty.className = 'muted';
-                empty.textContent = deploymentRuns.length ? 'No deployments match that search.' : 'No deployment history is available yet.';
+                empty.textContent = allDeployments.length ? 'No deployments or commits match that search.' : 'No deployment history is available yet.';
                 deploymentList.append(empty);
                 return;
               }
@@ -894,13 +912,13 @@
                 const item = document.createElement('article');
                 item.className = 'deployment-item';
                 const title = document.createElement('strong');
-                title.textContent = 'Deployment run #' + run.run_number;
+                title.textContent = run.commitOnly ? 'Commit awaiting deployment' : 'Deployment run #' + run.run_number;
                 const status = document.createElement('span');
                 const isCancelled = run.status === 'completed' && run.conclusion === 'cancelled';
                 const stateClass = run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : isCancelled ? 'cancelled' : 'failed';
                 status.className = 'deployment-item-status ' + stateClass;
                 status.textContent = run.status !== 'completed'
-                  ? (run.status === 'pending' ? 'Pending — waiting to start' : run.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress')
+                  ? (run.commitOnly ? 'Pending — deployment starting' : run.status === 'pending' ? 'Pending — waiting to start' : run.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress')
                   : run.conclusion === 'success' ? 'Deployed successfully'
                   : isCancelled ? 'Cancelled'
                   : 'Deployment failed — ' + (run.conclusion || 'unknown');
@@ -908,14 +926,16 @@
                 message.textContent = run.head_commit?.message?.split('\n')[0] || 'Commit message unavailable';
                 const commit = document.createElement('small');
                 const shortSha = (run.head_sha || '').slice(0, 7);
-                commit.textContent = 'Commit: ' + (shortSha || 'unavailable') + ' · ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'date unavailable');
+                commit.textContent = (run.commitOnly ? 'Commit added: ' : 'Commit: ') + (shortSha || 'unavailable') + ' · ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'date unavailable');
                 const links = document.createElement('p');
                 const runLink = document.createElement('a');
-                runLink.href = run.html_url;
-                runLink.target = '_blank';
-                runLink.rel = 'noopener';
-                runLink.textContent = 'Open deployment run';
-                links.append(runLink);
+                if (!run.commitOnly && run.html_url) {
+                  runLink.href = run.html_url;
+                  runLink.target = '_blank';
+                  runLink.rel = 'noopener';
+                  runLink.textContent = 'Open deployment run';
+                  links.append(runLink);
+                }
                 if (run.head_sha) {
                   const separator = document.createTextNode(' · ');
                   const commitLink = document.createElement('a');
@@ -982,7 +1002,8 @@
                     detailsButton.textContent = 'Hide error details';
                   }
                 });
-                item.append(title, status, message, commit, links, detailsButton, details);
+                item.append(title, status, message, commit, links);
+                if (!run.commitOnly) item.append(detailsButton, details);
                 deploymentList.append(item);
               }
             };
@@ -991,9 +1012,19 @@
               deploymentState.textContent = 'Checking deployment status…';
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
-                const payload = await configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 300000);
+                const [payload, commitPayload] = await Promise.all([
+                  configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 300000),
+                  configkitGithubJson('/configkit-deployment-commits.json', 'deployment-commits', 300000)
+                ]);
                 deploymentRuns = payload.workflow_runs || [];
-                const latest = deploymentRuns[0];
+                deploymentCommits = commitPayload.commits || [];
+                const knownShas = new Set(deploymentRuns.map(run => run.head_sha).filter(Boolean));
+                const latestCommitOnly = deploymentCommits
+                  .filter(commit => commit.sha && !knownShas.has(commit.sha))
+                  .map(commit => ({ head_sha: commit.sha, head_commit: { message: commit.commit?.message || '' }, created_at: commit.commit?.author?.date || null, status: 'pending', commitOnly: true }))
+                  .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0];
+                const latestRun = deploymentRuns[0];
+                const latest = latestCommitOnly && (!latestRun || new Date(latestCommitOnly.created_at || 0) > new Date(latestRun.created_at || 0)) ? latestCommitOnly : latestRun;
                 if (!latest) {
                   deploymentState.className = 'deployment-state';
                   deploymentState.textContent = 'No deployment recorded yet';
@@ -1001,7 +1032,7 @@
                 } else {
                   const latestStatus = latest.status === 'pending' ? 'pending' : latest.status !== 'completed' ? 'running' : latest.conclusion === 'success' ? 'success' : 'failed';
                   deploymentState.className = 'deployment-state ' + latestStatus;
-                  deploymentState.textContent = latest.status !== 'completed' ? (latest.status === 'pending' ? 'Pending — waiting to start' : latest.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
+                  deploymentState.textContent = latest.commitOnly ? 'Pending — deployment starting' : latest.status !== 'completed' ? (latest.status === 'pending' ? 'Pending — waiting to start' : latest.status === 'queued' ? 'Queued — waiting for a runner' : 'Deploying — in progress') : latest.conclusion === 'success' ? 'Deployed successfully' : 'Deployment failed — ' + (latest.conclusion || 'unknown result');
                   deploymentMeta.textContent = 'Run #' + latest.run_number + ' · Commit ' + (latest.head_sha || '').slice(0,7) + ' · ' + (latest.head_commit?.message?.split('\n')[0] || 'Commit message unavailable') + ' · Started ' + (latest.created_at ? new Date(latest.created_at).toLocaleString() : 'time unavailable');
                 }
                 renderDeploymentHistory();
