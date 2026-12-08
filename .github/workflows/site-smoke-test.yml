@@ -50,6 +50,7 @@ jobs:
           const parserMatch = forms.match(/function parseFormsAiJson\(raw\)\{[\s\S]*?\n\}/);
           if (!parserMatch) throw new Error('ConfigKit Forms AI JSON parser is missing.');
           const parseFormsAiJson = new Function(parserMatch[0] + '; return parseFormsAiJson;')();
+          const fence = String.fromCharCode(96,96,96);
           const draft = parseFormsAiJson(fence + 'json\n{"title":"Smoke test","description":"","fields":[]}\n' + fence);
           if (draft.title !== 'Smoke test' || !Array.isArray(draft.fields)) throw new Error('ConfigKit Forms AI parser failed a valid JSON response.');
           for (const malformed of ['{"title":"broken","fields":[', '{"title":"extra","fields":[]} trailing']) {
