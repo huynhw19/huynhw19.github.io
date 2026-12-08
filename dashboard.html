@@ -1013,7 +1013,16 @@
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
                 const [payload, commitPayload] = await Promise.all([
-                  configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000),
+                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs?per_page=50', {
+                    cache: 'no-store',
+                    headers: { Accept: 'application/vnd.github+json' }
+                  }).then(response => {
+                    if (!response.ok) throw new Error('GitHub Actions API returned ' + response.status);
+                    return response.json();
+                  }).catch(error => {
+                    console.warn('Live deployment run lookup failed; using published snapshot.', error);
+                    return configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000);
+                  }),
                   fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/commits?sha=main&per_page=20', {
                     cache: 'no-store',
                     headers: { Accept: 'application/vnd.github+json' }
