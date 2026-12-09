@@ -27,15 +27,15 @@
 <button data-section="functions">⚡ Edge Functions</button>
 <button data-section="secrets">🗝️ Function Secrets</button>
 <button data-section="urls">🔗 Supabase URLs</button>
-<button data-section="connection">⚙️ Connection</button><button data-section="database">🗄️ Database</button><button data-section="storage">📦 Storage</button><button data-section="security">🛡️ Security</button><button data-section="monitoring">📊 Monitoring</button><button data-section="project">🔧 Project settings</button>
+<button data-section="connection">⚙️ Connection</button><button data-section="database">🗄️ Database</button><button data-section="storage">📦 Storage</button><button data-section="security">🛡️ Security</button><button data-section="monitoring">📊 Monitoring</button><button data-section="project">🔧 Project settings</button><button data-section="backups">💾 Backups</button>
 </nav>
 </aside>
 <main>
 <section class="hero">
 <span class="eyebrow">Owner only · Separate management page</span>
 <h1>Full Supabase Control</h1>
-<p class="muted">One owner-only home for Auth, database, storage, security, functions, logs and project settings.</p>
-<div id="page-status" class="status" role="status" aria-live="polite">Checking your owner session…</div>
+<p class="muted">One owner-only home for Auth, database, storage, security, functions, logs, project settings and backups.</p>
+<div id="page-status" class="status" role="status" aria-live="polite">Checking your owner session…</div><div class="toolbar"><input id="control-search" type="search" placeholder="Search all Supabase Control sections…"><span class="small muted">Search this page</span></div>
 </section>
 <section class="connect" id="connect-panel" hidden>
 <h2>Connect the Supabase Management API once</h2>
@@ -132,7 +132,7 @@
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
-  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.go)));
+  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.go)));\n  $("control-search").addEventListener("input",()=>{const q=$("control-search").value.trim().toLowerCase();document.querySelectorAll("[data-section]").forEach(b=>{const target=$("section-"+b.dataset.section);b.hidden=!!q&&!((b.textContent+" "+(target?.textContent||"")).toLowerCase().includes(q));});document.querySelectorAll(".section").forEach(sec=>{if(q){sec.classList.toggle("active",sec.textContent.toLowerCase().includes(q));}else sec.classList.remove("search-match");});if(q){const matches=[...document.querySelectorAll(".section")].filter(sec=>sec.textContent.toLowerCase().includes(q));document.querySelectorAll(".section").forEach(sec=>sec.classList.toggle("active",matches.includes(sec)));}else setSection("overview");});
   async function loadStatus(){
     const r=await call("status");connected=!!r.connected;
     $("connect-panel").hidden=connected;
