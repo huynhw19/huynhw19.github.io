@@ -146,6 +146,25 @@ Deno.serve(async (req: Request) => {
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
 
+    if (action === "update_oauth_provider") {
+      const provider = String(input?.provider || "").trim().toLowerCase();
+      const allowed = new Set(["apple","azure","bitbucket","discord","facebook","figma","github","gitlab","google","kakao","keycloak","linkedin_oidc","notion","slack","slack_oidc","spotify","twitch","twitter","x","workos","zoom"]);
+      if (!allowed.has(provider)) return reply(400, { error: "Unsupported OAuth provider." });
+      if (typeof input?.enabled !== "boolean") return reply(400, { error: "Choose whether this provider is enabled." });
+      const clientId = String(input?.client_id || "").trim();
+      if (!clientId) return reply(400, { error: "A client ID is required." });
+      const patch: Record<string, unknown> = {
+        ["external_" + provider + "_enabled"]: input.enabled,
+        ["external_" + provider + "_client_id"]: clientId
+      };
+      const clientSecret = String(input?.client_secret || "");
+      if (clientSecret.trim()) patch["external_" + provider + "_secret"] = clientSecret;
+      const providerUrl = String(input?.provider_url || "").trim();
+      if (["azure","bitbucket","gitlab","keycloak","workos"].includes(provider)) patch["external_" + provider + "_url"] = providerUrl;
+      const result = await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
+      return reply(200, { success: true, provider, result });
+    }
+
     if (action === "auth_config") {
       const config = await managementRequest(pat, "config/auth");
       const providerNames = Object.keys(config).filter((key) => key.startsWith("external_") && key.endsWith("_enabled"))
