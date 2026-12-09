@@ -65,6 +65,20 @@
     .ct-selected{margin-top:1rem;padding:.9rem;border-radius:.8rem;background:var(--paper);border:1px solid var(--line)}
     @media(max-width:520px){.ct-calendar{gap:.2rem}.ct-day{min-height:50px;padding:.3rem}.ct-day-number{font-size:.85rem}.ct-weekday{font-size:.72rem}}
 
+    .supabase-diagnostics{padding:1.2rem;margin:1rem 0 1.5rem}
+    .supabase-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:1rem 0}
+    .supabase-detail{border:1px solid var(--line);border-radius:.7rem;padding:.75rem;background:#fbfcfb;min-width:0}
+    .supabase-detail strong{display:block;font-size:.82rem;color:var(--muted);font-weight:650}
+    .supabase-detail span{display:block;overflow-wrap:anywhere;font-weight:700}
+    .supabase-toolbar{display:flex;gap:.55rem;flex-wrap:wrap;margin:.9rem 0}
+    .supabase-log-list{display:grid;gap:.6rem;margin:.75rem 0}
+    .supabase-log-entry{border:1px solid var(--line);border-left:4px solid #c58a27;border-radius:.65rem;padding:.7rem;background:#fff;min-width:0}
+    .supabase-log-entry.error{border-left-color:#c62828}
+    .supabase-log-entry strong{display:block;overflow-wrap:anywhere}
+    .supabase-log-entry small{display:block;color:var(--muted)}
+    .supabase-log-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9rem;overflow:auto;margin:.45rem 0 0;font-size:.82rem}
+    .supabase-log-empty{padding:.9rem;border:1px dashed var(--line);border-radius:.7rem;color:var(--muted)}
+
     .studio-tabs,.studio-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin:.8rem 0}
     .studio-tabs button[aria-pressed="true"]{background:var(--green-dark);color:white}
     .studio-actions button.secondary,.studio-tabs button:not([aria-pressed="true"]){background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -169,6 +183,31 @@
         <span id="account-type-badge" class="badge" hidden></span>
         <p id="account-label" class="muted"></p>
         <div id="workspace-details" class="workspace" hidden><strong>Work account workspace</strong><div id="workplace-label" class="muted"></div><small class="muted">This is a local profile label and does not provide employer-managed access.</small></div>
+      </section>
+
+      <section class="card supabase-diagnostics" id="configkit-supabase-diagnostics" aria-labelledby="supabase-diagnostics-title">
+        <span class="eyebrow">Connection details · Local diagnostics</span>
+        <h2 id="supabase-diagnostics-title">Supabase Details &amp; Error Log</h2>
+        <p class="muted">Verified project configuration plus errors detected by this browser. The publishable key and all session credentials stay hidden.</p>
+        <div class="supabase-detail-grid" aria-live="polite">
+          <div class="supabase-detail"><strong>Project</strong><span id="supabase-project-name">huynhw19's Project</span></div>
+          <div class="supabase-detail"><strong>Project reference</strong><span id="supabase-project-ref">gwhqnqzzlgslwgijkkpt</span></div>
+          <div class="supabase-detail"><strong>Project status</strong><span id="supabase-project-status">ACTIVE_HEALTHY · last verified</span></div>
+          <div class="supabase-detail"><strong>Region</strong><span id="supabase-project-region">ap-northeast-1</span></div>
+          <div class="supabase-detail"><strong>Postgres version</strong><span id="supabase-db-version">17.11.0.011</span></div>
+          <div class="supabase-detail"><strong>API URL</strong><span id="supabase-api-url">https://gwhqnqzzlgslwgijkkpt.supabase.co</span></div>
+          <div class="supabase-detail"><strong>Browser configuration</strong><span id="supabase-config-state">Checking…</span></div>
+          <div class="supabase-detail"><strong>Connection test</strong><span id="supabase-connection-state">Not tested yet</span></div>
+        </div>
+        <div class="supabase-toolbar">
+          <button type="button" id="supabase-test-connection">Test Supabase connection</button>
+          <button type="button" id="supabase-copy-diagnostics">Copy diagnostics</button>
+          <button type="button" id="supabase-clear-log">Clear local error log</button>
+          <a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/logs/explorer" target="_blank" rel="noopener">Open Supabase server logs ↗</a>
+        </div>
+        <h3>Browser error log <span id="supabase-log-count" class="muted"></span></h3>
+        <p class="muted">Records JavaScript errors, unhandled promise rejections, and failed Supabase API requests on this device (up to 50 entries). These are not the project's private server logs.</p>
+        <div id="supabase-log-list" class="supabase-log-list" aria-live="polite"><div class="supabase-log-empty">No browser errors recorded.</div></div>
       </section>
 
       <section class="card smoke-test-panel" id="configkit-smoke-test" aria-labelledby="smoke-test-title" hidden>
@@ -486,6 +525,100 @@
   <footer><span>ConfigKit · Independent mobileconfig builder demo</span> · <a href="safety.html">Safety &amp; contact</a></footer>
   <script src="auth-config.js?v=auth-activity-20261205"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+
+  <script>
+    // Local diagnostics only: never record auth headers, tokens, passwords, or request bodies.
+    (() => {
+      const config = window.CONFIGKIT_AUTH || {};
+      const STORAGE_KEY = 'configkit.supabase.diagnostics.v1';
+      const MAX_ENTRIES = 50;
+      const clean = value => String(value ?? '').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,'[email]').replace(/Bearer\\s+[^\\s"'<>]+/gi,'Bearer [redacted]').replace(/(eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)/g,'[token]').slice(0,1200);
+      const read = () => { try { const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); return Array.isArray(value)?value.slice(-MAX_ENTRIES):[]; } catch (_) { return []; } };
+      let entries = read();
+      const save = () => { try { localStorage.setItem(STORAGE_KEY,JSON.stringify(entries.slice(-MAX_ENTRIES))); } catch (_) {} };
+      const log = (type,message,detail='') => {
+        entries.push({time:new Date().toISOString(),type:clean(type),message:clean(message),detail:clean(detail)});
+        entries=entries.slice(-MAX_ENTRIES); save(); render();
+      };
+      const render = () => {
+        const root=document.getElementById('supabase-log-list');
+        if(!root)return;
+        const count=document.getElementById('supabase-log-count');
+        if(count)count.textContent='('+entries.length+')';
+        root.replaceChildren();
+        if(!entries.length){const empty=document.createElement('div');empty.className='supabase-log-empty';empty.textContent='No browser errors recorded.';root.append(empty);return;}
+        for(const item of [...entries].reverse()){
+          const row=document.createElement('article');row.className='supabase-log-entry'+(/error|failed|rejection/i.test(item.type)?' error':'');
+          const title=document.createElement('strong');title.textContent=item.type+': '+item.message;
+          const time=document.createElement('small');time.textContent=new Date(item.time).toLocaleString();
+          row.append(title,time);
+          if(item.detail){const detail=document.createElement('pre');detail.textContent=item.detail;row.append(detail);}
+          root.append(row);
+        }
+      };
+      window.CONFIGKIT_DIAGNOSTICS = window.CONFIGKIT_DIAGNOSTICS || {};
+      window.CONFIGKIT_DIAGNOSTICS.logError = (label,error) => log('App error',label,error?.message||error||'');
+      window.addEventListener('error',event=>log('JavaScript error',event.message||'Unknown script error',(event.filename||'')+(event.lineno?':'+event.lineno:'')));
+      window.addEventListener('unhandledrejection',event=>log('Unhandled promise rejection',event.reason?.message||String(event.reason||'Unknown rejection')));
+      const nativeFetch=window.fetch.bind(window);
+      window.fetch=(resource,options={})=>{
+        const raw=typeof resource==='string'?resource:resource?.url||'';
+        const method=String(options?.method||resource?.method||'GET').toUpperCase();
+        return nativeFetch(resource,options).then(response=>{
+          let isProjectApi=false;
+          try{isProjectApi=new URL(raw,location.href).hostname==='gwhqnqzzlgslwgijkkpt.supabase.co';}catch(_){}
+          if(isProjectApi&&!response.ok){
+            const path=new URL(raw,location.href).pathname;
+            response.clone().text().then(body=>{
+              let detail='';
+              try{const parsed=JSON.parse(body);detail=[parsed.code,parsed.message,parsed.msg,parsed.error_description].filter(Boolean).join(' · ');}catch(_){detail=body.slice(0,500);}
+              log('Supabase API '+response.status,method+' '+path,detail||response.statusText);
+            }).catch(()=>log('Supabase API '+response.status,method+' '+path,response.statusText));
+          }
+          return response;
+        }).catch(error=>{
+          try{if(new URL(raw,location.href).hostname==='gwhqnqzzlgslwgijkkpt.supabase.co')log('Supabase network error',method+' '+new URL(raw,location.href).pathname,error?.message||String(error));}catch(_){}
+          throw error;
+        });
+      };
+      const configState=document.getElementById('supabase-config-state');
+      const apiUrl=document.getElementById('supabase-api-url');
+      const configured=!!(config.supabaseUrl&&config.supabaseAnonKey&&window.supabase?.createClient);
+      if(configState)configState.textContent=configured?'Ready · publishable key present (hidden)':'Missing Supabase URL, key, or SDK';
+      if(apiUrl&&config.supabaseUrl)apiUrl.textContent=config.supabaseUrl;
+      const connection=document.getElementById('supabase-connection-state');
+      document.getElementById('supabase-test-connection')?.addEventListener('click',async()=>{
+        const button=document.getElementById('supabase-test-connection');
+        button.disabled=true;if(connection)connection.textContent='Testing…';
+        try{
+          const client=config.getClient?config.getClient():window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);
+          const {data:sessionData,error:sessionError}=await client.auth.getSession();
+          if(sessionError)throw sessionError;
+          const session=sessionData?.session;
+          if(!session)throw new Error('Supabase responded, but no signed-in session was found.');
+          const {data:userData,error:userError}=await client.auth.getUser();
+          if(userError)throw userError;
+          if(!userData?.user)throw new Error('Supabase did not return the signed-in user.');
+          if(connection)connection.textContent='Connected · authenticated user verified';
+          log('Connection test','Supabase Auth responded successfully','Authenticated user verified; account details and tokens were not copied.');
+        }catch(error){
+          if(connection)connection.textContent='Failed · '+clean(error?.message||String(error));
+          log('Connection test failed',error?.message||String(error),error?.code||error?.status||'');
+        }finally{button.disabled=false;}
+      });
+      document.getElementById('supabase-copy-diagnostics')?.addEventListener('click',async()=>{
+        const report={project:{name:"huynhw19's Project",ref:"gwhqnqzzlgslwgijkkpt",status:"ACTIVE_HEALTHY (last verified)",region:"ap-northeast-1",postgres:"17.11.0.011",api_url:config.supabaseUrl||''},browser:{user_agent:navigator.userAgent,language:navigator.language,online:navigator.onLine,checked_at:new Date().toISOString(),connection:connection?.textContent||'Not tested'},errors:entries};
+        const output=JSON.stringify(report,null,2);
+        try{await navigator.clipboard.writeText(output);alert('Diagnostics copied. Paste the report into ChatGPT when you need help.');}
+        catch(_){const area=document.createElement('textarea');area.value=output;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const copied=document.execCommand('copy');area.remove();alert(copied?'Diagnostics copied. Paste the report into ChatGPT when you need help.':'Could not copy automatically.');}
+      });
+      document.getElementById('supabase-clear-log')?.addEventListener('click',()=>{
+        if(!confirm('Clear the browser error log saved on this device?'))return;
+        entries=[];save();render();
+      });
+      render();
+    })();
+  </script>
   <script>
     (() => {
       const status = document.getElementById('status');
