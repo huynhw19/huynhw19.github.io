@@ -642,6 +642,15 @@
           const time=document.createElement('small');time.textContent=new Date(item.created_at).toLocaleString()+' · User ID: '+item.user_id+' · '+(item.page_path||'page not recorded');
           row.append(title,time);
           if(item.detail){const detail=document.createElement('pre');detail.textContent=item.detail;row.append(detail);}
+          const remove=document.createElement('button');remove.type='button';remove.textContent='Remove fixed error';remove.setAttribute('aria-label','Remove this shared browser error');remove.addEventListener('click',async()=>{
+            if(!confirm('Remove this error from the shared ConfigKit diagnostics? This only removes the log entry, not the underlying issue.'))return;
+            remove.disabled=true;remove.textContent='Removing…';
+            const {error}=await diagnosticsClient.from('configkit_browser_error_logs').delete().eq('id',item.id);
+            if(error){remove.disabled=false;remove.textContent='Remove fixed error';if(status)status.textContent='Could not remove error: '+clean(error.message);return;}
+            if(status)status.textContent='Error log entry removed.';
+            await refreshOwnerLogs();
+          });
+          row.append(remove);
           root.append(row);
         }
       };
@@ -669,6 +678,10 @@
           const time=document.createElement('small');time.textContent=new Date(item.time).toLocaleString();
           row.append(title,time);
           if(item.detail){const detail=document.createElement('pre');detail.textContent=item.detail;row.append(detail);}
+          const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove this local error log entry');remove.addEventListener('click',()=>{
+            entries=entries.filter(entry=>entry!==item);save();render();
+          });
+          row.append(remove);
           root.append(row);
         }
       };
