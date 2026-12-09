@@ -96,6 +96,10 @@
     .owner-sql-editor textarea{width:100%;min-height:320px;resize:vertical;font: .88rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;padding:.8rem;border:1px solid var(--line);border-radius:.65rem}
     .owner-sql-toolbar{display:flex;gap:.55rem;flex-wrap:wrap;margin:.8rem 0}
     .owner-sql-status{padding:.7rem;border-radius:.65rem;background:#f5f7f5;color:var(--muted);overflow-wrap:anywhere}
+    .owner-sql-runner{display:grid;gap:.55rem;margin:1rem 0;padding:.85rem;border:1px solid var(--line);border-radius:.75rem;background:#f8faf8}
+    .owner-sql-runner select{width:100%;max-width:420px;min-height:42px;padding:.5rem;border:1px solid var(--line);border-radius:.6rem;font:inherit}
+    .owner-sql-confirm{display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap}
+    .owner-sql-results{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;padding:.8rem;border-radius:.6rem;background:#17221c;color:#e7f3ea;font:.82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
     .owner-sql-activity{display:grid;gap:.55rem;margin:.8rem 0}
     .owner-sql-activity article{border:1px solid var(--line);border-left:4px solid #b9c8bf;border-radius:.6rem;padding:.7rem;overflow-wrap:anywhere}
     .owner-sql-activity article.error{border-left-color:#c62828}
@@ -240,7 +244,7 @@
       <section class="card owner-sql-studio" id="configkit-owner-sql-studio" hidden aria-labelledby="owner-sql-title">
         <span class="eyebrow">Owner only · Supabase SQL files</span>
         <h2 id="owner-sql-title">Supabase SQL Studio</h2>
-        <p class="muted">Create and manage SQL files saved securely in your Supabase project. Open a file, edit it, and save your changes. To execute SQL, the editor opens Supabase's SQL Editor with your query copied; review it there and press Run yourself. This avoids giving the public website unrestricted database-administrator access.</p>
+        <p class="muted">Create, edit, and run SQL directly inside ConfigKit. Read queries show their results here. Database-changing statements require change mode and an explicit confirmation. The server verifies the signed-in owner and keeps the database administrator key off this website.</p>
         <div class="owner-sql-toolbar">
           <button type="button" id="owner-sql-new">New SQL file</button>
           <button type="button" id="owner-sql-refresh">Refresh files</button>
@@ -268,7 +272,14 @@
             <textarea id="owner-sql-content" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Create or open a SQL file to start…" disabled></textarea>
             <div class="owner-sql-toolbar">
               <button type="button" id="owner-sql-save" disabled>Save file</button>\n              <button type="button" id="owner-sql-save-copy" disabled>Save as new Supabase SQL file</button>
-              <button type="button" id="owner-sql-copy-run" disabled>Open SQL Editor &amp; copy query</button>
+            </div>
+            <div class="owner-sql-runner">
+              <label for="owner-sql-run-mode"><strong>Run mode</strong></label>
+              <select id="owner-sql-run-mode"><option value="read">Read only · inspect data</option><option value="change">Change database · write or alter</option></select>
+              <label class="owner-sql-confirm" id="owner-sql-confirm-wrap" hidden><input type="checkbox" id="owner-sql-confirm-change"> I understand this query can permanently change or delete database information.</label>
+              <button type="button" id="owner-sql-run" disabled>Run SQL in ConfigKit</button>
+              <p class="muted">Read mode accepts SELECT, VALUES, SHOW, EXPLAIN, and TABLE statements. Change mode can alter or delete data and database objects. Review carefully before running.</p>
+              <pre id="owner-sql-results" class="owner-sql-results" aria-live="polite">Query results will appear here.</pre>
             </div>
             <p id="owner-sql-status" class="owner-sql-status" role="status" aria-live="polite">Checking owner access…</p>
           </div>
@@ -2046,8 +2057,8 @@
         if(error)throw error;files=data||[];renderFiles();
         if(active){active=files.find(f=>f.id===active.id)||null;if(active)fillEditor(active);else clearEditor();}
       };
-      const fillEditor=file=>{$('owner-sql-name').disabled=false;$('owner-sql-content').disabled=false;$('owner-sql-save').disabled=!!file.id?.startsWith?.('source:');$('owner-sql-copy-run').disabled=false;$('owner-sql-save-copy').disabled=false;$('owner-sql-name').value=file.name;$('owner-sql-content').value=normalizeText(file.sql_text||'');};
-      const clearEditor=()=>{active=null;$('owner-sql-name').value='';$('owner-sql-content').value='';$('owner-sql-name').disabled=true;$('owner-sql-content').disabled=true;$('owner-sql-save').disabled=true;$('owner-sql-save-copy').disabled=true;$('owner-sql-copy-run').disabled=true;renderFiles();};
+      const fillEditor=file=>{$('owner-sql-name').disabled=false;$('owner-sql-content').disabled=false;$('owner-sql-save').disabled=!!file.id?.startsWith?.('source:');$('owner-sql-save-copy').disabled=false;$('owner-sql-run').disabled=false;$('owner-sql-name').value=file.name;$('owner-sql-content').value=normalizeText(file.sql_text||'');};
+      const clearEditor=()=>{active=null;$('owner-sql-name').value='';$('owner-sql-content').value='';$('owner-sql-name').disabled=true;$('owner-sql-content').disabled=true;$('owner-sql-save').disabled=true;$('owner-sql-save-copy').disabled=true;$('owner-sql-run').disabled=true;renderFiles();};
       const openFile=async file=>{active=file;fillEditor(file);renderFiles();say('Opened '+file.name+'.');await log('opened','File opened.');};
       const loadActivity=async()=>{
         const root=$('owner-sql-activity');const {data,error}=await db.from('configkit_owner_sql_activity').select('id,file_name,event_type,detail,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(50);
@@ -2072,6 +2083,24 @@
         try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(sql);else{const temp=document.createElement('textarea');temp.value=sql;document.body.append(temp);temp.select();if(!document.execCommand('copy'))throw new Error('Clipboard copy was blocked.');temp.remove();}
           say('SQL copied. In the Supabase SQL Editor tab, paste if needed, review the query, then press Run. ConfigKit does not execute SQL directly.');await log('copied_to_editor','Query copied to clipboard and Supabase SQL Editor opened. The query has not been executed.');
         }catch(e){say('Could not copy SQL: '+safeError(e),true);await log('error',safeError(e));if(win)win.close();}
+      });
+      $('owner-sql-run-mode').addEventListener('change',()=>{const changing=$('owner-sql-run-mode').value==='change';$('owner-sql-confirm-wrap').hidden=!changing;$('owner-sql-confirm-change').checked=false;});
+      $('owner-sql-run').addEventListener('click',async()=>{
+        const sql=$('owner-sql-content').value.trim(),mode=$('owner-sql-run-mode').value,confirmed=$('owner-sql-confirm-change').checked;
+        if(!active||!sql){say('Open a SQL file and enter a query first.',true);return;}
+        if(mode==='change'&&(!confirmed||!confirm('Run this database-changing SQL now? It may permanently modify or delete data or database objects.'))){say('Change query was not run. Confirmation is required.');return;}
+        const button=$('owner-sql-run'),output=$('owner-sql-results');button.disabled=true;output.textContent='Running query…';
+        try{
+          const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+          const session=sessionData?.session;if(!session?.access_token)throw new Error('Your session has expired. Sign in again.');
+          const response=await fetch(config.supabaseUrl+'/functions/v1/configkit-owner-sql-runner',{method:'POST',headers:{'Content-Type':'application/json','apikey':config.supabaseAnonKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({sql,mode,confirmed})});
+          const payload=await response.json().catch(()=>({error:'The SQL runner returned an unreadable response.'}));
+          if(!response.ok||!payload.success)throw new Error(payload.error||'SQL execution failed.');
+          output.textContent=JSON.stringify(payload.result,null,2);
+          say(mode==='read'?'Read query completed.':'Change query completed. Review the result below.');
+          if(mode==='change')$('owner-sql-confirm-change').checked=false;
+        }catch(e){output.textContent='ERROR: '+safeError(e);say('SQL query failed: '+safeError(e),true);await log('error','SQL runner: '+safeError(e));}
+        finally{button.disabled=!active;}
       });
       (async()=>{try{if(!db)throw new Error('Supabase client is not configured.');const {data,error}=await db.auth.getUser();if(error)throw error;user=data.user;if(!user||user.id!==OWNER){panel.hidden=true;return;}panel.hidden=false;await refresh();await loadSourceFiles();}catch(e){panel.hidden=true;console.warn('Owner SQL Studio unavailable:',safeError(e));}})();
     })();
