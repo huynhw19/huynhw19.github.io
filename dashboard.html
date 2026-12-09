@@ -208,6 +208,15 @@
         <h3>Browser error log <span id="supabase-log-count" class="muted"></span></h3>
         <p class="muted">Records JavaScript errors, unhandled promise rejections, and failed Supabase API requests on this device (up to 50 entries). These are not the project's private server logs.</p>
         <div id="supabase-log-list" class="supabase-log-list" aria-live="polite"><div class="supabase-log-empty">No browser errors recorded.</div></div>
+        <section id="supabase-owner-logs" hidden aria-labelledby="supabase-owner-logs-title">
+          <h3 class="section-title" id="supabase-owner-logs-title">Owner view · All users' browser error logs</h3>
+          <p class="muted">Only the ConfigKit owner can read these shared diagnostics. Entries contain sanitized error summaries and page paths, not passwords, session tokens, request headers, or request bodies.</p>
+          <div class="supabase-toolbar">
+            <button type="button" id="supabase-owner-logs-refresh">Refresh all-user logs</button>
+            <span id="supabase-owner-logs-status" class="muted" role="status" aria-live="polite">Waiting for owner verification…</span>
+          </div>
+          <div id="supabase-owner-logs-list" class="supabase-log-list" aria-live="polite"><div class="supabase-log-empty">Owner access is being checked.</div></div>
+        </section>
       </section>
 
       <section class="card smoke-test-panel" id="configkit-smoke-test" aria-labelledby="smoke-test-title" hidden>
@@ -536,9 +545,54 @@
       const read = () => { try { const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); return Array.isArray(value)?value.slice(-MAX_ENTRIES):[]; } catch (_) { return []; } };
       let entries = read();
       const save = () => { try { localStorage.setItem(STORAGE_KEY,JSON.stringify(entries.slice(-MAX_ENTRIES))); } catch (_) {} };
+      let diagnosticsClient = null;
+      let diagnosticsUserId = null;
+      let ownerVerified = false;
       const log = (type,message,detail='') => {
-        entries.push({time:new Date().toISOString(),type:clean(type),message:clean(message),detail:clean(detail)});
+        const item={time:new Date().toISOString(),type:clean(type),message:clean(message),detail:clean(detail),uploaded:false};
+        entries.push(item);
         entries=entries.slice(-MAX_ENTRIES); save(); render();
+        if(diagnosticsClient && diagnosticsUserId) uploadPending();
+      };
+      const uploadPending = async () => {
+        if(!diagnosticsClient || !diagnosticsUserId) return;
+        for(const item of entries.filter(entry=>!entry.uploaded)){
+          const {error}=await diagnosticsClient.from('configkit_browser_error_logs').insert({
+            user_id:diagnosticsUserId,
+            event_type:item.type,
+            message:item.message,
+            detail:item.detail,
+            page_path:location.pathname.slice(0,300)
+          });
+          if(error) return;
+          item.uploaded=true;
+          save();
+        }
+      };
+      const renderOwnerLogs = rows => {
+        const root=document.getElementById('supabase-owner-logs-list');
+        if(!root)return;
+        root.replaceChildren();
+        if(!rows?.length){const empty=document.createElement('div');empty.className='supabase-log-empty';empty.textContent='No shared browser errors have been reported.';root.append(empty);return;}
+        for(const item of rows){
+          const row=document.createElement('article');row.className='supabase-log-entry'+(/error|failed|rejection/i.test(item.event_type)?' error':'');
+          const title=document.createElement('strong');title.textContent=item.event_type+': '+item.message;
+          const time=document.createElement('small');time.textContent=new Date(item.created_at).toLocaleString()+' · User ID: '+item.user_id+' · '+(item.page_path||'page not recorded');
+          row.append(title,time);
+          if(item.detail){const detail=document.createElement('pre');detail.textContent=item.detail;row.append(detail);}
+          root.append(row);
+        }
+      };
+      const refreshOwnerLogs = async () => {
+        const status=document.getElementById('supabase-owner-logs-status');
+        if(!ownerVerified || !diagnosticsClient){if(status)status.textContent='Owner access is not available.';return;}
+        if(status)status.textContent='Loading shared logs…';
+        const {data,error}=await diagnosticsClient.from('configkit_browser_error_logs')
+          .select('id,user_id,event_type,message,detail,page_path,created_at')
+          .order('created_at',{ascending:false}).limit(100);
+        if(error){if(status)status.textContent='Could not load logs: '+clean(error.message);return;}
+        renderOwnerLogs(data||[]);
+        if(status)status.textContent='Showing latest '+(data||[]).length+' entries (maximum 100).';
       };
       const render = () => {
         const root=document.getElementById('supabase-log-list');
@@ -558,6 +612,16 @@
       };
       window.CONFIGKIT_DIAGNOSTICS = window.CONFIGKIT_DIAGNOSTICS || {};
       window.CONFIGKIT_DIAGNOSTICS.logError = (label,error) => log('App error',label,error?.message||error||'');
+      window.CONFIGKIT_DIAGNOSTICS.setSession = (client,userId,isOwner) => {
+        diagnosticsClient=client;
+        diagnosticsUserId=userId;
+        ownerVerified=!!isOwner && userId==='dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
+        const panel=document.getElementById('supabase-owner-logs');
+        if(panel)panel.hidden=!ownerVerified;
+        uploadPending();
+        if(ownerVerified)refreshOwnerLogs();
+      };
+      document.getElementById('supabase-owner-logs-refresh')?.addEventListener('click',refreshOwnerLogs);
       window.addEventListener('error',event=>log('JavaScript error',event.message||'Unknown script error',(event.filename||'')+(event.lineno?':'+event.lineno:'')));
       window.addEventListener('unhandledrejection',event=>log('Unhandled promise rejection',event.reason?.message||String(event.reason||'Unknown rejection')));
       const nativeFetch=window.fetch.bind(window);
@@ -906,6 +970,7 @@
           const name = metadata.display_name || metadata.full_name || metadata.name || metadata.preferred_username;
           const type = metadata.account_type || 'personal';
           const isOwnerTester = user.id === 'dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
+          window.CONFIGKIT_DIAGNOSTICS?.setSession(client,user.id,isOwnerTester);
           // Cache GitHub responses across owner panels to prevent unauthenticated API quota exhaustion.
           const configkitGithubJson = async (url, cacheKey, ttl = 300000) => {
             let cached = null;
