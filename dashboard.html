@@ -245,7 +245,7 @@
           <button type="button" id="owner-sql-rename" disabled>Rename</button>
           <button type="button" id="owner-sql-delete" disabled>Delete</button>
         </div>
-        <div class="owner-sql-layout">
+        <h3>SQL source files</h3>\n        <p class="muted">Browse every .sql file tracked in the ConfigKit repository, including Supabase migrations. Open a source file to edit a copy in your Supabase workspace, or visit its repository source. Saving a copy here does not rewrite an already-applied migration.</p>\n        <div class="owner-sql-toolbar">\n          <input id="owner-sql-source-search" type="search" placeholder="Search SQL source files…" aria-label="Search SQL source files">\n          <button type="button" id="owner-sql-source-refresh">Load all SQL source files</button>\n          <a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/sql/new" target="_blank" rel="noopener">Visit Supabase SQL Editor</a>\n        </div>\n        <p id="owner-sql-source-status" class="muted" role="status" aria-live="polite">Source files have not been loaded yet.</p>\n        <div id="owner-sql-source-list" class="owner-sql-source-list"><p class="muted">Select “Load all SQL source files”.</p></div>\n        <div class="owner-sql-layout">
           <div class="owner-sql-files">
             <strong>SQL files</strong>
             <div id="owner-sql-file-list" aria-live="polite"><p class="muted">Loading your files…</p></div>
@@ -256,7 +256,7 @@
             <label for="owner-sql-content"><strong>SQL content</strong></label>
             <textarea id="owner-sql-content" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Create or open a SQL file to start…" disabled></textarea>
             <div class="owner-sql-toolbar">
-              <button type="button" id="owner-sql-save" disabled>Save file</button>
+              <button type="button" id="owner-sql-save" disabled>Save file</button>\n              <button type="button" id="owner-sql-save-copy" disabled>Save as new Supabase SQL file</button>
               <button type="button" id="owner-sql-copy-run" disabled>Open SQL Editor &amp; copy query</button>
             </div>
             <p id="owner-sql-status" class="owner-sql-status" role="status" aria-live="polite">Checking owner access…</p>
@@ -266,7 +266,8 @@
         <p class="muted">Shows file-management actions and errors. SQL text is not copied into the activity log.</p>
         <div id="owner-sql-activity" class="owner-sql-activity" aria-live="polite"><p class="muted">Loading activity…</p></div>
       </section>
-\n      <section class="card smoke-test-panel" id="configkit-smoke-test" aria-labelledby="smoke-test-title" hidden>
+
+      <section class="card smoke-test-panel" id="configkit-smoke-test" aria-labelledby="smoke-test-title" hidden>
         <span class="eyebrow">Owner only · GitHub Actions</span>
         <h2 id="smoke-test-title">ConfigKit Smoke Test</h2>
         <p id="smoke-test-state" class="smoke-test-state" role="status" aria-live="polite">Checking latest run…</p>
@@ -1989,7 +1990,7 @@
       if(!panel)return;
       const config=window.CONFIGKIT_AUTH||{};
       const db=config.getClient?config.getClient():(config.supabaseUrl&&config.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}}):null);
-      let user=null,files=[],active=null,loading=false;
+      let user=null,files=[],active=null,loading=false,sourceFiles=[];
       const say=(message,error=false)=>{ $('owner-sql-status').textContent=message; $('owner-sql-status').style.color=error?'var(--red)':'var(--green-dark)'; };
       const safeError=e=>String(e?.message||e||'Unknown error').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]').slice(0,1200);
       const log=async(type,detail='',file=active)=>{
@@ -2000,15 +2001,15 @@
         const root=$('owner-sql-file-list');root.replaceChildren();
         if(!files.length){const p=document.createElement('p');p.className='muted';p.textContent='No SQL files yet. Select New SQL file to create one.';root.append(p);}
         files.forEach(file=>{const b=document.createElement('button');b.type='button';b.className='owner-sql-file';b.textContent=file.name;b.setAttribute('aria-current',String(active?.id===file.id));b.addEventListener('click',()=>openFile(file));root.append(b);});
-        $('owner-sql-rename').disabled=!active;$('owner-sql-delete').disabled=!active;
+        $('owner-sql-rename').disabled=!active;$('owner-sql-delete').disabled=!active;$('owner-sql-save-copy').disabled=!$('owner-sql-content').value.trim();
       };
       const loadFiles=async()=>{
         const {data,error}=await db.from('configkit_owner_sql_files').select('id,name,sql_text,created_at,updated_at').eq('owner_id',user.id).order('updated_at',{ascending:false}).limit(200);
         if(error)throw error;files=data||[];renderFiles();
         if(active){active=files.find(f=>f.id===active.id)||null;if(active)fillEditor(active);else clearEditor();}
       };
-      const fillEditor=file=>{$('owner-sql-name').disabled=false;$('owner-sql-content').disabled=false;$('owner-sql-save').disabled=false;$('owner-sql-copy-run').disabled=false;$('owner-sql-name').value=file.name;$('owner-sql-content').value=file.sql_text||'';};
-      const clearEditor=()=>{active=null;$('owner-sql-name').value='';$('owner-sql-content').value='';$('owner-sql-name').disabled=true;$('owner-sql-content').disabled=true;$('owner-sql-save').disabled=true;$('owner-sql-copy-run').disabled=true;renderFiles();};
+      const fillEditor=file=>{$('owner-sql-name').disabled=false;$('owner-sql-content').disabled=false;$('owner-sql-save').disabled= !file.id?.startsWith?.('source:');$('owner-sql-copy-run').disabled=false;$('owner-sql-save-copy').disabled=false;$('owner-sql-name').value=file.name;$('owner-sql-content').value=normalizeText(file.sql_text||'');};
+      const clearEditor=()=>{active=null;$('owner-sql-name').value='';$('owner-sql-content').value='';$('owner-sql-name').disabled=true;$('owner-sql-content').disabled=true;$('owner-sql-save').disabled=true;$('owner-sql-save-copy').disabled=true;$('owner-sql-copy-run').disabled=true;renderFiles();};
       const openFile=async file=>{active=file;fillEditor(file);renderFiles();say('Opened '+file.name+'.');await log('opened','File opened.');};
       const loadActivity=async()=>{
         const root=$('owner-sql-activity');const {data,error}=await db.from('configkit_owner_sql_activity').select('id,file_name,event_type,detail,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(50);
@@ -2021,7 +2022,7 @@
       $('owner-sql-save').addEventListener('click',async()=>{if(!active)return;const name=$('owner-sql-name').value.trim(),sql=$('owner-sql-content').value;if(!name||name.length>120){say('Enter a file name between 1 and 120 characters.',true);return;}try{const {data,error}=await db.from('configkit_owner_sql_files').update({name,sql_text:sql,updated_at:new Date().toISOString()}).eq('id',active.id).eq('owner_id',user.id).select('id,name,sql_text,created_at,updated_at').single();if(error)throw error;active=data;await loadFiles();fillEditor(data);renderFiles();say('Saved '+name+'.');await log('saved','SQL file saved.',data);}catch(e){say('Could not save file: '+safeError(e),true);await log('error',safeError(e));}});
       $('owner-sql-rename').addEventListener('click',async()=>{if(!active)return;const name=prompt('New SQL file name:',active.name);if(name===null)return;const clean=name.trim();if(!clean||clean.length>120){say('Enter a file name between 1 and 120 characters.',true);return;}try{const {data,error}=await db.from('configkit_owner_sql_files').update({name:clean,updated_at:new Date().toISOString()}).eq('id',active.id).eq('owner_id',user.id).select('id,name,sql_text,created_at,updated_at').single();if(error)throw error;active=data;await loadFiles();fillEditor(data);say('Renamed file to '+clean+'.');await log('renamed','File renamed.',data);}catch(e){say('Could not rename file: '+safeError(e),true);await log('error',safeError(e));}});
       $('owner-sql-delete').addEventListener('click',async()=>{if(!active)return;if(!confirm('Delete '+active.name+'? This cannot be undone.'))return;const old=active;try{const {error}=await db.from('configkit_owner_sql_files').delete().eq('id',old.id).eq('owner_id',user.id);if(error)throw error;active=null;clearEditor();await loadFiles();say('Deleted '+old.name+'.');await log('deleted','SQL file deleted.',old);}catch(e){say('Could not delete file: '+safeError(e),true);await log('error',safeError(e),old);}});
-      $('owner-sql-refresh').addEventListener('click',refresh);
+      $('owner-sql-refresh').addEventListener('click',refresh);\n      const renderSourceFiles=()=>{const root=$('owner-sql-source-list');root.replaceChildren();const term=$('owner-sql-source-search').value.trim().toLowerCase();const visible=sourceFiles.filter(x=>x.path.toLowerCase().includes(term));if(!visible.length){const p=document.createElement('p');p.className='muted';p.textContent=sourceFiles.length?'No matching SQL files.':'No SQL source files loaded.';root.append(p);return;}visible.forEach(entry=>{const row=document.createElement('div');row.className='owner-sql-source-item';const label=document.createElement('code');label.textContent=entry.path;const actions=document.createElement('div');const open=document.createElement('button');open.type='button';open.textContent='Open & edit copy';open.addEventListener('click',()=>loadSourceFile(entry));const visit=document.createElement('button');visit.type='button';visit.textContent='Visit source';visit.addEventListener('click',()=>window.open(entry.html_url,'_blank','noopener'));actions.append(open,visit);row.append(label,actions);root.append(row);});};\n      const loadSourceFile=async entry=>{try{say('Loading '+entry.path+'…');const response=await fetch(entry.download_url);if(!response.ok)throw new Error('Source download returned HTTP '+response.status);const sql=normalizeText(await response.text());active={id:'source:'+entry.path,name:entry.path.split('/').pop(),sql_text:sql};fillEditor(active);$('owner-sql-save').disabled=true;$('owner-sql-save-copy').disabled=false;say('Loaded source copy: '+entry.path+'. Edit it, then choose “Save as new Supabase SQL file” to store your editable copy.');await log('source_opened','Opened repository SQL source '+entry.path+'.');}catch(e){say('Could not open source file: '+safeError(e),true);await log('error',safeError(e));}};\n      const loadSourceFiles=async()=>{const status=$('owner-sql-source-status');status.textContent='Loading repository SQL file index…';try{const response=await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/git/trees/main?recursive=1',{headers:{Accept:'application/vnd.github+json'}});if(!response.ok)throw new Error('GitHub file index returned HTTP '+response.status);const tree=await response.json();if(tree.truncated)throw new Error('Repository file index was truncated; not all SQL files can be guaranteed.');sourceFiles=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.toLowerCase().endsWith('.sql')).map(x=>({path:x.path,html_url:'https://github.com/huynhw19/huynhw19.github.io/blob/main/'+x.path.split('/').map(encodeURIComponent).join('/'),download_url:'https://raw.githubusercontent.com/huynhw19/huynhw19.github.io/main/'+x.path.split('/').map(encodeURIComponent).join('/')})).sort((a,b)=>a.path.localeCompare(b.path));renderSourceFiles();status.textContent='Loaded '+sourceFiles.length+' SQL source files from the repository. These include migration source files; Supabase migration history is separate.';await log('source_index_loaded','Loaded '+sourceFiles.length+' repository SQL source files.');}catch(e){status.textContent='Could not load SQL source files: '+safeError(e);await log('error',safeError(e));}};\n      $('owner-sql-source-refresh').addEventListener('click',loadSourceFiles);$('owner-sql-source-search').addEventListener('input',renderSourceFiles);\n      $('owner-sql-save-copy').addEventListener('click',async()=>{const name=$('owner-sql-name').value.trim(),sql=normalizeText($('owner-sql-content').value);if(!name||!sql.trim()){say('Enter a file name and SQL content first.',true);return;}try{const {data,error}=await db.from('configkit_owner_sql_files').insert({owner_id:user.id,name:name.split('/').pop(),sql_text:sql}).select('id,name,sql_text,created_at,updated_at').single();if(error)throw error;active=data;await loadFiles();fillEditor(data);renderFiles();say('Saved a new editable Supabase SQL workspace copy: '+data.name+'.');await log('source_saved_as_copy','Saved source SQL as a new workspace file.',data);}catch(e){say('Could not save SQL copy: '+safeError(e),true);await log('error',safeError(e));}});
       $('owner-sql-copy-run').addEventListener('click',async()=>{
         if(!active)return;const sql=$('owner-sql-content').value;if(!sql.trim()){say('This SQL file is empty.',true);return;}
         const win=window.open('https://supabase.com/dashboard/project/'+PROJECT+'/sql/new','_blank','noopener');
@@ -2032,5 +2033,6 @@
       (async()=>{try{if(!db)throw new Error('Supabase client is not configured.');const {data,error}=await db.auth.getUser();if(error)throw error;user=data.user;if(!user||user.id!==OWNER){panel.hidden=true;return;}panel.hidden=false;await refresh();}catch(e){panel.hidden=true;console.warn('Owner SQL Studio unavailable:',safeError(e));}})();
     })();
   </script>
-\n</body>
+
+</body>
 </html>
