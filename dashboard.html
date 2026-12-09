@@ -78,6 +78,14 @@
     .supabase-log-entry small{display:block;color:var(--muted)}
     .supabase-log-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9rem;overflow:auto;margin:.45rem 0 0;font-size:.82rem}
     .supabase-log-empty{padding:.9rem;border:1px dashed var(--line);border-radius:.7rem;color:var(--muted)}
+    .owner-db-monitor{margin:1.1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#fbfcfb}
+    .owner-db-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:.7rem;background:#fff}
+    .owner-db-table{width:100%;border-collapse:collapse;min-width:720px;font-size:.9rem}
+    .owner-db-table th,.owner-db-table td{padding:.65rem .75rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+    .owner-db-table th{background:#f1f5f2;color:var(--muted);font-size:.8rem;position:sticky;top:0}
+    .owner-db-table tr.error-row td:first-child{border-left:3px solid #c62828}
+    .owner-db-table td.details-cell{white-space:pre-wrap;max-width:520px}
+    .owner-db-readonly{display:inline-block;padding:.2rem .5rem;border:1px solid var(--line);border-radius:99px;font-size:.75rem;color:var(--muted)}
 
     .studio-tabs,.studio-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin:.8rem 0}
     .studio-tabs button[aria-pressed="true"]{background:var(--green-dark);color:white}
@@ -237,6 +245,17 @@
             <span id="supabase-owner-logs-status" class="muted" role="status" aria-live="polite">Waiting for owner verification…</span>
           </div>
           <div id="supabase-owner-logs-list" class="supabase-log-list" aria-live="polite"><div class="supabase-log-empty">Owner access is being checked.</div></div>
+        </section>
+        <section id="supabase-owner-database-monitor" class="owner-db-monitor" hidden aria-labelledby="supabase-owner-database-title">
+          <span class="eyebrow">Owner only · Database overview</span>
+          <h3 id="supabase-owner-database-title">Supabase Database Monitor</h3>
+          <p class="muted">Read-only database details, counts, and recent error records from ConfigKit. This view cannot add, edit, or delete database records.</p>
+          <span class="owner-db-readonly">View only</span>
+          <div class="supabase-toolbar">
+            <button type="button" id="supabase-owner-database-refresh">Refresh database overview</button>
+            <span id="supabase-owner-database-status" class="muted" role="status" aria-live="polite">Waiting for owner verification…</span>
+          </div>
+          <div id="supabase-owner-database-table" class="owner-db-table-wrap" aria-live="polite"><div class="supabase-log-empty">Owner access is being checked.</div></div>
         </section>
       </section>
 
@@ -678,6 +697,41 @@
         renderOwnerLogs(data||[]);
         if(status)status.textContent='Showing latest '+(data||[]).length+' entries (maximum 100).';
       };
+      const refreshOwnerDatabaseMonitor = async () => {
+        const status=document.getElementById('supabase-owner-database-status');
+        const root=document.getElementById('supabase-owner-database-table');
+        if(!ownerVerified || !diagnosticsClient){if(status)status.textContent='Owner access is not available.';return;}
+        if(status)status.textContent='Loading read-only database overview…';
+        const {data,error}=await diagnosticsClient.from('configkit_owner_database_monitor')
+          .select('record_type,section,label,details,number_value,unit,severity,source,recorded_at,user_reference,page_path')
+          .order('record_type',{ascending:true}).order('recorded_at',{ascending:false}).limit(150);
+        if(error){if(status)status.textContent='Could not load database overview: '+clean(error.message);return;}
+        root.replaceChildren();
+        if(!data?.length){
+          const empty=document.createElement('div');empty.className='supabase-log-empty';
+          empty.textContent='No database overview rows were returned. Confirm the signed-in owner session and view permissions.';
+          root.append(empty);
+        }else{
+          const table=document.createElement('table');table.className='owner-db-table';
+          const thead=document.createElement('thead');const headRow=document.createElement('tr');
+          ['Type','Section / item','Details','Number','Source / time'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.append(th);});
+          thead.append(headRow);table.append(thead);
+          const tbody=document.createElement('tbody');
+          data.forEach(item=>{
+            const tr=document.createElement('tr');if(item.record_type==='error')tr.className='error-row';
+            const type=document.createElement('td');type.textContent=String(item.record_type||'info').toUpperCase();
+            const label=document.createElement('td');const strong=document.createElement('strong');strong.textContent=(item.section||'')+' · '+(item.label||'');label.append(strong);
+            const details=document.createElement('td');details.className='details-cell';details.textContent=item.details||'—';
+            if(item.page_path){const path=document.createElement('small');path.textContent='Page: '+item.page_path;details.append(document.createElement('br'),path);}
+            if(item.user_reference){const userRef=document.createElement('small');userRef.textContent='User ID: '+item.user_reference;details.append(document.createElement('br'),userRef);}
+            const number=document.createElement('td');number.textContent=item.number_value===null||item.number_value===undefined?'—':Number(item.number_value).toLocaleString()+(item.unit?' '+item.unit:'');
+            const source=document.createElement('td');const sourceText=document.createElement('small');sourceText.textContent=item.source||'—';const when=document.createElement('small');when.textContent=item.recorded_at?new Date(item.recorded_at).toLocaleString():'Current';source.append(sourceText,document.createElement('br'),when);
+            tr.append(type,label,details,number,source);tbody.append(tr);
+          });
+          table.append(tbody);root.append(table);
+        }
+        if(status)status.textContent='Read-only view · '+(data||[]).length+' rows loaded. No changes were made.';
+      };
       const render = () => {
         const root=document.getElementById('supabase-log-list');
         if(!root)return;
@@ -706,10 +760,13 @@
         ownerVerified=!!isOwner && userId==='dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
         const panel=document.getElementById('supabase-owner-logs');
         if(panel)panel.hidden=!ownerVerified;
+        const databasePanel=document.getElementById('supabase-owner-database-monitor');
+        if(databasePanel)databasePanel.hidden=!ownerVerified;
         uploadPending();
-        if(ownerVerified)refreshOwnerLogs();
+        if(ownerVerified){refreshOwnerLogs();refreshOwnerDatabaseMonitor();}
       };
       document.getElementById('supabase-owner-logs-refresh')?.addEventListener('click',refreshOwnerLogs);
+      document.getElementById('supabase-owner-database-refresh')?.addEventListener('click',refreshOwnerDatabaseMonitor);
       document.getElementById('supabase-owner-logs-remove-all')?.addEventListener('click',async()=>{
         const status=document.getElementById('supabase-owner-logs-status');
         if(!ownerVerified || !diagnosticsClient){if(status)status.textContent='Owner access is not available.';return;}
