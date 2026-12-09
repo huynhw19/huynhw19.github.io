@@ -165,6 +165,22 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, provider, result });
     }
 
+    if (action === "update_email_template") {
+      const template = String(input?.template || "").trim().toLowerCase();
+      const subject = String(input?.subject || "").trim();
+      const content = String(input?.content || "");
+      if (!/^[a-z0-9_]{2,80}$/.test(template)) return reply(400, { error: "Invalid email template name." });
+      if (!subject || subject.length > 200 || !content.trim() || content.length > 100000) {
+        return reply(400, { error: "Enter a subject (up to 200 characters) and HTML content (up to 100,000 characters)." });
+      }
+      const patch: Record<string, unknown> = {
+        ["mailer_subjects_" + template]: subject,
+        ["mailer_templates_" + template + "_content"]: content
+      };
+      const result = await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
+      return reply(200, { success: true, template, result });
+    }
+
     if (action === "auth_config") {
       const config = await managementRequest(pat, "config/auth");
       const providerNames = Object.keys(config).filter((key) => key.startsWith("external_") && key.endsWith("_enabled"))
