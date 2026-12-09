@@ -330,6 +330,17 @@
         <p id="coin-visit-status" class="muted" role="status" aria-live="polite">Checking your visit rewards…</p>
         <form id="coin-promo-form" class="actions" style="margin:.8rem 0"><label for="coin-promo-code">Promo code</label><input id="coin-promo-code" maxlength="80" autocomplete="off" placeholder="Enter a ConfigKit promo code" required style="font:inherit;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;min-width:min(100%,260px)"><button id="coin-redeem" type="submit">Redeem 50 CKC</button></form>
         <p id="coin-promo-status" class="muted" role="status" aria-live="polite"></p>
+        <div style="border:1px solid var(--line);border-radius:.85rem;padding:1rem;margin:1rem 0">
+          <h3 style="margin-top:0">🪙 Transfer ConfigKit Coins</h3>
+          <p class="muted">Send CKC to another verified ConfigKit member. The display name and ConfigKit email must belong to the same account.</p>
+          <form id="coin-transfer-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.7rem;align-items:end">
+            <label style="display:grid;gap:.35rem">Recipient display name<input id="coin-transfer-name" maxlength="100" autocomplete="off" placeholder="ConfigKit display name" required style="font:inherit;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;min-width:0"></label>
+            <label style="display:grid;gap:.35rem">Recipient ConfigKit email<input id="coin-transfer-email" type="email" maxlength="254" autocomplete="off" placeholder="name@example.com" required style="font:inherit;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;min-width:0"></label>
+            <label style="display:grid;gap:.35rem">Amount (CKC)<input id="coin-transfer-amount" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Amount" required style="font:inherit;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;min-width:0"></label>
+            <button id="coin-transfer-submit" type="submit">Transfer coins</button>
+          </form>
+          <p id="coin-transfer-status" class="muted" role="status" aria-live="polite"></p>
+        </div>
         <div id="coin-history" class="muted" aria-live="polite">Your recent coin activity will appear here.</div>
         <div class="studio-actions"><a href="configkit-app-store.html">Shop the ConfigKit App Store →</a><a href="community-store.html">Visit the Community Store →</a></div>
       </section>
@@ -509,6 +520,26 @@
         const code=input.value.trim();if(!code)return;button.disabled=true;message.textContent='Checking promo code…';
         try {const {data,error}=await client.rpc('configkit_redeem_coin_code',{p_code:code});if(error)throw error;const award=data?.[0]?.awarded??50;message.textContent='Success! You received '+award+' ConfigKit Coins.';input.value='';await loadConfigKitCoins();}
         catch(error){message.textContent=error.message||'That code could not be redeemed.';}
+        finally{button.disabled=false;}
+      });
+      $('coin-transfer-form').addEventListener('submit',async event=>{
+        event.preventDefault();
+        const name=$('coin-transfer-name').value.trim();
+        const email=$('coin-transfer-email').value.trim();
+        const amount=Number($('coin-transfer-amount').value);
+        const button=$('coin-transfer-submit'),message=$('coin-transfer-status');
+        if(!name||!email||!Number.isInteger(amount)||amount<1||amount>10000){message.textContent='Enter a display name, valid ConfigKit email and an amount from 1 to 10,000 CKC.';return;}
+        if(!window.confirm('Send '+amount.toLocaleString()+' CKC to '+name+'? This transfer cannot be undone.'))return;
+        button.disabled=true;message.textContent='Processing your transfer securely…';
+        try{
+          const {data,error}=await client.rpc('configkit_transfer_coins',{p_recipient_display_name:name,p_recipient_email:email,p_amount:amount});
+          if(error)throw error;
+          const result=data?.[0];
+          if(!result)throw new Error('The transfer could not be confirmed. Refresh your wallet before trying again.');
+          message.textContent='Success! '+Number(result.amount_sent).toLocaleString()+' CKC sent to '+result.recipient_display_name+'. Your new balance is '+Number(result.balance).toLocaleString()+' CKC.';
+          $('coin-transfer-amount').value='';
+          await loadConfigKitCoins();
+        }catch(error){message.textContent=error.message||'The transfer could not be completed.';}
         finally{button.disabled=false;}
       });
 
