@@ -54,7 +54,7 @@
 </section>
 
 <section class="panel section" id="section-email">
-<h2>Email templates</h2><p class="muted">Read the configured Supabase Auth email subjects and HTML content.</p>
+<h2>Email templates</h2><p class="muted">Manage subjects and HTML for Supabase Auth emails. You can edit a template or restore a standard ConfigKit version.</p><p class="small muted">Note: some newer Free-plan projects using Supabase default SMTP cannot customize templates unless a custom SMTP provider is configured.</p>
 <div class="toolbar"><input id="email-search" type="search" placeholder="Search template name, subject or content…"><button id="refresh-email">Refresh templates</button></div>
 <div id="email-list" class="cards"><div class="empty">Connect the Management API to read templates.</div></div>
 </section>
@@ -173,11 +173,56 @@
   async function loadAuthConfig(){
     const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();
   }
+  function standardEmailTemplate(name){
+    const templates={
+      confirmation:{subject:"Confirm your email address",content:'<h2>Confirm your email address</h2><p>Use the link below to confirm your email address and finish creating your account.</p><p><a href="{{ .ConfirmationURL }}">Confirm email address</a></p>'},
+      recovery:{subject:"Reset your password",content:'<h2>Reset your password</h2><p>We received a request to reset your password. Use the link below to choose a new one.</p><p><a href="{{ .ConfirmationURL }}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>'},
+      magic_link:{subject:"Your sign-in link",content:'<h2>Your sign-in link</h2><p>Use the link below to sign in. It can only be used once.</p><p><a href="{{ .ConfirmationURL }}">Sign in</a></p>'},
+      invite:{subject:"You have been invited",content:'<h2>You have been invited</h2><p>Use the link below to accept your invitation.</p><p><a href="{{ .ConfirmationURL }}">Accept invitation</a></p>'},
+      email_change:{subject:"Confirm your new email address",content:'<h2>Confirm your new email address</h2><p>Use the link below to confirm {{ .NewEmail }} as your new email address.</p><p><a href="{{ .ConfirmationURL }}">Confirm new email address</a></p>'},
+      reauthentication:{subject:"{{ .Token }} is your verification code",content:'<h2>Your verification code</h2><p>Enter this code to verify your identity:</p><p>{{ .Token }}</p>'},
+      password_changed_notification:{subject:"Your password was changed",content:'<h2>Your password was changed</h2><p>The password for your account was recently changed.</p><p>If you did not make this change, reset your password and contact support.</p>'},
+      email_changed_notification:{subject:"Your email address was changed",content:'<h2>Your email address was changed</h2><p>Your account email was changed from {{ .OldEmail }} to {{ .Email }}.</p><p>If you did not make this change, contact support.</p>'},
+      phone_changed_notification:{subject:"Your phone number was changed",content:'<h2>Your phone number was changed</h2><p>Your account phone number was changed.</p><p>If you did not make this change, contact support.</p>'},
+      mfa_factor_enrolled_notification:{subject:"A verification method was added",content:'<h2>A verification method was added</h2><p>A new verification method ({{ .FactorType }}) was added to your account.</p><p>If you did not make this change, contact support.</p>'},
+      mfa_factor_unenrolled_notification:{subject:"A verification method was removed",content:'<h2>A verification method was removed</h2><p>A verification method ({{ .FactorType }}) was removed from your account.</p><p>If you did not make this change, contact support.</p>'}
+    };
+    return templates[name]||null;
+  }
   function renderEmail(){
     const root=$("email-list"),term=$("email-search").value.trim().toLowerCase();root.replaceChildren();
     const items=Object.entries(templates).filter(([name,t])=>(name+" "+(t.subject||"")+" "+(t.content||"")).toLowerCase().includes(term));
     if(!items.length){root.append(node("div","No matching email templates were returned.","empty"));return;}
-    items.forEach(([name,t])=>{const card=node("article",undefined,"item-card");card.append(node("h3",name.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())));card.append(node("strong",t.subject||"(No subject configured)"));card.append(node("pre",t.content||"(No template content configured)"));root.append(card);});
+    items.forEach(([name,t])=>{
+      const card=node("article",undefined,"item-card"),title=node("h3",name.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase()));
+      card.append(title,node("strong",t.subject||"(No subject configured)"),node("pre",t.content||"(No template content configured)"));
+      const edit=node("button","Manage / Edit");edit.addEventListener("click",()=>showEmailEditor(card,name,t));card.append(edit);root.append(card);
+    });
+  }
+  function showEmailEditor(card,name,current){
+    const existing=card.querySelector(".email-editor");if(existing){existing.remove();return;}
+    const form=node("div",undefined,"oauth-editor email-editor");
+    const subjectLabel=node("label","Email subject"),subject=node("input");subject.type="text";subject.value=current.subject||"";subject.maxLength=200;subjectLabel.append(subject);
+    const contentLabel=node("label","HTML email content"),content=node("textarea");content.value=current.content||"";content.rows=12;contentLabel.append(content);
+    const note=node("p","Use only variables supported by this email type. Changes are saved directly to Supabase Auth.","muted small");
+    const actions=node("div",undefined,"actions"),save=node("button","Save changes"),reset=node("button","Reset to standard"),cancel=node("button","Cancel");
+    cancel.addEventListener("click",()=>form.remove());
+    save.addEventListener("click",async()=>{
+      if(!subject.value.trim()||!content.value.trim())return status("Enter both an email subject and HTML content.","error");
+      if(!confirm("Save changes to the "+name+" email template in Supabase Auth?"))return;
+      save.disabled=true;
+      try{await call("update_email_template",{template:name,subject:subject.value.trim(),content:content.value});await loadAuthConfig();status(name.replaceAll("_"," ")+" email template updated.");}
+      catch(e){status(e.message,"error");save.disabled=false;}
+    });
+    reset.addEventListener("click",async()=>{
+      const defaults=standardEmailTemplate(name);
+      if(!defaults)return status("A standard reset template is not available for this email type.","error");
+      if(!confirm("Replace the saved "+name+" template with the standard ConfigKit version? This changes the live Supabase Auth template."))return;
+      reset.disabled=true;
+      try{await call("update_email_template",{template:name,subject:defaults.subject,content:defaults.content});await loadAuthConfig();status(name.replaceAll("_"," ")+" template reset to the standard ConfigKit version.");}
+      catch(e){status(e.message,"error");reset.disabled=false;}
+    });
+    actions.append(save,reset,cancel);form.append(subjectLabel,contentLabel,note,actions);card.append(form);
   }
   function renderOAuth(){
     const root=$("oauth-list"),term=$("oauth-search").value.trim().toLowerCase();root.replaceChildren();
