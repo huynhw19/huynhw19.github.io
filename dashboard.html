@@ -548,6 +548,7 @@
       let diagnosticsClient = null;
       let diagnosticsUserId = null;
       let ownerVerified = false;
+      let diagnosticsUploading = false;
       const log = (type,message,detail='') => {
         const item={time:new Date().toISOString(),type:clean(type),message:clean(message),detail:clean(detail),uploaded:false};
         entries.push(item);
@@ -555,19 +556,22 @@
         if(diagnosticsClient && diagnosticsUserId) uploadPending();
       };
       const uploadPending = async () => {
-        if(!diagnosticsClient || !diagnosticsUserId) return;
-        for(const item of entries.filter(entry=>!entry.uploaded)){
-          const {error}=await diagnosticsClient.from('configkit_browser_error_logs').insert({
-            user_id:diagnosticsUserId,
-            event_type:item.type,
-            message:item.message,
-            detail:item.detail,
-            page_path:location.pathname.slice(0,300)
-          });
-          if(error) return;
-          item.uploaded=true;
-          save();
-        }
+        if(!diagnosticsClient || !diagnosticsUserId || diagnosticsUploading) return;
+        diagnosticsUploading=true;
+        try{
+          for(const item of entries.filter(entry=>!entry.uploaded)){
+            const {error}=await diagnosticsClient.from('configkit_browser_error_logs').insert({
+              user_id:diagnosticsUserId,
+              event_type:item.type,
+              message:item.message,
+              detail:item.detail,
+              page_path:location.pathname.slice(0,300)
+            });
+            if(error) return;
+            item.uploaded=true;
+            save();
+          }
+        }finally{diagnosticsUploading=false;}
       };
       const renderOwnerLogs = rows => {
         const root=document.getElementById('supabase-owner-logs-list');
