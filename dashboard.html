@@ -702,12 +702,11 @@
         const root=document.getElementById('supabase-owner-database-table');
         if(!ownerVerified || !diagnosticsClient){if(status)status.textContent='Owner access is not available.';return;}
         if(status)status.textContent='Loading read-only database overview…';
-        const {data,error}=await diagnosticsClient.from('configkit_owner_database_monitor')
-          .select('record_type,section,label,details,number_value,unit,severity,source,recorded_at,user_reference,page_path')
-          .order('record_type',{ascending:true}).order('recorded_at',{ascending:false}).limit(150);
+        const {data,error}=await diagnosticsClient.functions.invoke('configkit-owner-database-monitor',{body:{}});
         if(error){if(status)status.textContent='Could not load database overview: '+clean(error.message);return;}
+        const rows=Array.isArray(data?.rows)?data.rows:[];
         root.replaceChildren();
-        if(!data?.length){
+        if(!rows.length){
           const empty=document.createElement('div');empty.className='supabase-log-empty';
           empty.textContent='No database overview rows were returned. Confirm the signed-in owner session and view permissions.';
           root.append(empty);
@@ -717,7 +716,7 @@
           ['Type','Section / item','Details','Number','Source / time'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.append(th);});
           thead.append(headRow);table.append(thead);
           const tbody=document.createElement('tbody');
-          data.forEach(item=>{
+          rows.forEach(item=>{
             const tr=document.createElement('tr');if(item.record_type==='error')tr.className='error-row';
             const type=document.createElement('td');type.textContent=String(item.record_type||'info').toUpperCase();
             const label=document.createElement('td');const strong=document.createElement('strong');strong.textContent=(item.section||'')+' · '+(item.label||'');label.append(strong);
@@ -730,7 +729,7 @@
           });
           table.append(tbody);root.append(table);
         }
-        if(status)status.textContent='Read-only view · '+(data||[]).length+' rows loaded. No changes were made.';
+        if(status)status.textContent='Read-only view · '+rows.length+' rows loaded. No changes were made.';
       };
       const render = () => {
         const root=document.getElementById('supabase-log-list');
