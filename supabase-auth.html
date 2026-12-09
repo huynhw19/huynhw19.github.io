@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Owner-only ConfigKit Supabase authentication and Edge Functions console.">
-<title>Supabase Auth &amp; Edge Functions — ConfigKit</title>
+<title>Supabase Control — ConfigKit</title>
 <style>
 :root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e2e9e4;--paper:#f5f8f5;--white:#fff;--green:#226b51;--deep:#174b39;--mint:#e8f4ed;--red:#a12e2e;--amber:#8a5a12;--shadow:0 12px 32px rgba(23,35,31,.08)
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--green)}button,input,textarea{font:inherit}button{border:1px solid var(--line);border-radius:.65rem;background:#fff;padding:.62rem .85rem;color:var(--ink);font-weight:650;cursor:pointer}button.primary{background:var(--deep);border-color:var(--deep);color:#fff}button.danger{color:var(--red);border-color:#e6caca}button:disabled{opacity:.5;cursor:not-allowed}input,textarea{width:100%;border:1px solid var(--line);border-radius:.65rem;padding:.7rem .8rem;background:#fff;color:var(--ink)}textarea{min-height:170px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem}header{height:64px;padding:0 1.25rem;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:1rem;position:sticky;top:0;z-index:5}.brand{font-weight:800;text-decoration:none;color:var(--ink)}.header-right{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.9rem}.shell{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:calc(100vh - 64px)}aside{background:#fff;border-right:1px solid var(--line);padding:1rem;position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto}.nav-label{margin:.5rem .55rem .6rem;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.side-nav{display:grid;gap:.35rem}.side-nav button{text-align:left;background:transparent;border-color:transparent;font-weight:650}.side-nav button[aria-current=true]{background:var(--mint);border-color:#cfe3d6;color:var(--deep)}main{padding:1.4rem;max-width:1250px;width:100%;margin:0 auto}.hero,.panel,.connect{background:#fff;border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow);padding:1.2rem;margin-bottom:1rem}.hero h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;margin:.35rem 0}.eyebrow{display:inline-block;color:var(--deep);background:var(--mint);border-radius:99px;padding:.25rem .65rem;font-size:.78rem;font-weight:800}.muted{color:var(--muted)}.status{padding:.8rem 1rem;border-radius:.7rem;background:#edf4ef;color:var(--deep);margin:.8rem 0}.status.error{background:#fff0f0;color:var(--red)}.status.warn{background:#fff8e9;color:var(--amber)}.connect-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:end}.field label{display:block;font-weight:700;margin-bottom:.35rem}.toolbar{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}.toolbar input{flex:1;min-width:190px}.section{display:none}.section.active{display:block}.section h2{margin:.2rem 0 .35rem}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:.75rem;background:#fff}.table{border-collapse:collapse;width:100%;min-width:780px}.table th,.table td{padding:.7rem .8rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.table th{font-size:.78rem;color:var(--muted);background:#f5f8f5;position:sticky;top:0}.table tr:last-child td{border-bottom:0}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.83rem;overflow-wrap:anywhere}.pill{display:inline-block;padding:.15rem .5rem;border-radius:99px;background:#edf4ef;color:var(--deep);font-size:.78rem;font-weight:750}.pill.off{background:#f3f3f3;color:#666}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem}.item-card{border:1px solid var(--line);border-radius:.8rem;padding:.9rem;min-width:0;background:#fff}.item-card h3{margin:.1rem 0 .35rem;font-size:1rem}.item-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#f7f9f7;padding:.75rem;border-radius:.6rem;font-size:.82rem}.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:.4rem .75rem;margin:.7rem 0}.kv strong{color:var(--muted);font-size:.82rem}.secret-line{display:flex;gap:.4rem;align-items:center}.secret-line input{min-width:0}.editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.full{grid-column:1/-1}.empty{padding:1rem;border:1px dashed var(--line);border-radius:.7rem;color:var(--muted)}details{margin:.5rem 0}summary{cursor:pointer;font-weight:700}.small{font-size:.85rem}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.url-list{display:grid;gap:.6rem}.url-row{display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:.7rem;align-items:center;border:1px solid var(--line);border-radius:.7rem;padding:.75rem;background:#fff}.url-row strong{font-size:.85rem;color:var(--muted)}[hidden]{display:none!important}
@@ -19,22 +19,22 @@
 <header><a class="brand" href="dashboard.html">ConfigKit</a><div class="header-right"><span id="owner-state">Checking owner access…</span><a href="dashboard.html">Dashboard</a></div></header>
 <div class="shell">
 <aside>
-<div class="nav-label">Supabase owner console</div>
+<div class="nav-label">Supabase Control · One page</div>
 <nav class="side-nav" aria-label="Supabase console sections">
-<button data-section="users" aria-current="true">👤 Users</button>
+<button data-section="overview" aria-current="true">🏠 Overview</button><button data-section="users">👤 Users</button>
 <button data-section="email">✉️ Email</button>
 <button data-section="oauth">🔐 OAuth</button>
 <button data-section="functions">⚡ Edge Functions</button>
 <button data-section="secrets">🗝️ Function Secrets</button>
 <button data-section="urls">🔗 Supabase URLs</button>
-<button data-section="connection">⚙️ Connection</button>
+<button data-section="connection">⚙️ Connection</button><button data-section="database">🗄️ Database</button><button data-section="storage">📦 Storage</button><button data-section="security">🛡️ Security</button><button data-section="monitoring">📊 Monitoring</button><button data-section="project">🔧 Project settings</button>
 </nav>
 </aside>
 <main>
 <section class="hero">
 <span class="eyebrow">Owner only · Separate management page</span>
-<h1>Supabase Authentication &amp; Edge Functions</h1>
-<p class="muted">Manage your project's Auth users, email templates, OAuth providers, Edge Functions, secrets and URLs from ConfigKit.</p>
+<h1>Full Supabase Control</h1>
+<p class="muted">One owner-only home for Auth, database, storage, security, functions, logs and project settings.</p>
 <div id="page-status" class="status" role="status" aria-live="polite">Checking your owner session…</div>
 </section>
 <section class="connect" id="connect-panel" hidden>
@@ -132,7 +132,7 @@
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
-  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));
+  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.go)));
   async function loadStatus(){
     const r=await call("status");connected=!!r.connected;
     $("connect-panel").hidden=connected;
