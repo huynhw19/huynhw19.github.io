@@ -197,6 +197,7 @@
       <a href="ai-testing.html">AI Testing Connector</a>
       <a href="ai-control.html">AI Control Hub</a>
       <a id="owner-dashboard-link" href="owner-dashboard.html" hidden>Owner Dashboard</a>
+      <a id="owner-supabase-auth-link" href="supabase-auth.html" hidden>Supabase Auth &amp; Edge Functions</a>
       <a href="account-docs.html">Account Help</a><br><a href="support.html">Contact Support</a>
       <a id="family-nav-link" href="family-dashboard.html" hidden>Family dashboard</a>
       <button id="signout" type="button" hidden>Sign out</button>
@@ -2157,5 +2158,16 @@
     })();
   </script>
 
+<script>
+    (() => {
+      const link = document.getElementById("owner-supabase-auth-link");
+      const config = window.CONFIGKIT_AUTH || {};
+      const db = config.getClient ? config.getClient() : (config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true}}) : null);
+      if (!link || !db) return;
+      db.auth.getUser().then(({data,error}) => {
+        if (!error && data.user?.id === "dc7d85d3-e40c-4002-87ea-8df7f904a3ed") link.hidden = false;
+      }).catch(() => {});
+    })();
+  </script>
 </body>
 </html>
