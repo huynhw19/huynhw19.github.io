@@ -2033,7 +2033,7 @@
       const safeError=e=>normalizeText(String(e?.message||e||'Unknown error')).replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]').slice(0,1200);
       const log=async(type,detail='',file=active)=>{
         if(!user)return;
-        try{const {error}=await db.from('configkit_owner_sql_activity').insert({owner_id:user.id,file_id:file?.id||null,file_name:file?.name||$('owner-sql-name').value||'',event_type:type,detail:safeError(detail)});if(error)console.warn('SQL activity log failed:',error.message);await loadActivity();}catch(e){console.warn('SQL activity log failed:',e);}
+        try{const candidateId=String(file?.id||'');const fileId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateId)?candidateId:null;const {error}=await db.from('configkit_owner_sql_activity').insert({owner_id:user.id,file_id:fileId,file_name:file?.name||$('owner-sql-name').value||'',event_type:type,detail:safeError(detail)});if(error)console.warn('SQL activity log failed:',error.message);await loadActivity();}catch(e){console.warn('SQL activity log failed:',e);}
       };
       const renderFiles=()=>{
         const root=$('owner-sql-file-list');root.replaceChildren();
