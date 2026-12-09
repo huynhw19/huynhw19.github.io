@@ -170,6 +170,37 @@
 </main>
 </div>
 
+<script>
+/* Keep page navigation working independently from Supabase/CDN initialization. */
+(function(){
+  function showSection(name){
+    document.querySelectorAll(".section").forEach(function(section){
+      section.classList.toggle("active",section.id==="section-"+name);
+    });
+    document.querySelectorAll("[data-section]").forEach(function(button){
+      button.setAttribute("aria-current",String(button.dataset.section===name));
+    });
+  }
+  document.addEventListener("click",function(event){
+    var button=event.target.closest("[data-section],[data-go]");
+    if(!button)return;
+    var name=button.dataset.section||button.dataset.go;
+    if(name){event.preventDefault();showSection(name);}
+  },true);
+  var search=document.getElementById("control-search");
+  if(search)search.addEventListener("input",function(){
+    var query=search.value.trim().toLowerCase();
+    document.querySelectorAll(".section").forEach(function(section){
+      section.classList.toggle("active",!!query&&section.textContent.toLowerCase().includes(query));
+    });
+    document.querySelectorAll("[data-section]").forEach(function(button){
+      var target=document.getElementById("section-"+button.dataset.section);
+      button.hidden=!!query&&!((button.textContent+" "+(target?target.textContent:"")).toLowerCase().includes(query));
+    });
+    if(!query)showSection("overview");
+  });
+})();
+</script>
 <script src="auth-config.js?v=auth-activity-20261205"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
 <script>
@@ -191,13 +222,6 @@
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
-  // Use delegated capture-phase navigation so section controls remain responsive after dynamic page updates.
-  document.addEventListener("click",event=>{
-    const nav=event.target.closest("[data-section],[data-go]");
-    if(!nav)return;
-    const name=nav.dataset.section||nav.dataset.go;
-    if(name){event.preventDefault();setSection(name);}
-  },true);
   $("control-search").addEventListener("input",()=>{
     const q=$("control-search").value.trim().toLowerCase();
     const sections=[...document.querySelectorAll(".section")];
