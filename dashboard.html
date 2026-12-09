@@ -229,6 +229,7 @@
           <p class="muted">Only the ConfigKit owner can read these shared diagnostics. Entries contain sanitized error summaries and page paths, not passwords, session tokens, request headers, or request bodies.</p>
           <div class="supabase-toolbar">
             <button type="button" id="supabase-owner-logs-refresh">Refresh all-user logs</button>
+            <button type="button" id="supabase-owner-logs-remove-all">Remove all shared errors</button>
             <span id="supabase-owner-logs-status" class="muted" role="status" aria-live="polite">Waiting for owner verification…</span>
           </div>
           <div id="supabase-owner-logs-list" class="supabase-log-list" aria-live="polite"><div class="supabase-log-empty">Owner access is being checked.</div></div>
@@ -632,6 +633,7 @@
         }finally{diagnosticsUploading=false;}
       };
       const renderOwnerLogs = rows => {
+        const status=document.getElementById('supabase-owner-logs-status');
         const root=document.getElementById('supabase-owner-logs-list');
         if(!root)return;
         root.replaceChildren();
@@ -697,6 +699,18 @@
         if(ownerVerified)refreshOwnerLogs();
       };
       document.getElementById('supabase-owner-logs-refresh')?.addEventListener('click',refreshOwnerLogs);
+      document.getElementById('supabase-owner-logs-remove-all')?.addEventListener('click',async()=>{
+        const status=document.getElementById('supabase-owner-logs-status');
+        if(!ownerVerified || !diagnosticsClient){if(status)status.textContent='Owner access is not available.';return;}
+        if(!confirm('Remove ALL shared browser error log entries for every user? This only clears diagnostic records; it does not fix or change the underlying issues.'))return;
+        const button=document.getElementById('supabase-owner-logs-remove-all');
+        if(button){button.disabled=true;button.textContent='Removing…';}
+        const {error}=await diagnosticsClient.from('configkit_browser_error_logs').delete().not('id','is',null);
+        if(button){button.disabled=false;button.textContent='Remove all shared errors';}
+        if(error){if(status)status.textContent='Could not remove shared errors: '+clean(error.message);return;}
+        if(status)status.textContent='All shared browser error log entries have been removed.';
+        await refreshOwnerLogs();
+      });
       window.addEventListener('error',event=>log('JavaScript error',event.message||'Unknown script error',(event.filename||'')+(event.lineno?':'+event.lineno:'')));
       window.addEventListener('unhandledrejection',event=>log('Unhandled promise rejection',event.reason?.message||String(event.reason||'Unknown rejection')));
       const nativeFetch=window.fetch.bind(window);
