@@ -48,7 +48,7 @@
 </section>
 
 
-<section class="panel section" id="section-overview">
+<section class="panel section active" id="section-overview">
 <h2>Supabase Control Centre</h2>
 <p class="muted">All control areas are grouped on this one owner-only page. Choose a section below or use the page search.</p>
 <div class="cards">
@@ -191,7 +191,18 @@
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
-  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.go)));\n  $("control-search").addEventListener("input",()=>{const q=$("control-search").value.trim().toLowerCase();document.querySelectorAll("[data-section]").forEach(b=>{const target=$("section-"+b.dataset.section);b.hidden=!!q&&!((b.textContent+" "+(target?.textContent||"")).toLowerCase().includes(q));});document.querySelectorAll(".section").forEach(sec=>{if(q){sec.classList.toggle("active",sec.textContent.toLowerCase().includes(q));}else sec.classList.remove("search-match");});if(q){const matches=[...document.querySelectorAll(".section")].filter(sec=>sec.textContent.toLowerCase().includes(q));document.querySelectorAll(".section").forEach(sec=>sec.classList.toggle("active",matches.includes(sec)));}else setSection("overview");});
+  document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.section)));
+  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>setSection(b.dataset.go)));
+  $("control-search").addEventListener("input",()=>{
+    const q=$("control-search").value.trim().toLowerCase();
+    const sections=[...document.querySelectorAll(".section")];
+    sections.forEach(sec=>sec.classList.toggle("active",!!q&&sec.textContent.toLowerCase().includes(q)));
+    document.querySelectorAll("[data-section]").forEach(b=>{
+      const target=$("section-"+b.dataset.section);
+      b.hidden=!!q&&!((b.textContent+" "+(target?.textContent||"")).toLowerCase().includes(q));
+    });
+    if(!q)setSection("overview");
+  });
   async function loadStatus(){
     const r=await call("status");connected=!!r.connected;
     $("connect-panel").hidden=connected;
