@@ -1,0 +1,241 @@
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+
+const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
+const PROJECT_REF = "gwhqnqzzlgslwgijkkpt";
+const SITE_ORIGIN = "https://huynhw19.github.io";
+const cors = {
+  "Access-Control-Allow-Origin": SITE_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function reply(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store, max-age=0" }
+  });
+}
+
+function safeMessage(value: unknown) {
+  const message = value instanceof Error ? value.message : String(value ?? "Request failed");
+  return message.replace(/sbp_[A-Za-z0-9_-]+/g, "[redacted token]").slice(0, 800);
+}
+
+async function managementRequest(token: string, path: string, init: RequestInit = {}) {
+  const response = await fetch("https://api.supabase.com/v1/projects/" + PROJECT_REF + "/" + path, {
+    ...init,
+    headers: {
+      "Authorization": "Bearer " + token,
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(init.headers || {})
+    }
+  });
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
+  if (!response.ok) throw new Error(data?.message || data?.error || ("Management API returned HTTP " + response.status));
+  return data;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply(405, { error: "Method not allowed" });
+  const origin = req.headers.get("origin");
+  if (origin && origin !== SITE_ORIGIN) return reply(403, { error: "Origin not allowed" });
+
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
+  if (!url || !anon || !service) return reply(500, { error: "Owner console server configuration is incomplete." });
+
+  const authHeader = req.headers.get("Authorization") || "";
+  const jwt = authHeader.replace(/^Bearer\s+/i, "");
+  if (!jwt || jwt === authHeader) return reply(401, { error: "Sign in as the ConfigKit owner first." });
+
+  try {
+    const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
+    if (authError || authData.user?.id !== OWNER_ID) return reply(403, { error: "This page is restricted to the verified ConfigKit owner." });
+
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    let input: any;
+    try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
+    const action = String(input?.action || "");
+
+    if (action === "status") {
+      const { data, error } = await admin.rpc("configkit_owner_console_get_management_token");
+      if (error) throw error;
+      return reply(200, { success: true, connected: !!data });
+    }
+
+    if (action === "save_management_token") {
+      const token = String(input?.token || "").trim();
+      if (!token.startsWith("sbp_") || token.length < 30) return reply(400, { error: "That does not look like a Supabase personal access token." });
+      const { error } = await admin.rpc("configkit_owner_console_store_management_token", { p_token: token });
+      if (error) throw error;
+      return reply(200, { success: true, connected: true });
+    }
+
+    if (action === "remove_management_token") {
+      const { error } = await admin.rpc("configkit_owner_console_delete_management_token");
+      if (error) throw error;
+      return reply(200, { success: true, connected: false });
+    }
+
+    if (action === "users") {
+      const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (error) throw error;
+      const users = (data.users || []).map((u: any) => ({
+        id: u.id,
+        email: u.email || "",
+        phone: u.phone || "",
+        providers: [...new Set([...(u.identities || []).map((i: any) => i.provider).filter(Boolean), u.app_metadata?.provider].filter(Boolean))],
+        created_at: u.created_at || null,
+        last_sign_in_at: u.last_sign_in_at || null,
+        email_confirmed_at: u.email_confirmed_at || null,
+        banned_until: u.banned_until || null,
+        user_metadata: u.user_metadata || {},
+        app_metadata: u.app_metadata || {}
+      }));
+      return reply(200, { success: true, users, total: users.length, truncated: users.length === 1000 });
+    }
+
+    if (action === "ban_user" || action === "unban_user") {
+      const userId = String(input?.user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
+      if (userId === OWNER_ID) return reply(403, { error: "The ConfigKit owner account cannot be banned here." });
+      const { data: before, error: beforeError } = await admin.auth.admin.getUserById(userId);
+      if (beforeError || !before.user) return reply(404, { error: "User not found." });
+      const duration = action === "ban_user" ? "876000h" : "none";
+      const { data: updated, error: updateError } = await admin.auth.admin.updateUserById(userId, { ban_duration: duration });
+      if (updateError) throw updateError;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: action === "ban_user" ? "owner_ban_user" : "owner_unban_user",
+        entity_type: "user",
+        entity_id: userId,
+        note: "Owner action from Supabase Auth & Edge Functions console",
+        before_data: { banned_until: before.user.banned_until || null },
+        after_data: { banned_until: updated.user?.banned_until || null }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, user_id: userId, banned_until: updated.user?.banned_until || null });
+    }
+
+    if (action === "oauth_apps") {
+      const { data, error } = await admin.from("configkit_oauth_apps")
+        .select("id,name,description,client_id,provider_client_id,client_type,status,redirect_uris,scopes,provider_secret_vault_id,created_at,updated_at")
+        .eq("owner_id", OWNER_ID).order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return reply(200, { success: true, apps: (data || []).map((app: any) => ({ ...app, secret_available: !!app.provider_secret_vault_id, provider_secret_vault_id: undefined })) });
+    }
+
+    if (action === "reveal_oauth_secret") {
+      const secretId = String(input?.secret_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(secretId)) return reply(400, { error: "Invalid secret reference." });
+      const { data: app, error: appError } = await admin.from("configkit_oauth_apps").select("id").eq("owner_id", OWNER_ID).eq("provider_secret_vault_id", secretId).maybeSingle();
+      if (appError || !app) return reply(404, { error: "OAuth secret not found for an owner-managed app." });
+      const { data, error } = await admin.rpc("configkit_owner_console_get_oauth_secret", { p_secret_id: secretId });
+      if (error) throw error;
+      if (!data) return reply(404, { error: "No stored secret was found." });
+      return reply(200, { success: true, secret: data });
+    }
+
+    const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
+    if (patError) throw patError;
+    if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
+
+    if (action === "auth_config") {
+      const config = await managementRequest(pat, "config/auth");
+      const providerNames = Object.keys(config).filter((key) => key.startsWith("external_") && key.endsWith("_enabled"))
+        .map((key) => key.slice(9, -8)).sort();
+      const providers = providerNames.map((name) => ({
+        name,
+        enabled: !!config["external_" + name + "_enabled"],
+        client_id: config["external_" + name + "_client_id"] || "",
+        client_secret: config["external_" + name + "_secret"] || "",
+        url: config["external_" + name + "_url"] || ""
+      }));
+      const templates: Record<string, { subject?: string; content?: string }> = {};
+      for (const [key, value] of Object.entries(config)) {
+        if (key.startsWith("mailer_templates_") && key.endsWith("_content")) {
+          const name = key.slice("mailer_templates_".length, -"_content".length);
+          templates[name] = { ...(templates[name] || {}), content: String(value ?? "") };
+        } else if (key.startsWith("mailer_subjects_")) {
+          const name = key.slice("mailer_subjects_".length);
+          templates[name] = { ...(templates[name] || {}), subject: String(value ?? "") };
+        }
+      }
+      return reply(200, {
+        success: true,
+        providers,
+        templates,
+        urls: {
+          site_url: config.site_url || "",
+          uri_allow_list: config.uri_allow_list || "",
+          callback_url: url + "/auth/v1/callback"
+        }
+      });
+    }
+
+    if (action === "functions") {
+      const functions = await managementRequest(pat, "functions");
+      return reply(200, { success: true, functions: Array.isArray(functions) ? functions : functions?.functions || [] });
+    }
+
+    if (action === "function_detail") {
+      const slug = String(input?.slug || "");
+      if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return reply(400, { error: "Invalid function name." });
+      const [details, body] = await Promise.all([
+        managementRequest(pat, "functions/" + encodeURIComponent(slug)),
+        managementRequest(pat, "functions/" + encodeURIComponent(slug) + "/body")
+      ]);
+      return reply(200, { success: true, details, body });
+    }
+
+    if (action === "function_deploy") {
+      const slug = String(input?.slug || "").trim();
+      const name = String(input?.name || slug).trim();
+      const source = String(input?.source || "");
+      if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug) || !source.trim()) return reply(400, { error: "Enter a valid function name and source code." });
+      if (source.length > 500000) return reply(413, { error: "Function source is too large." });
+      const form = new FormData();
+      form.append("metadata", JSON.stringify({ name, entrypoint_path: "index.ts", verify_jwt: input?.verify_jwt !== false }));
+      form.append("file", new Blob([source], { type: "application/octet-stream" }), "index.ts");
+      const result = await managementRequest(pat, "functions/deploy?slug=" + encodeURIComponent(slug), { method: "POST", body: form });
+      return reply(200, { success: true, result });
+    }
+
+    if (action === "function_delete") {
+      const slug = String(input?.slug || "");
+      if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return reply(400, { error: "Invalid function name." });
+      await managementRequest(pat, "functions/" + encodeURIComponent(slug), { method: "DELETE" });
+      return reply(200, { success: true, deleted: slug });
+    }
+
+    if (action === "secrets") {
+      const secrets = await managementRequest(pat, "secrets");
+      return reply(200, { success: true, secrets: Array.isArray(secrets) ? secrets : [] });
+    }
+
+    if (action === "secret_save") {
+      const name = String(input?.name || "").trim();
+      const value = String(input?.value || "");
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_") || !value) return reply(400, { error: "Use an uppercase secret name and enter a value. Names beginning SUPABASE_ are reserved." });
+      await managementRequest(pat, "secrets", { method: "POST", body: JSON.stringify([{ name, value }]) });
+      return reply(200, { success: true, name });
+    }
+
+    if (action === "secret_delete") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid secret name." });
+      await managementRequest(pat, "secrets", { method: "DELETE", body: JSON.stringify([name]) });
+      return reply(200, { success: true, name });
+    }
+
+    return reply(400, { error: "Unsupported action." });
+  } catch (error) {
+    return reply(500, { error: safeMessage(error) });
+  }
+});
