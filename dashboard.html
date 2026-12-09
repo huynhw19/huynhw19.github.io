@@ -65,6 +65,11 @@
     .ct-selected{margin-top:1rem;padding:.9rem;border-radius:.8rem;background:var(--paper);border:1px solid var(--line)}
     @media(max-width:520px){.ct-calendar{gap:.2rem}.ct-day{min-height:50px;padding:.3rem}.ct-day-number{font-size:.85rem}.ct-weekday{font-size:.72rem}}
 
+    .supabase-control-shell{padding:1.25rem;margin:1.2rem 0 1.8rem;display:grid;gap:1rem}
+    .supabase-control-search{display:grid;gap:.4rem;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#f8faf8}
+    .supabase-control-search label{font-weight:700}
+    .supabase-control-search input{width:100%;font:inherit;padding:.75rem .85rem;border:1px solid var(--line);border-radius:.7rem;background:#fff}
+    .supabase-control-item{margin:.2rem 0;padding:1.1rem;min-width:0}
     .supabase-diagnostics{padding:1.2rem;margin:1rem 0 1.5rem}
     .supabase-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:1rem 0}
     .supabase-detail{border:1px solid var(--line);border-radius:.7rem;padding:.75rem;background:#fbfcfb;min-width:0}
@@ -197,7 +202,7 @@
       <a href="ai-testing.html">AI Testing Connector</a>
       <a href="ai-control.html">AI Control Hub</a>
       <a id="owner-dashboard-link" href="owner-dashboard.html" hidden>Owner Dashboard</a>
-      <a id="owner-supabase-auth-link" href="supabase-auth.html" hidden>Supabase Auth &amp; Edge Functions</a>
+      <a href="#supabase-control">Supabase Control</a>
       <a href="account-docs.html">Account Help</a><br><a href="support.html">Contact Support</a>
       <a id="family-nav-link" href="family-dashboard.html" hidden>Family dashboard</a>
       <button id="signout" type="button" hidden>Sign out</button>
@@ -214,7 +219,17 @@
         <div id="workspace-details" class="workspace" hidden><strong>Work account workspace</strong><div id="workplace-label" class="muted"></div><small class="muted">This is a local profile label and does not provide employer-managed access.</small></div>
       </section>
 
-      <section class="card supabase-diagnostics" id="configkit-supabase-diagnostics" aria-labelledby="supabase-diagnostics-title">
+<section class="card supabase-control-shell" id="supabase-control" aria-labelledby="supabase-control-title">
+        <span class="eyebrow">Database · Authentication · Functions</span>
+        <h2 id="supabase-control-title">Supabase Control</h2>
+        <p class="muted">Your Supabase tools and project controls in one place.</p>
+        <div class="supabase-control-search"><label for="supabase-control-search">Search Supabase Control</label><input id="supabase-control-search" type="search" placeholder="Search users, SQL, database, functions, secrets, URLs…" autocomplete="off"><span id="supabase-control-search-status" class="muted" role="status" aria-live="polite">Showing all Supabase tools.</span></div>
+        <section class="card supabase-control-item" data-supabase-control-item aria-labelledby="supabase-auth-console-title">
+          <h3 id="supabase-auth-console-title">Supabase Auth &amp; Edge Functions Console</h3>
+          <p class="muted">Manage users, email templates, OAuth providers, Edge Functions, function secrets and project URLs.</p>
+          <p><a id="owner-supabase-auth-link" href="supabase-auth.html" hidden>Open Supabase Auth &amp; Edge Functions →</a></p>
+        </section>
+      <section class="card supabase-diagnostics supabase-control-item" data-supabase-control-item id="configkit-supabase-diagnostics" aria-labelledby="supabase-diagnostics-title">
         <span class="eyebrow">Connection details · Local diagnostics</span>
         <h2 id="supabase-diagnostics-title">Supabase Details &amp; Error Log</h2>
         <p class="muted">Verified project configuration plus errors detected by this browser. The publishable key and all session credentials stay hidden.</p>
@@ -261,7 +276,7 @@
       </section>
 
 
-      <section class="card owner-sql-studio" id="configkit-owner-sql-studio" hidden aria-labelledby="owner-sql-title">
+      <section class="card owner-sql-studio supabase-control-item" data-supabase-control-item id="configkit-owner-sql-studio" hidden aria-labelledby="owner-sql-title">
         <span class="eyebrow">Owner only · Supabase SQL files</span>
         <h2 id="owner-sql-title">Supabase SQL Studio</h2>
         <p class="muted">Create, edit, and run SQL directly inside ConfigKit. Read queries show their results here. Database-changing statements require change mode and an explicit confirmation. The server verifies the signed-in owner and keeps the database administrator key off this website.</p>
@@ -307,6 +322,7 @@
         <h3>SQL Studio activity &amp; error details</h3>
         <p class="muted">Shows file-management actions and errors. SQL text is not copied into the activity log.</p>
         <div id="owner-sql-activity" class="owner-sql-activity" aria-live="polite"><p class="muted">Loading activity…</p></div>
+      </section>
       </section>
 
       <section class="card smoke-test-panel" id="configkit-smoke-test" aria-labelledby="smoke-test-title" hidden>
@@ -2167,6 +2183,24 @@
       db.auth.getUser().then(({data,error}) => {
         if (!error && data.user?.id === "dc7d85d3-e40c-4002-87ea-8df7f904a3ed") link.hidden = false;
       }).catch(() => {});
+    })();
+  </script>
+<script>
+    (() => {
+      const input = document.getElementById("supabase-control-search");
+      const items = [...document.querySelectorAll("[data-supabase-control-item]")];
+      const status = document.getElementById("supabase-control-search-status");
+      if (!input || !items.length || !status) return;
+      input.addEventListener("input", () => {
+        const term = input.value.trim().toLocaleLowerCase();
+        let shown = 0;
+        items.forEach(item => {
+          const match = !term || item.textContent.toLocaleLowerCase().includes(term);
+          item.style.display = match ? "" : "none";
+          if (match) shown++;
+        });
+        status.textContent = term ? `${shown} matching Supabase section${shown === 1 ? "" : "s"}.` : "Showing all Supabase tools.";
+      });
     })();
   </script>
 </body>
