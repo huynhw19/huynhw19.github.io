@@ -175,7 +175,7 @@
 </section>
 
 <section class="panel section" id="section-secrets">
-<h2>Edge Function Secrets</h2><p class="muted">View secret names and add, replace or delete values. Supabase does not return existing Edge Function secret values through its API, so an existing value cannot be revealed here. Use <strong>Check secret</strong> to confirm an Edge Function can read it, or <strong>Test API</strong> to verify supported provider keys with a read-only request. Secret values are never shown or logged.</p>
+<h2>Edge Function Secrets</h2><p class="muted">View secret names and add, replace or delete values. Supabase does not return existing Edge Function secret values through its API, so an existing value cannot be revealed here. Use <strong>Check secret</strong> to confirm runtime access, <strong>Test API</strong> to verify the key, or <strong>Usage &amp; limits</strong> to view provider-reported remaining requests, tokens or credits. Some providers only return rate-limit counters on certain responses. Secret values are never shown or logged.</p>
 <div class="toolbar"><input id="secret-search" type="search" placeholder="Search secret names…"><button type="button" id="refresh-secrets">Refresh secret names</button></div>
 <div id="secrets-list" class="table-wrap"><div class="empty">Connect the Management API to list secrets.</div></div>
 <div class="item-card" style="margin-top:1rem">
@@ -593,15 +593,38 @@
   }
   async function openFunction(slug){try{status("Loading "+slug+"…");const r=await call("function_detail",{slug});$("function-slug").value=slug;$("function-name").value=r.details?.name||slug;const files=r.body?.files||r.body?.data?.files||[];const entry=files.find(x=>x.name==="index.ts")||files[0];$("function-source").value=entry?.content||JSON.stringify(r.body,null,2);$("function-verify-jwt").checked=!!r.details?.verify_jwt;setSection("functions");status("Loaded "+slug+".");}catch(e){status(e.message,"error");}}
   async function loadSecrets(){const r=await call("secrets");secrets=r.secrets||[];renderSecrets();}
+  function formatSecretUsage(name,usage){
+    const fmt=value=>Number.isFinite(Number(value))?Number(value).toLocaleString():"Not reported";
+    const parts=[];
+    if(!usage||usage.available===false)return "The key was accepted, but this response did not include usage counters. Check the provider dashboard for account-level limits.";
+    if(usage.kind==="credits"){
+      if(usage.plan)parts.push("Plan: "+usage.plan);
+      if(usage.plan_limit!==null&&usage.plan_limit!==undefined)parts.push("Plan credits left: "+fmt(usage.plan_remaining)+" / "+fmt(usage.plan_limit)+" (used "+fmt(usage.plan_used)+")");
+      if(usage.key_limit!==null&&usage.key_limit!==undefined)parts.push("This key: "+fmt(usage.key_remaining)+" / "+fmt(usage.key_limit)+" credits left (used "+fmt(usage.key_used)+")");
+      else if(usage.key_used!==null&&usage.key_used!==undefined)parts.push("This key credits used: "+fmt(usage.key_used)+" (no separate key cap reported)");
+      if(usage.paygo_limit!==null&&usage.paygo_limit!==undefined)parts.push("Pay-as-you-go: "+fmt(usage.paygo_remaining)+" / "+fmt(usage.paygo_limit)+" remaining");
+      else if(usage.paygo_used!==null&&usage.paygo_used!==undefined&&usage.paygo_used>0)parts.push("Pay-as-you-go used: "+fmt(usage.paygo_used));
+      return parts.join(" • ")||"The provider did not report a credit limit.";
+    }
+    if(usage.kind==="rate_limits"){
+      const r=usage.requests||{},t=usage.tokens||{},p=usage.project_tokens||{};
+      if(r.limit!==null&&r.limit!==undefined)parts.push("Requests ("+(usage.request_period||"window")+"): "+fmt(r.remaining)+" remaining of "+fmt(r.limit)+(r.reset?" (resets in "+r.reset+")":""));
+      if(t.limit!==null&&t.limit!==undefined)parts.push("Tokens: "+fmt(t.remaining)+" remaining of "+fmt(t.limit)+(t.reset?" (resets in "+t.reset+")":""));
+      if(p.limit!==null&&p.limit!==undefined)parts.push("Project tokens: "+fmt(p.remaining)+" remaining of "+fmt(p.limit)+(p.reset?" (resets in "+p.reset+")":""));
+      return parts.join(" • ")||usage.note||"No rate-limit counters were included in the provider response.";
+    }
+    return usage.note||"Usage details are not available for this provider.";
+  }
   function renderSecrets(){
     const root=$("secrets-list"),term=$("secret-search").value.trim().toLowerCase();root.replaceChildren();const items=secrets.filter(s=>String(s.name||"").toLowerCase().includes(term));
     if(!items.length){root.append(node("div","No matching secrets found.","empty"));return;}
     const table=node("table",undefined,"table"),thead=node("thead"),hr=node("tr");["Secret name","Value","Action"].forEach(x=>hr.append(node("th",x)));thead.append(hr);table.append(thead);const body=node("tbody");
-    items.forEach(s=>{const tr=node("tr");tr.append(node("td",s.name,"mono"),node("td","Hidden by Supabase API"));const td=node("td"),actions=node("div",undefined,"actions");const checkBtn=node("button","Check secret"),apiBtn=node("button","Test API"),deleteBtn=node("button","Delete");deleteBtn.className="danger";
+    items.forEach(s=>{const tr=node("tr");tr.append(node("td",s.name,"mono"),node("td","Hidden by Supabase API"));const td=node("td"),actions=node("div",undefined,"actions");const checkBtn=node("button","Check secret"),apiBtn=node("button","Test API"),usageBtn=node("button","Usage & limits"),deleteBtn=node("button","Delete");deleteBtn.className="danger";
       checkBtn.addEventListener("click",async()=>{checkBtn.disabled=true;try{const result=await call("secret_check_runtime",{name:s.name});status(result.message,result.present?"":"warn");}catch(e){status(e.message,"error");}finally{checkBtn.disabled=false;}});
       apiBtn.addEventListener("click",async()=>{apiBtn.disabled=true;try{const result=await call("secret_test_api",{name:s.name});status(result.message,result.success?"":(result.supported===false?"warn":"error"));}catch(e){status(e.message,"error");}finally{apiBtn.disabled=false;}});
+      usageBtn.addEventListener("click",async()=>{usageBtn.disabled=true;try{const result=await call("secret_usage",{name:s.name});status(result.success?formatSecretUsage(s.name,result.usage):result.message,result.success?(result.usage?.available===false?"warn":""):"error");}catch(e){status(e.message,"error");}finally{usageBtn.disabled=false;}});
       deleteBtn.addEventListener("click",async()=>{if(!confirm("Delete secret "+s.name+"? Functions using it may stop working."))return;deleteBtn.disabled=true;try{await call("secret_delete",{name:s.name});await loadSecrets();status("Secret deleted.");}catch(e){status(e.message,"error");deleteBtn.disabled=false;}});
-      actions.append(checkBtn,apiBtn,deleteBtn);td.append(actions);tr.append(td);body.append(tr);});
+      actions.append(checkBtn,apiBtn,usageBtn,deleteBtn);td.append(actions);tr.append(td);body.append(tr);});
     table.append(body);root.append(table);
   }
   function renderUrls(){
