@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
     if (authError || authData.user?.id !== OWNER_ID) return reply(403, { error: "This page is restricted to the verified ConfigKit owner." });
 
-    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false, experimental: { passkey: true } } });
     let input: any;
     try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
     const action = String(input?.action || "");
@@ -133,19 +133,15 @@ Deno.serve(async (req: Request) => {
       if (userId === OWNER_ID) return reply(403, { error: "The protected owner account's security methods must be managed from its own Account Settings page." });
       const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
       if (targetError || !target.user) return reply(404, { error: "User not found." });
-      const adminHeaders = { "apikey": service, "Authorization": "Bearer " + service, "Content-Type": "application/json" };
-      const authAdminUrl = url.replace(/\/$/, "") + "/auth/v1/admin/users/" + encodeURIComponent(userId);
       if (action === "user_security_methods") {
-        const [passkeyResponse, factorResponse] = await Promise.all([
-          fetch(authAdminUrl + "/passkeys", { headers: adminHeaders }),
-          fetch(authAdminUrl + "/factors", { headers: adminHeaders })
+        const [passkeyResult, factorResult] = await Promise.all([
+          admin.auth.admin.passkey.listPasskeys({ userId }),
+          admin.auth.admin.mfa.listFactors({ userId })
         ]);
-        const passkeyRaw = await passkeyResponse.text(), factorRaw = await factorResponse.text();
-        let passkeyData: any = [], factorData: any = [];
-        try { passkeyData = passkeyRaw ? JSON.parse(passkeyRaw) : []; } catch { throw new Error("Could not read passkey records from Supabase Auth."); }
-        try { factorData = factorRaw ? JSON.parse(factorRaw) : []; } catch { throw new Error("Could not read MFA factor records from Supabase Auth."); }
-        if (!passkeyResponse.ok) throw new Error("Supabase Auth passkey list returned HTTP " + passkeyResponse.status + ".");
-        if (!factorResponse.ok) throw new Error("Supabase Auth MFA list returned HTTP " + factorResponse.status + ".");
+        if (passkeyResult.error) throw new Error("Supabase Auth passkey list failed: " + safeMessage(passkeyResult.error));
+        if (factorResult.error) throw new Error("Supabase Auth MFA list failed: " + safeMessage(factorResult.error));
+        const passkeyData: any = passkeyResult.data || [];
+        const factorData: any = factorResult.data || {};
         const passkeys = (Array.isArray(passkeyData) ? passkeyData : passkeyData?.passkeys || []).map((p: any) => ({
           id: p.id || p.passkey_id || "",
           friendly_name: p.friendly_name || p.name || "Passkey",
@@ -166,9 +162,13 @@ Deno.serve(async (req: Request) => {
       const itemId = action === "user_security_delete_passkey" ? passkeyId : factorId;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)) return reply(400, { error: "Invalid security method ID." });
       const kind = action === "user_security_delete_passkey" ? "passkeys" : "factors";
-      const response = await fetch(authAdminUrl + "/" + kind + "/" + encodeURIComponent(itemId), { method: "DELETE", headers: adminHeaders });
-      const raw = await response.text();
-      if (!response.ok) throw new Error("Supabase Auth could not remove the " + (kind === "passkeys" ? "passkey" : "MFA factor") + " (HTTP " + response.status + ").");
+      if (kind === "passkeys") {
+        const { error } = await admin.auth.admin.passkey.deletePasskey({ userId, passkeyId: itemId });
+        if (error) throw new Error("Supabase Auth could not remove the passkey: " + safeMessage(error));
+      } else {
+        const { error } = await admin.auth.admin.mfa.deleteFactor({ userId, id: itemId });
+        if (error) throw new Error("Supabase Auth could not remove the MFA factor: " + safeMessage(error));
+      }
       const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
         actor_id: OWNER_ID,
         action: kind === "passkeys" ? "owner_revoke_user_passkey" : "owner_remove_user_mfa_factor",
