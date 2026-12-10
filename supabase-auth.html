@@ -369,6 +369,44 @@
       const phoneLabel=node("label","Phone number (leave blank to keep current)"),phoneInput=node("input");phoneInput.type="tel";phoneInput.value=u.phone||"";phoneInput.disabled=isOwner;phoneLabel.append(phoneInput);
       const metaLabel=node("label","User metadata (JSON)"),metaInput=node("textarea");metaInput.rows=5;metaInput.value=JSON.stringify(u.user_metadata||{},null,2);metaInput.disabled=isOwner;metaLabel.append(metaInput);
       fields.append(emailLabel,phoneLabel,metaLabel);details.append(fields);
+      const securityPanel=node("section",undefined,"item-card");securityPanel.style.marginTop="1rem";
+      securityPanel.append(node("h4","Passkeys & two-factor authentication"));
+      securityPanel.append(node("p","Read registered passkeys and MFA factors. Removing a method can affect how this person signs in.","small muted"));
+      const securityStatus=node("p","Security methods have not been loaded.","small muted");
+      const securityResults=node("div",undefined,"cards");
+      const securityButtons=node("div",undefined,"actions"),loadSecurity=node("button","Read security methods");
+      loadSecurity.addEventListener("click",async()=>{
+        loadSecurity.disabled=true;securityStatus.textContent="Loading passkeys and 2FA factors…";securityResults.replaceChildren();
+        try{
+          const result=await call("user_security_methods",{user_id:u.id});
+          const passkeys=Array.isArray(result.passkeys)?result.passkeys:[],factors=Array.isArray(result.factors)?result.factors:[];
+          securityStatus.textContent="Loaded "+passkeys.length+" passkey(s) and "+factors.length+" MFA factor(s).";
+          const passkeyCard=node("article",undefined,"item-card");passkeyCard.append(node("h4","Passkeys"));
+          if(!passkeys.length)passkeyCard.append(node("p","No registered passkeys.","small muted"));
+          passkeys.forEach(pk=>{
+            const row=node("div",undefined,"kv");row.append(node("strong",pk.friendly_name||"Passkey"),node("span",(pk.created_at?"Added "+new Date(pk.created_at).toLocaleString():"Registered")+(pk.last_used_at?" · Last used "+new Date(pk.last_used_at).toLocaleString():"")));
+            const removeKey=node("button","Revoke passkey");removeKey.className="danger";removeKey.addEventListener("click",async()=>{
+              if(!confirm("Revoke this passkey for "+(u.email||u.id)+"? They may no longer be able to sign in with this passkey."))return;
+              removeKey.disabled=true;try{await call("user_security_delete_passkey",{user_id:u.id,passkey_id:pk.id});status("Passkey revoked.");loadSecurity.click();}catch(error){status(error.message,"error");removeKey.disabled=false;}
+            });
+            passkeyCard.append(row,removeKey);
+          });
+          const factorCard=node("article",undefined,"item-card");factorCard.append(node("h4","Two-factor authentication"));
+          if(!factors.length)factorCard.append(node("p","No MFA factors registered.","small muted"));
+          factors.forEach(f=>{
+            const row=node("div",undefined,"kv");row.append(node("strong",(f.factor_type||"MFA").toUpperCase()),node("span",(f.friendly_name||"Authenticator") +" · "+(f.status||"unknown")+(f.created_at?" · Added "+new Date(f.created_at).toLocaleString():"")));
+            const removeFactor=node("button","Remove factor");removeFactor.className="danger";removeFactor.addEventListener("click",async()=>{
+              if(!confirm("Remove this "+(f.factor_type||"MFA")+" factor from "+(u.email||u.id)+"? This can lower their sign-in assurance and may sign out sessions."))return;
+              removeFactor.disabled=true;try{await call("user_security_delete_factor",{user_id:u.id,factor_id:f.id});status("MFA factor removed.");loadSecurity.click();}catch(error){status(error.message,"error");removeFactor.disabled=false;}
+            });
+            factorCard.append(row,removeFactor);
+          });
+          securityResults.append(passkeyCard,factorCard);
+        }catch(error){securityStatus.textContent="Could not load security methods: "+error.message;securityStatus.className="status error";}
+        finally{loadSecurity.disabled=false;}
+      });
+      if(isOwner){loadSecurity.disabled=true;securityStatus.textContent="The protected owner account's passkeys and 2FA are managed in its Account Settings page.";}
+      securityButtons.append(loadSecurity);securityPanel.append(securityStatus,securityButtons,securityResults);details.append(securityPanel);
       const editActions=node("div",undefined,"actions");
       const save=node("button","Save account changes");save.className="primary";save.disabled=isOwner;save.addEventListener("click",async()=>{
         let metadata;try{metadata=JSON.parse(metaInput.value||"{}");if(!metadata||typeof metadata!=="object"||Array.isArray(metadata))throw new Error("User metadata must be a JSON object.");}catch(err){status("Invalid user metadata: "+err.message,"error");return;}
