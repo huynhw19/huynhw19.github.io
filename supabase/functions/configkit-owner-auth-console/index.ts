@@ -127,6 +127,60 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, users, total: users.length, truncated: users.length === 1000 });
     }
 
+    if (action === "user_security_methods" || action === "user_security_delete_passkey" || action === "user_security_delete_factor") {
+      const userId = String(input?.user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
+      if (userId === OWNER_ID) return reply(403, { error: "The protected owner account's security methods must be managed from its own Account Settings page." });
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target.user) return reply(404, { error: "User not found." });
+      const adminHeaders = { "apikey": service, "Authorization": "Bearer " + service, "Content-Type": "application/json" };
+      const authAdminUrl = url.replace(/\/$/, "") + "/auth/v1/admin/users/" + encodeURIComponent(userId);
+      if (action === "user_security_methods") {
+        const [passkeyResponse, factorResponse] = await Promise.all([
+          fetch(authAdminUrl + "/passkeys", { headers: adminHeaders }),
+          fetch(authAdminUrl + "/factors", { headers: adminHeaders })
+        ]);
+        const passkeyRaw = await passkeyResponse.text(), factorRaw = await factorResponse.text();
+        let passkeyData: any = [], factorData: any = [];
+        try { passkeyData = passkeyRaw ? JSON.parse(passkeyRaw) : []; } catch { throw new Error("Could not read passkey records from Supabase Auth."); }
+        try { factorData = factorRaw ? JSON.parse(factorRaw) : []; } catch { throw new Error("Could not read MFA factor records from Supabase Auth."); }
+        if (!passkeyResponse.ok) throw new Error("Supabase Auth passkey list returned HTTP " + passkeyResponse.status + ".");
+        if (!factorResponse.ok) throw new Error("Supabase Auth MFA list returned HTTP " + factorResponse.status + ".");
+        const passkeys = (Array.isArray(passkeyData) ? passkeyData : passkeyData?.passkeys || []).map((p: any) => ({
+          id: p.id || p.passkey_id || "",
+          friendly_name: p.friendly_name || p.name || "Passkey",
+          created_at: p.created_at || null,
+          last_used_at: p.last_used_at || p.last_used || null
+        })).filter((p: any) => p.id);
+        const factors = (Array.isArray(factorData) ? factorData : factorData?.factors || []).map((f: any) => ({
+          id: f.id || "",
+          factor_type: f.factor_type || f.type || "unknown",
+          friendly_name: f.friendly_name || "",
+          status: f.status || "unknown",
+          created_at: f.created_at || null
+        })).filter((f: any) => f.id);
+        return reply(200, { success: true, user_id: userId, passkeys, factors });
+      }
+      const passkeyId = String(input?.passkey_id || "");
+      const factorId = String(input?.factor_id || "");
+      const itemId = action === "user_security_delete_passkey" ? passkeyId : factorId;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)) return reply(400, { error: "Invalid security method ID." });
+      const kind = action === "user_security_delete_passkey" ? "passkeys" : "factors";
+      const response = await fetch(authAdminUrl + "/" + kind + "/" + encodeURIComponent(itemId), { method: "DELETE", headers: adminHeaders });
+      const raw = await response.text();
+      if (!response.ok) throw new Error("Supabase Auth could not remove the " + (kind === "passkeys" ? "passkey" : "MFA factor") + " (HTTP " + response.status + ").");
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: kind === "passkeys" ? "owner_revoke_user_passkey" : "owner_remove_user_mfa_factor",
+        entity_type: "user",
+        entity_id: userId,
+        note: "Owner removed a user's " + (kind === "passkeys" ? "passkey" : "MFA factor") + " from Supabase Control",
+        after_data: { method_id: itemId }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, user_id: userId, removed_id: itemId });
+    }
+
     if (action === "update_user") {
       const userId = String(input?.user_id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
