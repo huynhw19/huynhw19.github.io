@@ -229,6 +229,19 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, secret: data });
     }
 
+    if (action === "reveal_oauth_provider_secret") {
+      const provider = String(input?.provider || "").trim().toLowerCase();
+      const allowed = new Set(["apple","azure","bitbucket","discord","facebook","figma","github","gitlab","google","kakao","keycloak","linkedin_oidc","notion","slack","slack_oidc","spotify","twitch","twitter","x","workos","zoom"]);
+      if (!allowed.has(provider)) return reply(400, { error: "Unsupported OAuth provider." });
+      const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
+      if (patError) throw patError;
+      if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
+      const config = await managementRequest(pat, "config/auth");
+      const secret = String(config["external_" + provider + "_secret"] || "");
+      if (!secret) return reply(404, { error: "No client secret is configured for this provider." });
+      return reply(200, { success: true, secret });
+    }
+
     const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
@@ -354,7 +367,7 @@ Deno.serve(async (req: Request) => {
         name,
         enabled: !!config["external_" + name + "_enabled"],
         client_id: config["external_" + name + "_client_id"] || "",
-        client_secret: config["external_" + name + "_secret"] || "",
+        secret_available: !!config["external_" + name + "_secret"],
         url: config["external_" + name + "_url"] || ""
       }));
       const templates: Record<string, { subject?: string; content?: string }> = {};
