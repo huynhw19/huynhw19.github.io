@@ -343,7 +343,8 @@
       details.append(node("h4","Linked identities & provider details"));
       details.append(node("pre",JSON.stringify((u.identities||[]).map(i=>({provider:i.provider,identity_id:i.identity_id,email:i.identity_data?.email,username:i.identity_data?.user_name||i.identity_data?.preferred_username,display_name:i.identity_data?.full_name||i.identity_data?.name,created_at:i.created_at,last_sign_in_at:i.last_sign_in_at})),null,2),"mono"));
       const fields=node("div",undefined,"account-editor");
-      const isOwner=u.id===OWNER;\n      const emailLabel=node("label","Email address"),emailInput=node("input");emailInput.type="email";emailInput.value=u.email||"";emailInput.disabled=isOwner;emailLabel.append(emailInput);
+      const isOwner=u.id===OWNER;
+      const emailLabel=node("label","Email address"),emailInput=node("input");emailInput.type="email";emailInput.value=u.email||"";emailInput.disabled=isOwner;emailLabel.append(emailInput);
       const phoneLabel=node("label","Phone number (leave blank to keep current)"),phoneInput=node("input");phoneInput.type="tel";phoneInput.value=u.phone||"";phoneInput.disabled=isOwner;phoneLabel.append(phoneInput);
       const metaLabel=node("label","User metadata (JSON)"),metaInput=node("textarea");metaInput.rows=5;metaInput.value=JSON.stringify(u.user_metadata||{},null,2);metaInput.disabled=isOwner;metaLabel.append(metaInput);
       fields.append(emailLabel,phoneLabel,metaLabel);details.append(fields);
