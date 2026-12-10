@@ -270,7 +270,17 @@ Deno.serve(async (req: Request) => {
       const clientSecret = String(input?.client_secret || "");
       if (clientSecret.trim()) patch["external_" + provider + "_secret"] = clientSecret;
       const providerUrl = String(input?.provider_url || "").trim();
-      if (["azure","bitbucket","gitlab","keycloak","workos"].includes(provider)) patch["external_" + provider + "_url"] = providerUrl;
+      const providerUrlRequired = ["azure","bitbucket","gitlab","keycloak","workos"].includes(provider);
+      if (providerUrlRequired) {
+        if (!providerUrl) return reply(400, { error: "A provider URL is required for " + provider + "." });
+        try {
+          const parsed = new URL(providerUrl);
+          if (parsed.protocol !== "https:") throw new Error("HTTPS required");
+        } catch {
+          return reply(400, { error: "Enter a valid HTTPS provider URL for " + provider + "." });
+        }
+        patch["external_" + provider + "_url"] = providerUrl;
+      }
       const result = await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
       return reply(200, { success: true, provider, result });
     }
