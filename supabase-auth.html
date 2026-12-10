@@ -207,12 +207,38 @@
 </div></section>
 
 <section class="panel section" id="section-backups">
-<h2>Backups &amp; Recovery</h2><p class="muted">Check which backup and recovery options are available for this project. Free-plan projects should regularly export their data and keep a separate copy; automatic daily backups and point-in-time recovery depend on plan and configuration.</p>
+<h2>Backups &amp; Recovery</h2><p class="muted">View Supabase-managed backups, prepare an off-site database export, and recover the database when a supported restore point is available.</p>
+<div class="toolbar"><button type="button" class="primary" id="backup-refresh">Refresh backups</button><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/database/backups/scheduled" target="_blank" rel="noopener"><button type="button">Open Supabase backup dashboard</button></a><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/database/backups/pitr" target="_blank" rel="noopener"><button type="button">Open PITR settings</button></a></div>
 <div class="cards">
-<article class="item-card"><h3>Database backups</h3><p class="small muted">View available backups and restore options.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/database/backups" target="_blank" rel="noopener"><button type="button" class="primary">Open backups</button></a></article>
-<article class="item-card"><h3>Recovery settings</h3><p class="small muted">Check whether point-in-time recovery is enabled and available.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/settings/database" target="_blank" rel="noopener"><button type="button">Check recovery settings</button></a></article>
-<article class="item-card"><h3>Export data</h3><p class="small muted">Use reviewed database exports and store backups securely outside the project.</p><a href="sql-studio.html"><button type="button">Open SQL Studio</button></a></article>
-</div></section>
+<article class="item-card"><h3>Available database backups</h3><div id="backup-summary" class="empty">Refresh to check Supabase backups.</div></article>
+<article class="item-card"><h3>Recovery availability</h3><div id="backup-recovery-status" class="empty">Checking recovery options…</div></article>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Backup history</h3><span class="small muted">Supabase-managed backups</span></div>
+<div id="backup-list" class="empty">Connect the Management API and refresh to list backups.</div>
+<p class="small muted">Daily automatic backups depend on your Supabase plan. Free-plan projects should create regular logical exports and store them separately. Database backups do not include Storage objects; back up Storage files separately.</p>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<h3>Manual off-site database backup</h3>
+<p class="small muted">Supabase recommends using the Supabase CLI to export roles, schema and data. Run these commands in a trusted terminal with the Supabase CLI and Docker available. Replace the placeholder with your database connection string locally; never paste passwords or connection strings into ConfigKit or chat.</p>
+<pre class="code-block"><code>supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f roles.sql --role-only
+supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f schema.sql
+supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy --data-only</code></pre>
+<p class="small muted">Keep these files in a private, encrypted location. The data export can contain personal information. Review access before sharing or uploading it.</p>
+<a href="https://supabase.com/docs/guides/platform/backups" target="_blank" rel="noopener">Supabase backup guide</a>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<h3>Restore database to a point in time</h3>
+<p class="small muted">This uses Supabase Point-in-Time Recovery (PITR). It works only when PITR is enabled and the chosen time is within the available recovery window. The restore replaces the current database state, may lose changes made after the chosen time, and makes the project unavailable while restoration runs. It does not restore Storage objects.</p>
+<div class="editor-grid">
+<label class="small">Recovery date and time<input id="backup-recovery-time" type="datetime-local"></label>
+<label class="small">Confirmation phrase<input id="backup-restore-confirm" placeholder="Type RESTORE DATABASE"></label>
+</div>
+<div class="toolbar"><button type="button" class="danger" id="backup-restore-pitr">Restore database to selected time</button></div>
+<div id="backup-restore-status" class="status" role="status">No restore has been started.</div>
+<p class="small muted">For daily backup restoration, use the Supabase dashboard. ConfigKit will not start a daily restore without a supported API endpoint.</p>
+</div>
+</section>
 <!-- ConfigKit Supabase Control: expanded owner-only account management -->
 <section class="panel section" id="section-users">
 <h2>Users &amp; account management</h2><p class="muted">Search accounts by email, full UID or provider. Open Manage account to inspect linked identities, update basic details, ban or restore access, or permanently delete an account. The ConfigKit owner account is protected.</p>
@@ -376,7 +402,7 @@
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets(),loadSecurityControl()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
@@ -932,6 +958,53 @@
     catch(e){status(e.message,"error");}
   }
 
+  let availableBackups=[];
+  function formatBackupDate(value){if(!value)return "Date not provided";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString();}
+  function renderBackups(data){
+    availableBackups=Array.isArray(data.backups)?data.backups:Array.isArray(data)?data:[];
+    const summary=$("backup-summary"),root=$("backup-list"),recovery=$("backup-recovery-status");
+    summary.textContent=availableBackups.length+" backup record(s) returned by Supabase.";
+    recovery.textContent="PITR availability depends on your plan and whether Point-in-Time Recovery is enabled. Check PITR settings for the recovery window.";
+    root.replaceChildren();
+    if(!availableBackups.length){root.append(node("div","No managed backups were returned. This can happen on plans without automatic daily backups, or when no backup is currently available.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Created","Type","Status","Size","Details"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    availableBackups.forEach(b=>{
+      const tr=node("tr");
+      const created=b.inserted_at||b.created_at||b.backup_time||b.date||b.updated_at;
+      const type=b.type||b.backup_type||(b.is_physical?"Physical":"Database");
+      const statusValue=b.status||b.state||"Available";
+      const size=b.size_bytes?((Number(b.size_bytes)/1024/1024).toFixed(1)+" MB"):b.size||"—";
+      [formatBackupDate(created),type,statusValue,size].forEach(v=>tr.append(node("td",safeText(v))));
+      const detail=node("td");
+      const parts=[b.id&&("ID: "+b.id),b.backup_name&&("Name: "+b.backup_name),b.region&&("Region: "+b.region)].filter(Boolean);
+      detail.textContent=parts.join(" · ")||"Managed by Supabase";
+      tr.append(detail);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  async function loadBackups(){
+    const root=$("backup-list");root.replaceChildren(node("div","Loading backup history…","empty"));
+    try{const data=await call("database_backups");renderBackups(data);}
+    catch(error){$("backup-summary").textContent="Backup list unavailable.";root.replaceChildren(node("div",error.message,"empty"));$("backup-recovery-status").textContent="Check the Supabase dashboard for current backup and PITR availability.";throw error;}
+  }
+  async function restorePitr(){
+    const value=$("backup-recovery-time").value,confirmation=$("backup-restore-confirm").value.trim();
+    if(!value)return status("Choose a recovery date and time.","error");
+    if(confirmation!=="RESTORE DATABASE")return status("Type RESTORE DATABASE exactly to confirm.","error");
+    const when=new Date(value);
+    if(Number.isNaN(when.getTime()))return status("Choose a valid recovery date and time.","error");
+    const display=when.toLocaleString();
+    if(!confirm("WARNING: This will replace the current database with its state at "+display+". Changes after that time may be lost and the project may be unavailable during recovery. Continue?"))return;
+    const root=$("backup-restore-status");root.textContent="Submitting PITR restore request…";
+    try{
+      const result=await call("database_restore_pitr",{recovery_time_target_unix:String(Math.floor(when.getTime()/1000)),confirm_phrase:confirmation});
+      root.textContent="Supabase accepted the restore request. Restore status: "+safeText(result.status||result.message||"Request accepted")+". The project may be unavailable while it restores. Check Supabase project status before using it.";
+      status("PITR restore request accepted by Supabase.");
+    }catch(error){root.textContent="Restore was not started: "+error.message;status(error.message,"error");}
+  }
+
   function renderUrls(){
     const root=$("urls-list");root.replaceChildren();const base=config.supabaseUrl||("https://"+PROJECT+".supabase.co");
     const entries=[
@@ -959,6 +1032,8 @@
     entries.forEach(([label,value])=>{const row=node("div",undefined,"url-row");row.append(node("strong",label));const val=node("span",value,"mono");row.append(val);const btn=node("button","Copy");btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(value);status(label+" copied.");}catch{status("Copy is unavailable in this browser.","error");}});row.append(btn);root.append(row);});
   }
 
+  $("backup-refresh").addEventListener("click",()=>loadBackups().then(()=>status("Backup history refreshed.")).catch(e=>status(e.message,"error")));
+  $("backup-restore-pitr").addEventListener("click",restorePitr);
   $("security-refresh").addEventListener("click",()=>loadSecurityControl().then(()=>status("Security Control refreshed.")).catch(e=>status(e.message,"error")));
   $("security-policy-filter").addEventListener("input",renderSecurityPolicies);
   $("security-policy-create").addEventListener("click",()=>saveSecurityPolicy("security_policy_create"));
