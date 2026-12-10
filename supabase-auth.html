@@ -59,7 +59,7 @@
 </div>
 <article class="item-card" style="margin-top:.8rem">
 <div class="toolbar"><h3 style="margin:0">Supabase Error Log</h3><button type="button" id="refresh-error-log">Refresh errors</button></div>
-<p class="small muted">Recent error and failure messages from Supabase services and project logs (last 24 hours, up to 50 entries).</p>
+<p class="small muted">Recent error and failure messages from Supabase services and project logs (last 24 hours, up to 50 entries). Use Remove error to hide an entry from this ConfigKit view on this device; the original Supabase log is not deleted.</p>
 <div id="error-log-list" class="empty">Connect the Management API to load recent errors.</div>
 </article>
 <div class="cards" style="margin-top:.8rem">
@@ -244,7 +244,7 @@
   const db=config.getClient?config.getClient():(config.supabaseUrl&&config.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}}):null);
   const $=id=>document.getElementById(id);
   let users=[],templates={},providers=[],functions=[],secrets=[],urls={},connected=false;
-  const status=(message,type="")=>{const el=$("page-status");el.replaceChildren();el.className="status"+(type?" "+type:"");const text=node("span",message);const dismiss=node("button","Dismiss");dismiss.type="button";dismiss.className="";dismiss.style.marginLeft=".65rem";dismiss.addEventListener("click",()=>{el.hidden=true;});el.append(text,dismiss);el.hidden=false;};
+  const status=(message,type="")=>{const el=$("page-status");el.replaceChildren();el.className="status"+(type?" "+type:"");const text=node("span",message);const dismiss=node("button","Remove error");dismiss.type="button";dismiss.className="";dismiss.style.marginLeft=".65rem";dismiss.addEventListener("click",()=>{el.hidden=true;});el.append(text,dismiss);el.hidden=false;};
   const DISMISSED_ERRORS_KEY="configkit-supabase-dismissed-errors-v1";
   const dismissedErrors=()=>{try{return new Set(JSON.parse(localStorage.getItem(DISMISSED_ERRORS_KEY)||"[]"));}catch{return new Set();}};
   const errorKey=item=>[item.timestamp||"",item.source||"",item.event_message||""].join("|");
@@ -320,7 +320,7 @@
       root.replaceChildren();
       const dismissed=dismissedErrors();
       const visible=items.filter(item=>!dismissed.has(errorKey(item)));
-      if(!visible.length){root.append(node("div",items.length?"All returned errors have been dismissed.":"No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
+      if(!visible.length){root.append(node("div",items.length?"No visible errors. Removed entries are hidden on this device; the original Supabase logs remain unchanged.":"No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
       const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
       ["Time","Service","Error message","Action"].forEach(label=>hr.append(node("th",label)));
       head.append(hr);table.append(head);const body=node("tbody");
@@ -330,15 +330,15 @@
         const source=node("td",item.source||"—");
         const message=node("td",item.event_message||"No message");
         message.className="mono";
-        const action=node("td"),dismiss=node("button","Dismiss");dismiss.type="button";
+        const action=node("td"),dismiss=node("button","Remove error");dismiss.type="button";
         dismiss.addEventListener("click",()=>{
           const next=dismissedErrors();next.add(errorKey(item));saveDismissedErrors(next);tr.remove();
-          if(!body.children.length)root.replaceChildren(node("div","All returned errors have been dismissed. You can refresh to load new errors.","empty"));
+          if(!body.children.length)root.replaceChildren(node("div","No visible errors. Removed entries are hidden on this device; the original Supabase logs remain unchanged.","empty"));
         });
         action.append(dismiss);tr.append(time,source,message,action);body.append(tr);
       });
       table.append(body);wrap.append(table);root.append(wrap);
-      if(items.length!==visible.length){const note=node("p",(items.length-visible.length)+" previously dismissed error(s) hidden on this device.","small muted");root.append(note);}
+      if(items.length!==visible.length){const note=node("p",(items.length-visible.length)+" removed error(s) hidden on this device.","small muted");root.append(note);}
     }catch(error){
       root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
       throw error;
