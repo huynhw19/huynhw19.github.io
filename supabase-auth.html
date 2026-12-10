@@ -492,12 +492,19 @@
     const enabledLabel=node("label","Provider enabled");const enabled=node("input");enabled.type="checkbox";enabled.checked=!!p.enabled;enabledLabel.prepend(enabled);
     const clientLabel=node("label","Client ID");const client=node("input");client.type="text";client.autocomplete="off";client.value=p.client_id||"";clientLabel.append(client);
     const secretLabel=node("label","New client secret (optional)");const secret=node("input");secret.type="password";secret.autocomplete="new-password";secret.placeholder="Leave blank to keep the current secret";secretLabel.append(secret);
-    const urlLabel=node("label","Provider URL (optional)");const providerUrl=node("input");providerUrl.type="url";providerUrl.value=p.url||"";providerUrl.placeholder="Only used by providers that support a custom URL";urlLabel.append(providerUrl);
-    const note=node("p","Saving updates this provider in Supabase Auth. Leave the secret blank unless you want to replace it.","muted small");
+    const providerUrlRequired=["azure","bitbucket","gitlab","keycloak","workos"].includes(p.name.toLowerCase());
+    const urlLabel=node("label",providerUrlRequired?"Provider URL (required)":"Provider URL");const providerUrl=node("input");providerUrl.type="url";providerUrl.value=p.url||"";providerUrl.placeholder=providerUrlRequired?"Enter the provider's issuer / tenant URL":"Not required for this provider";providerUrl.required=providerUrlRequired;urlLabel.append(providerUrl);
+    if(!providerUrlRequired)urlLabel.hidden=true;
+    const note=node("p",providerUrlRequired?"This provider requires its Provider URL. Client ID is required; leave the secret blank only to keep the currently saved secret.":"This provider does not use a separate Provider URL. Client ID is required; leave the secret blank only to keep the currently saved secret.","muted small");
     const actions=node("div",undefined,"actions"),save=node("button","Save changes"),cancel=node("button","Cancel");cancel.className="secondary";
     cancel.addEventListener("click",()=>form.remove());
     save.addEventListener("click",async()=>{
       if(!client.value.trim())return status("Enter a client ID before saving.","error");
+      if(providerUrlRequired){
+        if(!providerUrl.value.trim())return status("A Provider URL is required for "+p.name+".","error");
+        try{const parsed=new URL(providerUrl.value.trim());if(parsed.protocol!=="https:")throw new Error("https required");}
+        catch{return status("Enter a valid HTTPS Provider URL for "+p.name+".","error");}
+      }
       if(!confirm("Update the "+p.name+" OAuth provider settings in Supabase Auth?"))return;
       save.disabled=true;
       try{
