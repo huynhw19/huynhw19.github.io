@@ -126,7 +126,24 @@
 </section>
 
 <section class="panel section" id="section-email">
-<h2>Email templates</h2><p class="muted">Manage subjects and HTML for Supabase Auth emails. You can edit a template or restore a standard ConfigKit version.</p><p class="small muted">Note: some newer Free-plan projects using Supabase default SMTP cannot customize templates unless a custom SMTP provider is configured.</p>
+<h2>Email templates</h2><p class="muted">Manage subjects and HTML for Supabase Auth emails. You can edit a template or restore a standard ConfigKit version.</p><h2>Email settings</h2>
+<p class="muted">Website-wide delivery settings for ConfigKit authentication emails, including confirmations, password recovery and email-change notices. These settings apply to the whole Supabase Auth project.</p>
+<div class="editor-grid" id="email-settings-form">
+<label>Sender name<input id="email-sender-name" maxlength="120" placeholder="ConfigKit"></label>
+<label>Sender email address<input id="email-sender-email" type="email" maxlength="254" placeholder="no-reply@example.com"></label>
+<label>SMTP host<input id="email-smtp-host" maxlength="255" placeholder="smtp.example.com"></label>
+<label>SMTP port<input id="email-smtp-port" type="number" min="1" max="65535" placeholder="587"></label>
+<label>SMTP username<input id="email-smtp-user" maxlength="255" autocomplete="off"></label>
+<label>SMTP password (enter only to change)<input id="email-smtp-pass" type="password" maxlength="500" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
+<label>Maximum email send frequency (seconds)<input id="email-smtp-frequency" type="number" min="1" max="3600"></label>
+<label>OTP expiry (seconds)<input id="email-otp-expiry" type="number" min="60" max="86400"></label>
+<label>OTP length<input id="email-otp-length" type="number" min="6" max="10"></label>
+</div>
+<p id="email-settings-status" class="status" role="status">Load website-wide email settings…</p>
+<div class="toolbar"><button type="button" class="primary" id="save-email-settings">Save email settings</button><button type="button" id="reload-email-settings">Reload settings</button></div>
+<p class="small muted">SMTP password is never displayed after saving. A custom SMTP provider may have its own pricing, sending limits and domain-verification requirements. Supabase default SMTP may restrict delivery to verified addresses.</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
+<p class="small muted">Note: some newer Free-plan projects using Supabase default SMTP cannot customize templates unless a custom SMTP provider is configured.</p>
 <div class="toolbar"><input id="email-search" type="search" placeholder="Search template name, subject or content…"><button type="button" id="refresh-email">Refresh templates</button></div>
 <div id="email-list" class="cards"><div class="empty">Connect the Management API to read templates.</div></div>
 </section>
@@ -369,7 +386,7 @@
     table.append(body);wrap.append(table);root.append(wrap);
   }
   async function loadAuthConfig(){
-    const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();
+    const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();loadEmailSettings();
   }
   function standardEmailTemplate(name){
     const templates={
@@ -387,6 +404,38 @@
     };
     return templates[name]||null;
   }
+  async function loadEmailSettings(){
+    const statusNode=$("email-settings-status");statusNode.textContent="Loading website-wide email settings…";statusNode.classList.remove("error");
+    try{
+      const result=await call("email_settings");const s=result.settings||{};
+      $("email-sender-name").value=s.sender_name||"";$("email-sender-email").value=s.sender_email||"";
+      $("email-smtp-host").value=s.smtp_host||"";$("email-smtp-port").value=s.smtp_port||"";
+      $("email-smtp-user").value=s.smtp_user||"";$("email-smtp-pass").value="";
+      $("email-smtp-frequency").value=s.smtp_max_frequency||"";$("email-otp-expiry").value=s.otp_expiry||"";
+      $("email-otp-length").value=s.otp_length||"";
+      statusNode.textContent="Loaded. SMTP password is hidden and will remain unchanged unless you enter a new one.";
+    }catch(e){statusNode.textContent=e.message;statusNode.classList.add("error")}
+  }
+  async function saveEmailSettings(){
+    const statusNode=$("email-settings-status"),button=$("save-email-settings");
+    const settings={sender_name:$("email-sender-name").value.trim(),sender_email:$("email-sender-email").value.trim(),
+      smtp_host:$("email-smtp-host").value.trim(),smtp_port:Number($("email-smtp-port").value||587),
+      smtp_user:$("email-smtp-user").value.trim(),smtp_max_frequency:Number($("email-smtp-frequency").value||60),
+      otp_expiry:Number($("email-otp-expiry").value||3600),otp_length:Number($("email-otp-length").value||6)};
+    if($("email-smtp-pass").value)settings.smtp_pass=$("email-smtp-pass").value;
+    if(settings.sender_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.sender_email))return statusNode.textContent="Enter a valid sender email address.";
+    if(!Number.isInteger(settings.smtp_port)||settings.smtp_port<1||settings.smtp_port>65535)return statusNode.textContent="SMTP port must be between 1 and 65535.";
+    if(!Number.isInteger(settings.smtp_max_frequency)||settings.smtp_max_frequency<1||settings.smtp_max_frequency>3600)return statusNode.textContent="Send frequency must be between 1 and 3600 seconds.";
+    if(!Number.isInteger(settings.otp_expiry)||settings.otp_expiry<60||settings.otp_expiry>86400)return statusNode.textContent="OTP expiry must be between 60 and 86400 seconds.";
+    if(!Number.isInteger(settings.otp_length)||settings.otp_length<6||settings.otp_length>10)return statusNode.textContent="OTP length must be between 6 and 10.";
+    if(!confirm("Save these website-wide Supabase Auth email settings? This can affect sign-in, confirmation and recovery emails for every ConfigKit user."))return;
+    button.disabled=true;statusNode.textContent="Saving website-wide email settings…";
+    try{await call("update_email_settings",settings);$("email-smtp-pass").value="";statusNode.textContent="Website-wide email settings saved.";await loadEmailSettings();}
+    catch(e){statusNode.textContent=e.message;statusNode.classList.add("error")}
+    finally{button.disabled=false}
+  }
+  $("save-email-settings").addEventListener("click",saveEmailSettings);
+  $("reload-email-settings").addEventListener("click",loadEmailSettings);
   function renderEmail(){
     const root=$("email-list"),term=$("email-search").value.trim().toLowerCase();root.replaceChildren();
     const items=Object.entries(templates).filter(([name,t])=>(name+" "+(t.subject||"")+" "+(t.content||"")).toLowerCase().includes(term));
