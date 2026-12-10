@@ -629,7 +629,28 @@
   }
   function renderUrls(){
     const root=$("urls-list");root.replaceChildren();const base=config.supabaseUrl||("https://"+PROJECT+".supabase.co");
-    const entries=[["Project API URL",base],["Auth API",base+"/auth/v1"],["Supabase OAuth callback",urls.callback_url||base+"/auth/v1/callback"],["REST / Data API",base+"/rest/v1"],["Storage API",base+"/storage/v1"],["Realtime API",base+"/realtime/v1"],["Edge Functions API",base+"/functions/v1"],["GraphQL API",base+"/graphql/v1"],["Site URL",urls.site_url||"Not configured"],["Allowed redirect URLs",urls.uri_allow_list||"Not configured"]];
+    const entries=[
+      ["Project API URL",base],
+      ["Auth API",base+"/auth/v1"],
+      ["Supabase OAuth callback",urls.callback_url||base+"/auth/v1/callback"],
+      ["REST / Data API",base+"/rest/v1"],
+      ["Storage API",base+"/storage/v1"],
+      ["Realtime API",base+"/realtime/v1"],
+      ["Edge Functions API",base+"/functions/v1"],
+      ["GraphQL API",base+"/graphql/v1"],
+      ["Site URL",urls.site_url||"Not configured"],
+      ["Allowed redirect URLs",urls.uri_allow_list||"Not configured"],
+      ["Auth sign-up endpoint",base+"/auth/v1/signup"],
+      ["Auth token endpoint",base+"/auth/v1/token?grant_type=password"],
+      ["Auth user endpoint",base+"/auth/v1/user"],
+      ["Auth logout endpoint",base+"/auth/v1/logout"],
+      ["Auth password recovery endpoint",base+"/auth/v1/recover"],
+      ["REST RPC endpoint template",base+"/rest/v1/rpc/{function_name}"],
+      ["Storage buckets endpoint",base+"/storage/v1/bucket"],
+      ["Storage object endpoint template",base+"/storage/v1/object/{bucket}/{path}"],
+      ["Storage signed-object endpoint template",base+"/storage/v1/object/sign/{bucket}/{path}"],
+      ["Realtime WebSocket endpoint",base+"/realtime/v1/websocket"]
+    ];
     entries.forEach(([label,value])=>{const row=node("div",undefined,"url-row");row.append(node("strong",label));const val=node("span",value,"mono");row.append(val);const btn=node("button","Copy");btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(value);status(label+" copied.");}catch{status("Copy is unavailable in this browser.","error");}});row.append(btn);root.append(row);});
   }
   $("save-token").addEventListener("click",async()=>{const input=$("management-token"),token=input.value.trim();if(!token)return status("Paste the scoped personal access token first.","error");const btn=$("save-token");btn.disabled=true;try{await call("save_management_token",{token});input.value="";connected=true;$("connect-panel").hidden=true;await loadStatus();status("Management API connected. The token is stored in Supabase Vault.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
