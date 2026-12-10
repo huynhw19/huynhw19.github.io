@@ -90,3 +90,17 @@ The Two-Player Star Challenge is a same-device, turn-based learning game linked 
 - [ ] The README and this index are updated when the documentation structure changes.
 
 For a proposed feature or improvement, use the [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html). For community-authored how-to articles, use the in-app [Community Wiki](https://huynhw19.github.io/community-wiki.html); repository documentation remains maintainer-controlled.
+
+## Product discovery and downloads
+
+| Resource | Purpose |
+|---|---|
+| [Universal Search](https://huynhw19.github.io/universal-search.html) | Find tools, guides and account-accessible content from one search page. |
+| [Official Help Centre](https://huynhw19.github.io/wiki.html) | User-facing feature explanations, safety guidance and troubleshooting. |
+| [Community Wiki](https://huynhw19.github.io/community-wiki.html) | Public member-authored knowledge articles and private drafts. |
+| [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) | Public proposals, status labels, votes and community suggestions. |
+| [Downloads](https://huynhw19.github.io/downloads.html) | Platform packages, requirements and installation guidance. |
+
+Search behaviour: guests can explore the public tool and guide directory. Signed-in searches may include community and private records only where the backend search function returns records the current account is permitted to access. If the database search is unavailable, the local directory remains available and the page displays a status message.
+
+Release note: platform download links, package names, sizes and supported operating systems should be checked against the current Downloads page before being repeated in other documentation.
