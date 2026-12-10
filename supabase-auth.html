@@ -480,7 +480,21 @@
     items.forEach(p=>{
       const card=node("article",undefined,"item-card");card.append(node("h3",p.name.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())));
       card.append(node("span",p.enabled?"Enabled":"Disabled","pill"+(p.enabled?"":" off")));
-      const kv=node("div",undefined,"kv");kv.append(node("strong","Client ID"),node("span",p.client_id||"Not configured"),node("strong","Callback URL"),node("span",callback||"Not available"));
+      const kv=node("div",undefined,"kv");kv.append(node("strong","Client ID"),node("span",p.client_id||"Not configured"));
+      const secretValue=String(p.client_secret||"");
+      const secretWrap=node("div",undefined,"secret-reveal");
+      const secretInput=node("input");secretInput.type="password";secretInput.readOnly=true;secretInput.autocomplete="off";secretInput.value=secretValue;secretInput.setAttribute("aria-label",p.name+" OAuth client secret");
+      secretInput.style.maxWidth="100%";secretInput.style.width="min(100%, 28rem)";
+      const reveal=node("button","Show secret");reveal.type="button";reveal.className="secondary";reveal.disabled=!secretValue;
+      reveal.setAttribute("aria-pressed","false");
+      reveal.addEventListener("click",()=>{
+        const showing=secretInput.type==="password";
+        secretInput.type=showing?"text":"password";
+        reveal.textContent=showing?"Hide secret":"Show secret";
+        reveal.setAttribute("aria-pressed",String(showing));
+      });
+      secretWrap.append(secretInput,reveal);
+      kv.append(node("strong","Client secret"),secretWrap,node("strong","Callback URL"),node("span",callback||"Not available"));
       if(p.url){kv.append(node("strong","Provider URL"),node("span",p.url));}
       card.append(kv);
       const edit=node("button","Manage / Edit");edit.addEventListener("click",()=>showOAuthEditor(card,p));card.append(edit);
