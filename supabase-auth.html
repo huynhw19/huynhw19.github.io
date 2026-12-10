@@ -44,14 +44,24 @@
 <div class="field"><label for="management-token">Supabase personal access token</label><input id="management-token" type="password" autocomplete="off" placeholder="sbp_…"></div>
 <button type="button" class="primary" id="save-token">Securely connect</button>
 </div>
-<p class="small muted">Create a scoped token for this project with Auth config (read), Edge Functions (read/write), and Edge Function Secrets (read/write). <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings for the one-time setup</a>. Never paste the token into chat or a public file.</p>
+<p class="small muted">Required scopes: Projects (read), Analytics logs (read), Auth config (read), Edge Functions (read/write), and Edge Function Secrets (read/write). If you already connected an older token, reconnect it with these extra read permissions. <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings</a>. Never paste the token into chat or a public file.</p>
 </section>
 
 
 <section class="panel section active" id="section-overview">
 <h2>Supabase Control Centre</h2>
-<p class="muted">All control areas are grouped on this one owner-only page. Choose a section below or use the page search.</p>
+<p class="muted">Live project health, project information and recent errors, all in one place.</p>
+<div class="toolbar"><button type="button" id="refresh-overview">Refresh status &amp; details</button><button type="button" data-go="connection">Connection settings</button></div>
 <div class="cards">
+<article class="item-card"><h3>Project status</h3><div id="project-status"><div class="empty">Waiting for project status…</div></div></article>
+<article class="item-card"><h3>Project details</h3><div id="project-details"><div class="empty">Waiting for project details…</div></div></article>
+</div>
+<article class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Supabase Error Log</h3><button type="button" id="refresh-error-log">Refresh errors</button></div>
+<p class="small muted">Recent error and failure messages from Supabase services and project logs (last 24 hours, up to 50 entries).</p>
+<div id="error-log-list" class="empty">Connect the Management API to load recent errors.</div>
+</article>
+<div class="cards" style="margin-top:.8rem">
 <article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers and URLs.</p><button type="button" data-go="users">Open authentication</button></article>
 <article class="item-card"><h3>Edge Functions</h3><p class="small muted">Deploy functions and manage function secrets.</p><button type="button" data-go="functions">Open Edge Functions</button></article>
 <article class="item-card"><h3>Database</h3><p class="small muted">SQL workspace, tables and migrations.</p><button type="button" data-go="database">Open Database Control</button></article>
@@ -164,7 +174,7 @@
 <section class="panel section" id="section-connection">
 <h2>Connection &amp; security</h2>
 <div id="connection-details" class="empty">Checking Management API connection…</div>
-<div class="toolbar"><button type="button" id="check-connection">Check connection</button><button type="button" id="remove-token" class="danger">Disconnect and remove saved token</button></div>
+<div class="toolbar"><button type="button" id="check-connection">Check connection</button><button type="button" id="reconnect-token">Update Management API token</button><button type="button" id="remove-token" class="danger">Disconnect and remove saved token</button></div>
 <p class="small muted">The Management API token is stored in Supabase Vault. It is never included in page source, browser storage or logs. Removing it disables Auth configuration, Edge Function and secret management until a new token is connected.</p>
 </section>
 </main>
@@ -242,10 +252,61 @@
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
+  }
+  async function loadProjectOverview(){
+    const root=$("project-status"),details=$("project-details");
+    root.replaceChildren(node("div","Loading project status…","empty"));
+    details.replaceChildren(node("div","Loading project details…","empty"));
+    try{
+      const r=await call("project_overview"),p=r.project||{};
+      root.replaceChildren();
+      const healthy=p.status==="ACTIVE_HEALTHY";
+      const state=node("span",String(p.status||"UNKNOWN").replaceAll("_"," "),"pill"+(healthy?"":" off"));
+      const description=node("p",healthy?"Supabase reports that this project is healthy and active.":"Supabase reports a status that may need attention.","small muted");
+      root.append(state,description);
+      details.replaceChildren();
+      const fields=[
+        ["Project name",p.name||"—"],
+        ["Project reference",p.ref||PROJECT],
+        ["Region",p.region||"—"],
+        ["Database version",p.database?.version||"—"],
+        ["Database engine",p.database?.postgres_engine||"PostgreSQL"],
+        ["Created",p.created_at?new Date(p.created_at).toLocaleString():"—"]
+      ];
+      fields.forEach(([label,value])=>{const row=node("div",undefined,"kv");row.append(node("strong",label),node("span",value));details.append(row);});
+    }catch(error){
+      root.replaceChildren(node("div","Could not load project status: "+error.message,"empty"));
+      details.replaceChildren(node("div","Project details are unavailable. Check that the saved Management API token has Projects (read) permission.","empty"));
+      throw error;
+    }
+  }
+  async function loadErrorLogs(){
+    const root=$("error-log-list");
+    root.replaceChildren(node("div","Loading recent Supabase errors…","empty"));
+    try{
+      const r=await call("error_logs"),items=Array.isArray(r.logs)?r.logs:[];
+      root.replaceChildren();
+      if(!items.length){root.append(node("div","No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
+      const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+      ["Time","Service","Error message"].forEach(label=>hr.append(node("th",label)));
+      head.append(hr);table.append(head);const body=node("tbody");
+      items.forEach(item=>{
+        const tr=node("tr");
+        const time=node("td",item.timestamp?new Date(item.timestamp).toLocaleString():"—");
+        const source=node("td",item.source||"—");
+        const message=node("td",item.event_message||"No message");
+        message.className="mono";
+        tr.append(time,source,message);body.append(tr);
+      });
+      table.append(body);wrap.append(table);root.append(wrap);
+    }catch(error){
+      root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
+      throw error;
+    }
   }
   async function loadUsers(){const r=await call("users");users=r.users||[];renderUsers();}
   function renderUsers(){
@@ -384,6 +445,9 @@
   }
   $("save-token").addEventListener("click",async()=>{const input=$("management-token"),token=input.value.trim();if(!token)return status("Paste the scoped personal access token first.","error");const btn=$("save-token");btn.disabled=true;try{await call("save_management_token",{token});input.value="";connected=true;$("connect-panel").hidden=true;await loadStatus();status("Management API connected. The token is stored in Supabase Vault.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
   $("check-connection").addEventListener("click",async()=>{try{await loadStatus();}catch(e){status(e.message,"error");}});
+  $("reconnect-token").addEventListener("click",()=>{$("connect-panel").hidden=false;$("management-token").focus();});
+  $("refresh-overview").addEventListener("click",async()=>{const btn=$("refresh-overview");btn.disabled=true;try{await loadProjectOverview();status("Project status and details refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
+  $("refresh-error-log").addEventListener("click",async()=>{const btn=$("refresh-error-log");btn.disabled=true;try{await loadErrorLogs();status("Supabase error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("remove-token").addEventListener("click",async()=>{if(!confirm("Remove the saved Management API token from Supabase Vault?"))return;try{await call("remove_management_token");connected=false;$("connect-panel").hidden=false;$("connection-details").textContent="Management API is disconnected.";status("Saved token removed.");}catch(e){status(e.message,"error");}});
   $("refresh-users").addEventListener("click",()=>loadUsers().then(()=>status("Users refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-email").addEventListener("click",()=>loadAuthConfig().then(()=>status("Email templates refreshed.")).catch(e=>status(e.message,"error")));
