@@ -256,7 +256,7 @@
     const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
     if(error)throw new Error(data?.error||error.message||"Request failed.");
     if(data?.error)throw new Error(data.error);
-    if(data?.success===false)throw new Error(data.error||"Request failed.");
+    if(data?.success===false)throw new Error(data.error||data.message||"Request failed.");
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
