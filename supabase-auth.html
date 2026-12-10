@@ -138,6 +138,9 @@
 <article class="item-card"><h3>Table permissions</h3><div id="security-grant-summary" class="empty">Refresh to inspect grants.</div></article>
 </div>
 <div class="item-card" style="margin-top:.8rem">
+<h3>API table grants (read-only)</h3><p class="small muted">Shows SELECT, INSERT, UPDATE and DELETE grants currently assigned to anon, authenticated and service_role.</p><div id="security-grant-list" class="empty">Refresh Security Control to inspect grants.</div>
+</div>
+<div class="item-card" style="margin-top:.8rem">
 <div class="toolbar"><h3 style="margin:0">Row Level Security policies</h3><span class="small muted">Read · Create · Edit · Delete</span></div>
 <p class="small muted">RLS controls which rows a database role can access. A role's SQL grants are a separate permission layer. Policies apply only after the role has table privileges.</p>
 <div class="toolbar"><input id="security-policy-filter" type="search" placeholder="Filter by schema, table or policy name"></div>
@@ -816,7 +819,7 @@
     $("security-rls-summary").textContent=enabled+" / "+securityTables.length+" tables have RLS enabled · "+forced+" force RLS";
     $("security-role-summary").textContent=securityRoles.length+" database roles found";
     $("security-grant-summary").textContent=securityGrants.length+" table grant records found for API roles";
-    renderSecurityPolicies();renderSecurityTables();renderSecurityRoles();
+    renderSecurityPolicies();renderSecurityTables();renderSecurityRoles();renderSecurityGrants();
   }
   function renderSecurityPolicies(){
     const root=$("security-policy-list");root.replaceChildren();
@@ -828,12 +831,13 @@
     const body=node("tbody");
     rows.forEach(p=>{
       const tr=node("tr");
-      [p.policyname,p.schemaname,p.tablename,p.cmd,p.permissive,p.roles?.join(", ")||"",p.qual||"—",p.with_check||"—"].forEach((v,i)=>tr.append(node("td",safeText(v),i>=6?"mono":"")));
+      const roleText=Array.isArray(p.roles)?p.roles.join(", "):safeText(p.roles);
+      [p.policyname,p.schemaname,p.tablename,p.cmd,p.permissive,roleText,p.qual||"—",p.with_check||"—"].forEach((v,i)=>tr.append(node("td",safeText(v),i>=6?"mono":"")));
       const td=node("td"),actions=node("div",undefined,"actions"),edit=node("button","Edit");
       edit.addEventListener("click",()=>{
         $("security-policy-schema").value=p.schemaname;$("security-policy-table").value=p.tablename;$("security-policy-name").value=p.policyname;
         $("security-policy-command").value=p.cmd;$("security-policy-command").disabled=true;
-        $("security-policy-mode").value=p.permissive==="RESTRICTIVE"?"RESTRICTIVE":"PERMISSIVE";
+        $("security-policy-mode").value=p.permissive==="RESTRICTIVE"?"RESTRICTIVE":"PERMISSIVE";$("security-policy-mode").disabled=true;
         $("security-policy-roles").value=(p.roles||[]).join(", ");$("security-policy-using").value=p.qual||"";$("security-policy-check").value=p.with_check||"";
         status("Policy loaded. Its operation is fixed while editing; roles and expressions can be changed.");
       });
@@ -852,7 +856,7 @@
     const payload={schema,table,policy_name:name,command:$("security-policy-command").value,mode:$("security-policy-mode").value,roles,using:$("security-policy-using").value.trim(),with_check:$("security-policy-check").value.trim()};
     if(!schema||!table||!name)return status("Enter the schema, table and policy name.","error");
     if(action==="security_policy_update"&&prompt("Type the exact policy name to confirm editing:\n"+name)!==name)return;
-    try{await call(action,{...payload,...(action==="security_policy_update"?{confirm_policy_name:name}:{})});$("security-policy-command").disabled=false;await loadSecurityControl();status(action==="security_policy_create"?"Database policy created.":"Database policy updated.");}
+    try{await call(action,{...payload,...(action==="security_policy_update"?{confirm_policy_name:name}:{})});$("security-policy-command").disabled=false;$("security-policy-mode").disabled=false;await loadSecurityControl();status(action==="security_policy_create"?"Database policy created.":"Database policy updated.");}
     catch(e){status(e.message,"error");}
   }
   function renderSecurityTables(){
@@ -871,6 +875,15 @@
     });
     table.append(body);root.append(table);
   }
+  function renderSecurityGrants(){
+    const root=$("security-grant-list");root.replaceChildren();
+    if(!securityGrants.length){root.append(node("div","No matching API-role table grants found.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Grantee","Schema","Table","Privilege","Grantable","Grantor"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    securityGrants.forEach(g=>{const tr=node("tr");[g.grantee,g.table_schema,g.table_name,g.privilege_type,g.is_grantable,g.grantor].forEach(v=>tr.append(node("td",safeText(v))));body.append(tr);});
+    table.append(body);root.append(table);
+  }
   function renderSecurityRoles(){
     const root=$("security-role-list");root.replaceChildren();
     if(!securityRoles.length){root.append(node("div","No database roles returned.","empty"));return;}
@@ -881,7 +894,7 @@
       const tr=node("tr");
       [r.role_name,r.can_login,r.inherit,r.superuser,r.create_role,r.create_db,r.replication,r.bypass_rls,r.connection_limit].forEach(v=>tr.append(node("td",safeText(v))));
       const td=node("td"),actions=node("div",undefined,"actions");
-      const protectedRole=r.protected_role||r.superuser||r.bypass_rls;
+      const protectedRole=r.protected_role||r.superuser||r.bypass_rls||r.create_role||r.create_db||r.replication;
       if(!protectedRole){
         const edit=node("button","Edit");edit.addEventListener("click",()=>{
           $("security-role-name").value=r.role_name;$("security-role-name").readOnly=true;
@@ -935,7 +948,7 @@
   $("security-policy-filter").addEventListener("input",renderSecurityPolicies);
   $("security-policy-create").addEventListener("click",()=>saveSecurityPolicy("security_policy_create"));
   $("security-policy-update").addEventListener("click",()=>saveSecurityPolicy("security_policy_update"));
-  $("security-policy-clear").addEventListener("click",()=>{clearSecurityPolicyEditor();$("security-policy-command").disabled=false;});
+  $("security-policy-clear").addEventListener("click",()=>{clearSecurityPolicyEditor();$("security-policy-command").disabled=false;$("security-policy-mode").disabled=false;});
   $("security-role-create").addEventListener("click",()=>saveSecurityRole("security_role_create"));
   $("security-role-update").addEventListener("click",()=>saveSecurityRole("security_role_update"));
   $("security-role-clear").addEventListener("click",()=>{clearSecurityRoleEditor();$("security-role-name").readOnly=false;});
