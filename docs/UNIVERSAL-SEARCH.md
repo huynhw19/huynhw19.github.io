@@ -91,3 +91,16 @@ When a new ConfigKit page or feature ships:
 - Static catalogue entries are maintained in source code and must be updated when page names or routes change.
 - Some indexed resources are scoped to the signed-in user or to public visibility; missing results may therefore be correct.
 - Search result availability depends on the database indexes, RPC definition, grants and RLS policies being deployed together.
+
+## Search behaviour and privacy
+
+Universal Search is a discovery page, not a way around ConfigKit permissions.
+
+- Guests can search the public tool and guide directory.
+- Signed-in users may also receive database-backed results for community content, videos, files or other records supported by the search index.
+- Database results are subject to the current account's access policies. Do not weaken row-level security to make a result appear.
+- If the database search is unavailable, users should still be able to browse the local directory; the interface should explain that limitation.
+- Search text is trimmed and length-limited by the page. Avoid entering passwords, recovery codes, API keys or other secrets.
+- A result count is not a guarantee that every matching item is indexed.
+
+Related destinations: [Help Centre](https://huynhw19.github.io/wiki.html), [Community Wiki](https://huynhw19.github.io/community-wiki.html), [Roadmap](https://huynhw19.github.io/roadmap.html), [Downloads](https://huynhw19.github.io/downloads.html).
