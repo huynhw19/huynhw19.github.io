@@ -275,6 +275,47 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, provider, result });
     }
 
+    if (action === "update_email_settings") {
+      const senderName = String(input?.sender_name || "").trim();
+      const senderEmail = String(input?.sender_email || "").trim();
+      const smtpHost = String(input?.smtp_host || "").trim();
+      const smtpUser = String(input?.smtp_user || "").trim();
+      const smtpPass = String(input?.smtp_pass || "");
+      const port = Number(input?.smtp_port || 587);
+      const frequency = Number(input?.smtp_max_frequency || 60);
+      const otpExpiry = Number(input?.otp_expiry || 3600);
+      const otpLength = Number(input?.otp_length || 6);
+      if (senderName.length > 120 || !senderName) return reply(400, { error: "Enter a sender name (up to 120 characters)." });
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(senderEmail)) return reply(400, { error: "Enter a valid sender email address." });
+      if (!smtpHost || smtpHost.length > 255 || !smtpUser || smtpUser.length > 255) return reply(400, { error: "Enter the SMTP host and username." });
+      if (!Number.isInteger(port) || port < 1 || port > 65535 || !Number.isInteger(frequency) || frequency < 1 || frequency > 3600 || !Number.isInteger(otpExpiry) || otpExpiry < 60 || otpExpiry > 86400 || !Number.isInteger(otpLength) || otpLength < 6 || otpLength > 10) return reply(400, { error: "One or more email settings are outside the allowed range." });
+      const patch: Record<string, unknown> = {
+        smtp_admin_email: senderEmail, smtp_sender_name: senderName, smtp_host: smtpHost,
+        smtp_port: port, smtp_user: smtpUser, smtp_max_frequency: frequency,
+        mailer_otp_exp: otpExpiry, mailer_otp_length: otpLength
+      };
+      if (smtpPass) {
+        if (smtpPass.length > 500) return reply(400, { error: "SMTP password is too long." });
+        patch.smtp_pass = smtpPass;
+      }
+      const result = await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
+      return reply(200, { success: true, updated: Object.keys(patch).filter(key => key !== "smtp_pass") });
+    }
+
+    if (action === "email_settings") {
+      const config = await managementRequest(pat, "config/auth");
+      return reply(200, { success: true, settings: {
+        sender_name: config.smtp_sender_name || "",
+        sender_email: config.smtp_admin_email || "",
+        smtp_host: config.smtp_host || "",
+        smtp_port: config.smtp_port || 587,
+        smtp_user: config.smtp_user || "",
+        smtp_max_frequency: config.smtp_max_frequency || "",
+        otp_expiry: config.mailer_otp_exp || "",
+        otp_length: config.mailer_otp_length || ""
+      }});
+    }
+
     if (action === "update_email_template") {
       const template = String(input?.template || "").trim().toLowerCase();
       const subject = String(input?.subject || "").trim();
