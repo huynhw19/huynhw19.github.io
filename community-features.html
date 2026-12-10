@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore 30 ways to create, share and connect in ConfigKit Community.">
+<title>Community Hub · ConfigKit</title>
+<link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--green:#226b51;--mint:#e8f4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}header,main,footer{width:min(100% - 32px,1100px);margin:auto}header{padding:18px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:var(--green)}header a{text-decoration:none;font-weight:650}main{padding:30px 0 55px}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.3rem 0}.muted{color:var(--muted)}.tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.tools input,.tools select{font:inherit;padding:11px;border:1px solid #cfd9d4;border-radius:9px;background:white;min-width:180px;flex:1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.tile{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;display:flex;flex-direction:column;min-height:175px}.tile .emoji{font-size:1.65rem}.tile h2{font-size:1.05rem;margin:7px 0}.tile p{font-size:.92rem;color:var(--muted);margin:0 0 14px}.tile a{margin-top:auto;font-weight:700;text-decoration:none}.count{font-variant-numeric:tabular-nums;color:var(--muted);margin-bottom:12px}.empty{padding:24px;text-align:center;background:white;border-radius:12px}footer{padding:20px 0;color:var(--muted)}
+</style>
+</head><body>
+<header><a href="community.html">← Community directory</a><nav><a href="dashboard.html">Dashboard</a> · <a href="builder-discussion.html">Discussions</a> · <a href="community-book.html">Community Book</a></nav></header>
+<main>
+<p class="muted">CONFIGKIT COMMUNITY</p><h1>Your community, with more to explore</h1>
+<p class="muted">Thirty community features for discovering people, sharing creations, learning together and keeping your community welcoming.</p>
+<div class="tools"><input id="search" type="search" placeholder="Search community features…" aria-label="Search features"><select id="category" aria-label="Filter by category"><option value="all">All categories</option><option>Connect</option><option>Create</option><option>Discover</option><option>Community care</option></select></div>
+<p class="count" id="count" aria-live="polite">30 features</p><section class="grid" id="grid" aria-label="Community features"></section>
+</main><footer>ConfigKit Community · Share thoughtfully. Keep personal information private.</footer>
+<script>
+const features=[
+["👥","Member directory","Connect","Find discoverable community members.","community.html"],
+["🪪","Creator profiles","Connect","Build and view public creator portfolios.","creators.html"],
+["➕","Follow members","Connect","Follow creators and keep up with their work.","community.html"],
+["💬","Builder discussions","Connect","Ask questions and exchange building ideas.","builder-discussion.html"],
+["📚","Community Book","Discover","Explore community-published reading.","community-book.html"],
+["📖","Community Wiki","Discover","Read and contribute shared knowledge.","community-wiki.html"],
+["🎮","Community Games","Discover","Explore games shared by the community.","community-games.html"],
+["🛍️","Community Store","Discover","Browse community store listings.","community-store.html"],
+["🎨","Community Themes","Create","Explore themes made for ConfigKit.","community-themes.html"],
+["🧰","Community Tools","Create","Discover tools shared by members.","community-tools.html"],
+["🧩","Template marketplace","Create","Find reusable templates and starter projects.","template-marketplace.html"],
+["🔎","Universal search","Discover","Search across supported ConfigKit content.","universal-search.html"],
+["📅","Community events","Connect","Find community event information.","events.html"],
+["✍️","Share a discussion","Create","Publish an idea or ask the builder community.","builder-discussion.html"],
+["📄","Share a book","Create","Open the community publishing space.","community-book.html"],
+["📝","Improve the wiki","Create","Add useful, clear community documentation.","community-wiki.html"],
+["🕹️","Share a game","Create","Visit the community games area.","community-games.html"],
+["🧱","Publish a tool","Create","Showcase a useful ConfigKit tool.","community-tools.html"],
+["🌈","Share a theme","Create","Show your visual theme with the community.","community-themes.html"],
+["🛒","Browse creations","Discover","Explore items shared by other creators.","community-store.html"],
+["🔔","Profile activity","Connect","Review follows and recent profile activity.","community.html"],
+["🤝","Creator networking","Connect","Discover creators with similar interests.","creators.html"],
+["🏷️","Creator showcase","Discover","Browse creator portfolios and projects.","creators.html"],
+["📌","Save a community link","Create","Copy a useful community page link for later.","#copy-link"],
+["🔗","Invite a member","Connect","Copy the community directory link to share.","#invite"],
+["🛡️","Privacy check","Community care","Review what your public profile makes visible.","account-settings.html"],
+["💚","Kind comments","Community care","Use profile comments to encourage creators.","community.html"],
+["🚩","Report a concern","Community care","Find support options for a community concern.","support.html"],
+["📜","Community guidelines","Community care","Review ConfigKit terms and expectations.","terms.html"],
+["⚙️","Profile settings","Community care","Update your public profile and discoverability.","community.html"]
+];
+const grid=document.getElementById('grid'),search=document.getElementById('search'),category=document.getElementById('category'),count=document.getElementById('count');
+function render(){const q=search.value.trim().toLowerCase(),c=category.value;const shown=features.filter(f=>(c==='all'||f[2]===c)&&f.slice(1,4).join(' ').toLowerCase().includes(q));grid.replaceChildren();count.textContent=shown.length+' of 30 features';if(!shown.length){const p=document.createElement('p');p.className='empty';p.textContent='No matching features. Try another search.';grid.append(p);return;}for(const f of shown){const card=document.createElement('article');card.className='tile';const emoji=document.createElement('div');emoji.className='emoji';emoji.textContent=f[0];const h=document.createElement('h2');h.textContent=f[1];const p=document.createElement('p');p.textContent=f[3];const a=document.createElement('a');a.href=f[4]==='#copy-link'||f[4]==='#invite'?'#':f[4];a.textContent=f[4]==='#copy-link'?'Copy this page link':f[4]==='#invite'?'Copy invite link':'Open feature →';if(f[4]==='#copy-link'||f[4]==='#invite'){a.addEventListener('click',async e=>{e.preventDefault();try{await navigator.clipboard.writeText(location.origin+location.pathname);a.textContent='Copied!';}catch{a.textContent='Copy unavailable in this browser';}});}card.append(emoji,h,p,a);grid.append(card);}}
+search.addEventListener('input',render);category.addEventListener('change',render);render();
+</script></body></html>
