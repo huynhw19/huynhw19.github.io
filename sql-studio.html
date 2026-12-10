@@ -83,8 +83,12 @@
     const name=prompt("New table name (public schema):");
     if(name===null)return;
     if(!validIdent(name))return status("Use a table name with letters, numbers and underscores; it must start with a letter or underscore.","error");
-    const sql="CREATE TABLE public."+ident(name)+" (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz NOT NULL DEFAULT now()); ALTER TABLE public."+ident(name)+" ENABLE ROW LEVEL SECURITY;";
-    await runDDL(sql,"Create public."+name+" with an ID, created_at timestamp and Row Level Security enabled.");
+    if(!confirm("Create public."+name+" with an ID and created_at timestamp, then enable Row Level Security?"))return;
+    try{
+      await runner("CREATE TABLE public."+ident(name)+" (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz NOT NULL DEFAULT now());","change",true);
+      await runner("ALTER TABLE public."+ident(name)+" ENABLE ROW LEVEL SECURITY;","change",true);
+      await loadSchema();status("Created public."+name+" and enabled Row Level Security.");
+    }catch(e){await loadSchema().catch(()=>{});status("Table creation or RLS setup did not fully complete: "+e.message+". Review the schema before retrying.","error");}
   };
   const addTableColumn=async t=>{
     const name=prompt("New column name:");
