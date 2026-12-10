@@ -34,6 +34,17 @@ async function managementRequest(token: string, path: string, init: RequestInit 
   const raw = await response.text();
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
+  if (!response.ok || data?.error) throw new Error(data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + response.status));
+  return data;
+}
+
+async function managementRootRequest(token: string, path: string) {
+  const response = await fetch("https://api.supabase.com/v1/" + path, {
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" }
+  });
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
   if (!response.ok) throw new Error(data?.message || data?.error || ("Management API returned HTTP " + response.status));
   return data;
 }
@@ -145,6 +156,29 @@ Deno.serve(async (req: Request) => {
     const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
+
+    if (action === "project_overview") {
+      const projects = await managementRootRequest(pat, "projects");
+      const project = Array.isArray(projects) ? projects.find((item: any) => item.ref === PROJECT_REF) : null;
+      if (!project) throw new Error("Project details were not returned. Check that the token has Projects (read) permission.");
+      return reply(200, { success: true, project: {
+        name: project.name, ref: project.ref, region: project.region, status: project.status,
+        created_at: project.created_at, database: project.database || {}
+      }});
+    }
+
+    if (action === "error_logs") {
+      const end = new Date();
+      const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
+      const sql = "SELECT timestamp, id, source, event_message FROM logs WHERE lower(event_message) LIKE '%error%' OR lower(event_message) LIKE '%failed%' OR lower(event_message) LIKE '%exception%' ORDER BY timestamp DESC LIMIT 50";
+      const params = new URLSearchParams({
+        sql,
+        iso_timestamp_start: start.toISOString(),
+        iso_timestamp_end: end.toISOString()
+      });
+      const data = await managementRequest(pat, "analytics/endpoints/logs?" + params.toString());
+      return reply(200, { success: true, logs: Array.isArray(data.result) ? data.result : [] });
+    }
 
     if (action === "update_oauth_provider") {
       const provider = String(input?.provider || "").trim().toLowerCase();
