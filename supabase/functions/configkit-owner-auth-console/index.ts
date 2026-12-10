@@ -258,8 +258,9 @@ Deno.serve(async (req: Request) => {
 
     if (action === "update_oauth_provider") {
       const provider = String(input?.provider || "").trim().toLowerCase();
+      const nonOAuthAuthMethods = new Set(["email", "phone", "guest"]);
       const allowed = new Set(["apple","azure","bitbucket","discord","facebook","figma","github","gitlab","google","kakao","keycloak","linkedin_oidc","notion","slack","slack_oidc","spotify","twitch","twitter","x","workos","zoom"]);
-      if (!allowed.has(provider)) return reply(400, { error: "Unsupported OAuth provider." });
+      if (nonOAuthAuthMethods.has(provider) || !allowed.has(provider)) return reply(400, { error: "This is not a third-party OAuth provider. Email, phone and guest authentication do not use OAuth client credentials." });
       if (typeof input?.enabled !== "boolean") return reply(400, { error: "Choose whether this provider is enabled." });
       const clientId = String(input?.client_id || "").trim();
       if (!clientId) return reply(400, { error: "A client ID is required." });
@@ -344,8 +345,11 @@ Deno.serve(async (req: Request) => {
 
     if (action === "auth_config") {
       const config = await managementRequest(pat, "config/auth");
+      const nonOAuthAuthMethods = new Set(["email", "phone", "guest"]);
       const providerNames = Object.keys(config).filter((key) => key.startsWith("external_") && key.endsWith("_enabled"))
-        .map((key) => key.slice(9, -8)).sort();
+        .map((key) => key.slice(9, -8))
+        .filter((name) => !nonOAuthAuthMethods.has(name))
+        .sort();
       const providers = providerNames.map((name) => ({
         name,
         enabled: !!config["external_" + name + "_enabled"],
