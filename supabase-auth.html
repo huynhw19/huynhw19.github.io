@@ -790,10 +790,15 @@
     const body=node("tbody");
     storagePolicies.forEach(policy=>{
       const tr=node("tr");[policy.policyname,policy.tablename,policy.cmd,Array.isArray(policy.roles)?policy.roles.join(", "):policy.roles,policy.qual||"—",policy.with_check||"—"].forEach((value,i)=>tr.append(node("td",String(value??"—"),i>=4?"mono":"")));
-      const td=node("td"),actions=node("div",undefined,"actions"),edit=node("button","Edit");
+      const td=node("td"),actions=node("div",undefined,"actions");
+      const editableSchema=/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(p.schemaname)&&!new Set(["pg_catalog","information_schema","auth","extensions","realtime","vault","pgbouncer","supabase_migrations","graphql","graphql_public","net"]).has(String(p.schemaname).toLowerCase());
+      if(editableSchema){
+      const edit=node("button","Edit");
       edit.addEventListener("click",()=>{$("storage-policy-name").value=policy.policyname||"";$("storage-policy-table").value=policy.tablename||"objects";$("storage-policy-command").value=policy.cmd||"ALL";$("storage-policy-roles").value=Array.isArray(policy.roles)?policy.roles.join(", "):"authenticated";$("storage-policy-using").value=policy.qual||"";$("storage-policy-check").value=policy.with_check||"";status("Policy loaded into the editor. Review before saving.");});
       const del=node("button","Delete");del.className="danger";del.addEventListener("click",async()=>{if(prompt("Type the exact policy name to delete:\n"+policy.policyname)!==policy.policyname)return;try{await call("storage_policy_delete",{table:policy.tablename,policy_name:policy.policyname,confirm_policy_name:policy.policyname});await loadStoragePolicies();status("Policy deleted.");}catch(e){status(e.message,"error");}});
-      actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
+      actions.append(edit,del);
+      }else actions.append(node("span","Read only · protected schema","pill off"));
+      td.append(actions);tr.append(td);body.append(tr);
     });
     table.append(body);root.append(table);
   }
@@ -869,8 +874,10 @@
       const tr=node("tr");
       [t.schema_name,t.table_name,t.rls_enabled?"Yes":"No",t.rls_forced?"Yes":"No"].forEach(v=>tr.append(node("td",safeText(v))));
       const td=node("td"),actions=node("div",undefined,"actions");
-      if(!t.rls_enabled){const enable=node("button","Enable RLS");enable.className="primary";enable.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to enable RLS:\n"+label)!==label)return;try{await call("security_rls_enable",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(enable);}
-      if(t.rls_enabled&&!t.rls_forced){const force=node("button","Force RLS");force.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to force RLS:\n"+label)!==label)return;try{await call("security_rls_force",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("Force RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(force);}
+      const editableSchema=/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(t.schema_name)&&!new Set(["pg_catalog","information_schema","auth","extensions","realtime","vault","pgbouncer","supabase_migrations","graphql","graphql_public","net"]).has(String(t.schema_name).toLowerCase());
+      if(!editableSchema)actions.append(node("span","Read only · protected schema","pill off"));
+      if(editableSchema&&!t.rls_enabled){const enable=node("button","Enable RLS");enable.className="primary";enable.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to enable RLS:\n"+label)!==label)return;try{await call("security_rls_enable",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(enable);}
+      if(editableSchema&&t.rls_enabled&&!t.rls_forced){const force=node("button","Force RLS");force.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to force RLS:\n"+label)!==label)return;try{await call("security_rls_force",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("Force RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(force);}
       td.append(actions);tr.append(td);body.append(tr);
     });
     table.append(body);root.append(table);
@@ -894,7 +901,7 @@
       const tr=node("tr");
       [r.role_name,r.can_login,r.inherit,r.superuser,r.create_role,r.create_db,r.replication,r.bypass_rls,r.connection_limit].forEach(v=>tr.append(node("td",safeText(v))));
       const td=node("td"),actions=node("div",undefined,"actions");
-      const protectedRole=r.protected_role||r.superuser||r.bypass_rls||r.create_role||r.create_db||r.replication;
+      const protectedRole=r.protected_role||r.superuser||r.bypass_rls||r.create_role||r.create_db||r.replication||String(r.role_name).toLowerCase().startsWith("pg_");
       if(!protectedRole){
         const edit=node("button","Edit");edit.addEventListener("click",()=>{
           $("security-role-name").value=r.role_name;$("security-role-name").readOnly=true;
