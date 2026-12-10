@@ -45,7 +45,7 @@
 <div class="field"><label for="management-token">Supabase personal access token</label><input id="management-token" type="password" autocomplete="off" placeholder="sbp_…"></div>
 <button type="button" class="primary" id="save-token">Securely connect</button>
 </div>
-<p class="small muted">Required scopes: Projects (read), Analytics logs (read), Auth config (read), Edge Functions (read/write), and Edge Function Secrets (read/write). If you already connected an older token, reconnect it with these extra read permissions. <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings</a>. Never paste the token into chat or a public file.</p>
+<p class="small muted">Required scopes: Projects (read), Analytics logs (read), Auth config (read), Edge Functions (read/write), Edge Function Secrets (read/write), and Database (read/write) for Storage policy management. If already connected, reconnect with database_read and database_write permissions to manage policies. <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings</a>. Never paste the token into chat or a public file.</p>
 </section>
 
 
@@ -82,9 +82,51 @@
 </div><p class="small muted">Safety: review SQL before running it. Destructive statements can permanently change or delete data.</p></section>
 
 <section class="panel section" id="section-storage">
-<h2>Storage Control</h2><p class="muted">Manage buckets, objects and bucket policies from the project's Storage tools.</p>
-<div class="cards"><article class="item-card"><h3>Buckets &amp; files</h3><p class="small muted">Browse buckets, upload and manage stored objects.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/storage/buckets" target="_blank" rel="noopener"><button type="button" class="primary">Open Storage</button></a></article>
-<article class="item-card"><h3>Storage policies</h3><p class="small muted">Review access policies for storage objects.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/storage/policies" target="_blank" rel="noopener"><button type="button">Open storage policies</button></a></article></div></section>
+<h2>Storage Control</h2>
+<p class="muted">Manage buckets and files with the Storage API. Review and edit access policies on storage.objects and storage.buckets.</p>
+<div class="toolbar"><button type="button" class="primary" id="refresh-storage">Refresh Storage</button><span class="small muted">Owner-only controls · file uploads limited to 10 MB per operation</span></div>
+<div class="editor-grid">
+<article class="item-card">
+<h3>Buckets</h3><div id="storage-bucket-list" class="empty">Loading buckets…</div>
+<div class="toolbar"><input id="storage-new-bucket" placeholder="New bucket ID (e.g. media)"><input id="storage-new-bucket-name" placeholder="Display name (optional)"></div>
+<label class="small"><input id="storage-new-public" type="checkbox" style="width:auto"> Public bucket (anyone with its URL can download files)</label>
+<div class="toolbar"><input id="storage-new-limit" type="number" min="1" placeholder="File size limit in bytes"><input id="storage-new-mime" placeholder="Allowed MIME types, comma-separated"></div>
+<button type="button" class="primary" id="storage-create-bucket">Create bucket</button>
+</article>
+<article class="item-card">
+<h3>Selected bucket settings</h3>
+<label class="small" for="storage-bucket-select">Bucket</label><select id="storage-bucket-select" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:.6rem;margin:.3rem 0 .6rem"><option value="">Select a bucket</option></select>
+<label class="small"><input id="storage-bucket-public" type="checkbox" style="width:auto"> Public bucket</label>
+<input id="storage-bucket-limit" type="number" min="1" placeholder="File size limit (bytes), blank = default">
+<input id="storage-bucket-mime" placeholder="Allowed MIME types, comma-separated">
+<div class="toolbar"><button type="button" id="storage-save-bucket">Save bucket settings</button><button type="button" class="danger" id="storage-delete-bucket">Delete empty bucket</button></div>
+<p class="small muted">A bucket can only be deleted after its files have been removed. ConfigKit will not empty it automatically.</p>
+</article>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<h3>Files</h3>
+<div class="toolbar"><input id="storage-folder" placeholder="Folder path (blank = bucket root)"><button type="button" id="storage-list-files">Browse files</button></div>
+<div class="toolbar"><input id="storage-upload-path" placeholder="Upload destination path (e.g. folder/file.png)"><input id="storage-upload-file" type="file"><button type="button" class="primary" id="storage-upload">Upload file</button></div>
+<div id="storage-file-list" class="empty">Choose a bucket to browse files.</div>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Storage RLS policies</h3><button type="button" id="storage-refresh-policies">Refresh policies</button></div>
+<p class="small muted">Policies control file and bucket operations. Public buckets allow downloads by URL without a SELECT policy, so review public access carefully.</p>
+<div id="storage-policy-list" class="empty">Refresh to load Storage policies.</div>
+<details style="margin-top:.8rem"><summary>Create or edit a policy</summary>
+<div class="editor-grid" style="margin-top:.7rem">
+<label class="small">Policy name<input id="storage-policy-name" placeholder="e.g. Users read own files"></label>
+<label class="small">Table<select id="storage-policy-table"><option value="objects">storage.objects (files)</option><option value="buckets">storage.buckets (buckets)</option></select></label>
+<label class="small">Operation<select id="storage-policy-command"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option><option>ALL</option></select></label>
+<label class="small">Roles (comma-separated)<input id="storage-policy-roles" value="authenticated" placeholder="authenticated"></label>
+<label class="small full">USING expression<textarea id="storage-policy-using" rows="3" placeholder="bucket_id = 'my-bucket' and owner_id = (select auth.uid()::text)"></textarea></label>
+<label class="small full">WITH CHECK expression<textarea id="storage-policy-check" rows="3" placeholder="bucket_id = 'my-bucket' and owner_id = (select auth.uid()::text)"></textarea></label>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="storage-policy-create">Create policy</button><button type="button" id="storage-policy-update">Save policy edits</button><button type="button" id="storage-policy-clear">Clear editor</button></div>
+<p class="small muted">Only enter policy expressions, not full SQL statements. Changes can immediately change who can access files. UPDATE policies need USING and WITH CHECK; INSERT policies need WITH CHECK.</p>
+</details>
+</div>
+</section>
 
 <section class="panel section" id="section-security">
 <h2>Security Control</h2><p class="muted">Review access controls and security recommendations.</p>
@@ -280,7 +322,7 @@
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
@@ -627,6 +669,89 @@
       actions.append(checkBtn,apiBtn,usageBtn,deleteBtn);td.append(actions);tr.append(td);body.append(tr);});
     table.append(body);root.append(table);
   }
+
+  let storageBuckets = [];
+  let storagePolicies = [];
+  let selectedStorageBucket = "";
+  async function loadStorageBuckets(){
+    const root=$("storage-bucket-list"),select=$("storage-bucket-select");
+    root.replaceChildren(node("div","Loading buckets…","empty"));
+    const result=await call("storage_buckets"); storageBuckets=result.buckets||[];
+    root.replaceChildren(); select.replaceChildren();
+    const blank=node("option","Select a bucket"); blank.value=""; select.append(blank);
+    storageBuckets.forEach(bucket=>{
+      const option=node("option",bucket.name||bucket.id); option.value=bucket.id; select.append(option);
+      const card=node("div",undefined,"kv");
+      card.append(node("strong",bucket.id),node("span",(bucket.public?"Public":"Private")+" · "+(bucket.file_size_limit?bucket.file_size_limit+" bytes max":"default file limit")));
+      root.append(card);
+    });
+    if(!storageBuckets.length)root.append(node("div","No buckets yet. Create one to begin.","empty"));
+    if(selectedStorageBucket && storageBuckets.some(b=>b.id===selectedStorageBucket))select.value=selectedStorageBucket;
+    else if(storageBuckets.length){selectedStorageBucket=storageBuckets[0].id;select.value=selectedStorageBucket;}
+    if(selectedStorageBucket)selectStorageBucket();
+  }
+  function selectStorageBucket(){
+    selectedStorageBucket=$("storage-bucket-select").value;
+    const bucket=storageBuckets.find(b=>b.id===selectedStorageBucket);
+    $("storage-bucket-public").checked=!!bucket?.public;
+    $("storage-bucket-limit").value=bucket?.file_size_limit||"";
+    $("storage-bucket-mime").value=Array.isArray(bucket?.allowed_mime_types)?bucket.allowed_mime_types.join(", "):"";
+    if(selectedStorageBucket)loadStorageFiles().catch(e=>status(e.message,"error"));
+  }
+  async function loadStorageFiles(){
+    if(!selectedStorageBucket)return;
+    const result=await call("storage_files",{bucket_id:selectedStorageBucket,folder:$("storage-folder").value.trim()});
+    const root=$("storage-file-list");root.replaceChildren();
+    const files=result.files||[];
+    if(!files.length){root.append(node("div","No files or folders in this location.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Name","Type / size","Updated","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    files.forEach(file=>{
+      const tr=node("tr"),name=String(file.name||"");
+      const folder=!file.metadata;
+      tr.append(node("td",name+(folder?"/":""),"mono"));
+      tr.append(node("td",folder?"Folder":((file.metadata?.mimetype||"File")+" · "+(file.metadata?.size||0)+" bytes")));
+      tr.append(node("td",file.updated_at?new Date(file.updated_at).toLocaleString():"—"));
+      const td=node("td"),actions=node("div",undefined,"actions");
+      if(folder){
+        const open=node("button","Open folder");open.addEventListener("click",()=>{$("storage-folder").value=[ $("storage-folder").value.trim().replace(/\/+$/,""),name].filter(Boolean).join("/");loadStorageFiles().catch(e=>status(e.message,"error"));});actions.append(open);
+      }else{
+        const path=[$("storage-folder").value.trim().replace(/^\/+|\/+$/g,""),name].filter(Boolean).join("/");
+        const download=node("button","Download");download.addEventListener("click",async()=>{download.disabled=true;try{const r=await call("storage_download",{bucket_id:selectedStorageBucket,path});const raw=atob(r.file_base64);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const blob=new Blob([bytes],{type:r.content_type});const url=URL.createObjectURL(blob);const a=node("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}catch(e){status(e.message,"error");}finally{download.disabled=false;}});
+        const move=node("button","Rename / move");move.addEventListener("click",async()=>{const destination=prompt("Enter the new file path:",path);if(!destination||destination===path)return;try{await call("storage_move_file",{bucket_id:selectedStorageBucket,path,destination_path:destination});await loadStorageFiles();status("File moved.");}catch(e){status(e.message,"error");}});
+        const del=node("button","Delete");del.className="danger";del.addEventListener("click",async()=>{if(prompt("To permanently delete this file, type its exact path:\n"+path)!==path)return;try{await call("storage_delete_file",{bucket_id:selectedStorageBucket,path,confirm_path:path});await loadStorageFiles();status("File deleted.");}catch(e){status(e.message,"error");}});
+        actions.append(download,move,del);
+      }
+      td.append(actions);tr.append(td);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  async function loadStoragePolicies(){
+    const root=$("storage-policy-list");root.replaceChildren(node("div","Loading policies…","empty"));
+    const result=await call("storage_policies");storagePolicies=result.policies||[];root.replaceChildren();
+    if(!storagePolicies.length){root.append(node("div","No Storage policies found.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");["Policy","Table","Operation","Roles","USING","WITH CHECK","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    storagePolicies.forEach(policy=>{
+      const tr=node("tr");[policy.policyname,policy.tablename,policy.cmd,Array.isArray(policy.roles)?policy.roles.join(", "):policy.roles,policy.qual||"—",policy.with_check||"—"].forEach((value,i)=>tr.append(node("td",String(value??"—"),i>=4?"mono":"")));
+      const td=node("td"),actions=node("div",undefined,"actions"),edit=node("button","Edit");
+      edit.addEventListener("click",()=>{$("storage-policy-name").value=policy.policyname||"";$("storage-policy-table").value=policy.tablename||"objects";$("storage-policy-command").value=policy.cmd||"ALL";$("storage-policy-roles").value=Array.isArray(policy.roles)?policy.roles.join(", "):"authenticated";$("storage-policy-using").value=policy.qual||"";$("storage-policy-check").value=policy.with_check||"";status("Policy loaded into the editor. Review before saving.");});
+      const del=node("button","Delete");del.className="danger";del.addEventListener("click",async()=>{if(prompt("Type the exact policy name to delete:\n"+policy.policyname)!==policy.policyname)return;try{await call("storage_policy_delete",{table:policy.tablename,policy_name:policy.policyname,confirm_policy_name:policy.policyname});await loadStoragePolicies();status("Policy deleted.");}catch(e){status(e.message,"error");}});
+      actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  function clearStoragePolicyEditor(){["storage-policy-name","storage-policy-using","storage-policy-check"].forEach(id=>$(id).value="");$("storage-policy-table").value="objects";$("storage-policy-command").value="SELECT";$("storage-policy-roles").value="authenticated";}
+  async function saveStoragePolicy(action){
+    const name=$("storage-policy-name").value.trim(),table=$("storage-policy-table").value,command=$("storage-policy-command").value,roles=$("storage-policy-roles").value.split(",").map(x=>x.trim()).filter(Boolean),using=$("storage-policy-using").value.trim(),with_check=$("storage-policy-check").value.trim();
+    if(!name)return status("Enter a policy name.","error");
+    const payload={table,policy_name:name,command,roles,using,with_check};
+    if(action==="storage_policy_update" && prompt("Type the exact policy name to confirm replacing its rules:\n"+name)!==name)return;
+    try{await call(action,{...payload,...(action==="storage_policy_update"?{confirm_policy_name:name}:{})});await loadStoragePolicies();status(action==="storage_policy_create"?"Policy created.":"Policy updated.");}
+    catch(e){status(e.message,"error");}
+  }
+
   function renderUrls(){
     const root=$("urls-list");root.replaceChildren();const base=config.supabaseUrl||("https://"+PROJECT+".supabase.co");
     const entries=[
@@ -653,6 +778,19 @@
     ];
     entries.forEach(([label,value])=>{const row=node("div",undefined,"url-row");row.append(node("strong",label));const val=node("span",value,"mono");row.append(val);const btn=node("button","Copy");btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(value);status(label+" copied.");}catch{status("Copy is unavailable in this browser.","error");}});row.append(btn);root.append(row);});
   }
+
+  $("refresh-storage").addEventListener("click",async()=>{try{await loadStorageBuckets();if(selectedStorageBucket)await loadStorageFiles();status("Storage refreshed.");}catch(e){status(e.message,"error");}});
+  $("storage-bucket-select").addEventListener("change",()=>selectStorageBucket());
+  $("storage-list-files").addEventListener("click",()=>loadStorageFiles().then(()=>status("Files refreshed.")).catch(e=>status(e.message,"error")));
+  $("storage-create-bucket").addEventListener("click",async()=>{const id=$("storage-new-bucket").value.trim();if(!id)return status("Enter a bucket ID.","error");try{await call("storage_create_bucket",{bucket_id:id,name:$("storage-new-bucket-name").value.trim()||id,public:$("storage-new-public").checked,file_size_limit:$("storage-new-limit").value,allowed_mime_types:$("storage-new-mime").value.split(",").map(x=>x.trim()).filter(Boolean)});$("storage-new-bucket").value="";$("storage-new-bucket-name").value="";await loadStorageBuckets();$("storage-bucket-select").value=id;selectStorageBucket();status("Bucket created.");}catch(e){status(e.message,"error");}});
+  $("storage-save-bucket").addEventListener("click",async()=>{if(!selectedStorageBucket)return status("Select a bucket first.","error");try{await call("storage_update_bucket",{bucket_id:selectedStorageBucket,public:$("storage-bucket-public").checked,file_size_limit:$("storage-bucket-limit").value,allowed_mime_types:$("storage-bucket-mime").value.split(",").map(x=>x.trim()).filter(Boolean)});await loadStorageBuckets();status("Bucket settings saved.");}catch(e){status(e.message,"error");}});
+  $("storage-delete-bucket").addEventListener("click",async()=>{if(!selectedStorageBucket)return status("Select a bucket first.","error");if(prompt("Type the exact bucket ID to permanently delete this empty bucket:\n"+selectedStorageBucket)!==selectedStorageBucket)return;try{await call("storage_delete_bucket",{bucket_id:selectedStorageBucket,confirm_bucket_id:selectedStorageBucket});selectedStorageBucket="";await loadStorageBuckets();$("storage-file-list").replaceChildren(node("div","Choose a bucket to browse files.","empty"));status("Empty bucket deleted.");}catch(e){status(e.message,"error");}});
+  $("storage-upload").addEventListener("click",async()=>{const file=$("storage-upload-file").files?.[0];if(!selectedStorageBucket||!file)return status("Choose a bucket and file first.","error");if(file.size>10*1024*1024)return status("This upload tool supports files up to 10 MB.","error");const path=$("storage-upload-path").value.trim()||file.name;try{const buffer=await file.arrayBuffer();const bytes=new Uint8Array(buffer);let binary="";for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));await call("storage_upload",{bucket_id:selectedStorageBucket,path,file_base64:btoa(binary),content_type:file.type||"application/octet-stream"});$("storage-upload-file").value="";$("storage-upload-path").value="";await loadStorageFiles();status("File uploaded.");}catch(e){status(e.message,"error");}});
+  $("storage-refresh-policies").addEventListener("click",()=>loadStoragePolicies().then(()=>status("Storage policies refreshed.")).catch(e=>status(e.message,"error")));
+  $("storage-policy-create").addEventListener("click",()=>saveStoragePolicy("storage_policy_create"));
+  $("storage-policy-update").addEventListener("click",()=>saveStoragePolicy("storage_policy_update"));
+  $("storage-policy-clear").addEventListener("click",clearStoragePolicyEditor);
+
   $("save-token").addEventListener("click",async()=>{const input=$("management-token"),token=input.value.trim();if(!token)return status("Paste the scoped personal access token first.","error");const btn=$("save-token");btn.disabled=true;try{await call("save_management_token",{token});input.value="";connected=true;$("connect-panel").hidden=true;await loadStatus();status("Management API connected. The token is stored in Supabase Vault.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
   $("check-connection").addEventListener("click",async()=>{try{await loadStatus();}catch(e){status(e.message,"error");}});
   $("reconnect-token").addEventListener("click",()=>{$("connect-panel").hidden=false;$("management-token").focus();});
