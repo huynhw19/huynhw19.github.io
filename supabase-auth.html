@@ -221,7 +221,12 @@
   const db=config.getClient?config.getClient():(config.supabaseUrl&&config.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}}):null);
   const $=id=>document.getElementById(id);
   let users=[],templates={},providers=[],functions=[],secrets=[],urls={},connected=false;
-  const status=(message,type="")=>{const el=$("page-status");el.textContent=message;el.className="status"+(type?" "+type:"");};
+  const status=(message,type="")=>{const el=$("page-status");el.replaceChildren();el.className="status"+(type?" "+type:"");const text=node("span",message);const dismiss=node("button","Dismiss");dismiss.type="button";dismiss.className="";dismiss.style.marginLeft=".65rem";dismiss.addEventListener("click",()=>{el.hidden=true;});el.append(text,dismiss);el.hidden=false;};
+  const DISMISSED_ERRORS_KEY="configkit-supabase-dismissed-errors-v1";
+  const dismissedErrors=()=>{try{return new Set(JSON.parse(localStorage.getItem(DISMISSED_ERRORS_KEY)||"[]"));}catch{return new Set();}};
+  const errorKey=item=>[item.timestamp||"",item.source||"",item.event_message||""].join("|");
+  const saveDismissedErrors=set=>{try{localStorage.setItem(DISMISSED_ERRORS_KEY,JSON.stringify([...set].slice(-500)));}catch{}};
+
   const esc=value=>String(value??"");
   const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=esc(text);if(className)el.className=className;return el;};
   async function call(action,extra={}) {
@@ -290,19 +295,27 @@
     try{
       const r=await call("error_logs"),items=Array.isArray(r.logs)?r.logs:[];
       root.replaceChildren();
-      if(!items.length){root.append(node("div","No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
+      const dismissed=dismissedErrors();
+      const visible=items.filter(item=>!dismissed.has(errorKey(item)));
+      if(!visible.length){root.append(node("div",items.length?"All returned errors have been dismissed.":"No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
       const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
-      ["Time","Service","Error message"].forEach(label=>hr.append(node("th",label)));
+      ["Time","Service","Error message","Action"].forEach(label=>hr.append(node("th",label)));
       head.append(hr);table.append(head);const body=node("tbody");
-      items.forEach(item=>{
+      visible.forEach(item=>{
         const tr=node("tr");
         const time=node("td",item.timestamp?new Date(item.timestamp).toLocaleString():"—");
         const source=node("td",item.source||"—");
         const message=node("td",item.event_message||"No message");
         message.className="mono";
-        tr.append(time,source,message);body.append(tr);
+        const action=node("td"),dismiss=node("button","Dismiss");dismiss.type="button";
+        dismiss.addEventListener("click",()=>{
+          const next=dismissedErrors();next.add(errorKey(item));saveDismissedErrors(next);tr.remove();
+          if(!body.children.length)root.replaceChildren(node("div","All returned errors have been dismissed. You can refresh to load new errors.","empty"));
+        });
+        action.append(dismiss);tr.append(time,source,message,action);body.append(tr);
       });
       table.append(body);wrap.append(table);root.append(wrap);
+      if(items.length!==visible.length){const note=node("p",(items.length-visible.length)+" previously dismissed error(s) hidden on this device.","small muted");root.append(note);}
     }catch(error){
       root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
       throw error;
