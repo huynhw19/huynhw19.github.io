@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
       if (Object.prototype.hasOwnProperty.call(input, "phone")) {
         const phone = String(input.phone || "").trim();
         if (phone && !/^\+?[0-9 ()-]{7,24}$/.test(phone)) return reply(400, { error: "Enter a valid phone number or leave it blank." });
-        patch.phone = phone || null;
+        if (phone) patch.phone = phone;
       }
       if (Object.prototype.hasOwnProperty.call(input, "user_metadata")) {
         const metadata = input.user_metadata;
