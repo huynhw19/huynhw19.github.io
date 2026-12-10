@@ -96,6 +96,7 @@
 <article class="item-card">
 <h3>Selected bucket settings</h3>
 <label class="small" for="storage-bucket-select">Bucket</label><select id="storage-bucket-select" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:.6rem;margin:.3rem 0 .6rem"><option value="">Select a bucket</option></select>
+<label class="small" for="storage-bucket-id">Bucket ID (fixed after creation)</label><input id="storage-bucket-id" type="text" readonly aria-readonly="true" placeholder="Select a bucket to view its ID">
 <label class="small"><input id="storage-bucket-public" type="checkbox" style="width:auto"> Public bucket</label>
 <input id="storage-bucket-limit" type="number" min="1" placeholder="File size limit (bytes), blank = default">
 <input id="storage-bucket-mime" placeholder="Allowed MIME types, comma-separated">
@@ -682,7 +683,7 @@
     storageBuckets.forEach(bucket=>{
       const option=node("option",bucket.name||bucket.id); option.value=bucket.id; select.append(option);
       const card=node("div",undefined,"kv");
-      card.append(node("strong",bucket.id),node("span",(bucket.public?"Public":"Private")+" · "+(bucket.file_size_limit?bucket.file_size_limit+" bytes max":"default file limit")));
+      card.append(node("strong","Bucket ID: "+bucket.id),node("span",(bucket.public?"Public":"Private")+" · "+(bucket.file_size_limit?bucket.file_size_limit+" bytes max":"default file limit")));
       root.append(card);
     });
     if(!storageBuckets.length)root.append(node("div","No buckets yet. Create one to begin.","empty"));
@@ -693,6 +694,7 @@
   function selectStorageBucket(){
     selectedStorageBucket=$("storage-bucket-select").value;
     const bucket=storageBuckets.find(b=>b.id===selectedStorageBucket);
+    $("storage-bucket-id").value=bucket?.id||"";
     $("storage-bucket-public").checked=!!bucket?.public;
     $("storage-bucket-limit").value=bucket?.file_size_limit||"";
     $("storage-bucket-mime").value=Array.isArray(bucket?.allowed_mime_types)?bucket.allowed_mime_types.join(", "):"";
