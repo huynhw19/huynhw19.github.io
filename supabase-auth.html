@@ -133,6 +133,8 @@
 </section>
 
 <section class="panel section" id="section-oauth">
+<h2>Authentication warnings</h2><p class="muted">Live checks for common OAuth and email-auth configuration problems. These warnings are informational and do not change settings.</p><div id="auth-warning-list" class="cards"><div class="empty">Warnings will appear after settings load.</div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
 <h2>Email authentication settings</h2>
 <p class="muted">Website-wide delivery settings for ConfigKit authentication emails, including confirmations, password recovery and email-change notices. These settings apply to the whole Supabase Auth project.</p>
 <div class="editor-grid" id="email-settings-form">
@@ -386,8 +388,20 @@
     });
     table.append(body);wrap.append(table);root.append(wrap);
   }
+  function renderAuthWarnings(){
+    const root=$("auth-warning-list");if(!root)return;root.replaceChildren();
+    const warnings=[];
+    const enabled=providers.filter(p=>p.enabled);
+    providers.filter(p=>p.enabled&&!p.client_id).forEach(p=>warnings.push({title:p.name+" is enabled without a client ID",message:"Add the provider's client ID or disable this provider.",severity:"warn"}));
+    if(!enabled.length)warnings.push({title:"No third-party OAuth providers are enabled",message:"This is fine if ConfigKit uses email, phone, passkeys or guest sign-in only.",severity:"info"});
+    if(!urls.site_url)warnings.push({title:"Site URL is not configured",message:"Set the production site URL in Supabase Auth URL settings so confirmation and recovery flows return to ConfigKit.",severity:"warn"});
+    if(!String(urls.uri_allow_list||"").trim())warnings.push({title:"Redirect allow list is empty",message:"Add only the exact trusted ConfigKit redirect URLs required by your sign-in flows.",severity:"warn"});
+    if(!urls.callback_url)warnings.push({title:"OAuth callback URL is unavailable",message:"Check the Supabase project URL and provider callback configuration.",severity:"warn"});
+    if(!warnings.length)warnings.push({title:"No common OAuth configuration warnings detected",message:"The basic provider and redirect checks look okay. This is not a full security audit.",severity:"ok"});
+    warnings.forEach(w=>{const card=node("article",undefined,"item-card");card.append(node("h3",w.title));card.append(node("p",w.message,"small muted"));const tag=node("span",w.severity==="warn"?"Warning":w.severity==="info"?"Info":"Check","pill"+(w.severity==="warn"?" off":""));card.append(tag);root.append(card);});
+  }
   async function loadAuthConfig(){
-    const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();loadEmailSettings();
+    const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();renderAuthWarnings();loadEmailSettings();
   }
   function standardEmailTemplate(name){
     const templates={
@@ -481,17 +495,18 @@
       const card=node("article",undefined,"item-card");card.append(node("h3",p.name.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())));
       card.append(node("span",p.enabled?"Enabled":"Disabled","pill"+(p.enabled?"":" off")));
       const kv=node("div",undefined,"kv");kv.append(node("strong","Client ID"),node("span",p.client_id||"Not configured"));
-      const secretValue=String(p.client_secret||"");
       const secretWrap=node("div",undefined,"secret-reveal");
-      const secretInput=node("input");secretInput.type="password";secretInput.readOnly=true;secretInput.autocomplete="off";secretInput.value=secretValue;secretInput.setAttribute("aria-label",p.name+" OAuth client secret");
+      const secretInput=node("input");secretInput.type="password";secretInput.readOnly=true;secretInput.autocomplete="off";secretInput.value="";secretInput.placeholder=p.secret_available?"Hidden — select Show secret to reveal":"Not configured";
+      secretInput.setAttribute("aria-label",p.name+" OAuth client secret");
       secretInput.style.maxWidth="100%";secretInput.style.width="min(100%, 28rem)";
-      const reveal=node("button","Show secret");reveal.type="button";reveal.className="secondary";reveal.disabled=!secretValue;
+      const reveal=node("button",p.secret_available?"Show secret":"No secret saved");reveal.type="button";reveal.className="secondary";reveal.disabled=!p.secret_available;
       reveal.setAttribute("aria-pressed","false");
-      reveal.addEventListener("click",()=>{
-        const showing=secretInput.type==="password";
-        secretInput.type=showing?"text":"password";
-        reveal.textContent=showing?"Hide secret":"Show secret";
-        reveal.setAttribute("aria-pressed",String(showing));
+      reveal.addEventListener("click",async()=>{
+        if(secretInput.type==="text"){secretInput.type="password";secretInput.value="";secretInput.placeholder="Hidden — select Show secret to reveal";reveal.textContent="Show secret";reveal.setAttribute("aria-pressed","false");return;}
+        reveal.disabled=true;reveal.textContent="Loading…";
+        try{const result=await call("reveal_oauth_provider_secret",{provider:p.name});secretInput.value=String(result.secret||"");secretInput.type="text";reveal.textContent="Hide secret";reveal.setAttribute("aria-pressed","true");}
+        catch(error){status(error.message,"error");reveal.textContent="Show secret";}
+        finally{reveal.disabled=false;}
       });
       secretWrap.append(secretInput,reveal);
       kv.append(node("strong","Client secret"),secretWrap,node("strong","Callback URL"),node("span",callback||"Not available"));
