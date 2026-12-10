@@ -418,3 +418,18 @@ For repository navigation, contributions, GitHub Pages deployment and security g
 *Build thoughtfully. Stay secure. Learn and create together.*
 
 </div>
+
+## Documentation and discovery refresh — 10 December 2026
+
+Use these current entry points to explore the wider ConfigKit workspace:
+
+- **[Universal Search](https://huynhw19.github.io/universal-search.html):** search the tool and guide directory; signed-in searches can also include account-accessible community and private content where the backend search is available.
+- **[Official Help Centre](https://huynhw19.github.io/wiki.html):** feature guides, profile safety, account help and troubleshooting.
+- **[Community Wiki](https://huynhw19.github.io/community-wiki.html):** member-authored articles. Published articles are public; drafts are private to their author.
+- **[Upgrade Roadmap](https://huynhw19.github.io/roadmap.html):** review public ideas, vote and suggest improvements when signed in.
+- **[Downloads](https://huynhw19.github.io/downloads.html):** choose a platform package and read the matching installation notes.
+- **[Documentation index](https://huynhw19.github.io/docs/README.md):** maintainer guides, setup references and technical notes.
+
+Search results depend on the signed-in user's access and the availability of the search database function. A missing result does not mean private content is public or that a feature is unavailable. Download availability and platform compatibility can change; check the Downloads page for the current package links and requirements.
+
+**Project direction:** keep the core experience accessible, explain feature status honestly, protect private content, and prefer free or already-configured services where practical. Roadmap entries are proposals until the relevant feature is released and verified.
