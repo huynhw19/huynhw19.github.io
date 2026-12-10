@@ -120,7 +120,7 @@
 <section class="panel section" id="section-users">
 <h2>Users &amp; account management</h2><p class="muted">Search accounts by email, full UID or provider. Open Manage account to inspect linked identities, update basic details, ban or restore access, or permanently delete an account. The ConfigKit owner account is protected.</p>
 <div class="toolbar"><input id="user-search" type="search" placeholder="Search email, full UID or provider…"><button type="button" id="refresh-users">Refresh users</button><span id="user-count" class="muted small"></span></div>
-<div class="status warn small">Permanent deletion removes the Auth account and may affect linked application data. Review dependencies before deleting. The owner account cannot be deleted.</div>
+<div class="status warn small">Permanent deletion removes the Auth account and may affect linked application data. Already-issued access tokens can remain valid until they expire. Review dependencies before deleting. The owner account cannot be deleted.</div>
 <div id="users-list" class="empty">Loading users…</div>
 </section>
 
@@ -343,15 +343,15 @@
       details.append(node("h4","Linked identities & provider details"));
       details.append(node("pre",JSON.stringify((u.identities||[]).map(i=>({provider:i.provider,identity_id:i.identity_id,email:i.identity_data?.email,username:i.identity_data?.user_name||i.identity_data?.preferred_username,display_name:i.identity_data?.full_name||i.identity_data?.name,created_at:i.created_at,last_sign_in_at:i.last_sign_in_at})),null,2),"mono"));
       const fields=node("div",undefined,"account-editor");
-      const emailLabel=node("label","Email address"),emailInput=node("input");emailInput.type="email";emailInput.value=u.email||"";emailLabel.append(emailInput);
-      const phoneLabel=node("label","Phone number"),phoneInput=node("input");phoneInput.type="tel";phoneInput.value=u.phone||"";phoneLabel.append(phoneInput);
-      const metaLabel=node("label","User metadata (JSON)"),metaInput=node("textarea");metaInput.rows=5;metaInput.value=JSON.stringify(u.user_metadata||{},null,2);metaLabel.append(metaInput);
+      const isOwner=u.id===OWNER;\n      const emailLabel=node("label","Email address"),emailInput=node("input");emailInput.type="email";emailInput.value=u.email||"";emailInput.disabled=isOwner;emailLabel.append(emailInput);
+      const phoneLabel=node("label","Phone number (leave blank to keep current)"),phoneInput=node("input");phoneInput.type="tel";phoneInput.value=u.phone||"";phoneInput.disabled=isOwner;phoneLabel.append(phoneInput);
+      const metaLabel=node("label","User metadata (JSON)"),metaInput=node("textarea");metaInput.rows=5;metaInput.value=JSON.stringify(u.user_metadata||{},null,2);metaInput.disabled=isOwner;metaLabel.append(metaInput);
       fields.append(emailLabel,phoneLabel,metaLabel);details.append(fields);
       const editActions=node("div",undefined,"actions");
-      const save=node("button","Save account changes");save.className="primary";save.addEventListener("click",async()=>{
+      const save=node("button","Save account changes");save.className="primary";save.disabled=isOwner;save.addEventListener("click",async()=>{
         let metadata;try{metadata=JSON.parse(metaInput.value||"{}");if(!metadata||typeof metadata!=="object"||Array.isArray(metadata))throw new Error("User metadata must be a JSON object.");}catch(err){status("Invalid user metadata: "+err.message,"error");return;}
         const emailValue=emailInput.value.trim();if(emailValue&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)){status("Enter a valid email address.","error");return;}
-        save.disabled=true;try{await call("update_user",{user_id:u.id,email:emailValue,phone:phoneInput.value.trim(),user_metadata:metadata});await loadUsers();status("Account details updated. Email changes may require confirmation.");}catch(err){status(err.message,"error");save.disabled=false;}
+        save.disabled=true;try{await call("update_user",{user_id:u.id,email:emailValue,phone:phoneInput.value.trim(),user_metadata:metadata});await loadUsers();status("Account details updated.");}catch(err){status(err.message,"error");save.disabled=false;}
       });editActions.append(save);
       if(u.id!==OWNER){
         const access=node("button",banned?"Restore access":"Ban account");access.className=banned?"":"danger";access.addEventListener("click",async()=>{if(!confirm((banned?"Restore access for ":"Ban ")+(u.email||u.id)+"?"))return;access.disabled=true;try{await call(banned?"unban_user":"ban_user",{user_id:u.id});await loadUsers();status("Account access updated.");}catch(err){status(err.message,"error");access.disabled=false;}});
