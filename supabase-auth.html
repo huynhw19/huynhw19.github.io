@@ -175,7 +175,7 @@
 </section>
 
 <section class="panel section" id="section-secrets">
-<h2>Edge Function Secrets</h2><p class="muted">View secret names and add, replace or delete values. Supabase does not return existing Edge Function secret values through its API, so an existing value cannot be revealed here. You can replace it with a new value.</p>
+<h2>Edge Function Secrets</h2><p class="muted">View secret names and add, replace or delete values. Supabase does not return existing Edge Function secret values through its API, so an existing value cannot be revealed here. Use <strong>Check secret</strong> to confirm an Edge Function can read it, or <strong>Test API</strong> to verify supported provider keys with a read-only request. Secret values are never shown or logged.</p>
 <div class="toolbar"><input id="secret-search" type="search" placeholder="Search secret names…"><button type="button" id="refresh-secrets">Refresh secret names</button></div>
 <div id="secrets-list" class="table-wrap"><div class="empty">Connect the Management API to list secrets.</div></div>
 <div class="item-card" style="margin-top:1rem">
@@ -597,7 +597,11 @@
     const root=$("secrets-list"),term=$("secret-search").value.trim().toLowerCase();root.replaceChildren();const items=secrets.filter(s=>String(s.name||"").toLowerCase().includes(term));
     if(!items.length){root.append(node("div","No matching secrets found.","empty"));return;}
     const table=node("table",undefined,"table"),thead=node("thead"),hr=node("tr");["Secret name","Value","Action"].forEach(x=>hr.append(node("th",x)));thead.append(hr);table.append(thead);const body=node("tbody");
-    items.forEach(s=>{const tr=node("tr");tr.append(node("td",s.name,"mono"),node("td","Hidden by Supabase API"));const td=node("td"),btn=node("button","Delete");btn.className="danger";btn.addEventListener("click",async()=>{if(!confirm("Delete secret "+s.name+"? Functions using it may stop working."))return;btn.disabled=true;try{await call("secret_delete",{name:s.name});await loadSecrets();status("Secret deleted.");}catch(e){status(e.message,"error");btn.disabled=false;}});td.append(btn);tr.append(td);body.append(tr);});
+    items.forEach(s=>{const tr=node("tr");tr.append(node("td",s.name,"mono"),node("td","Hidden by Supabase API"));const td=node("td"),actions=node("div",undefined,"actions");const checkBtn=node("button","Check secret"),apiBtn=node("button","Test API"),deleteBtn=node("button","Delete");deleteBtn.className="danger";
+      checkBtn.addEventListener("click",async()=>{checkBtn.disabled=true;try{const result=await call("secret_check_runtime",{name:s.name});status(result.message,result.present?"":"warn");}catch(e){status(e.message,"error");}finally{checkBtn.disabled=false;}});
+      apiBtn.addEventListener("click",async()=>{apiBtn.disabled=true;try{const result=await call("secret_test_api",{name:s.name});status(result.message,result.success?"":(result.supported===false?"warn":"error"));}catch(e){status(e.message,"error");}finally{apiBtn.disabled=false;}});
+      deleteBtn.addEventListener("click",async()=>{if(!confirm("Delete secret "+s.name+"? Functions using it may stop working."))return;deleteBtn.disabled=true;try{await call("secret_delete",{name:s.name});await loadSecrets();status("Secret deleted.");}catch(e){status(e.message,"error");deleteBtn.disabled=false;}});
+      actions.append(checkBtn,apiBtn,deleteBtn);td.append(actions);tr.append(td);body.append(tr);});
     table.append(body);root.append(table);
   }
   function renderUrls(){
