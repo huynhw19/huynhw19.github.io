@@ -126,7 +126,14 @@
 </section>
 
 <section class="panel section" id="section-email">
-<h2>Email templates</h2><p class="muted">Manage subjects and HTML for Supabase Auth emails. You can edit a template or restore a standard ConfigKit version.</p><h2>Email settings</h2>
+<h2>Email templates</h2><p class="muted">Manage subjects and HTML for Supabase Auth emails. You can edit a template or restore a standard ConfigKit version. Website-wide sender, SMTP and OTP settings are managed in the OAuth section.</p>
+<p class="small muted">Note: some newer Free-plan projects using Supabase default SMTP cannot customize templates unless a custom SMTP provider is configured.</p>
+<div class="toolbar"><input id="email-search" type="search" placeholder="Search template name, subject or content…"><button type="button" id="refresh-email">Refresh templates</button></div>
+<div id="email-list" class="cards"><div class="empty">Connect the Management API to read templates.</div></div>
+</section>
+
+<section class="panel section" id="section-oauth">
+<h2>Email authentication settings</h2>
 <p class="muted">Website-wide delivery settings for ConfigKit authentication emails, including confirmations, password recovery and email-change notices. These settings apply to the whole Supabase Auth project.</p>
 <div class="editor-grid" id="email-settings-form">
 <label>Sender name<input id="email-sender-name" maxlength="120" placeholder="ConfigKit"></label>
@@ -143,14 +150,8 @@
 <div class="toolbar"><button type="button" class="primary" id="save-email-settings">Save email settings</button><button type="button" id="reload-email-settings">Reload settings</button></div>
 <p class="small muted">SMTP password is never displayed after saving. A custom SMTP provider may have its own pricing, sending limits and domain-verification requirements. Supabase default SMTP may restrict delivery to verified addresses.</p>
 <hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
-<p class="small muted">Note: some newer Free-plan projects using Supabase default SMTP cannot customize templates unless a custom SMTP provider is configured.</p>
-<div class="toolbar"><input id="email-search" type="search" placeholder="Search template name, subject or content…"><button type="button" id="refresh-email">Refresh templates</button></div>
-<div id="email-list" class="cards"><div class="empty">Connect the Management API to read templates.</div></div>
-</section>
-
-<section class="panel section" id="section-oauth">
-<h2>OAuth providers</h2><p class="muted">View enabled providers, client IDs, client secrets and the Supabase callback URL. Client secrets are only revealed when you press Show.</p>
-<div class="toolbar"><input id="oauth-search" type="search" placeholder="Search provider, client ID or callback…"><button type="button" id="refresh-oauth">Refresh OAuth settings</button></div>
+<h2>OAuth providers</h2><p class="muted">Manage third-party OAuth providers here. Email, phone and guest sign-in are not OAuth providers and do not use OAuth client IDs or client secrets.</p>
+<div class="toolbar"><input id="oauth-search" type="search" placeholder="Search OAuth provider, client ID or callback…"><button type="button" id="refresh-oauth">Refresh OAuth settings</button></div>
 <div id="oauth-list" class="cards"><div class="empty">Connect the Management API to read OAuth settings.</div></div>
 </section>
 
