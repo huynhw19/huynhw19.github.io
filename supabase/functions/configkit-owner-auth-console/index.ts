@@ -102,6 +102,21 @@ Deno.serve(async (req: Request) => {
         email: u.email || "",
         phone: u.phone || "",
         providers: [...new Set([...(u.identities || []).map((i: any) => i.provider).filter(Boolean), u.app_metadata?.provider].filter(Boolean))],
+        identities: (u.identities || []).map((i: any) => ({
+          identity_id: i.identity_id || null,
+          provider: i.provider || null,
+          identity_data: {
+            email: i.identity_data?.email || null,
+            sub: i.identity_data?.sub || null,
+            full_name: i.identity_data?.full_name || null,
+            name: i.identity_data?.name || null,
+            user_name: i.identity_data?.user_name || null,
+            preferred_username: i.identity_data?.preferred_username || null,
+            avatar_url: i.identity_data?.avatar_url || null
+          },
+          created_at: i.created_at || null,
+          last_sign_in_at: i.last_sign_in_at || null
+        })),
         created_at: u.created_at || null,
         last_sign_in_at: u.last_sign_in_at || null,
         email_confirmed_at: u.email_confirmed_at || null,
@@ -110,6 +125,67 @@ Deno.serve(async (req: Request) => {
         app_metadata: u.app_metadata || {}
       }));
       return reply(200, { success: true, users, total: users.length, truncated: users.length === 1000 });
+    }
+
+    if (action === "update_user") {
+      const userId = String(input?.user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
+      if (userId === OWNER_ID) return reply(403, { error: "Manage the protected owner account through its dedicated account settings." });
+      const { data: before, error: beforeError } = await admin.auth.admin.getUserById(userId);
+      if (beforeError || !before.user) return reply(404, { error: "User not found." });
+      const patch: Record<string, unknown> = {};
+      if (Object.prototype.hasOwnProperty.call(input, "email")) {
+        const email = String(input.email || "").trim();
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, { error: "Enter a valid email address." });
+        if (email) patch.email = email;
+      }
+      if (Object.prototype.hasOwnProperty.call(input, "phone")) {
+        const phone = String(input.phone || "").trim();
+        if (phone && !/^\+?[0-9 ()-]{7,24}$/.test(phone)) return reply(400, { error: "Enter a valid phone number or leave it blank." });
+        patch.phone = phone || null;
+      }
+      if (Object.prototype.hasOwnProperty.call(input, "user_metadata")) {
+        const metadata = input.user_metadata;
+        if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return reply(400, { error: "User metadata must be a JSON object." });
+        if (JSON.stringify(metadata).length > 12000) return reply(400, { error: "User metadata is too large (12 KB maximum)." });
+        patch.user_metadata = metadata;
+      }
+      if (!Object.keys(patch).length) return reply(400, { error: "No account changes were provided." });
+      const { data: updated, error: updateError } = await admin.auth.admin.updateUserById(userId, patch);
+      if (updateError) throw updateError;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: "owner_update_auth_user",
+        entity_type: "user",
+        entity_id: userId,
+        note: "Owner updated basic Auth account details from Supabase Control",
+        before_data: { changed_fields: Object.keys(patch) },
+        after_data: { changed_fields: Object.keys(patch), email_confirmation_required: !!patch.email }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, user_id: userId, user: { id: updated.user?.id, email: updated.user?.email, phone: updated.user?.phone } });
+    }
+
+    if (action === "delete_user") {
+      const userId = String(input?.user_id || "");
+      const confirmation = String(input?.confirm_user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
+      if (userId === OWNER_ID) return reply(403, { error: "The ConfigKit owner account cannot be deleted." });
+      if (confirmation !== userId) return reply(400, { error: "The confirmation UID did not match. No account was deleted." });
+      const { data: before, error: beforeError } = await admin.auth.admin.getUserById(userId);
+      if (beforeError || !before.user) return reply(404, { error: "User not found." });
+      const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+      if (deleteError) throw deleteError;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: "owner_delete_auth_user",
+        entity_type: "user",
+        entity_id: userId,
+        note: "Owner permanently deleted an Auth account from Supabase Control",
+        before_data: { account_existed: true }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, user_id: userId, deleted: true });
     }
 
     if (action === "ban_user" || action === "unban_user") {
