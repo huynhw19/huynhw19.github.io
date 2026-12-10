@@ -1135,17 +1135,36 @@ if (!response.ok || result.success !== true) {
       const recoveryCodesRevokeButton = document.getElementById('recovery-codes-revoke');
       const recoveryCodesDisplay = document.getElementById('recovery-codes-display');
       const recoveryCodesList = document.getElementById('recovery-codes-list');
+      function isTransientRecoveryNetworkError(error) {
+        const message = String(error?.message || error || '');
+        return !error?.context && (/load failed|failed to fetch|networkerror|network request failed|fetch failed|connection reset|timed out/i.test(message) ||
+          /FunctionsFetchError|FunctionsRelayError/i.test(String(error?.name || '')));
+      }
       async function invokeRecoveryCodes(body) {
-        const {data, error} = await client.functions.invoke('recovery-codes', {body});
-        if (error) {
-          let detail = data?.error || data?.message;
-          if (!detail && error.context && typeof error.context.json === 'function') {
-            try { const payload = await error.context.json(); detail = payload?.error || payload?.message; } catch (_) {}
+        const attempts = body?.action === 'status' ? 3 : 1;
+        let lastError = null;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          try {
+            const {data, error} = await client.functions.invoke('recovery-codes', {body});
+            if (error) {
+              let detail = data?.error || data?.message;
+              if (!detail && error.context && typeof error.context.json === 'function') {
+                try { const payload = await error.context.json(); detail = payload?.error || payload?.message; } catch (_) {}
+              }
+              const failure = new Error(detail || error.message || 'Recovery-code request could not be completed.');
+              failure.name = error.name || 'RecoveryCodeRequestError';
+              failure.context = error.context;
+              throw failure;
+            }
+            if (data?.error) throw new Error(data.error);
+            return data || {};
+          } catch (error) {
+            lastError = error;
+            if (attempt + 1 >= attempts || !isTransientRecoveryNetworkError(error)) throw error;
+            await new Promise(resolve => window.setTimeout(resolve, 350 * (attempt + 1)));
           }
-          throw new Error(detail || error.message || 'Recovery-code request could not be completed.');
         }
-        if (data?.error) throw new Error(data.error);
-        return data || {};
+        throw lastError || new Error('Recovery-code request could not be completed.');
       }
       async function refreshRecoveryCodesStatus() {
         recoveryCodeStatusData = await invokeRecoveryCodes({action:'status'});
@@ -1163,7 +1182,8 @@ if (!response.ok || result.success !== true) {
           const result = await invokeRecoveryCodes({action:'generate'});
           recoveryCodesList.textContent = result.codes.join(String.fromCharCode(10));
           recoveryCodesDisplay.hidden = false;
-          await refreshRecoveryCodesStatus();
+          try { await refreshRecoveryCodesStatus(); }
+          catch (_) { recoveryCodesStatusElement.textContent = 'Codes were generated successfully. The remaining-code count could not refresh just now; reload this section to check it.'; }
           setStatus('Ten new recovery codes were generated. Save them now; they cannot be displayed again.');
         } catch (error) {
           setStatus(error.message || 'Could not generate recovery codes.', true);
@@ -1185,7 +1205,8 @@ if (!response.ok || result.success !== true) {
           await invokeRecoveryCodes({action:'revoke'});
           recoveryCodesDisplay.hidden = true;
           recoveryCodesList.textContent = '';
-          await refreshRecoveryCodesStatus();
+          try { await refreshRecoveryCodesStatus(); }
+          catch (_) { recoveryCodesStatusElement.textContent = 'All recovery codes were revoked successfully. The status display could not refresh just now; reload this section to confirm.'; }
           setStatus('All recovery codes have been revoked.');
         } catch (error) {
           setStatus(error.message || 'Could not revoke recovery codes.', true);
