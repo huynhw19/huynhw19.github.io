@@ -13,6 +13,7 @@
 .oauth-editor label{display:grid;gap:.35rem;font-weight:600}
 .oauth-editor input[type="text"],.oauth-editor input[type="password"],.oauth-editor input[type="url"]{width:100%;min-width:0;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.55rem;font:inherit;background:#fff;color:var(--ink)}
 .oauth-editor input[type="checkbox"]{margin-right:.55rem}
+.account-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.65rem;margin:.8rem 0}.account-editor label{display:grid;gap:.3rem;font-weight:650}.account-editor textarea{min-height:110px}.account-editor input,.account-editor textarea{min-width:0}
 </style>
 </head>
 <body>
@@ -117,8 +118,9 @@
 <article class="item-card"><h3>Export data</h3><p class="small muted">Use reviewed database exports and store backups securely outside the project.</p><a href="sql-studio.html"><button type="button">Open SQL Studio</button></a></article>
 </div></section>
 <section class="panel section" id="section-users">
-<h2>Users</h2><p class="muted">Search accounts, inspect authentication details and ban or restore access. The owner account is protected.</p>
-<div class="toolbar"><input id="user-search" type="search" placeholder="Search email, UID or provider…"><button type="button" id="refresh-users">Refresh users</button><span id="user-count" class="muted small"></span></div>
+<h2>Users &amp; account management</h2><p class="muted">Search accounts by email, full UID or provider. Open Manage account to inspect linked identities, update basic details, ban or restore access, or permanently delete an account. The ConfigKit owner account is protected.</p>
+<div class="toolbar"><input id="user-search" type="search" placeholder="Search email, full UID or provider…"><button type="button" id="refresh-users">Refresh users</button><span id="user-count" class="muted small"></span></div>
+<div class="status warn small">Permanent deletion removes the Auth account and may affect linked application data. Review dependencies before deleting. The owner account cannot be deleted.</div>
 <div id="users-list" class="empty">Loading users…</div>
 </section>
 
@@ -324,22 +326,43 @@
   async function loadUsers(){const r=await call("users");users=r.users||[];renderUsers();}
   function renderUsers(){
     const root=$("users-list"),term=$("user-search").value.trim().toLowerCase();root.replaceChildren();
-    const visible=users.filter(u=>[u.id,u.email,...(u.providers||[])].join(" ").toLowerCase().includes(term));
+    const visible=users.filter(u=>[u.id,u.email,u.phone,...(u.providers||[]),...(u.identities||[]).map(i=>i.provider)].join(" ").toLowerCase().includes(term));
     $("user-count").textContent=visible.length+" shown · "+users.length+" loaded";
     if(!visible.length){root.append(node("div","No matching users.","empty"));return;}
     const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),thead=node("thead"),hr=node("tr");
-    ["Email / UID","Provider","Created","Last sign in","Status","Actions"].forEach(x=>hr.append(node("th",x)));thead.append(hr);table.append(thead);
+    ["Email / full UID","Providers & identities","Created","Last sign in","Status","Manage"].forEach(x=>hr.append(node("th",x)));thead.append(hr);table.append(thead);
     const body=node("tbody");
     visible.forEach(u=>{
       const tr=node("tr"),identity=node("td"),email=node("strong",u.email||"No email"),uid=node("div",u.id,"mono");identity.append(email,uid);
-      const provider=node("td",(u.providers||[]).join(", ")||"—");
+      const provider=node("td");((u.providers||[]).length?u.providers:["No linked provider"]).forEach(name=>provider.append(node("div",name,"pill")));
       const created=node("td",u.created_at?new Date(u.created_at).toLocaleString():"—");
       const last=node("td",u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString():"Never");
       const banned=!!(u.banned_until&&new Date(u.banned_until)>new Date());
       const state=node("td",banned?"Banned until "+new Date(u.banned_until).toLocaleString():"Active");
-      const actions=node("td"),rowActions=node("div",undefined,"actions");
-      if(u.id!==OWNER){const btn=node("button",banned?"Unban":"Ban");btn.className=banned?"":"danger";btn.addEventListener("click",async()=>{const action=banned?"unban_user":"ban_user";if(!confirm((banned?"Restore access for ":"Ban ")+(u.email||u.id)+"?"))return;btn.disabled=true;try{await call(action,{user_id:u.id});await loadUsers();status("Account updated.");}catch(e){status(e.message,"error");btn.disabled=false;}});rowActions.append(btn);}
-      const details=node("details"),summary=node("summary","Read user data");const pre=node("pre",JSON.stringify({id:u.id,email:u.email,phone:u.phone,providers:u.providers,created_at:u.created_at,last_sign_in_at:u.last_sign_in_at,email_confirmed_at:u.email_confirmed_at,banned_until:u.banned_until,user_metadata:u.user_metadata,app_metadata:u.app_metadata},null,2),"mono");details.append(summary,pre);rowActions.append(details);actions.append(rowActions);tr.append(identity,provider,created,last,state,actions);body.append(tr);
+      const actions=node("td"),details=node("details");details.append(node("summary","Manage account"));
+      details.append(node("h4","Linked identities & provider details"));
+      details.append(node("pre",JSON.stringify((u.identities||[]).map(i=>({provider:i.provider,identity_id:i.identity_id,email:i.identity_data?.email,username:i.identity_data?.user_name||i.identity_data?.preferred_username,display_name:i.identity_data?.full_name||i.identity_data?.name,created_at:i.created_at,last_sign_in_at:i.last_sign_in_at})),null,2),"mono"));
+      const fields=node("div",undefined,"account-editor");
+      const emailLabel=node("label","Email address"),emailInput=node("input");emailInput.type="email";emailInput.value=u.email||"";emailLabel.append(emailInput);
+      const phoneLabel=node("label","Phone number"),phoneInput=node("input");phoneInput.type="tel";phoneInput.value=u.phone||"";phoneLabel.append(phoneInput);
+      const metaLabel=node("label","User metadata (JSON)"),metaInput=node("textarea");metaInput.rows=5;metaInput.value=JSON.stringify(u.user_metadata||{},null,2);metaLabel.append(metaInput);
+      fields.append(emailLabel,phoneLabel,metaLabel);details.append(fields);
+      const editActions=node("div",undefined,"actions");
+      const save=node("button","Save account changes");save.className="primary";save.addEventListener("click",async()=>{
+        let metadata;try{metadata=JSON.parse(metaInput.value||"{}");if(!metadata||typeof metadata!=="object"||Array.isArray(metadata))throw new Error("User metadata must be a JSON object.");}catch(err){status("Invalid user metadata: "+err.message,"error");return;}
+        const emailValue=emailInput.value.trim();if(emailValue&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)){status("Enter a valid email address.","error");return;}
+        save.disabled=true;try{await call("update_user",{user_id:u.id,email:emailValue,phone:phoneInput.value.trim(),user_metadata:metadata});await loadUsers();status("Account details updated. Email changes may require confirmation.");}catch(err){status(err.message,"error");save.disabled=false;}
+      });editActions.append(save);
+      if(u.id!==OWNER){
+        const access=node("button",banned?"Restore access":"Ban account");access.className=banned?"":"danger";access.addEventListener("click",async()=>{if(!confirm((banned?"Restore access for ":"Ban ")+(u.email||u.id)+"?"))return;access.disabled=true;try{await call(banned?"unban_user":"ban_user",{user_id:u.id});await loadUsers();status("Account access updated.");}catch(err){status(err.message,"error");access.disabled=false;}});
+        const remove=node("button","Delete account");remove.className="danger";remove.addEventListener("click",async()=>{
+          if(!confirm("Permanently delete "+(u.email||u.id)+"? This removes the Auth account and cannot be undone here."))return;
+          const typed=prompt("Enter this account's full UID to confirm deletion:\n"+u.id);
+          if(typed!==u.id){if(typed!==null)status("UID did not match. Account was not deleted.","warn");return;}
+          remove.disabled=true;try{await call("delete_user",{user_id:u.id,confirm_user_id:typed});await loadUsers();status("Account permanently deleted.");}catch(err){status(err.message,"error");remove.disabled=false;}
+        });editActions.append(access,remove);
+      }else{editActions.append(node("span","Owner account protected from ban and deletion.","small muted"));}
+      details.append(editActions);actions.append(details);tr.append(identity,provider,created,last,state,actions);body.append(tr);
     });
     table.append(body);wrap.append(table);root.append(wrap);
   }
