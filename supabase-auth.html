@@ -829,29 +829,37 @@
   function renderSecurityPolicies(){
     const root=$("security-policy-list");root.replaceChildren();
     const q=$("security-policy-filter").value.trim().toLowerCase();
-    const rows=securityPolicies.filter(p=>([p.schemaname,p.tablename,p.policyname,p.cmd,(p.roles||[]).join(" ")].join(" ")).toLowerCase().includes(q));
+    const rows=securityPolicies.filter(p=>{
+      const rolesText=Array.isArray(p.roles)?p.roles.join(" "):safeText(p.roles);
+      return [p.schemaname,p.tablename,p.policyname,p.cmd,rolesText].join(" ").toLowerCase().includes(q);
+    });
     if(!rows.length){root.append(node("div","No matching database policies found.","empty"));return;}
     const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
     ["Policy","Schema","Table","Operation","Mode","Roles","USING","WITH CHECK","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
     const body=node("tbody");
     rows.forEach(p=>{
-      const tr=node("tr");
-      const roleText=Array.isArray(p.roles)?p.roles.join(", "):safeText(p.roles);
+      const tr=node("tr"),roleText=Array.isArray(p.roles)?p.roles.join(", "):safeText(p.roles);
       [p.policyname,p.schemaname,p.tablename,p.cmd,p.permissive,roleText,p.qual||"—",p.with_check||"—"].forEach((v,i)=>tr.append(node("td",safeText(v),i>=6?"mono":"")));
-      const td=node("td"),actions=node("div",undefined,"actions"),edit=node("button","Edit");
-      edit.addEventListener("click",()=>{
-        $("security-policy-schema").value=p.schemaname;$("security-policy-table").value=p.tablename;$("security-policy-name").value=p.policyname;
-        $("security-policy-command").value=p.cmd;$("security-policy-command").disabled=true;
-        $("security-policy-mode").value=p.permissive==="RESTRICTIVE"?"RESTRICTIVE":"PERMISSIVE";$("security-policy-mode").disabled=true;
-        $("security-policy-roles").value=(p.roles||[]).join(", ");$("security-policy-using").value=p.qual||"";$("security-policy-check").value=p.with_check||"";
-        status("Policy loaded. Its operation is fixed while editing; roles and expressions can be changed.");
-      });
-      const del=node("button","Delete");del.className="danger";
-      del.addEventListener("click",async()=>{
-        if(prompt("Type the exact policy name to delete:\n"+p.policyname)!==p.policyname)return;
-        try{await call("security_policy_delete",{schema:p.schemaname,table:p.tablename,policy_name:p.policyname,confirm_policy_name:p.policyname});await loadSecurityControl();status("Database policy deleted.");}catch(e){status(e.message,"error");}
-      });
-      actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
+      const td=node("td"),actions=node("div",undefined,"actions");
+      const editableSchema=/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(p.schemaname)&&!new Set(["pg_catalog","information_schema","auth","extensions","realtime","vault","pgbouncer","supabase_migrations","graphql","graphql_public","net"]).has(String(p.schemaname).toLowerCase());
+      if(editableSchema){
+        const edit=node("button","Edit");
+        edit.addEventListener("click",()=>{
+          $("security-policy-schema").value=p.schemaname;$("security-policy-table").value=p.tablename;$("security-policy-name").value=p.policyname;
+          $("security-policy-command").value=p.cmd;$("security-policy-command").disabled=true;
+          $("security-policy-mode").value=p.permissive==="RESTRICTIVE"?"RESTRICTIVE":"PERMISSIVE";$("security-policy-mode").disabled=true;
+          $("security-policy-roles").value=Array.isArray(p.roles)?p.roles.join(", "):String(p.roles||"").replace(/[{}]/g,"");
+          $("security-policy-using").value=p.qual||"";$("security-policy-check").value=p.with_check||"";
+          status("Policy loaded. Its schema, table, operation and mode stay fixed while editing.");
+        });
+        const del=node("button","Delete");del.className="danger";
+        del.addEventListener("click",async()=>{
+          if(prompt("Type the exact policy name to delete:\n"+p.policyname)!==p.policyname)return;
+          try{await call("security_policy_delete",{schema:p.schemaname,table:p.tablename,policy_name:p.policyname,confirm_policy_name:p.policyname});await loadSecurityControl();status("Database policy deleted.");}catch(e){status(e.message,"error");}
+        });
+        actions.append(edit,del);
+      }else actions.append(node("span","Read only · protected schema","pill off"));
+      td.append(actions);tr.append(td);body.append(tr);
     });
     table.append(body);root.append(table);
   }
@@ -895,7 +903,7 @@
     const root=$("security-role-list");root.replaceChildren();
     if(!securityRoles.length){root.append(node("div","No database roles returned.","empty"));return;}
     const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
-    ["Role","Login","Inherit","Superuser","Create role","Create DB","Replication","Bypass RLS","Connection limit","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(table?head:head);
+    ["Role","Login","Inherit","Superuser","Create role","Create DB","Replication","Bypass RLS","Connection limit","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
     const body=node("tbody");
     securityRoles.forEach(r=>{
       const tr=node("tr");
