@@ -130,12 +130,62 @@
 </section>
 
 <section class="panel section" id="section-security">
-<h2>Security Control</h2><p class="muted">Review access controls and security recommendations.</p>
+<h2>Security Control</h2><p class="muted">Owner-only controls for database RLS, policies, roles and permissions. Review changes before applying them.</p>
+<div class="toolbar"><button type="button" class="primary" id="security-refresh">Refresh Security Control</button><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/advisors" target="_blank" rel="noopener"><button type="button">Open Supabase Security Advisors</button></a></div>
 <div class="cards">
-<article class="item-card"><h3>Row Level Security</h3><p class="small muted">Inspect table policies and access rules.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/policies" target="_blank" rel="noopener"><button type="button" class="primary">Open RLS policies</button></a></article>
-<article class="item-card"><h3>Database roles</h3><p class="small muted">Review database roles and grants.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/database/roles" target="_blank" rel="noopener"><button type="button">Open database roles</button></a></article>
-<article class="item-card"><h3>Security advisors</h3><p class="small muted">Check Supabase security findings.</p><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/advisors" target="_blank" rel="noopener"><button type="button">Open advisors</button></a></article>
-</div></section>
+<article class="item-card"><h3>RLS coverage</h3><div id="security-rls-summary" class="empty">Refresh to inspect tables.</div></article>
+<article class="item-card"><h3>Database roles</h3><div id="security-role-summary" class="empty">Refresh to inspect roles.</div></article>
+<article class="item-card"><h3>Table permissions</h3><div id="security-grant-summary" class="empty">Refresh to inspect grants.</div></article>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Row Level Security policies</h3><span class="small muted">Read · Create · Edit · Delete</span></div>
+<p class="small muted">RLS controls which rows a database role can access. A role's SQL grants are a separate permission layer. Policies apply only after the role has table privileges.</p>
+<div class="toolbar"><input id="security-policy-filter" type="search" placeholder="Filter by schema, table or policy name"></div>
+<div id="security-policy-list" class="empty">Refresh Security Control to load policies.</div>
+<details style="margin-top:.8rem" open><summary>Create or edit a database policy</summary>
+<div class="editor-grid" style="margin-top:.7rem">
+<label class="small">Schema<input id="security-policy-schema" value="public" placeholder="public"></label>
+<label class="small">Table<input id="security-policy-table" placeholder="table_name"></label>
+<label class="small">Policy name<input id="security-policy-name" placeholder="Policy name"></label>
+<label class="small">Operation<select id="security-policy-command"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option><option>ALL</option></select></label>
+<label class="small">Policy mode<select id="security-policy-mode"><option value="PERMISSIVE">PERMISSIVE</option><option value="RESTRICTIVE">RESTRICTIVE</option></select></label>
+<label class="small">Roles (comma-separated)<input id="security-policy-roles" value="authenticated" placeholder="authenticated"></label>
+<label class="small full">USING expression<textarea id="security-policy-using" rows="3" placeholder="(select auth.uid()) = user_id"></textarea></label>
+<label class="small full">WITH CHECK expression<textarea id="security-policy-check" rows="3" placeholder="(select auth.uid()) = user_id"></textarea></label>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="security-policy-create">Create policy</button><button type="button" id="security-policy-update">Save policy edits</button><button type="button" id="security-policy-clear">Clear editor</button></div>
+<p class="small muted">When editing, the schema, table and operation stay fixed; roles and expressions are updated. UPDATE policies should have both USING and WITH CHECK. Never use user-editable user_metadata for authorization decisions.</p>
+</details>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">RLS table protection</h3><span class="small muted">Enable RLS · Force RLS</span></div>
+<p class="small muted">Enable RLS on exposed tables. Force RLS also applies policies to table owners (subject to PostgreSQL superuser/BYPASSRLS exceptions). ConfigKit does not offer a one-click disable control.</p>
+<div id="security-table-list" class="empty">Refresh Security Control to inspect tables.</div>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Database roles</h3><span class="small muted">Review · Create · Edit safe attributes · Delete custom roles</span></div>
+<p class="small muted">Built-in and privileged roles are protected. This editor cannot grant SUPERUSER, CREATEROLE, CREATEDB, REPLICATION or BYPASSRLS, and does not set passwords.</p>
+<div id="security-role-list" class="empty">Refresh Security Control to load roles.</div>
+<details style="margin-top:.8rem"><summary>Create or edit a database role</summary>
+<div class="editor-grid" style="margin-top:.7rem">
+<label class="small">Role name<input id="security-role-name" placeholder="app_reader"></label>
+<label class="small">Connection limit<input id="security-role-limit" type="number" min="-1" value="-1"></label>
+<label class="small"><input id="security-role-login" type="checkbox" style="width:auto"> Can log in</label>
+<label class="small"><input id="security-role-inherit" type="checkbox" checked style="width:auto"> Inherit granted role privileges</label>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="security-role-create">Create role</button><button type="button" id="security-role-update">Save role edits</button><button type="button" id="security-role-clear">Clear editor</button></div>
+</details>
+</div>
+<div class="item-card" style="margin-top:.8rem">
+<h3>Security notes</h3>
+<ul class="small muted">
+<li>RLS policies and SQL GRANT permissions are separate controls; both need review.</li>
+<li>UPDATE policies need a matching SELECT policy for rows to be updated.</li>
+<li>Do not rely on user-editable JWT user_metadata for access decisions; use trusted app metadata or database membership checks.</li>
+<li>Views can bypass RLS unless configured with security_invoker or otherwise protected.</li>
+</ul>
+</div>
+</section>
 
 <section class="panel section" id="section-monitoring">
 <h2>Monitoring &amp; Logs</h2><p class="muted">Inspect service logs, project status and performance information.</p>
@@ -323,7 +373,7 @@
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets(),loadSecurityControl()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
@@ -754,6 +804,106 @@
     catch(e){status(e.message,"error");}
   }
 
+
+  let securityPolicies=[],securityTables=[],securityRoles=[],securityGrants=[];
+  const safeText=(value)=>String(value??"");
+  function clearSecurityPolicyEditor(){["security-policy-schema","security-policy-table","security-policy-name","security-policy-using","security-policy-check"].forEach(id=>$(id).value="");$("security-policy-schema").value="public";$("security-policy-command").value="SELECT";$("security-policy-mode").value="PERMISSIVE";$("security-policy-roles").value="authenticated";}
+  function clearSecurityRoleEditor(){ $("security-role-name").value="";$("security-role-limit").value="-1";$("security-role-login").checked=false;$("security-role-inherit").checked=true; }
+  async function loadSecurityControl(){
+    const data=await call("security_snapshot");
+    securityPolicies=data.policies||[];securityTables=data.tables||[];securityRoles=data.roles||[];securityGrants=data.grants||[];
+    const enabled=securityTables.filter(x=>x.rls_enabled).length, forced=securityTables.filter(x=>x.rls_forced).length;
+    $("security-rls-summary").textContent=enabled+" / "+securityTables.length+" tables have RLS enabled · "+forced+" force RLS";
+    $("security-role-summary").textContent=securityRoles.length+" database roles found";
+    $("security-grant-summary").textContent=securityGrants.length+" table grant records found for API roles";
+    renderSecurityPolicies();renderSecurityTables();renderSecurityRoles();
+  }
+  function renderSecurityPolicies(){
+    const root=$("security-policy-list");root.replaceChildren();
+    const q=$("security-policy-filter").value.trim().toLowerCase();
+    const rows=securityPolicies.filter(p=>([p.schemaname,p.tablename,p.policyname,p.cmd,(p.roles||[]).join(" ")].join(" ")).toLowerCase().includes(q));
+    if(!rows.length){root.append(node("div","No matching database policies found.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Policy","Schema","Table","Operation","Mode","Roles","USING","WITH CHECK","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    rows.forEach(p=>{
+      const tr=node("tr");
+      [p.policyname,p.schemaname,p.tablename,p.cmd,p.permissive,p.roles?.join(", ")||"",p.qual||"—",p.with_check||"—"].forEach((v,i)=>tr.append(node("td",safeText(v),i>=6?"mono":"")));
+      const td=node("td"),actions=node("div",undefined,"actions"),edit=node("button","Edit");
+      edit.addEventListener("click",()=>{
+        $("security-policy-schema").value=p.schemaname;$("security-policy-table").value=p.tablename;$("security-policy-name").value=p.policyname;
+        $("security-policy-command").value=p.cmd;$("security-policy-command").disabled=true;
+        $("security-policy-mode").value=p.permissive==="RESTRICTIVE"?"RESTRICTIVE":"PERMISSIVE";
+        $("security-policy-roles").value=(p.roles||[]).join(", ");$("security-policy-using").value=p.qual||"";$("security-policy-check").value=p.with_check||"";
+        status("Policy loaded. Its operation is fixed while editing; roles and expressions can be changed.");
+      });
+      const del=node("button","Delete");del.className="danger";
+      del.addEventListener("click",async()=>{
+        if(prompt("Type the exact policy name to delete:\n"+p.policyname)!==p.policyname)return;
+        try{await call("security_policy_delete",{schema:p.schemaname,table:p.tablename,policy_name:p.policyname,confirm_policy_name:p.policyname});await loadSecurityControl();status("Database policy deleted.");}catch(e){status(e.message,"error");}
+      });
+      actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  async function saveSecurityPolicy(action){
+    const schema=$("security-policy-schema").value.trim(),table=$("security-policy-table").value.trim(),name=$("security-policy-name").value.trim();
+    const roles=$("security-policy-roles").value.split(",").map(x=>x.trim()).filter(Boolean);
+    const payload={schema,table,policy_name:name,command:$("security-policy-command").value,mode:$("security-policy-mode").value,roles,using:$("security-policy-using").value.trim(),with_check:$("security-policy-check").value.trim()};
+    if(!schema||!table||!name)return status("Enter the schema, table and policy name.","error");
+    if(action==="security_policy_update"&&prompt("Type the exact policy name to confirm editing:\n"+name)!==name)return;
+    try{await call(action,{...payload,...(action==="security_policy_update"?{confirm_policy_name:name}:{})});$("security-policy-command").disabled=false;await loadSecurityControl();status(action==="security_policy_create"?"Database policy created.":"Database policy updated.");}
+    catch(e){status(e.message,"error");}
+  }
+  function renderSecurityTables(){
+    const root=$("security-table-list");root.replaceChildren();
+    if(!securityTables.length){root.append(node("div","No tables were returned.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Schema","Table","RLS enabled","Force RLS","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(head);
+    const body=node("tbody");
+    securityTables.forEach(t=>{
+      const tr=node("tr");
+      [t.schema_name,t.table_name,t.rls_enabled?"Yes":"No",t.rls_forced?"Yes":"No"].forEach(v=>tr.append(node("td",safeText(v))));
+      const td=node("td"),actions=node("div",undefined,"actions");
+      if(!t.rls_enabled){const enable=node("button","Enable RLS");enable.className="primary";enable.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to enable RLS:\n"+label)!==label)return;try{await call("security_rls_enable",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(enable);}
+      if(t.rls_enabled&&!t.rls_forced){const force=node("button","Force RLS");force.addEventListener("click",async()=>{const label=t.schema_name+"."+t.table_name;if(prompt("Type the exact table name to force RLS:\n"+label)!==label)return;try{await call("security_rls_force",{schema:t.schema_name,table:t.table_name,confirm_table:label});await loadSecurityControl();status("Force RLS enabled on "+label+".");}catch(e){status(e.message,"error");}});actions.append(force);}
+      td.append(actions);tr.append(td);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  function renderSecurityRoles(){
+    const root=$("security-role-list");root.replaceChildren();
+    if(!securityRoles.length){root.append(node("div","No database roles returned.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Role","Login","Inherit","Superuser","Create role","Create DB","Replication","Bypass RLS","Connection limit","Actions"].forEach(x=>hr.append(node("th",x)));head.append(hr);table.append(table?head:head);
+    const body=node("tbody");
+    securityRoles.forEach(r=>{
+      const tr=node("tr");
+      [r.role_name,r.can_login,r.inherit,r.superuser,r.create_role,r.create_db,r.replication,r.bypass_rls,r.connection_limit].forEach(v=>tr.append(node("td",safeText(v))));
+      const td=node("td"),actions=node("div",undefined,"actions");
+      const protectedRole=r.protected_role||r.superuser||r.bypass_rls;
+      if(!protectedRole){
+        const edit=node("button","Edit");edit.addEventListener("click",()=>{
+          $("security-role-name").value=r.role_name;$("security-role-name").readOnly=true;
+          $("security-role-limit").value=r.connection_limit;$("security-role-login").checked=!!r.can_login;$("security-role-inherit").checked=!!r.inherit;
+          status("Role loaded. Only LOGIN, INHERIT and connection limit can be edited.");
+        });
+        const del=node("button","Delete");del.className="danger";del.addEventListener("click",async()=>{if(prompt("Type the exact custom role name to delete:\n"+r.role_name)!==r.role_name)return;try{await call("security_role_delete",{role_name:r.role_name,confirm_role_name:r.role_name});await loadSecurityControl();status("Custom role deleted.");}catch(e){status(e.message,"error");}});
+        actions.append(edit,del);
+      }else actions.append(node("span","Protected","pill off"));
+      td.append(actions);tr.append(td);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  async function saveSecurityRole(action){
+    const name=$("security-role-name").value.trim(),limit=Number($("security-role-limit").value);
+    if(!name||!Number.isInteger(limit)||limit < -1)return status("Enter a valid role name and connection limit (-1 or greater).","error");
+    const payload={role_name:name,connection_limit:limit,can_login:$("security-role-login").checked,inherit:$("security-role-inherit").checked};
+    if(action==="security_role_update"&&prompt("Type the exact role name to confirm editing:\n"+name)!==name)return;
+    try{await call(action,{...payload,...(action==="security_role_update"?{confirm_role_name:name}:{})});$("security-role-name").readOnly=false;await loadSecurityControl();status(action==="security_role_create"?"Custom role created.":"Role settings updated.");}
+    catch(e){status(e.message,"error");}
+  }
+
   function renderUrls(){
     const root=$("urls-list");root.replaceChildren();const base=config.supabaseUrl||("https://"+PROJECT+".supabase.co");
     const entries=[
@@ -781,6 +931,14 @@
     entries.forEach(([label,value])=>{const row=node("div",undefined,"url-row");row.append(node("strong",label));const val=node("span",value,"mono");row.append(val);const btn=node("button","Copy");btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(value);status(label+" copied.");}catch{status("Copy is unavailable in this browser.","error");}});row.append(btn);root.append(row);});
   }
 
+  $("security-refresh").addEventListener("click",()=>loadSecurityControl().then(()=>status("Security Control refreshed.")).catch(e=>status(e.message,"error")));
+  $("security-policy-filter").addEventListener("input",renderSecurityPolicies);
+  $("security-policy-create").addEventListener("click",()=>saveSecurityPolicy("security_policy_create"));
+  $("security-policy-update").addEventListener("click",()=>saveSecurityPolicy("security_policy_update"));
+  $("security-policy-clear").addEventListener("click",()=>{clearSecurityPolicyEditor();$("security-policy-command").disabled=false;});
+  $("security-role-create").addEventListener("click",()=>saveSecurityRole("security_role_create"));
+  $("security-role-update").addEventListener("click",()=>saveSecurityRole("security_role_update"));
+  $("security-role-clear").addEventListener("click",()=>{clearSecurityRoleEditor();$("security-role-name").readOnly=false;});
   $("refresh-storage").addEventListener("click",async()=>{try{await loadStorageBuckets();if(selectedStorageBucket)await loadStorageFiles();status("Storage refreshed.");}catch(e){status(e.message,"error");}});
   $("storage-bucket-select").addEventListener("change",()=>selectStorageBucket());
   $("storage-list-files").addEventListener("click",()=>loadStorageFiles().then(()=>status("Files refreshed.")).catch(e=>status(e.message,"error")));
