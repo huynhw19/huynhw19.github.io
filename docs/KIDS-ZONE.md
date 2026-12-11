@@ -96,3 +96,8 @@ Parents can see a private per-child storytelling summary in the Family Dashboard
 The Kids Zone Photo Editor is available from `photo-booth.html` (linked as **Photo Editor & Booth**). A child can either turn on the device camera with a parent's permission or upload a local JPG, PNG, WEBP or GIF image (maximum 10 MB). The editor offers rotation, brightness, contrast, colour saturation, decorative frames and stickers. Saving exports a decorated JPEG and adds it to the existing **My Photo Gallery**.
 
 The gallery uses IndexedDB in the same browser and device. Images are not uploaded to Supabase or shared with other users. The gallery supports refresh and individual or bulk deletion. Browser site-data clearing can remove saved pictures, so families should keep their own backups of anything important. Parents should supervise photo use and remind children not to include school, address or other identifying details.
+
+
+## 100-game learning arcade
+
+Kids Zone includes a separate 100-game learning arcade with ten themed groups: maths, reading, science, nature, geography, space, coding, history, music and kindness. Each named game opens a three-question multiple-choice round with feedback and explanations. The catalogue supports search, subject and age filters, and stores completion counts and points locally in the current browser. It does not require a new database table or an external service. The games share a reusable quiz engine and subject question banks; they are distinct themed mini-games, not 100 separately coded game engines.
