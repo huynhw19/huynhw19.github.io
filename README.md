@@ -12,7 +12,7 @@ Build and review Apple configuration profiles, organise your work, explore learn
 
 <br>
 
-**[Open ConfigKit](https://huynhw19.github.io/) · [Coding Studio](https://huynhw19.github.io/coding-studio.html) · [Creative Studio](https://huynhw19.github.io/creative-studio.html) · [Coding Studio Guide](https://huynhw19.github.io/docs/CODING-STUDIO.md) · [Complete User Guide](https://huynhw19.github.io/complete-guide.html) · [Official Wiki](https://huynhw19.github.io/wiki.html) · [Account Guide](https://huynhw19.github.io/account-docs.html) · [Community Wiki](https://huynhw19.github.io/community-wiki.html) · [Get Help](https://huynhw19.github.io/support.html)**
+**[Open ConfigKit](https://huynhw19.github.io/) · [Website Studio](https://huynhw19.github.io/website-studio.html) · [Coding Studio](https://huynhw19.github.io/coding-studio.html) · [Creative Studio](https://huynhw19.github.io/creative-studio.html) · [Coding Studio Guide](https://huynhw19.github.io/docs/CODING-STUDIO.md) · [Complete User Guide](https://huynhw19.github.io/complete-guide.html) · [Official Wiki](https://huynhw19.github.io/wiki.html) · [Account Guide](https://huynhw19.github.io/account-docs.html) · [Community Wiki](https://huynhw19.github.io/community-wiki.html) · [Get Help](https://huynhw19.github.io/support.html)**
 
 </div>
 
@@ -78,7 +78,7 @@ Get the right package from the [ConfigKit Downloads page](https://huynhw19.githu
 
 | Workspace | What you can do |
 |---|---|
-| [Mobileconfig Studio](https://huynhw19.github.io/mobileconfig-builder.html) | Create and review configuration profiles and their payloads. |
+| [Website Studio](https://huynhw19.github.io/website-studio.html) | Build multi-file websites with a visual page builder, live responsive preview, export, local version snapshots, SEO settings and guided lessons. |\n| [Mobileconfig Studio](https://huynhw19.github.io/mobileconfig-builder.html) | Create and review configuration profiles and their payloads. |
 | [Web Clip Builder](https://huynhw19.github.io/webclip-builder.html) | Create a Home Screen web shortcut profile. |
 | [ConfigKit Drive](https://huynhw19.github.io/drive.html) | Store and organise private files and folders, with secure one-hour share links for files and folder contents. |
 | [Daily Planner](https://huynhw19.github.io/planner.html) | Organise tasks and upcoming items. |
