@@ -576,7 +576,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     if(/warn|retry|throttl|rate.?limit|deprecated/.test(msg))return "warning";
     return "info";
   };
-  const errorGroupKey=item=>String(item.source||"unknown")+"|"+String(item.event_message||"").toLowerCase().replace(/\\s+/g," ").trim();
+  const errorGroupKey=item=>String(item.source||"unknown")+"|"+String(item.event_message||"").toLowerCase().replace(/\s+/g," ").trim();
   function renderErrorInspector(){
     const root=$("error-log-list");if(!root)return;root.replaceChildren();
     const dismissed=dismissedErrors(),reviewed=reviewedErrorGroups();
