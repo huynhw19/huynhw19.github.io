@@ -286,7 +286,7 @@
         return metadata;
       }
       function setBusy(busy) {
-        emailSubmit.disabled = busy; magicLinkSubmit.disabled = busy; azure.disabled = busy; github.disabled = busy; bitbucket.disabled = busy; figma.disabled = busy; discord.disabled = busy; slack.disabled = busy; zoom.disabled = busy; gitlab.disabled = busy; passkeyLogin.disabled = busy;
+        emailSubmit.disabled = busy; magicLinkSubmit.disabled = busy; azure.disabled = busy; github.disabled = busy; bitbucket.disabled = busy; figma.disabled = busy; discord.disabled = busy; slack.disabled = busy; zoom.disabled = busy; gitlab.disabled = busy; linkedin.disabled = busy; passkeyLogin.disabled = busy;
         resetPassword.disabled = busy; loginTab.disabled = busy; signupTab.disabled = busy;
       }
       function setStatus(message, isError=false) {
@@ -557,8 +557,15 @@
         }
       }
       async function startOAuth(provider) {
-        setStatus(`Connecting to ${{azure:'Microsoft',gitlab:'GitLab',linkedin_oidc:'LinkedIn',bitbucket:'Bitbucket',figma:'Figma',github:'GitHub',discord:'Discord',slack_oidc:'Slack',zoom:'Zoom'}[provider] || 'your provider'}…`);
+        const providerName = {azure:'Microsoft',gitlab:'GitLab',linkedin_oidc:'LinkedIn',bitbucket:'Bitbucket',figma:'Figma',github:'GitHub',discord:'Discord',slack_oidc:'Slack',zoom:'Zoom'}[provider] || 'your provider';
+        setStatus(`Connecting to ${providerName}…`);
         setBusy(true);
+        // If the browser never leaves this page, restore the controls instead of
+        // leaving the user stuck on a permanent connecting message.
+        const redirectWatchdog = window.setTimeout(() => {
+          setBusy(false);
+          setStatus(`${providerName} sign-in hasn't redirected yet. Check whether the provider sign-in window was blocked, then try again. If it keeps happening, ConfigKit's OAuth provider settings need checking.`, true);
+        }, 15000);
         try {
           const type = accountType.value;
           if (type === 'education' && !institution.value.trim()) throw new Error('Enter your school or institution name first.');
@@ -573,6 +580,7 @@
           const {error} = await client.auth.signInWithOAuth(options);
           if (error) throw error;
         } catch (error) {
+          window.clearTimeout(redirectWatchdog);
           sessionStorage.removeItem(accountIntentKey);
           setStatus(`Sign-in could not start: ${error.message || 'Please try again.'}`, true);
           setBusy(false);
