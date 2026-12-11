@@ -22,9 +22,22 @@
 <article class="card"><h2>JavaScript errors</h2><div class="value" id="errors">0</div><small>Errors observed in this page since it opened</small></article>
 <article class="card"><h2>Long tasks</h2><div class="value" id="longtasks">0</div><small>Tasks over 50 ms, when supported</small></article>
 <article class="card wide"><h2>Optional Supabase health check</h2><p class="muted">Enter your project URL only. Do not enter an anon key, service-role key, password or other secret. The public health endpoint may not be enabled on every project.</p><div class="field"><input id="supabaseUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="off"><button id="saveSupabase">Use URL for this session</button></div><div id="supabaseStatus" class="status warn">Not configured</div><small id="supabaseDetail">The URL stays in this page session and is not sent to ConfigKit.</small></article>
+<article class="card wide" id="serverMonitor">
+<h2>Server-side monitoring · Owner access</h2>
+<p class="muted">Independent scheduled probes from the ConfigKit database. Historical checks are retained for 30 days. Sign in with the ConfigKit owner account to view records.</p>
+<div id="serverMonitorAuth" class="status warn">Checking owner access…</div>
+<div class="grid" style="margin-top:14px">
+  <article class="card"><h2>24-hour uptime by service</h2><div id="serverUptime" class="list"><div class="muted">Loading server history…</div></div></article>
+  <article class="card"><h2>Latest server-side checks</h2><div id="serverChecks" class="list"><div class="muted">Loading server checks…</div></div></article>
+</div>
+<div class="field"><button id="serverRefresh" type="button">Refresh server data</button><a href="login.html?next=system-monitor.html">Sign in to ConfigKit</a></div>
+</article>
 <article class="card wide"><h2>Recent client-side errors</h2><div id="errorList" class="list"><div class="muted">No errors recorded.</div></div></article>
 <article class="card wide"><h2>Service check history</h2><div id="history" class="list"><div class="muted">Waiting for checks.</div></div></article>
 <article class="card wide"><h2>Monitoring scope & limitations</h2><p>This static GitHub Pages monitor checks public endpoints from your browser. It cannot inspect private server logs, Supabase database internals, Edge Function logs, account-specific failures, or true global uptime. Browser errors and performance are local to this tab. For authoritative production monitoring, connect server-side synthetic checks and alerting with restricted credentials kept in a backend—not in this page.</p><p><a href="https://www.githubstatus.com/" target="_blank" rel="noopener">GitHub status</a> · <a href="https://status.supabase.com/" target="_blank" rel="noopener">Supabase status</a></p></article>
 </section><footer class="footer">ConfigKit System Monitor · Checks every 30 seconds · No analytics or personal data is transmitted by this monitor.</footer>
 </main>
-<script src="system-monitor.js?v=1" defer></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script src="auth-config.js"></script>
+<script src="system-monitor.js?v=2" defer></script>
+<script src="system-monitor-server.js?v=1" defer></script></body></html>
