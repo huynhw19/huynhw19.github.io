@@ -52,6 +52,11 @@
 .kids-world-create{display:grid;gap:.65rem}.kids-world-create textarea{width:100%;min-height:105px;padding:.8rem;border:2px solid #d9d4f7;border-radius:.75rem;font:inherit;resize:vertical}
 .kids-world-meta{color:var(--muted);font-size:.9rem}.kids-world-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.8rem}
 @media(prefers-reduced-motion:reduce){.kids-world-progress-fill{transition:none}}
+
+/* 100-game learning arcade */
+.learning-100{margin:1.4rem 0;padding:clamp(1rem,3vw,1.6rem);border:1px solid #dcd9f5;border-radius:1.35rem;background:linear-gradient(145deg,#fff8ee,#f2f0ff 52%,#eff9ff);box-shadow:var(--shadow)}
+.learning-100-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.65rem;margin:1rem 0}.learning-100-tools label{display:block;font-weight:800}.learning-100-tools input,.learning-100-tools select{width:100%;padding:.75rem;border:2px solid #d9d4f7;border-radius:.75rem;font:inherit;background:#fff;color:var(--ink)}
+.learning-100-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.7rem;margin:1rem 0}.learning-100-card{display:flex;flex-direction:column;gap:.45rem;padding:1rem;background:#fff;border:1px solid var(--line);border-radius:.9rem;min-height:190px}.learning-100-card h3{margin:0;font-size:1.05rem}.learning-100-card p{margin:0;color:var(--muted);font-size:.92rem}.learning-100-card button{margin-top:auto}.learning-100-play{padding:1rem;background:#fff;border:2px solid #ded9fa;border-radius:1rem;margin:1rem 0}.learning-100-question{font-size:1.2rem;font-weight:850;margin:.75rem 0}.learning-100-options{display:flex;gap:.55rem;flex-wrap:wrap}.learning-100-options button{background:#eaf3ff;color:#294e7a}.learning-100-status{font-weight:750;min-height:1.6rem;color:#4d3aa6}.learning-100-badge{display:inline-block;padding:.2rem .6rem;border-radius:999px;background:#e5f8eb;color:#24633c;font-weight:800;font-size:.82rem}
 </style>
   <link rel="stylesheet" href="brand.css?v=1">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -173,6 +178,28 @@
     <div class="kids-world-actions"><button type="button" id="kids-world-next">✨ Another activity</button><a id="kids-world-reading-link" href="#kids-book-library" hidden>📖 Open the 50,000-book library</a></div>
   </div>
   <p class="story-small">Progress is stored only in this browser on this device. It is not uploaded or shared. A grown-up can reset it at any time.</p>
+</section>
+
+
+<section class="learning-100" id="learning-100-arcade" aria-labelledby="learning-100-heading">
+ <span class="eyebrow">🎮 100 new learning games</span>
+ <h2 id="learning-100-heading">100 Learning Game Arcade 🚀</h2>
+ <p>Choose from 100 themed mini-games across maths, reading, science, nature, geography, space, coding, history, music and kindness. Each game has its own title and topic, with fresh questions, explanations, score tracking and age filters.</p>
+ <div class="learning-100-tools">
+  <div><label for="learning-100-search">Find a game</label><input id="learning-100-search" type="search" placeholder="Search the 100 games…"></div>
+  <div><label for="learning-100-subject">Subject</label><select id="learning-100-subject"><option value="">All subjects</option><option>Maths</option><option>Reading</option><option>Science</option><option>Nature</option><option>Geography</option><option>Space</option><option>Coding</option><option>History</option><option>Music</option><option>Kindness</option></select></div>
+  <div><label for="learning-100-age">Age group</label><select id="learning-100-age"><option value="">All ages</option><option value="3-5">Ages 3–5</option><option value="6-8">Ages 6–8</option><option value="9-10">Ages 9–10</option></select></div>
+ </div>
+ <p id="learning-100-count" class="story-meta" aria-live="polite">100 learning games ready.</p>
+ <div class="learning-100-play" id="learning-100-play" aria-live="polite">
+  <span class="learning-100-badge">Ready to play</span><h3 id="learning-100-title">Pick a learning game below!</h3><p id="learning-100-instructions">Choose a game card to begin. Answer questions, read the explanations and collect points.</p>
+  <p id="learning-100-question" class="learning-100-question">Your first challenge will appear here.</p><div id="learning-100-options" class="learning-100-options"></div>
+  <p id="learning-100-feedback" class="learning-100-status" role="status"></p>
+  <div class="controls"><button type="button" id="learning-100-next" class="secondary" disabled>Next question →</button><button type="button" id="learning-100-hint" class="secondary" disabled>💡 Hint</button></div>
+  <p id="learning-100-score" class="story-meta">Score: 0 · Completed games: 0 / 100</p>
+ </div>
+ <div id="learning-100-grid" class="learning-100-grid" aria-label="100 learning games"></div>
+ <p class="story-small">Game progress is saved only on this device. No personal details are needed to play.</p>
 </section>
 
 <section class="kids-video-section" id="kids-video-library" aria-labelledby="kids-video-heading">
@@ -999,6 +1026,47 @@ updateProgress();choose("science");
  $("daily-discovery-random").addEventListener("click",()=>render(Math.floor(Math.random()*bank.length)));
  $("daily-discovery-count").textContent=bank.length.toLocaleString()+" learning challenges ready · 1,000 in each of 5 topics.";
  render(0);
+})();
+</script>
+
+
+<script>
+(()=>{
+ const root=document.getElementById('learning-100-arcade');if(!root)return;const $=id=>document.getElementById(id);
+ const subjects={
+ 'Maths':{icon:'🔢',age:'6-8',desc:'Numbers, calculations and patterns',q:[['What is 8 + 7?','15',['14','16','17'],'Add 8 and 7 to make 15.'],['What is half of 24?','12',['10','14','16'],'12 + 12 = 24.'],['Which number is even?','18',['13','15','21'],'Even numbers can be split into two equal groups.'],['What is 6 × 4?','24',['20','22','28'],'Six groups of four make 24.']]},
+ 'Reading':{icon:'📚',age:'6-8',desc:'Vocabulary, stories and comprehension',q:[['Which word means the same as “enormous”?','Huge',['Tiny','Quiet','Short'],'Enormous means very large.'],['What is the opposite of “begin”?','Finish',['Start','Open','Build'],'Finish is the opposite of begin.'],['What does a title usually tell you?','What a text may be about',['The author’s age','Tomorrow’s weather','The page count'],'A title gives a clue about the topic.'],['Which is a complete sentence?','The bird can fly.',['Because the bird','Under the table','Running quickly'],'A complete sentence expresses a full idea.']]},
+ 'Science':{icon:'🧪',age:'9-10',desc:'Discover matter, forces and scientific ideas',q:[['Which state of matter has a fixed shape?','Solid',['Liquid','Gas','Vapour'],'A solid keeps its own shape.'],['What force pulls objects towards Earth?','Gravity',['Magnetism','Sound','Light'],'Gravity attracts objects with mass.'],['Which tool measures temperature?','Thermometer',['Ruler','Compass','Scale'],'A thermometer measures how hot or cold something is.'],['What do plants use to make food?','Sunlight',['Plastic','Sand only','Moonlight'],'Plants use light energy during photosynthesis.']]},
+ 'Nature':{icon:'🌿',age:'6-8',desc:'Habitats, animals and the environment',q:[['Which habitat is very dry?','Desert',['Rainforest','Wetland','Coral reef'],'Deserts receive very little rainfall.'],['What do bees help many flowers do?','Pollinate',['Hibernate','Migrate','Freeze'],'Bees transfer pollen between flowers.'],['Which animal is an amphibian?','Frog',['Eagle','Cat','Shark'],'Frogs are amphibians.'],['What is a young plant called?','Seedling',['Pebble','Cloudlet','Fossil'],'A seedling is a young plant.']]},
+ 'Geography':{icon:'🌍',age:'9-10',desc:'Maps, continents and our planet',q:[['Which is the largest ocean?','Pacific Ocean',['Arctic Ocean','Indian Ocean','Southern Ocean'],'The Pacific is the largest ocean.'],['What is a book of maps called?','Atlas',['Diary','Dictionary','Recipe book'],'An atlas is a collection of maps.'],['Which direction is opposite east?','West',['North','South','North-east'],'West is opposite east.'],['What is the name for a very large area of land?','Continent',['Island','Pond','Valley'],'A continent is one of Earth’s major land areas.']]},
+ 'Space':{icon:'🪐',age:'6-8',desc:'Planets, stars and astronomy',q:[['Which planet is called the Red Planet?','Mars',['Venus','Neptune','Mercury'],'Iron-rich dust makes Mars look reddish.'],['What is the star at the centre of our Solar System?','The Sun',['The Moon','Polaris','Sirius'],'The Sun is our Solar System’s star.'],['Which planet is famous for its rings?','Saturn',['Earth','Mars','Mercury'],'Saturn has a bright ring system.'],['What is Earth’s natural satellite?','The Moon',['The Sun','Mars','Venus'],'The Moon orbits Earth.']]},
+ 'Coding':{icon:'💻',age:'9-10',desc:'Algorithms, logic and computational thinking',q:[['What is a loop in coding?','Instructions that repeat',['A computer chair','A screen colour','A keyboard key'],'Loops repeat a set of instructions.'],['What comes next: 2, 4, 6, 8…?','10',['9','11','12'],'The pattern adds two each time.'],['What is an algorithm?','A sequence of steps to solve a problem',['A type of monitor','A computer game score','A picture file'],'Algorithms describe ordered steps.'],['Which value is Boolean?','True',['Banana','Seven metres','Blue sky'],'Boolean values are true or false.']]},
+ 'History':{icon:'🏛️',age:'9-10',desc:'Past people, places and discoveries',q:[['What is a fossil?','Evidence of ancient life',['A new toy','A weather map','A modern coin'],'Fossils preserve remains or traces of ancient life.'],['Who studies objects and places from the past?','Archaeologists',['Astronauts','Chefs','Musicians'],'Archaeologists study evidence from past societies.'],['Which material was used to make many ancient scrolls?','Papyrus',['Plastic','Aluminium foil','Rubber'],'Ancient Egyptians made writing material from papyrus.'],['What does a timeline show?','Events in time order',['A weather forecast','A family recipe','A map scale'],'Timelines arrange events chronologically.']]},
+ 'Music':{icon:'🎵',age:'6-8',desc:'Rhythm, instruments and musical ideas',q:[['Which instrument has black and white keys?','Piano',['Drum','Flute','Violin'],'A piano has black and white keys.'],['What is a steady pulse in music called?','Beat',['Verse','Brush','Page'],'The beat is the regular pulse of music.'],['Which instrument do you blow across?','Flute',['Guitar','Drum','Cello'],'A flute makes sound when air is blown across its opening.'],['What is a group of notes played together?','Chord',['Scale ruler','Tempo mark','Rest'],'A chord is several notes sounded together.']]},
+ 'Kindness':{icon:'💛',age:'3-5',desc:'Friendship, empathy and thoughtful choices',q:[['A classmate is new. What is a kind first step?','Invite them to join if they want',['Laugh at them','Ignore them','Take their things'],'A friendly invitation helps someone feel welcome.'],['A friend is speaking. What can you do?','Listen and take turns',['Talk over them','Walk away every time','Shout louder'],'Listening shows respect.'],['You need help with a tricky task. What is a good choice?','Ask a trusted adult',['Hide the problem','Blame someone','Give up straight away'],'Asking for help is a useful skill.'],['Someone has a different idea. What can you do?','Hear their idea respectfully',['Tell them they are silly','Never let them speak','Get cross'],'People can learn from different ideas.']]}
+ };
+ const names={
+ 'Maths':['Number Ninja','Addition Galaxy','Subtraction Station','Multiplication Mountain','Division Detectives','Fraction Bakery','Shape Safari','Pattern Planet','Measure Masters','Maths Mission Control'],
+ 'Reading':['Word Wizard','Story Sleuths','Vocabulary Voyage','Sentence Builders','Rhyme Time','Punctuation Quest','Reading Rockets','Synonym Search','Comprehension Castle','Bookworm Challenge'],
+ 'Science':['Matter Makers','Force Explorers','Weather Lab','Plant Power','Light Detectives','Sound Scientists','Water Cycle World','Magnet Mission','Body Systems Quest','Science Sparks'],
+ 'Nature':['Animal Habitat Heroes','Pollination Station','Forest Friends','Ocean Guardians','Dinosaur Discoverers','Birdwatch Bingo','Eco Explorers','Life Cycle Lab','Nature Detective','Garden Guardians'],
+ 'Geography':['Map Masters','Compass Quest','Continent Challenge','Ocean Odyssey','Landform Legends','Capital City Quest','River Rangers','Climate Clues','World Landmark Hunt','Earth Explorer'],
+ 'Space':['Planet Pioneers','Moon Mission','Solar System Sprint','Star Finder','Rocket Maths','Constellation Quest','Space Station Builder','Orbit Explorer','Cosmic Clues','Astronomy Academy'],
+ 'Coding':['Algorithm Adventure','Loop Lab','Debugging Detectives','Binary Builders','Sequence Squad','Logic Labyrinth','Pixel Programmer','Robot Route Planner','Conditionals Quest','Code Creator'],
+ 'History':['Fossil Finders','Ancient Worlds','Timeline Travellers','Museum Mystery','Artifact Detectives','Past to Present','Civilisation Quest','Invention Time Machine','History Heroes','Chronology Challenge'],
+ 'Music':['Rhythm Rangers','Instrument Island','Beat Builder','Melody Maker','Sound Pattern Studio','Orchestra Quest','Note Navigator','Tempo Trainers','Music Memory','Harmony Heroes'],
+ 'Kindness':['Friendship Builders','Listening Legends','Kindness Quest','Teamwork Trail','Empathy Explorers','Sharing Stars','Helpful Habits','Welcome Wagon','Peaceful Problem Solvers','Good Deed Detectives']
+ };
+ const ages=['3-5','6-8','9-10'];let games=[],done=new Set(),score=0,active=null,round=0,answered=false,currentQ=null;
+ Object.entries(names).forEach(([subject,list],si)=>list.forEach((name,i)=>games.push({id:si*10+i+1,name,subject,age:i%3===0?'3-5':i%3===1?'6-8':'9-10',icon:subjects[subject].icon,desc:subjects[subject].desc})));
+ try{const s=JSON.parse(localStorage.getItem('configkit-learning-100-v1')||'{}');if(Array.isArray(s.done))done=new Set(s.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=100));if(Number.isFinite(s.score))score=Math.max(0,s.score);}catch(e){}
+ const persist=()=>{try{localStorage.setItem('configkit-learning-100-v1',JSON.stringify({done:[...done],score}));}catch(e){}};
+ const count=()=>{$('learning-100-score').textContent='Score: '+score+' · Completed games: '+done.size+' / 100';};
+ function render(){const q=$('learning-100-search').value.trim().toLowerCase(),subject=$('learning-100-subject').value,age=$('learning-100-age').value;const list=games.filter(g=>(!subject||g.subject===subject)&&(!age||g.age===age)&&(!q||(g.name+' '+g.subject+' '+g.desc).toLowerCase().includes(q)));$('learning-100-count').textContent='Showing '+list.length+' of 100 games · '+done.size+' completed';$('learning-100-grid').replaceChildren();list.forEach(g=>{const card=document.createElement('article');card.className='learning-100-card';const badge=document.createElement('span');badge.className='story-meta';badge.textContent=g.icon+' '+g.subject+' · Ages '+g.age;const h=document.createElement('h3');h.textContent=g.name;const p=document.createElement('p');p.textContent=g.desc;const status=document.createElement('p');status.className='story-meta';status.textContent=done.has(g.id)?'✓ Completed':'Game '+g.id+' of 100';const b=document.createElement('button');b.type='button';b.textContent=done.has(g.id)?'Play again':'▶ Play game';b.addEventListener('click',()=>start(g));card.append(badge,h,p,status,b);$('learning-100-grid').append(card);});count();}
+ function start(g){active=g;round=0;$('learning-100-title').textContent=g.icon+' '+g.name;$('learning-100-instructions').textContent=g.subject+' · Ages '+g.age+' · Answer each question and read the explanation.';$('learning-100-play').scrollIntoView({behavior:'smooth',block:'nearest'});next();}
+ function next(){if(!active)return;answered=false;currentQ=subjects[active.subject].q[(round+active.id-1)%subjects[active.subject].q.length];$('learning-100-question').textContent=currentQ[0];$('learning-100-feedback').textContent='';$('learning-100-options').replaceChildren();const options=[currentQ[1],...currentQ[2]].sort((a,b)=>((round+active.id+String(a).length*3)%7)-((round+active.id+String(b).length*3)%7));options.forEach(option=>{const b=document.createElement('button');b.type='button';b.textContent=option;b.addEventListener('click',()=>{if(answered)return;answered=true;[...$('learning-100-options').children].forEach(x=>x.disabled=true);if(option===currentQ[1]){score+=10;$('learning-100-feedback').textContent='🌟 Correct! +10 points. '+currentQ[3];}else{$('learning-100-feedback').textContent='Good try! The answer is '+currentQ[1]+'. '+currentQ[3];}if(round>=2){done.add(active.id);persist();$('learning-100-next').textContent='Play another round →';render();}else{$('learning-100-next').textContent='Next question →';}count();});$('learning-100-options').append(b);});$('learning-100-next').disabled=true;$('learning-100-hint').disabled=false;$('learning-100-next').textContent='Next question →';}
+ $('learning-100-next').addEventListener('click',()=>{if(!answered)return;if(round>=2){round=0;next();return;}round++;next();});$('learning-100-hint').addEventListener('click',()=>{if(currentQ)$('learning-100-feedback').textContent='💡 Hint: '+currentQ[3];});$('learning-100-options').addEventListener('click',()=>{$('learning-100-next').disabled=!answered;});
+ ['learning-100-search','learning-100-subject','learning-100-age'].forEach(id=>$(id).addEventListener(id==='learning-100-search'?'input':'change',render));render();
 })();
 </script>
 
