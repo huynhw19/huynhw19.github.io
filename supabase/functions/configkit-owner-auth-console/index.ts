@@ -70,9 +70,44 @@ Deno.serve(async (req: Request) => {
     if (authError || authData.user?.id !== OWNER_ID) return reply(403, { error: "This page is restricted to the verified ConfigKit owner." });
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false, experimental: { passkey: true } } });
+    const ownerClient = createClient(url, anon, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: "Bearer " + jwt } }
+    });
     let input: any;
     try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
     const action = String(input?.action || "");
+
+    if (action === "vault_list") {
+      const { data, error } = await ownerClient.rpc("configkit_owner_secret_vault_list");
+      if (error) throw error;
+      return reply(200, { success: true, secrets: data || [] });
+    }
+
+    if (action === "vault_get") {
+      const name = String(input?.name || "").trim().toUpperCase();
+      const { data, error } = await ownerClient.rpc("configkit_owner_secret_vault_get", { p_name: name });
+      if (error) throw error;
+      return reply(200, { success: true, secret: data });
+    }
+
+    if (action === "vault_save") {
+      const name = String(input?.name || "").trim().toUpperCase();
+      const value = String(input?.value || "");
+      const description = String(input?.description || "").trim().slice(0, 240);
+      const { error } = await ownerClient.rpc("configkit_owner_secret_vault_save", {
+        p_name: name, p_value: value, p_description: description
+      });
+      if (error) throw error;
+      return reply(200, { success: true, name });
+    }
+
+    if (action === "vault_delete") {
+      const name = String(input?.name || "").trim().toUpperCase();
+      const { data, error } = await ownerClient.rpc("configkit_owner_secret_vault_delete", { p_name: name });
+      if (error) throw error;
+      return reply(200, { success: true, deleted: !!data, name });
+    }
 
     if (action === "status") {
       const { data, error } = await admin.rpc("configkit_owner_console_get_management_token");
@@ -299,6 +334,54 @@ Deno.serve(async (req: Request) => {
     const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
+
+    if (action === "project_health") {
+      const readOnlyRows = async (query: string) => {
+        const result = await managementRequest(pat, "database/query/read-only", {
+          method: "POST", body: JSON.stringify({ query })
+        });
+        return Array.isArray(result) ? result : Array.isArray(result?.result) ? result.result : Array.isArray(result?.rows) ? result.rows : [];
+      };
+      const end = new Date();
+      const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
+      const logSql = "SELECT count() AS error_count FROM logs WHERE lower(event_message) LIKE '%error%' OR lower(event_message) LIKE '%failed%' OR lower(event_message) LIKE '%exception%'";
+      const logParams = new URLSearchParams({ sql: logSql, iso_timestamp_start: start.toISOString(), iso_timestamp_end: end.toISOString() });
+      const tasks = await Promise.allSettled([
+        managementRootRequest(pat, "projects"),
+        readOnlyRows("SELECT current_database() AS database_name, current_setting('server_version') AS server_version, (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS active_connections, (SELECT setting::int FROM pg_settings WHERE name = 'max_connections') AS max_connections, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p')) AS public_tables, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity) AS public_tables_without_rls, (SELECT count(*)::int FROM pg_catalog.pg_policies WHERE schemaname = 'public') AS public_rls_policies"),
+        managementRequest(pat, "functions"),
+        admin.storage.listBuckets(),
+        managementRequest(pat, "config/auth"),
+        managementRequest(pat, "analytics/endpoints/logs?" + logParams.toString())
+      ]);
+      const [projectsResult, dbResult, functionsResult, storageResult, authResult, logsResult] = tasks;
+      const projectList = projectsResult.status === "fulfilled" && Array.isArray(projectsResult.value) ? projectsResult.value : [];
+      const project = projectList.find((item: any) => item.ref === PROJECT_REF);
+      const dbRows = dbResult.status === "fulfilled" ? dbResult.value : [];
+      const dbMetrics = dbRows[0] || null;
+      const functionList = functionsResult.status === "fulfilled" ? (Array.isArray(functionsResult.value) ? functionsResult.value : functionsResult.value?.functions || []) : [];
+      const buckets = storageResult.status === "fulfilled" ? (storageResult.value.data || []) : [];
+      const authAvailable = authResult.status === "fulfilled";
+      const errorRows = logsResult.status === "fulfilled" && Array.isArray(logsResult.value?.result) ? logsResult.value.result : [];
+      const errorCount = Number(errorRows[0]?.error_count || 0);
+      const checks: any[] = [];
+      const addFailure = (key: string, label: string, result: PromiseSettledResult<any>) => {
+        if (result.status === "rejected") checks.push({ key, label, status: "unknown", detail: safeMessage(result.reason) });
+      };
+      if (project) checks.push({ key: "project", label: "Project status", status: project.status === "ACTIVE_HEALTHY" ? "healthy" : "warning", detail: String(project.status || "Unknown").replaceAll("_", " ") });
+      else addFailure("project", "Project status", projectsResult);
+      if (dbMetrics) checks.push({ key: "database", label: "Database", status: Number(dbMetrics.public_tables_without_rls || 0) > 0 ? "warning" : "healthy", detail: dbMetrics.server_version + " · " + dbMetrics.public_tables + " public tables · " + dbMetrics.active_connections + "/" + dbMetrics.max_connections + " connections", metrics: dbMetrics });
+      else addFailure("database", "Database", dbResult);
+      if (functionsResult.status === "fulfilled") checks.push({ key: "functions", label: "Edge Functions", status: "healthy", detail: functionList.length + " deployed functions" });
+      else addFailure("functions", "Edge Functions", functionsResult);
+      if (storageResult.status === "fulfilled" && !storageResult.value.error) checks.push({ key: "storage", label: "Storage", status: "healthy", detail: buckets.length + " buckets available" });
+      else checks.push({ key: "storage", label: "Storage", status: "unknown", detail: storageResult.status === "rejected" ? safeMessage(storageResult.reason) : safeMessage(storageResult.value.error) });
+      if (authAvailable) checks.push({ key: "auth", label: "Authentication", status: "healthy", detail: "Auth configuration is reachable" });
+      else addFailure("auth", "Authentication", authResult);
+      if (logsResult.status === "fulfilled") checks.push({ key: "errors", label: "Recent errors", status: errorCount > 0 ? "warning" : "healthy", detail: errorCount + " matching log entries in the last 24 hours" });
+      else addFailure("errors", "Recent errors", logsResult);
+      return reply(200, { success: true, checked_at: new Date().toISOString(), checks, project: project ? { name: project.name, ref: project.ref, region: project.region, status: project.status } : null, database: dbMetrics });
+    }
 
     if (action === "storage_buckets") {
       const { data, error } = await admin.storage.listBuckets();
