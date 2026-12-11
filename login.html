@@ -565,7 +565,8 @@
         const redirectWatchdog = window.setTimeout(() => {
           setBusy(false);
           setStatus(`${providerName} sign-in hasn't redirected yet. Check whether the provider sign-in window was blocked, then try again. If it keeps happening, ConfigKit's OAuth provider settings need checking.`, true);
-        }, 15000);
+        }, 20000);
+        window.addEventListener('pagehide', () => window.clearTimeout(redirectWatchdog), {once:true});
         try {
           const type = accountType.value;
           if (type === 'education' && !institution.value.trim()) throw new Error('Enter your school or institution name first.');
@@ -575,10 +576,15 @@
           if (mode === 'signup' && familyChoice.value === 'join' && !/^[A-Za-z0-9]{16}$/.test(familyIdInput.value.replace(/\s+/g, ''))) throw new Error('Enter a valid 16-character Family ID first.');
           const oauthIntent = {...selectedMetadata(), ...(mode === 'signup' ? {...familySetupMetadata(), configkit_onboarding_required:true} : {})};
           sessionStorage.setItem(accountIntentKey, JSON.stringify(oauthIntent));
-          const options = {provider, options:{redirectTo:callbackUrl}};
+          const options = {provider, options:{redirectTo:callbackUrl, skipBrowserRedirect:true}};
           if (provider === 'azure') options.options.scopes = 'openid email profile';
-          const {error} = await client.auth.signInWithOAuth(options);
+          // Fetch the provider URL first, then perform the browser navigation explicitly.
+          const {data, error} = await client.auth.signInWithOAuth(options);
           if (error) throw error;
+          if (!data?.url || !/^https:\/\//i.test(data.url)) {
+            throw new Error('The sign-in provider did not return a secure redirect URL. Check the provider configuration.');
+          }
+          window.location.assign(data.url);
         } catch (error) {
           window.clearTimeout(redirectWatchdog);
           sessionStorage.removeItem(accountIntentKey);
