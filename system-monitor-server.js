@@ -31,8 +31,11 @@
  async function refresh(){
   authNode.className='status warn';authNode.textContent='Checking owner access…';
   try{
-   const config=window.CONFIGKIT_AUTH;if(!config?.getClient)throw new Error('ConfigKit authentication is not available on this page.');
-   const client=config.getClient(),{data:sessionData,error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
+   const config=window.CONFIGKIT_AUTH;
+   if(!config?.supabaseUrl||!config?.supabaseAnonKey||!window.supabase?.createClient)throw new Error('ConfigKit authentication is not available on this page.');
+   const client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{storageKey:config.sessionStorageKey||'sb-gwhqnqzzlgslwgijkkpt-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+   if(typeof config.trackSession==='function')config.trackSession(client);
+   const {data:sessionData,error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
    if(!sessionData?.session){
     authNode.className='status warn';authNode.textContent='Sign in with the ConfigKit owner account to view server-side monitoring.';
     [uptimeNode,checksNode,logsNode,incidentsNode,performanceNode].filter(Boolean).forEach(clear);
