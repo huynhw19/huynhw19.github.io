@@ -75,37 +75,58 @@ const powerTools=[
 ];
 const pg=$('power-grid');
 pg.innerHTML=powerTools.map(([label,key])=>'<button type="button" data-power="'+key+'">'+esc(label)+'</button>').join('');
-function replaceText(value){const el=$('note-content'),a=el.selectionStart,b=el.selectionEnd; if(a!==b)el.setRangeText(value,a,b,'select');else el.value=value;el.focus();changed()}
+function replaceText(value){const el=$('note-content'),a=el.selectionStart,b=el.selectionEnd;if(a!==b)el.setRangeText(value,a,b,'select');else el.value=value;el.focus();changed()}
 function insertText(value){const el=$('note-content'),a=el.selectionStart,b=el.selectionEnd;el.setRangeText(value,a,b,'end');el.focus();changed()}
 const snippets={
-heading:'## Heading',subheading:'### Subheading',task:'- [ ] New task',numbered:'1. New item',bullet:'- New item',quote:'> Add a quote or important note here.',callout:'> **Note:** Add an important reminder here.',code:'\\x60\\x60\\x60text\\nWrite code here\\n\\x60\\x60\\x60',table:'| Column 1 | Column 2 |\\n| --- | --- |\\n| Item | Detail |',divider:'\\n---\\n',
-agenda:'## Meeting agenda\\n- [ ] Welcome\\n- [ ] Updates\\n- [ ] Discussion\\n- [ ] Next steps',decisions:'## Decision log\\n| Date | Decision | Reason |\\n| --- | --- | --- |\\n| | | |',actions:'## Action plan\\n- [ ] Task — Owner — Due date',brainstorm:'## Brainstorm\\n### Ideas\\n- \\n### Best idea\\n\\n### Next step\\n',reading:'## Reading notes\\n**Source:** \\n**Main idea:** \\n### Key points\\n- \\n### Questions\\n- ',weekly:'## Weekly review\\n### Wins\\n- \\n### Challenges\\n- \\n### Priorities next week\\n- ',bug:'## Bug report\\n**Expected:** \\n**Actual:** \\n**Steps to reproduce:**\\n1. \\n**Notes:** \\',lesson:'## Lesson notes\\n### Topic\\n\\n### Key ideas\\n- \\n### Example\\n\\n### Questions\\n- ',project:'## Project brief\\n**Goal:** \\n**Audience:** \\n**Deadline:** \\n### Scope\\n\\n### Milestones\\n- [ ] \\',journal:'## Daily journal\\n### Highlights\\n- \\n### What I learned\\n\\n### Tomorrow\\n- [ ] ',study:'## Study guide\\n### Key concepts\\n- \\n### Definitions\\n- \\n### Practice questions\\n1. ',goals:'## Goals\\n- [ ] Goal: \\n  - First step: \\n  - Target date: ',proscons:'## Pros and cons\\n### Pros\\n- \\n### Cons\\n- ',swot:'## SWOT analysis\\n### Strengths\\n- \\n### Weaknesses\\n- \\n### Opportunities\\n- \\n### Risks\\n- ',faq:'## FAQ\\n### Question 1\\nAnswer: \\',book:'## Book notes\\n**Title:** \\n**Author:** \\n### Summary\\n\\n### Favourite ideas\\n- \\',research:'## Research notes\\n**Question:** \\n**Sources:**\\n- \\n### Findings\\n- \\n### Conclusion\\n',reflection:'## Reflection\\n### What went well?\\n\\n### What could improve?\\n\\n### Next step\\n- [ ] '
+heading:"## Heading",subheading:"### Subheading",task:"- [ ] New task",numbered:"1. New item",bullet:"- New item",quote:"> Add a quote or important note here.",callout:"> **Note:** Add an important reminder here.",
+code:String.fromCharCode(96).repeat(3)+"text\nWrite code here\n"+String.fromCharCode(96).repeat(3),
+table:"| Column 1 | Column 2 |\n| --- | --- |\n| Item | Detail |",divider:"\n---\n",
+agenda:"## Meeting agenda\n- [ ] Welcome\n- [ ] Updates\n- [ ] Discussion\n- [ ] Next steps",
+decisions:"## Decision log\n| Date | Decision | Reason |\n| --- | --- | --- |\n| | | |",
+actions:"## Action plan\n- [ ] Task — Owner — Due date",
+brainstorm:"## Brainstorm\n### Ideas\n- \n### Best idea\n\n### Next step\n",
+reading:"## Reading notes\n**Source:** \n**Main idea:** \n### Key points\n- \n### Questions\n- ",
+weekly:"## Weekly review\n### Wins\n- \n### Challenges\n- \n### Priorities next week\n- ",
+bug:"## Bug report\n**Expected:** \n**Actual:** \n**Steps to reproduce:**\n1. \n**Notes:** ",
+lesson:"## Lesson notes\n### Topic\n\n### Key ideas\n- \n### Example\n\n### Questions\n- ",
+project:"## Project brief\n**Goal:** \n**Audience:** \n**Deadline:** \n### Scope\n\n### Milestones\n- [ ] ",
+journal:"## Daily journal\n### Highlights\n- \n### What I learned\n\n### Tomorrow\n- [ ] ",
+study:"## Study guide\n### Key concepts\n- \n### Definitions\n- \n### Practice questions\n1. ",
+goals:"## Goals\n- [ ] Goal: \n  - First step: \n  - Target date: ",
+proscons:"## Pros and cons\n### Pros\n- \n### Cons\n- ",
+swot:"## SWOT analysis\n### Strengths\n- \n### Weaknesses\n- \n### Opportunities\n- \n### Risks\n- ",
+faq:"## FAQ\n### Question 1\nAnswer: ",
+book:"## Book notes\n**Title:** \n**Author:** \n### Summary\n\n### Favourite ideas\n- ",
+research:"## Research notes\n**Question:** \n**Sources:**\n- \n### Findings\n- \n### Conclusion\n",
+reflection:"## Reflection\n### What went well?\n\n### What could improve?\n\n### Next step\n- [ ] "
 };
-function selectedOrAll(){const el=$('note-content');return el.value.slice(el.selectionStart,el.selectionEnd)||el.value}
-pg.onclick=async e=>{const b=e.target.closest('[data-power]');if(!b)return;const k=b.dataset.power,el=$('note-content'),sel=el.value.slice(el.selectionStart,el.selectionEnd);try{
-if(snippets[k])insertText((el.value?'\\n\\n':'')+snippets[k].replaceAll('\\n','\\n'));
+pg.onclick=async e=>{
+const b=e.target.closest('[data-power]');if(!b)return;
+const k=b.dataset.power,el=$('note-content'),sel=el.value.slice(el.selectionStart,el.selectionEnd);
+try{
+if(Object.prototype.hasOwnProperty.call(snippets,k))insertText((el.value?"\n\n":"")+snippets[k]);
 else if(k==='date')insertText(new Date().toLocaleDateString());
 else if(k==='timestamp')insertText(new Date().toLocaleString());
 else if(k==='upper')replaceText((sel||el.value).toUpperCase());
 else if(k==='lower')replaceText((sel||el.value).toLowerCase());
-else if(k==='titlecase')replaceText((sel||el.value).toLowerCase().replace(/\\b\\w/g,x=>x.toUpperCase()));
-else if(k==='trim')replaceText((sel||el.value).split('\\n').map(x=>x.trim()).join('\\n'));
-else if(k==='empty')replaceText((sel||el.value).split('\\n').filter(x=>x.trim()).join('\\n'));
-else if(k==='sort')replaceText((sel||el.value).split('\\n').sort((a,b)=>a.localeCompare(b)).join('\\n'));
-else if(k==='dedupe')replaceText([...new Set((sel||el.value).split('\\n'))].join('\\n'));
-else if(k==='reverse')replaceText((sel||el.value).split('\\n').reverse().join('\\n'));
+else if(k==='titlecase')replaceText((sel||el.value).toLowerCase().replace(/\b\w/g,x=>x.toUpperCase()));
+else if(k==='trim')replaceText((sel||el.value).split('\n').map(x=>x.trim()).join('\n'));
+else if(k==='empty')replaceText((sel||el.value).split('\n').filter(x=>x.trim()).join('\n'));
+else if(k==='sort')replaceText((sel||el.value).split('\n').sort((a,b)=>a.localeCompare(b)).join('\n'));
+else if(k==='dedupe')replaceText([...new Set((sel||el.value).split('\n'))].join('\n'));
+else if(k==='reverse')replaceText((sel||el.value).split('\n').reverse().join('\n'));
 else if(k==='brackets')replaceText('['+(sel||'text')+']');
 else if(k==='bold')replaceText('**'+(sel||'text')+'**');
 else if(k==='replace'){const find=prompt('Find text:');if(find){const rep=prompt('Replace with:')??'';replaceText(el.value.split(find).join(rep))}}
 else if(k==='tag'){const t=prompt('Tag to add:');if(t){$('note-tags').value=[...tags($('note-tags').value),...tags(t)].join(', ');changed()}}
-else if(k==='target'){const n=Number(prompt('Set a word target (for this writing session):','500'));if(Number.isFinite(n)&&n>0){localStorage.setItem('configkit-notes-word-target',String(Math.floor(n)));status('Word target set to '+Math.floor(n))}}
-else if(k==='wordcount')insertText('Words: '+(el.value.trim().match(/\\S+/g)||[]).length);
-else if(k==='checklist')insertText('- [ ] First task\\n- [ ] Second task\\n- [ ] Third task');
-else if(k==='table3')insertText('| | | |\\n| --- | --- | --- |\\n| | | |');
+else if(k==='target'){const n=Number(prompt('Set a word target for this writing session:','500'));if(Number.isFinite(n)&&n>0){localStorage.setItem('configkit-notes-word-target',String(Math.floor(n)));status('Word target set to '+Math.floor(n))}}
+else if(k==='wordcount')insertText('Words: '+(el.value.trim().match(/\S+/g)||[]).length);
+else if(k==='checklist')insertText('- [ ] First task\n- [ ] Second task\n- [ ] Third task');
+else if(k==='table3')insertText('| | | |\n| --- | --- | --- |\n| | | |');
 else if(k==='preview')$('preview-toggle').click();
 else if(k==='download'){const blob=new Blob([el.value],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='configkit-note.txt';a.click();URL.revokeObjectURL(url)}
 else if(k==='copytitle'){await navigator.clipboard.writeText($('note-title').value);status('Note title copied')}
-else if(k==='clearformat'){replaceText((sel||el.value).replace(/[*_~#>]/g,''))}
+else if(k==='clearformat')replaceText((sel||el.value).replace(/[*_~#>]/g,''));
 }catch(err){status(err.message||'Tool could not run',true)}
 };
 
