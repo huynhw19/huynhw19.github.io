@@ -20,7 +20,7 @@ function setEditState(){saveBtn.disabled=!canEdit;saveBtn.textContent=docId?(can
 async function loadDocument(id){
  const {data:d,error}=await db.from('drive_documents').select('id,owner_id,workspace_id,title,document_type,content,revision,updated_at').eq('id',id).single();if(error)throw error;
  const {data:i,error:ie}=await db.from('drive_items').select('id,user_id,name,mime_type,document_id,workspace_id').eq('document_id',id).maybeSingle();if(ie)throw ie;if(!i||i.mime_type!==MIME)throw new Error('This Drive item is not a Design Studio file.');
- doc=d;item=i;docId=id;revision=Number(d.revision||1);
+ doc=d;item=i;docId=id;revision=Number(d.revision||1);history.replaceState(null,'',location.pathname+'?id='+encodeURIComponent(id));
  canEdit=d.owner_id===user.id;
  if(!canEdit){const {data:share,error:se}=await db.from('drive_item_shares').select('permission,expires_at').eq('drive_item_id',i.id).eq('shared_with_user_id',user.id).maybeSingle();if(se)throw se;canEdit=share?.permission==='editor'&&(!share.expires_at||new Date(share.expires_at)>new Date())}
  if(!canEdit&&d.workspace_id){const {data:m,error:me}=await db.from('configkit_cloud_workspace_members').select('role').eq('workspace_id',d.workspace_id).eq('user_id',user.id).maybeSingle();if(me)throw me;canEdit=['owner','admin','developer'].includes(m?.role)}
@@ -45,7 +45,7 @@ function connectRealtime(){
 async function saveToDrive(){
  if(!user){if(!await getUser())return}
  const state=packed(),bytes=sizeOf(state);if(bytes>50*1024*1024)throw new Error('This design is too large for ConfigKit Drive.');
- const title=docId?(fileTitle()||doc.title):fileTitle();if(!title)return;
+ const title=docId?doc.title:fileTitle();if(!title)return;
  saveBtn.disabled=true;say('Saving design to your private ConfigKit Drive…');
  try{
   if(!docId){
