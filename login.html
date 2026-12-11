@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sign in or create a ConfigKit account using email, Microsoft, GitLab, GitHub, Bitbucket, Figma, Discord, Slack, Zoom, or passkeys.">
+  <meta name="description" content="Sign in or create a ConfigKit account using email, Microsoft, LinkedIn, GitLab, GitHub, Bitbucket, Figma, Discord, Slack, Zoom, or passkeys.">
   <title>Log in or Sign up — ConfigKit</title>
   <style>
     :root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--white:#fff;--green:#226b51;--green-dark:#174b39;--mint:#e8f4ed;--red:#9b3030;--gold:#fff7e8;--shadow:0 12px 32px #17231f12}
@@ -124,10 +124,11 @@
       </section>
       <div class="divider">or</div>
       <details class="oauth-options">
-        <summary>More sign-in providers (8 available)</summary>
+        <summary>More sign-in providers (9 available)</summary>
         <div class="providers">
           <button class="provider secondary" id="azure" type="button" disabled>Continue with Microsoft</button>
           <button class="provider secondary" id="gitlab" type="button" disabled>Continue with GitLab</button>
+          <button class="provider secondary" id="linkedin" type="button" disabled>Continue with LinkedIn</button>
           <button class="provider secondary" id="github" type="button" disabled>Continue with GitHub</button>
           <button class="provider secondary" id="bitbucket" type="button" disabled>Continue with Bitbucket</button>
           <button class="provider secondary" id="figma" type="button" disabled>Continue with Figma</button>
@@ -182,6 +183,7 @@
       const slack = document.getElementById('slack');
       const zoom = document.getElementById('zoom');
       const gitlab = document.getElementById('gitlab');
+      const linkedin = document.getElementById('linkedin');
 
       const passkeyLogin = document.getElementById('passkeyLogin');
       const form = document.getElementById('emailForm');
@@ -555,7 +557,7 @@
         }
       }
       async function startOAuth(provider) {
-        setStatus(`Connecting to ${{azure:'Microsoft',gitlab:'GitLab',bitbucket:'Bitbucket',figma:'Figma',github:'GitHub',discord:'Discord',slack_oidc:'Slack',zoom:'Zoom'}[provider] || 'your provider'}…`);
+        setStatus(`Connecting to ${{azure:'Microsoft',gitlab:'GitLab',linkedin_oidc:'LinkedIn',bitbucket:'Bitbucket',figma:'Figma',github:'GitHub',discord:'Discord',slack_oidc:'Slack',zoom:'Zoom'}[provider] || 'your provider'}…`);
         setBusy(true);
         try {
           const type = accountType.value;
@@ -885,6 +887,7 @@
       slack.addEventListener('click', () => startOAuth('slack_oidc'));
       zoom.addEventListener('click', () => startOAuth('zoom'));
       gitlab.addEventListener('click', () => startOAuth('gitlab'));
+      linkedin.addEventListener('click', () => startOAuth('linkedin_oidc'));
 
       signout.addEventListener('click', async () => {
         signout.disabled = true;
@@ -893,7 +896,7 @@
         if (error) { setStatus('Could not sign out. Please try again.', true); return; }
         setMode('login'); await renderSession();
       });
-      azure.disabled = false; gitlab.disabled = false; github.disabled = false; bitbucket.disabled = false; figma.disabled = false; discord.disabled = false; slack.disabled = false; zoom.disabled = false;
+      azure.disabled = false; gitlab.disabled = false; linkedin.disabled = false; github.disabled = false; bitbucket.disabled = false; figma.disabled = false; discord.disabled = false; slack.disabled = false; zoom.disabled = false;
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
           queueMicrotask(showPasswordRecovery);
