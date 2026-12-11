@@ -27,7 +27,7 @@
       const title = val('form-title'), desc = val('form-description');
       const cards = [...document.querySelectorAll('#fields-editor .field-card')];
       const text = document.getElementById('fields-editor')?.innerText || '';
-      const count = (text.match(/SHORT|PARAGRAPH|EMAIL|PHONE|URL|NUMBER|DATE|TIME|CHOICE|CHECKBOX|RATING|SCALE|ADDRESS|CURRENCY|PAGE/gi) || []).length;
+      const count = (text.match(/SHORT|PARAGRAPH|EMAIL|PHONE|URL|NUMBER|CALCULATION|SIGNATURE|DATE|TIME|CHOICE|CHECKBOX|RATING|SCALE|ADDRESS|CURRENCY|PAGE/gi) || []).length;
       const fields = cards.filter(c => !c.classList.contains('page-break-card'));
       const tests = [
         ['A clear form title is provided', !!title],
