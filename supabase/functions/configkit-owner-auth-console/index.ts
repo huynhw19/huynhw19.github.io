@@ -300,6 +300,57 @@ Deno.serve(async (req: Request) => {
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
 
+    if (action === "storage_buckets") {
+      const { data, error } = await admin.storage.listBuckets();
+      if (error) throw error;
+      const buckets = (data || []).map((bucket: any) => ({
+        id: bucket.id, name: bucket.name || bucket.id, public: !!bucket.public,
+        file_size_limit: bucket.file_size_limit || null,
+        allowed_mime_types: bucket.allowed_mime_types || null
+      }));
+      return reply(200, { success: true, buckets });
+    }
+
+    if (action === "storage_files") {
+      const bucketId = String(input?.bucket_id || "").trim();
+      const folder = String(input?.folder || "").trim().replace(/^\\/+|\\/+$/g, "");
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bucketId)) return reply(400, { error: "Invalid Storage bucket ID." });
+      const { data, error } = await admin.storage.from(bucketId).list(folder, {
+        limit: 100, offset: 0, sortBy: { column: "name", order: "asc" }
+      });
+      if (error) throw error;
+      return reply(200, { success: true, files: data || [] });
+    }
+
+    if (action === "storage_policies") {
+      const sql = "SELECT policyname, schemaname, tablename, permissive, roles, cmd, qual, with_check FROM pg_catalog.pg_policies WHERE schemaname = 'storage' ORDER BY tablename, policyname";
+      const data = await managementRequest(pat, "database/query/read-only", { method: "POST", body: JSON.stringify({ query: sql }) });
+      const policies = Array.isArray(data) ? data : Array.isArray(data?.result) ? data.result : Array.isArray(data?.rows) ? data.rows : [];
+      return reply(200, { success: true, policies });
+    }
+
+    if (action === "security_snapshot") {
+      const readOnlyQuery = async (query: string) => {
+        const result = await managementRequest(pat, "database/query/read-only", {
+          method: "POST", body: JSON.stringify({ query })
+        });
+        return Array.isArray(result) ? result : Array.isArray(result?.result) ? result.result : Array.isArray(result?.rows) ? result.rows : [];
+      };
+      const [policies, tables, roles, grants] = await Promise.all([
+        readOnlyQuery("SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check FROM pg_catalog.pg_policies ORDER BY schemaname, tablename, policyname"),
+        readOnlyQuery("SELECT n.nspname AS schema_name, c.relname AS table_name, c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS rls_forced FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' ORDER BY n.nspname, c.relname"),
+        readOnlyQuery("SELECT rolname AS role_name, rolconnlimit AS connection_limit, rolcanlogin AS can_login, rolinherit AS inherit FROM pg_catalog.pg_roles WHERE rolname !~ '^pg_' ORDER BY rolname"),
+        readOnlyQuery("SELECT grantee, table_schema, table_name, privilege_type FROM information_schema.role_table_grants WHERE grantee IN ('anon','authenticated','service_role') ORDER BY grantee, table_schema, table_name, privilege_type")
+      ]);
+      return reply(200, { success: true, policies, tables, roles, grants });
+    }
+
+    if (action === "database_backups") {
+      const data = await managementRequest(pat, "database/backups");
+      const backups = Array.isArray(data?.backups) ? data.backups : Array.isArray(data) ? data : [];
+      return reply(200, { success: true, ...data, backups });
+    }
+
     if (action === "project_overview") {
       const projects = await managementRootRequest(pat, "projects");
       const project = Array.isArray(projects) ? projects.find((item: any) => item.ref === PROJECT_REF) : null;
