@@ -313,7 +313,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "storage_files") {
       const bucketId = String(input?.bucket_id || "").trim();
-      const folder = String(input?.folder || "").trim().replace(/^\\/+|\\/+$/g, "");
+      const folder = String(input?.folder || "").trim().replace(/^\/+|\/+$/g, "");
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bucketId)) return reply(400, { error: "Invalid Storage bucket ID." });
       const { data, error } = await admin.storage.from(bucketId).list(folder, {
         limit: 100, offset: 0, sortBy: { column: "name", order: "asc" }
