@@ -62,6 +62,11 @@
 <p class="small muted">Automatically loaded recent Supabase errors, including Edge Function runtime errors and failed Edge Function requests (last 24 hours, up to 50 entries). This refreshes when the owner console loads or you select Refresh errors. Use Remove error to hide an entry from this ConfigKit view on this device; the original Supabase log is not deleted.</p>
 <div id="error-log-list" class="empty">Connect the Management API to load recent errors.</div>
 </article>
+<article class="item-card" style="margin-top:.8rem">
+<div class="toolbar"><h3 style="margin:0">Authentication Error Log</h3><button type="button" id="refresh-auth-error-log">Refresh auth errors</button></div>
+<p class="small muted">Recent Supabase Auth warnings and errors from the auth_logs stream (last 24 hours, up to 50 entries). Includes OAuth, token, callback and sign-in endpoint details when Supabase records them. This is a read-only view of the original logs.</p>
+<div id="auth-error-log-list" class="empty">Connect the Management API to load authentication errors.</div>
+</article>
 <div class="cards" style="margin-top:.8rem">
 <article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers and URLs.</p><button type="button" data-go="users">Open authentication</button></article>
 <article class="item-card"><h3>Edge Functions</h3><p class="small muted">Deploy functions and manage function secrets.</p><button type="button" data-go="functions">Open Edge Functions</button></article>
@@ -402,7 +407,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
@@ -463,6 +468,36 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       if(items.length!==visible.length){const note=node("p",(items.length-visible.length)+" removed error(s) hidden on this device.","small muted");root.append(note);}
     }catch(error){
       root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
+      throw error;
+    }
+  }
+  async function loadAuthErrorLogs(){
+    const root=$("auth-error-log-list");
+    root.replaceChildren(node("div","Loading recent authentication errors…","empty"));
+    try{
+      const r=await call("auth_error_logs"),items=Array.isArray(r.logs)?r.logs:[];
+      root.replaceChildren();
+      if(!items.length){root.append(node("div","No authentication warnings or errors were returned in the last 24 hours. This does not guarantee that every sign-in attempt produced a log entry.","empty"));return;}
+      const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+      ["Time","Level","Endpoint","Status","Details"].forEach(label=>hr.append(node("th",label)));
+      head.append(hr);table.append(head);const body=node("tbody");
+      items.forEach(item=>{
+        let detail={};
+        try{detail=JSON.parse(item.event_message||"{}");}catch{detail={msg:item.event_message||"Unstructured Auth log entry"};}
+        const tr=node("tr");
+        tr.append(node("td",item.timestamp?new Date(item.timestamp).toLocaleString():"—"));
+        const level=String(detail.level||item.level||"notice").toUpperCase();
+        const levelCell=node("td",level,"pill"+(level==="ERROR"||level==="FATAL"?" off":""));
+        tr.append(levelCell);
+        tr.append(node("td",[(detail.method||"—"),(detail.path||"")].filter(Boolean).join(" "),"mono"));
+        tr.append(node("td",detail.status??item.status??"—"));
+        const message=detail.error||detail.msg||item.event_message||"No message";
+        tr.append(node("td",String(message),"mono"));
+        body.append(tr);
+      });
+      table.append(body);wrap.append(table);root.append(wrap);
+    }catch(error){
+      root.replaceChildren(node("div","Could not load authentication errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
       throw error;
     }
   }
@@ -1059,6 +1094,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("reconnect-token").addEventListener("click",()=>{$("connect-panel").hidden=false;$("management-token").focus();});
   $("refresh-overview").addEventListener("click",async()=>{const btn=$("refresh-overview");btn.disabled=true;try{await loadProjectOverview();status("Project status and details refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("refresh-error-log").addEventListener("click",async()=>{const btn=$("refresh-error-log");btn.disabled=true;try{await loadErrorLogs();status("Supabase error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
+  $("refresh-auth-error-log").addEventListener("click",async()=>{const btn=$("refresh-auth-error-log");btn.disabled=true;try{await loadAuthErrorLogs();status("Authentication error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("remove-token").addEventListener("click",async()=>{if(!confirm("Remove the saved Management API token from Supabase Vault?"))return;try{await call("remove_management_token");connected=false;$("connect-panel").hidden=false;$("connection-details").textContent="Management API is disconnected.";status("Saved token removed.");}catch(e){status(e.message,"error");}});
   $("refresh-users").addEventListener("click",()=>loadUsers().then(()=>status("Users refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-email").addEventListener("click",()=>loadAuthConfig().then(()=>status("Email templates refreshed.")).catch(e=>status(e.message,"error")));
