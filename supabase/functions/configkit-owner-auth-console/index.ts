@@ -323,6 +323,19 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, logs: Array.isArray(data.result) ? data.result : [] });
     }
 
+    if (action === "auth_error_logs") {
+      const end = new Date();
+      const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
+      const sql = "SELECT timestamp, id, source, event_message, log_attributes['level'] AS level, log_attributes['status'] AS status FROM logs WHERE source = 'auth_logs' AND (lower(log_attributes['level']) IN ('error','fatal','warning','warn') OR toInt32OrZero(log_attributes['status']) >= 400 OR lower(event_message) LIKE '%error%' OR lower(event_message) LIKE '%failed%') ORDER BY timestamp DESC LIMIT 50";
+      const params = new URLSearchParams({
+        sql,
+        iso_timestamp_start: start.toISOString(),
+        iso_timestamp_end: end.toISOString()
+      });
+      const data = await managementRequest(pat, "analytics/endpoints/logs?" + params.toString());
+      return reply(200, { success: true, logs: Array.isArray(data.result) ? data.result : [] });
+    }
+
     if (action === "update_oauth_provider") {
       const provider = String(input?.provider || "").trim().toLowerCase();
       const nonOAuthAuthMethods = new Set(["email", "phone", "guest"]);
