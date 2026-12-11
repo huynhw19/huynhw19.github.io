@@ -14,6 +14,7 @@
 .oauth-editor input[type="text"],.oauth-editor input[type="password"],.oauth-editor input[type="url"]{width:100%;min-width:0;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.55rem;font:inherit;background:#fff;color:var(--ink)}
 .oauth-editor input[type="checkbox"]{margin-right:.55rem}
 .account-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.65rem;margin:.8rem 0}.account-editor label{display:grid;gap:.3rem;font-weight:650}.account-editor textarea{min-height:110px}.account-editor input,.account-editor textarea{min-width:0}
+.health-check{border:1px solid var(--line);border-radius:.8rem;padding:.9rem;background:#fff}.health-check h3{margin:.05rem 0 .35rem;font-size:1rem}.health-state{display:inline-block;padding:.18rem .55rem;border-radius:99px;font-size:.76rem;font-weight:800;text-transform:uppercase}.health-state.healthy{background:#e8f4ed;color:#174b39}.health-state.warning{background:#fff4dc;color:#8a5a12}.health-state.unknown{background:#f1f2f2;color:#66736d}.vault-reveal{display:flex;gap:.35rem;align-items:center;min-width:220px}.vault-reveal input{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -22,7 +23,7 @@
 <aside>
 <div class="nav-label">Supabase Control · One page</div>
 <nav class="side-nav" aria-label="Supabase console sections">
-<button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="users">👤 Users</button>
+<button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="health">💚 Project Health</button><button type="button" data-section="vault">🔐 Secrets Vault</button><button type="button" data-section="users">👤 Users</button>
 <button type="button" data-section="email">✉️ Email</button>
 <button type="button" data-section="oauth">🔐 OAuth</button>
 <button type="button" data-section="functions">⚡ Edge Functions</button>
@@ -68,7 +69,7 @@
 <div id="auth-error-log-list" class="empty">Connect the Management API to load authentication errors.</div>
 </article>
 <div class="cards" style="margin-top:.8rem">
-<article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers and URLs.</p><button type="button" data-go="users">Open authentication</button></article>
+<article class="item-card"><h3>Project Health Centre</h3><p class="small muted">Live checks for database, Auth, Storage, Edge Functions and recent errors.</p><button type="button" data-go="health">Open Health Centre</button></article><article class="item-card"><h3>Secrets Vault</h3><p class="small muted">Owner-only encrypted secrets with reveal, copy, update and delete controls.</p><button type="button" data-go="vault">Open Secrets Vault</button></article><article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers and URLs.</p><button type="button" data-go="users">Open authentication</button></article>
 <article class="item-card"><h3>Edge Functions</h3><p class="small muted">Deploy functions and manage function secrets.</p><button type="button" data-go="functions">Open Edge Functions</button></article>
 <article class="item-card"><h3>Database</h3><p class="small muted">SQL workspace, tables and migrations.</p><button type="button" data-go="database">Open Database Control</button></article>
 <article class="item-card"><h3>Storage</h3><p class="small muted">Buckets, files and storage policies.</p><button type="button" data-go="storage">Open Storage Control</button></article>
@@ -77,6 +78,19 @@
 <article class="item-card"><h3>Project settings</h3><p class="small muted">General, API and database configuration.</p><button type="button" data-go="project">Open project settings</button></article>
 <article class="item-card"><h3>Backups</h3><p class="small muted">Check backup availability and recovery options.</p><button type="button" data-go="backups">Open backups</button></article>
 </div></section>
+
+
+<section class="panel section" id="section-health">
+<h2>Supabase Project Health Centre</h2>
+<p class="muted">Run live checks across the project. Results are diagnostic snapshots, not a guarantee that every request or feature is working.</p>
+<div class="toolbar"><button type="button" class="primary" id="refresh-health">Run health checks</button><span id="health-checked-at" class="small muted">Not checked yet</span></div>
+<div id="health-summary" class="status">Connect the Management API to run project health checks.</div>
+<div id="health-checks" class="cards"><div class="empty">Health checks will appear here.</div></div>
+<div class="item-card" style="margin-top:.8rem">
+<h3>Database metrics</h3><div id="health-database-metrics" class="empty">Run health checks to inspect database metrics.</div>
+</div>
+<p class="small muted">RLS warning counts apply to public-schema tables only. Review each finding before changing permissions. Health checks are read-only.</p>
+</section>
 
 <section class="panel section" id="section-database">
 <h2>Database Control</h2><p class="muted">Use the ConfigKit SQL workspace or open the project's table and migration tools.</p>
@@ -315,6 +329,25 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 </div>
 </section>
 
+
+<section class="panel section" id="section-vault">
+<h2>Supabase Secrets Vault</h2>
+<p class="muted">Store private API keys and configuration values in Supabase Vault. Values are encrypted at rest and can only be listed, revealed, changed or deleted by the verified ConfigKit owner.</p>
+<div class="status warn">Secret values are sent to the owner-only server only when you reveal or save them. They are not saved in browser storage or written to application logs. Only reveal a secret on a device you trust.</div>
+<div class="toolbar"><input id="vault-search" type="search" placeholder="Search vault secrets…"><button type="button" id="refresh-vault">Refresh vault</button></div>
+<div id="vault-list" class="table-wrap"><div class="empty">Loading your encrypted secrets…</div></div>
+<div class="item-card" style="margin-top:1rem">
+<h3>Add or replace a vault secret</h3>
+<div class="editor-grid">
+<div class="field"><label for="vault-secret-name">Secret name</label><input id="vault-secret-name" placeholder="GROQ_API_KEY" autocapitalize="characters" autocomplete="off"></div>
+<div class="field"><label for="vault-secret-value">Secret value</label><input id="vault-secret-value" type="password" autocomplete="new-password" placeholder="Enter a secret value"></div>
+<div class="field full"><label for="vault-secret-description">Description (optional)</label><input id="vault-secret-description" maxlength="240" placeholder="What this secret is used for"></div>
+<div class="actions full"><button type="button" class="primary" id="vault-save">Save encrypted secret</button><button type="button" id="vault-toggle-value">Show value</button><button type="button" id="vault-clear">Clear form</button></div>
+</div>
+<p class="small muted">Use uppercase names with letters, numbers and underscores. Saving a name that already exists replaces that vault entry. This vault is separate from the Edge Function Secrets list.</p>
+</div>
+</section>
+
 <section class="panel section" id="section-urls">
 <h2>Supabase URLs</h2><p class="muted">Project endpoints and authentication redirect configuration.</p>
 <div class="toolbar"><button type="button" id="refresh-urls">Refresh URLs</button></div>
@@ -407,11 +440,98 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
   }
+
+  async function loadProjectHealth(){
+    const root=$("health-checks"),summary=$("health-summary"),metrics=$("health-database-metrics");
+    root.replaceChildren(node("div","Running read-only health checks…","empty"));
+    summary.textContent="Checking project services…";
+    try{
+      const result=await call("project_health"),checks=Array.isArray(result.checks)?result.checks:[];
+      root.replaceChildren();
+      const healthy=checks.filter(x=>x.status==="healthy").length;
+      const warnings=checks.filter(x=>x.status==="warning").length;
+      const unknown=checks.filter(x=>x.status==="unknown").length;
+      summary.className="status"+(warnings?" warn":unknown?" warn":"");
+      summary.textContent=healthy+" healthy · "+warnings+" warnings · "+unknown+" unavailable";
+      checks.forEach(check=>{
+        const card=node("article",undefined,"health-check");
+        const state=node("span",check.status,"health-state "+check.status);
+        const title=node("h3",check.label);
+        const detail=node("p",check.detail||"No details returned.","small muted");
+        card.append(state,title,detail);root.append(card);
+      });
+      if(!checks.length)root.append(node("div","No health checks were returned.","empty"));
+      $("health-checked-at").textContent="Last checked: "+new Date(result.checked_at||Date.now()).toLocaleString();
+      metrics.replaceChildren();
+      const m=result.database;
+      if(m){
+        [["Database",m.database_name],["PostgreSQL",m.server_version],["Public tables",m.public_tables],["Tables without RLS",m.public_tables_without_rls],["RLS policies",m.public_rls_policies],["Active connections",m.active_connections+" / "+m.max_connections]].forEach(([label,value])=>{
+          const row=node("div",undefined,"kv");row.append(node("strong",label),node("span",value??"—"));metrics.append(row);
+        });
+      }else metrics.append(node("div","Database metrics were unavailable. Check the Management API token's database_read permission.","empty"));
+    }catch(error){
+      summary.className="status error";summary.textContent="Health checks could not run: "+error.message;
+      root.replaceChildren(node("div","Check your Management API connection and required read permissions.","empty"));
+      metrics.replaceChildren(node("div","No database metrics available.","empty"));
+      throw error;
+    }
+  }
+  let vaultSecrets=[];
+  async function loadVaultSecrets(){
+    const result=await call("vault_list");
+    vaultSecrets=Array.isArray(result.secrets)?result.secrets:[];
+    renderVaultSecrets();
+  }
+  function renderVaultSecrets(){
+    const root=$("vault-list"),term=$("vault-search").value.trim().toLowerCase();
+    root.replaceChildren();
+    const items=vaultSecrets.filter(item=>(item.name+" "+(item.description||"")).toLowerCase().includes(term));
+    if(!items.length){root.append(node("div",vaultSecrets.length?"No matching vault secrets.":"Your Supabase Vault is ready. Add your first secret below.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),header=node("tr");
+    ["Secret name","Description","Updated","Value","Actions"].forEach(label=>header.append(node("th",label)));
+    head.append(header);table.append(head);const body=node("tbody");
+    items.forEach(item=>{
+      const row=node("tr"),nameCell=node("td",item.name,"mono"),descCell=node("td",item.description||"—"),updated=node("td",item.updated_at?new Date(item.updated_at).toLocaleString():"—");
+      const valueCell=node("td"),valueWrap=node("div",undefined,"vault-reveal"),valueInput=node("input");
+      valueInput.type="password";valueInput.readOnly=true;valueInput.placeholder="Hidden";valueInput.autocomplete="off";
+      const reveal=node("button","Reveal"),copy=node("button","Copy");copy.disabled=true;
+      reveal.addEventListener("click",async()=>{
+        if(valueInput.type==="text"){valueInput.type="password";valueInput.value="";reveal.textContent="Reveal";copy.disabled=true;return;}
+        reveal.disabled=true;
+        try{const result=await call("vault_get",{name:item.name});valueInput.value=result.secret||"";valueInput.type="text";reveal.textContent="Hide";copy.disabled=!valueInput.value;}
+        catch(error){status("Could not reveal "+item.name+": "+error.message,"error");}
+        finally{reveal.disabled=false;}
+      });
+      copy.addEventListener("click",async()=>{
+        if(!valueInput.value)return;
+        try{await navigator.clipboard.writeText(valueInput.value);status("Secret copied. Treat it as confidential.");}
+        catch(error){status("Clipboard access is unavailable in this browser. Reveal the value and copy it manually.","warn");}
+      });
+      valueWrap.append(valueInput,reveal);valueCell.append(valueWrap);
+      const actionsCell=node("td"),actions=node("div",undefined,"actions");
+      const edit=node("button","Replace"),remove=node("button","Delete");remove.className="danger";
+      edit.addEventListener("click",()=>{
+        $("vault-secret-name").value=item.name;$("vault-secret-description").value=item.description||"";
+        $("vault-secret-value").value="";$("vault-secret-value").focus();
+        status("Enter a new value to replace "+item.name+". The current value was not loaded into the form.");
+      });
+      remove.addEventListener("click",async()=>{
+        if(!confirm("Permanently delete "+item.name+" from Supabase Vault?"))return;
+        remove.disabled=true;
+        try{await call("vault_delete",{name:item.name});await loadVaultSecrets();status("Vault secret deleted.");}
+        catch(error){status(error.message,"error");remove.disabled=false;}
+      });
+      actions.append(edit,remove);actionsCell.append(actions);
+      row.append(nameCell,descCell,updated,valueCell,actionsCell);body.append(row);
+    });
+    table.append(body);root.append(table);
+  }
+
   async function loadProjectOverview(){
     const root=$("project-status"),details=$("project-details");
     root.replaceChildren(node("div","Loading project status…","empty"));
@@ -1092,6 +1212,12 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("save-token").addEventListener("click",async()=>{const input=$("management-token"),token=input.value.trim();if(!token)return status("Paste the scoped personal access token first.","error");const btn=$("save-token");btn.disabled=true;try{await call("save_management_token",{token});input.value="";connected=true;$("connect-panel").hidden=true;await loadStatus();status("Management API connected. The token is stored in Supabase Vault.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
   $("check-connection").addEventListener("click",async()=>{try{await loadStatus();}catch(e){status(e.message,"error");}});
   $("reconnect-token").addEventListener("click",()=>{$("connect-panel").hidden=false;$("management-token").focus();});
+  $("refresh-health").addEventListener("click",async()=>{const btn=$("refresh-health");btn.disabled=true;try{await loadProjectHealth();status("Project Health Centre refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
+  $("refresh-vault").addEventListener("click",async()=>{const btn=$("refresh-vault");btn.disabled=true;try{await loadVaultSecrets();status("Secrets Vault refreshed.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
+  $("vault-search").addEventListener("input",renderVaultSecrets);
+  $("vault-save").addEventListener("click",async()=>{const name=$("vault-secret-name").value.trim().toUpperCase(),value=$("vault-secret-value").value,description=$("vault-secret-description").value.trim();if(!name||!value)return status("Enter a secret name and value.","error");const exists=vaultSecrets.some(item=>item.name===name);if(exists&&!confirm("Replace the existing "+name+" secret?"))return;const btn=$("vault-save");btn.disabled=true;try{await call("vault_save",{name,value,description});$("vault-secret-value").value="";await loadVaultSecrets();status("Secret encrypted and saved in Supabase Vault.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
+  $("vault-toggle-value").addEventListener("click",()=>{const input=$("vault-secret-value");input.type=input.type==="password"?"text":"password";$("vault-toggle-value").textContent=input.type==="password"?"Show value":"Hide value";});
+  $("vault-clear").addEventListener("click",()=>{["vault-secret-name","vault-secret-value","vault-secret-description"].forEach(id=>$(id).value="");$("vault-secret-value").type="password";$("vault-toggle-value").textContent="Show value";});
   $("refresh-overview").addEventListener("click",async()=>{const btn=$("refresh-overview");btn.disabled=true;try{await loadProjectOverview();status("Project status and details refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("refresh-error-log").addEventListener("click",async()=>{const btn=$("refresh-error-log");btn.disabled=true;try{await loadErrorLogs();status("Supabase error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("refresh-auth-error-log").addEventListener("click",async()=>{const btn=$("refresh-auth-error-log");btn.disabled=true;try{await loadAuthErrorLogs();status("Authentication error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
