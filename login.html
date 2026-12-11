@@ -13,7 +13,21 @@
     button.signup-gold:hover{color:#422b00;background:linear-gradient(135deg,#fff4b0 0%,#ffd95a 24%,#f4b928 52%,#ffe78a 76%,#d99408 100%);box-shadow:0 7px 0 #a96d08,0 14px 30px rgba(190,132,15,.34),inset 0 1px 0 rgba(255,255,255,.95)}
     @keyframes signup-gold-shine{0%,45%{left:-40%}75%,100%{left:125%}}
     @media(prefers-reduced-motion:reduce){button.signup-gold::after{animation:none}}
-    button:disabled{opacity:.6;cursor:wait}.tabs,.providers,.form-actions{display:flex;gap:.65rem;margin:1rem 0}.tab,.secondary{background:var(--mint);color:var(--green-dark)}.tab[aria-selected="true"]{background:var(--green);color:white}.provider{width:100%}.coming-soon{background:#f2f4f2;color:#3f4944;border:1px solid var(--line);opacity:1!important;cursor:not-allowed!important}.coming-soon:hover{background:#f2f4f2}.oauth-options{margin:1rem 0;border:1px solid var(--line);border-radius:.65rem;background:#fbfcfb;padding:.25rem .85rem}.oauth-options>summary{cursor:pointer;color:var(--green-dark);font-weight:700;padding:.65rem 0}.oauth-options[open]>summary{border-bottom:1px solid var(--line);margin-bottom:.75rem}.oauth-options .providers{display:flex;flex-direction:column}.coming-soon-label{font-size:.78em;font-weight:700;letter-spacing:.02em;color:var(--muted)}.education-note,.setup,.notice{padding:1rem;border-radius:.6rem;background:var(--mint);margin:1rem 0}.setup,.status.error{background:var(--gold);color:var(--red)}.divider{text-align:center;color:var(--muted);margin:1rem 0}.text-button{background:transparent;color:var(--green);padding:.4rem 0}.fine-print{font-size:.875rem}footer nav{display:flex;gap:1rem;flex-wrap:wrap}
+    button:disabled{opacity:.6;cursor:wait}.tabs,.providers,.form-actions{display:flex;gap:.65rem;margin:1rem 0}.tab,.secondary{background:var(--mint);color:var(--green-dark)}.tab[aria-selected="true"]{background:var(--green);color:white}.provider{width:100%}
+    /* Festive Christmas styling for sign-in providers */
+    .oauth-options .provider,.providers>#passkeyLogin{display:flex;align-items:center;justify-content:center;gap:.7rem;min-height:3rem;color:#fff;border:1px solid #b91f2b;background:linear-gradient(120deg,#b51f2b 0%,#c72b35 48%,#8f1722 100%);box-shadow:inset 0 1px 0 #ffffff45,0 3px 0 #77131b,0 5px 12px #6b101b20;transition:transform .15s ease,filter .15s ease}
+    .oauth-options .provider:nth-child(even){background:linear-gradient(120deg,#176b43 0%,#218653 52%,#105535 100%);border-color:#0d5734;box-shadow:inset 0 1px 0 #ffffff45,0 3px 0 #0b4229,0 5px 12px #0b422920}
+    .oauth-options .provider:hover:not(:disabled),.providers>#passkeyLogin:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+    .oauth-options .provider:focus-visible,.providers>#passkeyLogin:focus-visible{outline:3px solid #e7b93e;outline-offset:3px}
+    .provider-icon{display:inline-grid;place-items:center;flex:0 0 1.65rem;width:1.65rem;height:1.65rem;border-radius:.45rem;background:#fff;color:#174b39;font-size:.92rem;font-weight:900;line-height:1;box-shadow:0 1px 3px #0002}
+    .provider-icon.microsoft{color:#333;background:conic-gradient(#f35325 0 25%,#81bc06 0 50%,#05a6f0 0 75%,#ffba08 0)}
+    .provider-icon.linkedin{background:#fff;color:#0a66c2;font-family:Arial,sans-serif;font-size:1rem}
+    .provider-icon.github{background:#171717;color:#fff}
+    .provider-icon.gitlab{background:#fff;color:#e24329}
+    .provider-icon.bitbucket{background:#fff;color:#205081}
+    .provider-icon.figma{background:radial-gradient(circle at 30% 25%,#f24e1e 0 22%,transparent 24%),radial-gradient(circle at 70% 25%,#ff7262 0 22%,transparent 24%),radial-gradient(circle at 30% 70%,#a259ff 0 22%,transparent 24%),radial-gradient(circle at 70% 70%,#1abcfe 0 22%,transparent 24%),#0acf83}
+    .provider-icon.discord{background:#5865f2;color:#fff}.provider-icon.slack{background:#fff;color:#611f69}.provider-icon.zoom{background:#2d8cff;color:#fff}.provider-icon.chatgpt{background:#fff;color:#167c68}.provider-icon.passkey{background:#fff;color:#176b43}
+    .coming-soon{background:#f2f4f2;color:#3f4944;border:1px solid var(--line);opacity:1!important;cursor:not-allowed!important}.coming-soon:hover{background:#f2f4f2}.oauth-options{margin:1rem 0;border:1px solid #d9c58b;border-radius:.65rem;background:linear-gradient(145deg,#fffdf5,#f7fff9);padding:.25rem .85rem}.oauth-options>summary{cursor:pointer;color:#176b43;font-weight:700;padding:.65rem 0}.oauth-options[open]>summary{border-bottom:1px solid #e8dfc4;margin-bottom:.75rem}.oauth-options .providers{display:flex;flex-direction:column}.coming-soon-label{font-size:.78em;font-weight:700;letter-spacing:.02em;color:#fff2c2}.education-note,.setup,.notice{padding:1rem;border-radius:.6rem;background:var(--mint);margin:1rem 0}.setup,.status.error{background:var(--gold);color:var(--red)}.divider{text-align:center;color:var(--muted);margin:1rem 0}.text-button{background:transparent;color:var(--green);padding:.4rem 0}.fine-print{font-size:.875rem}footer nav{display:flex;gap:1rem;flex-wrap:wrap}
 
   </style>
   <link rel="stylesheet" href="brand.css?v=1">
@@ -126,20 +140,20 @@
       <details class="oauth-options">
         <summary>More sign-in providers (9 available)</summary>
         <div class="providers">
-          <button class="provider secondary" id="azure" type="button" disabled>Continue with Microsoft</button>
-          <button class="provider secondary" id="gitlab" type="button" disabled>Continue with GitLab</button>
-          <button class="provider secondary" id="linkedin" type="button">Continue with LinkedIn</button>
-          <button class="provider secondary" id="github" type="button" disabled>Continue with GitHub</button>
-          <button class="provider secondary" id="bitbucket" type="button" disabled>Continue with Bitbucket</button>
-          <button class="provider secondary" id="figma" type="button" disabled>Continue with Figma</button>
-          <button class="provider secondary" id="discord" type="button" disabled>Continue with Discord</button>
-          <button class="provider secondary" id="slack" type="button" disabled>Continue with Slack</button>
-          <button class="provider secondary" id="zoom" type="button" disabled>Continue with Zoom</button>
-          <button class="provider coming-soon" id="chatgptComingSoon" type="button" disabled aria-describedby="chatgptComingSoonNote">Continue with ChatGPT <span class="coming-soon-label">· COMING SOON</span></button>
+          <button class="provider secondary" id="azure" type="button" disabled><span class="provider-icon microsoft" aria-hidden="true">▦</span>Continue with Microsoft</button>
+          <button class="provider secondary" id="gitlab" type="button" disabled><span class="provider-icon gitlab" aria-hidden="true">◆</span>Continue with GitLab</button>
+          <button class="provider secondary" id="linkedin" type="button"><span class="provider-icon linkedin" aria-hidden="true">in</span>Continue with LinkedIn</button>
+          <button class="provider secondary" id="github" type="button" disabled><span class="provider-icon github" aria-hidden="true">●</span>Continue with GitHub</button>
+          <button class="provider secondary" id="bitbucket" type="button" disabled><span class="provider-icon bitbucket" aria-hidden="true">▰</span>Continue with Bitbucket</button>
+          <button class="provider secondary" id="figma" type="button" disabled><span class="provider-icon figma" aria-hidden="true">●</span>Continue with Figma</button>
+          <button class="provider secondary" id="discord" type="button" disabled><span class="provider-icon discord" aria-hidden="true">◒</span>Continue with Discord</button>
+          <button class="provider secondary" id="slack" type="button" disabled><span class="provider-icon slack" aria-hidden="true">✣</span>Continue with Slack</button>
+          <button class="provider secondary" id="zoom" type="button" disabled><span class="provider-icon zoom" aria-hidden="true">▣</span>Continue with Zoom</button>
+          <button class="provider coming-soon" id="chatgptComingSoon" type="button" disabled aria-describedby="chatgptComingSoonNote"><span class="provider-icon chatgpt" aria-hidden="true">✳</span>Continue with ChatGPT <span class="coming-soon-label">· COMING SOON</span></button>
         </div>
         <p class="muted fine-print" id="chatgptComingSoonNote">ChatGPT sign-in is planned. It will become available if OpenAI enables OAuth access for this app; this button is not active yet.</p>
       </details>
-      <div class="providers"><button class="provider" id="passkeyLogin" type="button">Sign in with your ConfigKit passkey</button></div><p class="muted fine-print">Your device or password manager stores the passkey. ConfigKit Password can save its label and account details, but not the private key.</p>
+      <div class="providers"><button class="provider" id="passkeyLogin" type="button"><span class="provider-icon passkey" aria-hidden="true">🔑</span>Sign in with your ConfigKit passkey</button></div><p class="muted fine-print">Your device or password manager stores the passkey. ConfigKit Password can save its label and account details, but not the private key.</p>
       <p class="status" id="status" role="status" aria-live="polite">Checking sign-in configuration…</p>
       <section id="emailConfirmationReminder" class="education-note" hidden aria-labelledby="email-confirmation-title">
         <h2 id="email-confirmation-title">One more step: verify your email 📧</h2>
