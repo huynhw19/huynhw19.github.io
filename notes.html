@@ -13,7 +13,7 @@
 <div class="tabs"><button data-view="all" class="active">All</button><button data-view="pinned">Pinned</button><button data-view="favorites">Starred</button><button data-view="archived">Archived</button><button data-view="trash">Trash</button></div><div class="bulkbar"><button id="select-visible">Select visible</button><button id="clear-selection">Clear</button><button id="bulk-archive">Archive selected</button><button id="bulk-trash" class="danger">Trash selected</button><button id="bulk-export">Export selected</button><small id="selection-count" class="muted">0 selected</small></div><div id="tag-cloud" class="tag-cloud"></div><div id="folder-list" class="folder-list"></div><div id="note-list" class="note-list"><div class="empty">Your notes will appear here.</div></div></aside>
 <section class="editor"><div class="editor-head"><div><strong id="editor-label">New note</strong><div id="save-state" class="save-state">Not saved yet</div></div><div class="actions"><button id="pin-note">☆ Pin</button><button id="favorite-note">☆ Star</button></div></div>
 <div class="editor-fields"><input id="note-title" maxlength="200" placeholder="Untitled note"><input id="note-folder" maxlength="80" list="folder-options" placeholder="Folder"><datalist id="folder-options"></datalist><input id="note-tags" maxlength="500" placeholder="Tags, comma separated"><select id="note-color"><option value="sage">Sage</option><option value="blue">Blue</option><option value="amber">Amber</option><option value="rose">Rose</option><option value="violet">Violet</option><option value="slate">Slate</option></select></div>
-<div class="template-tools"><select id="note-template"><option value="">Insert a template…</option><option value="meeting">Meeting notes</option><option value="project">Project brief</option><option value="journal">Daily journal</option><option value="study">Study notes</option></select><button id="insert-template">Insert</button><button id="focus-toggle">Focus mode</button></div><details class="power-tools"><summary>⚡ 50 Notes Power Tools</summary><p class="power-note">Quick writing, cleanup, planning and export tools. These tools edit the current note; normal autosave keeps your changes in sync.</p><div id="power-grid" class="power-grid"></div></details><div class="formatbar"><button data-format="bold">B</button><button data-format="italic">I</button><button data-format="strike">S̶</button><button data-format="heading">H</button><button data-format="bullet">• List</button><button data-format="checklist">☑ Tasks</button><button data-format="quote">Quote</button><button data-format="code">Code</button><button data-format="rule">—</button><button data-format="date">Date</button><button data-format="link">Link</button><button id="preview-toggle">Preview</button></div>
+<div class="template-tools"><select id="note-template"><option value="">Insert a template…</option><option value="meeting">Meeting notes</option><option value="project">Project brief</option><option value="journal">Daily journal</option><option value="study">Study notes</option></select><button id="insert-template">Insert</button><button id="focus-toggle">Focus mode</button></div><details class="power-tools"><summary>⚡ 50 Notes Power Tools</summary><p class="power-note">Quick writing, cleanup, planning and export tools. These tools edit the current note; normal autosave keeps your changes in sync.</p><div id="power-grid" class="power-grid"></div></details><details class="power-tools"><summary>🚀 25 More Notes Superpowers</summary><p class="power-note">Extra templates and text transformations for your current note.</p><div id="more-power-grid" class="power-grid"></div></details><div class="formatbar"><button data-format="bold">B</button><button data-format="italic">I</button><button data-format="strike">S̶</button><button data-format="heading">H</button><button data-format="bullet">• List</button><button data-format="checklist">☑ Tasks</button><button data-format="quote">Quote</button><button data-format="code">Code</button><button data-format="rule">—</button><button data-format="date">Date</button><button data-format="link">Link</button><button id="preview-toggle">Preview</button></div>
 <div style="flex:1"><textarea id="note-content" maxlength="100000" placeholder="Start writing… Markdown is supported. Changes save automatically."></textarea><article id="preview" class="preview hidden"></article></div>
 <div class="metrics"><span id="word-count">0 words</span><span id="char-count">0 characters</span><span id="reading-time">0 min read</span></div><div class="editor-foot"><div class="actions"><button id="save-note" class="primary">Save now</button><button id="duplicate-note">Duplicate</button><button id="copy-note">Copy Markdown</button><button id="print-note">Print</button><button id="archive-note">Archive</button><button id="delete-note" class="danger">Move to trash</button><button id="restore-note" class="hidden">Restore</button><button id="permanent-delete" class="danger hidden">Delete forever</button><button id="download-note">Download .md</button></div><small class="muted">Auto-save is on</small></div></section></section>
 <input id="import-file" class="hidden" type="file" accept=".md,.markdown,.txt,text/plain" multiple></main><footer>Notes &amp; Ideas · Your notes are stored as text in your private Supabase database. Preview escapes HTML and only permits safe HTTP(S) and email links. Export notes for an offline backup.</footer>
@@ -128,6 +128,49 @@ else if(k==='download'){const blob=new Blob([el.value],{type:'text/plain;charset
 else if(k==='copytitle'){await navigator.clipboard.writeText($('note-title').value);status('Note title copied')}
 else if(k==='clearformat')replaceText((sel||el.value).replace(/[*_~#>]/g,''));
 }catch(err){status(err.message||'Tool could not run',true)}
+};
+
+
+const moreTools=[
+['Sentence case','sentence'],['Capitalize every word','capitalize'],['Sort paragraphs','sortpara'],['Remove extra spaces','spaces'],['Convert lines to bullets','bullets'],['Convert lines to checklist','checks'],['Indent selected lines','indent'],['Outdent selected lines','outdent'],['Prefix each line','prefix'],['Suffix each line','suffix'],
+['Duplicate selected line','dupline'],['Quote each selected line','quote-lines'],['Extract headings','headings'],['Insert character count','charcount'],['Insert paragraph count','paracount'],['Insert page break','pagebreak'],['Sprint retrospective','retro'],['Presentation outline','slides'],['Revision planner','revision'],['Recipe notes','recipe'],
+['Travel planner','travel'],['Release notes','release'],['Glossary template','glossary'],['Habit tracker','habit'],['Email draft template','email']
+];
+const mpg=$('more-power-grid');
+mpg.innerHTML=moreTools.map(([label,key])=>'<button type="button" data-more="'+key+'">'+esc(label)+'</button>').join('');
+const moreTemplates={
+retro:"## Sprint retrospective\n### What went well?\n- \n### What could improve?\n- \n### Actions for next sprint\n- [ ] ",
+slides:"## Presentation outline\n### 1. Opening\n\n### 2. Main idea\n\n### 3. Supporting points\n- \n### 4. Examples\n\n### 5. Conclusion\n",
+revision:"## Revision planner\n| Topic | Confidence | Review date |\n| --- | --- | --- |\n| | | |\n### Practice tasks\n- [ ] ",
+recipe:"## Recipe notes\n**Recipe:** \n**Preparation time:** \n**Ingredients**\n- \n**Steps**\n1. \n**Notes:** ",
+travel:"## Travel planner\n**Destination:** \n**Dates:** \n### Places to visit\n- \n### Things to pack\n- [ ] \n### Schedule\n| Day | Plan |\n| --- | --- |\n| | |",
+release:"## Release notes\n### New\n- \n### Improved\n- \n### Fixed\n- ",
+glossary:"## Glossary\n| Term | Definition | Example |\n| --- | --- | --- |\n| | | |",
+habit:"## Habit tracker\n| Habit | Mon | Tue | Wed | Thu | Fri | Sat | Sun |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| | | | | | | | |",
+email:"## Email draft\n**To:** \n**Subject:** \n\nHello,\n\n\n\nKind regards,\n"
+};
+function transformSelected(fn){const el=$('note-content'),a=el.selectionStart,b=el.selectionEnd,whole=el.value,part=whole.slice(a,b)||whole;const result=fn(part);if(a!==b)el.setRangeText(result,a,b,'select');else el.value=result;el.focus();changed()}
+mpg.onclick=e=>{
+const b=e.target.closest('[data-more]');if(!b)return;const k=b.dataset.more,el=$('note-content');
+try{
+if(moreTemplates[k]){insertText((el.value?"\n\n":"")+moreTemplates[k]);return}
+if(k==='sentence')transformSelected(s=>s.toLowerCase().replace(/(^\s*[a-z]|[.!?]\s+[a-z])/g,m=>m.toUpperCase()));
+else if(k==='capitalize')transformSelected(s=>s.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()));
+else if(k==='sortpara')transformSelected(s=>s.split(/\n\s*\n/).sort((a,b)=>a.localeCompare(b)).join('\n\n'));
+else if(k==='spaces')transformSelected(s=>s.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim());
+else if(k==='bullets')transformSelected(s=>s.split('\n').map(x=>x.trim()?'- '+x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,''):'').join('\n'));
+else if(k==='checks')transformSelected(s=>s.split('\n').map(x=>x.trim()?'- [ ] '+x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,''):'').join('\n'));
+else if(k==='indent')transformSelected(s=>s.split('\n').map(x=>'  '+x).join('\n'));
+else if(k==='outdent')transformSelected(s=>s.split('\n').map(x=>x.replace(/^(?: {1,4}|\t)/,'')).join('\n'));
+else if(k==='prefix'){const p=prompt('Text to add to the start of each line:');if(p!==null)transformSelected(s=>s.split('\n').map(x=>p+x).join('\n'))}
+else if(k==='suffix'){const p=prompt('Text to add to the end of each line:');if(p!==null)transformSelected(s=>s.split('\n').map(x=>x+p).join('\n'))}
+else if(k==='dupline')transformSelected(s=>s.split('\n').map(x=>x+'\n'+x).join('\n'));
+else if(k==='quote-lines')transformSelected(s=>s.split('\n').map(x=>'> '+x).join('\n'));
+else if(k==='headings'){const hs=[...el.value.matchAll(/^#{1,6}\s+(.+)$/gm)].map(m=>'- '+m[1]);insertText(hs.length?'## Outline\n'+hs.join('\n'):'No headings found.')}
+else if(k==='charcount')insertText('Characters: '+el.value.length);
+else if(k==='paracount')insertText('Paragraphs: '+el.value.split(/\n\s*\n/).filter(x=>x.trim()).length);
+else if(k==='pagebreak')insertText('\n\n---\n\n<div style="break-after:page"></div>\n\n---\n\n');
+}catch(err){status(err.message||'Could not apply tool',true)}
 };
 
 async function start(){if(!db){status('Supabase could not be initialized.',true);$('login-panel').classList.remove('hidden');return}const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user;if(!user){$('login-panel').classList.remove('hidden');status('Sign in to access your notes');return}$('app').classList.remove('hidden');status('Loading notes…');await refresh();status(notes.length+' notes synced');const n=notes.find(x=>!x.deleted_at&&!x.is_archived)||notes[0];setEditor(n||null);db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'){user=null;notes=[];$('app').classList.add('hidden');$('login-panel').classList.remove('hidden');status('Signed out')}else if(event==='SIGNED_IN'&&s?.user){user=s.user;start().catch(e=>status(e.message,true))}})}
