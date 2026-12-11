@@ -60,7 +60,14 @@
 </div>
 <article class="item-card" style="margin-top:.8rem">
 <div class="toolbar"><h3 style="margin:0">Supabase Error Log</h3><button type="button" id="refresh-error-log">Refresh errors</button></div>
-<p class="small muted">Automatically loaded recent Supabase errors, including Edge Function runtime errors and failed Edge Function requests (last 24 hours, up to 50 entries). This refreshes when the owner console loads or you select Refresh errors. Use Remove error to hide an entry from this ConfigKit view on this device; the original Supabase log is not deleted.</p>
+<p class="small muted">Recent matching log entries from the last 24 hours (up to 50). Group repeats, filter by service/severity, expand details and mark groups reviewed. Review markers and dismissed items are stored only on this device; original Supabase logs are never changed.</p>
+<div class="toolbar">
+<input id="error-inspector-search" type="search" placeholder="Search error messages…">
+<select id="error-inspector-service" aria-label="Filter by service"><option value="">All services</option></select>
+<select id="error-inspector-severity" aria-label="Filter by severity"><option value="">All severity</option><option value="error">Errors</option><option value="warning">Warnings</option><option value="info">Other</option></select>
+<label class="small"><input id="error-inspector-group" type="checkbox" checked style="width:auto"> Group repeated errors</label>
+</div>
+<div id="error-inspector-summary" class="small muted"></div>
 <div id="error-log-list" class="empty">Connect the Management API to load recent errors.</div>
 </article>
 <article class="item-card" style="margin-top:.8rem">
@@ -559,37 +566,58 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       throw error;
     }
   }
+  let inspectorErrors=[];
+  const REVIEWED_ERRORS_KEY="configkit-supabase-reviewed-error-groups-v1";
+  const reviewedErrorGroups=()=>{try{return new Set(JSON.parse(localStorage.getItem(REVIEWED_ERRORS_KEY)||"[]"));}catch{return new Set();}};
+  const saveReviewedErrorGroups=set=>{try{localStorage.setItem(REVIEWED_ERRORS_KEY,JSON.stringify([...set].slice(-500)));}catch{}};
+  const severityForError=item=>{
+    const msg=String(item.event_message||"").toLowerCase();
+    if(/fatal|panic|exception|error|failed|failure|denied|timeout/.test(msg))return "error";
+    if(/warn|retry|throttl|rate.?limit|deprecated/.test(msg))return "warning";
+    return "info";
+  };
+  const errorGroupKey=item=>String(item.source||"unknown")+"|"+String(item.event_message||"").toLowerCase().replace(/\\s+/g," ").trim();
+  function renderErrorInspector(){
+    const root=$("error-log-list");if(!root)return;root.replaceChildren();
+    const dismissed=dismissedErrors(),reviewed=reviewedErrorGroups();
+    const search=$("error-inspector-search").value.trim().toLowerCase();
+    const service=$("error-inspector-service").value,severity=$("error-inspector-severity").value;
+    const grouped=$("error-inspector-group").checked;
+    const filtered=inspectorErrors.filter(item=>!dismissed.has(errorKey(item))&&(!service||item.source===service)&&(!severity||severityForError(item)===severity)&&(!search||String(item.event_message||"").toLowerCase().includes(search)||String(item.source||"").toLowerCase().includes(search)));
+    const groups=new Map();
+    filtered.forEach(item=>{const key=grouped?errorGroupKey(item):errorKey(item);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);});
+    const records=[...groups.entries()].map(([key,items])=>({key,items,latest:items.reduce((a,b)=>String(a.timestamp||"")>String(b.timestamp||"")?a:b),severity:items.reduce((best,item)=>({info:0,warning:1,error:2}[severityForError(item)]>({info:0,warning:1,error:2}[best])?severityForError(item):best),"info")}));
+    records.sort((a,b)=>String(b.latest.timestamp||"").localeCompare(String(a.latest.timestamp||"")));
+    $("error-inspector-summary").textContent=filtered.length+" entries · "+records.length+" "+(grouped?"groups":"rows")+" · "+records.filter(x=>reviewed.has(x.key)).length+" reviewed";
+    if(!records.length){root.append(node("div",inspectorErrors.length?"No errors match these filters.":"No matching error messages were returned in the last 24 hours.","empty"));return;}
+    const wrap=node("div",undefined,"cards");
+    records.forEach(record=>{
+      const card=node("article",undefined,"item-card"),top=node("div",undefined,"toolbar");
+      const label=node("span",record.severity.toUpperCase(),"health-state "+(record.severity==="error"?"warning":record.severity==="warning"?"unknown":"healthy"));
+      const count=node("span",record.items.length+" occurrence"+(record.items.length===1?"":"s"),"pill");
+      const source=node("strong",record.latest.source||"Unknown service");
+      top.append(label,count,source);card.append(top);
+      card.append(node("p",record.latest.event_message||"No message","mono"));
+      card.append(node("p","Latest: "+(record.latest.timestamp?new Date(record.latest.timestamp).toLocaleString():"—"),"small muted"));
+      const actions=node("div",undefined,"actions"),review=node("button",reviewed.has(record.key)?"Mark unreviewed":"Mark reviewed"),details=node("button","Show occurrences"),remove=node("button","Hide group");
+      review.addEventListener("click",()=>{const next=reviewedErrorGroups();if(next.has(record.key))next.delete(record.key);else next.add(record.key);saveReviewedErrorGroups(next);renderErrorInspector();});
+      const detail=node("div",undefined,"small");detail.hidden=true;
+      details.addEventListener("click",()=>{detail.hidden=!detail.hidden;details.textContent=detail.hidden?"Show occurrences":"Hide occurrences";});
+      record.items.forEach(item=>{const row=node("p",(item.timestamp?new Date(item.timestamp).toLocaleString():"—")+" · "+(item.event_message||"No message"),"mono");detail.append(row);});
+      remove.addEventListener("click",()=>{const next=dismissedErrors();record.items.forEach(item=>next.add(errorKey(item)));saveDismissedErrors(next);renderErrorInspector();});
+      actions.append(review,details,remove);card.append(actions,detail);wrap.append(card);
+    });
+    root.append(wrap);
+  }
   async function loadErrorLogs(){
-    const root=$("error-log-list");
-    root.replaceChildren(node("div","Loading recent Supabase errors…","empty"));
+    const root=$("error-log-list");root.replaceChildren(node("div","Loading recent Supabase errors…","empty"));
     try{
-      const r=await call("error_logs"),items=Array.isArray(r.logs)?r.logs:[];
-      root.replaceChildren();
-      const dismissed=dismissedErrors();
-      const visible=items.filter(item=>!dismissed.has(errorKey(item)));
-      if(!visible.length){root.append(node("div",items.length?"No visible errors. Removed entries are hidden on this device; the original Supabase logs remain unchanged.":"No matching error messages were returned in the last 24 hours. This does not guarantee that every service emitted logs during that window.","empty"));return;}
-      const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
-      ["Time","Service","Error message","Action"].forEach(label=>hr.append(node("th",label)));
-      head.append(hr);table.append(head);const body=node("tbody");
-      visible.forEach(item=>{
-        const tr=node("tr");
-        const time=node("td",item.timestamp?new Date(item.timestamp).toLocaleString():"—");
-        const source=node("td",item.source||"—");
-        const message=node("td",item.event_message||"No message");
-        message.className="mono";
-        const action=node("td"),dismiss=node("button","Remove error");dismiss.type="button";
-        dismiss.addEventListener("click",()=>{
-          const next=dismissedErrors();next.add(errorKey(item));saveDismissedErrors(next);tr.remove();
-          if(!body.children.length)root.replaceChildren(node("div","No visible errors. Removed entries are hidden on this device; the original Supabase logs remain unchanged.","empty"));
-        });
-        action.append(dismiss);tr.append(time,source,message,action);body.append(tr);
-      });
-      table.append(body);wrap.append(table);root.append(wrap);
-      if(items.length!==visible.length){const note=node("p",(items.length-visible.length)+" removed error(s) hidden on this device.","small muted");root.append(note);}
-    }catch(error){
-      root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
-      throw error;
-    }
+      const r=await call("error_logs");inspectorErrors=Array.isArray(r.logs)?r.logs:[];
+      const select=$("error-inspector-service"),current=select.value;select.replaceChildren(new Option("All services",""));
+      [...new Set(inspectorErrors.map(x=>String(x.source||"unknown")))].sort().forEach(source=>select.add(new Option(source,source)));
+      select.value=[...select.options].some(x=>x.value===current)?current:"";
+      renderErrorInspector();
+    }catch(error){root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));throw error;}
   }
   async function loadAuthErrorLogs(){
     const root=$("auth-error-log-list");
@@ -1220,6 +1248,10 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("vault-clear").addEventListener("click",()=>{["vault-secret-name","vault-secret-value","vault-secret-description"].forEach(id=>$(id).value="");$("vault-secret-value").type="password";$("vault-toggle-value").textContent="Show value";});
   $("refresh-overview").addEventListener("click",async()=>{const btn=$("refresh-overview");btn.disabled=true;try{await loadProjectOverview();status("Project status and details refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("refresh-error-log").addEventListener("click",async()=>{const btn=$("refresh-error-log");btn.disabled=true;try{await loadErrorLogs();status("Supabase error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
+  $("error-inspector-search").addEventListener("input",renderErrorInspector);
+  $("error-inspector-service").addEventListener("change",renderErrorInspector);
+  $("error-inspector-severity").addEventListener("change",renderErrorInspector);
+  $("error-inspector-group").addEventListener("change",renderErrorInspector);
   $("refresh-auth-error-log").addEventListener("click",async()=>{const btn=$("refresh-auth-error-log");btn.disabled=true;try{await loadAuthErrorLogs();status("Authentication error log refreshed.");}catch(e){status(e.message,"warn");}finally{btn.disabled=false;}});
   $("remove-token").addEventListener("click",async()=>{if(!confirm("Remove the saved Management API token from Supabase Vault?"))return;try{await call("remove_management_token");connected=false;$("connect-panel").hidden=false;$("connection-details").textContent="Management API is disconnected.";status("Saved token removed.");}catch(e){status(e.message,"error");}});
   $("refresh-users").addEventListener("click",()=>loadUsers().then(()=>status("Users refreshed.")).catch(e=>status(e.message,"error")));
