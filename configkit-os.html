@@ -94,7 +94,8 @@ function renderApps(){
  installed.forEach(app=>{const a=document.createElement('a');a.className='app';a.dataset.installedApp=app.id;a.href='configkit-os-app.html?id='+encodeURIComponent(app.id);a.innerHTML='<span class="app-icon"></span><span></span>';a.querySelector('.app-icon').textContent=app.icon||'📦';a.querySelector('span:last-child').textContent=app.name||'Installed app';$('apps').append(a)});
  document.querySelectorAll('#apps .app').forEach(a=>{const url=a.getAttribute('href');a.classList.toggle('hidden-app',osState.hidden_apps.includes(url))});
  const manager=[...appNames,...installed.map(a=>({name:a.name,url:'configkit-os-app.html?id='+encodeURIComponent(a.id),icon:a.icon||'📦'}))];
- $('app-manager').innerHTML=manager.map(a=>'<div class="manage-app"><span>'+a.icon+' '+a.name+'</span><button data-toggle-app="'+a.url+'">'+(osState.hidden_apps.includes(a.url)?'Show':'Hide')+'</button></div>').join('');
+ const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ $('app-manager').innerHTML=manager.map(a=>'<div class="manage-app"><span>'+clean(a.icon)+' '+clean(a.name)+'</span><button data-toggle-app="'+a.url+'">'+(osState.hidden_apps.includes(a.url)?'Show':'Hide')+'</button></div>').join('');
  $('app-manager').querySelectorAll('[data-toggle-app]').forEach(b=>b.onclick=()=>{const url=b.dataset.toggleApp;osState.hidden_apps=osState.hidden_apps.includes(url)?osState.hidden_apps.filter(x=>x!==url):[...osState.hidden_apps,url];renderApps()});
 }
 function renderNotices(){const list=$('notification-list');list.innerHTML=osState.notifications.length?osState.notifications.slice().reverse().map(n=>'<div class="notice"><strong>'+String(n.title).replace(/[<>]/g,'')+'</strong><div>'+String(n.body).replace(/[<>]/g,'')+'</div><small>'+new Date(n.at).toLocaleString()+'</small></div>').join(''):'<div class="notice">You are all caught up. No notifications.</div>'}
