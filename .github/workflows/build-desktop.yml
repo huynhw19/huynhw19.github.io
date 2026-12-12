@@ -51,12 +51,7 @@ jobs:
       - name: Verify installer output
         shell: bash
         run: |
-          test -d release
-          find release -maxdepth 1 -type f -print
-          if ! find release -maxdepth 1 -type f | grep -E '\\.(exe|dmg|AppImage)$'; then
-            echo "No expected installer artifact was generated."
-            exit 1
-          fi
+          node -e "const fs=require('node:fs'); const files=fs.readdirSync('release').filter(f=>/\\.(exe|dmg|AppImage)$/i.test(f)); console.log(files); if(files.length===0){console.error('No expected installer artifact was generated.'); process.exit(1);}"
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
