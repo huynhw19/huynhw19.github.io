@@ -8,6 +8,32 @@
   const defaults = {mode:'countdown',duration:300,work:1500,rest:300,rounds:4,autoNext:true,sound:true,soundId:'chime-01',notify:false,theme:'forest',label:'Focus session'};
   let state = {...defaults}, remaining = 300, elapsed = 0, running = false, interval = null, endAt = 0, round = 1, phase = 'work', startedAt = 0, sessionStartedAt = 0;
   let db = null, user = null, presets = [], history = [], audioContext = null;
+  let noiseStream=null,noiseContext=null,noiseAnalyser=null,noiseFrame=0,noiseData=null;
+  const stopNoiseMeter = (message='Listening stopped') => {
+    if(noiseFrame)cancelAnimationFrame(noiseFrame);noiseFrame=0;
+    if(noiseStream){noiseStream.getTracks().forEach(track=>track.stop());noiseStream=null;}
+    if(noiseContext){noiseContext.close().catch(()=>{});noiseContext=null;}
+    noiseAnalyser=null;noiseData=null;
+    const button=$('timer-noise-start');if(button)button.textContent='Start listening 👂';
+    const level=$('timer-noise-level');if(level)level.textContent=message;
+  };
+  const startNoiseMeter = async () => {
+    if(noiseStream){stopNoiseMeter();return;}
+    if(!navigator.mediaDevices?.getUserMedia){$('timer-noise-level').textContent='Microphone access is unavailable in this browser.';return;}
+    $('timer-noise-start').disabled=true;$('timer-noise-level').textContent='Requesting microphone permission…';
+    try{
+      noiseStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)throw new Error('Audio analysis is not supported by this browser.');
+      noiseContext=new AudioContextClass();await noiseContext.resume();
+      noiseAnalyser=noiseContext.createAnalyser();noiseAnalyser.fftSize=1024;noiseAnalyser.smoothingTimeConstant=.72;
+      noiseContext.createMediaStreamSource(noiseStream).connect(noiseAnalyser);noiseData=new Uint8Array(noiseAnalyser.fftSize);
+      $('timer-noise-start').textContent='Stop listening';$('timer-noise-level').textContent='Listening to room sound…';
+      const draw=()=>{if(!noiseAnalyser)return;noiseAnalyser.getByteTimeDomainData(noiseData);let sum=0;for(let i=0;i<noiseData.length;i++){const v=(noiseData[i]-128)/128;sum+=v*v;}const rms=Math.sqrt(sum/noiseData.length);const percent=Math.max(0,Math.min(100,Math.round(rms*360)));$('timer-noise-fill').style.width=percent+'%';$('timer-noise-percent').textContent=percent+'%';$('timer-noise-level').textContent=percent<12?'Very quiet':percent<32?'Quiet':percent<58?'Moderate sound':percent<80?'Loud room':'Very loud room';$('timer-noise-meter').setAttribute('aria-valuenow',String(percent));noiseFrame=requestAnimationFrame(draw);};draw();
+    }catch(error){stopNoiseMeter('Could not start microphone: '+(error.name==='NotAllowedError'?'permission was not granted':error.message||'try again'));}
+    finally{$('timer-noise-start').disabled=false;}
+  };
+
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number(n)||0));
   const fmt = seconds => {
@@ -124,7 +150,7 @@
   };
   const stopLoop = () => { if(interval) clearInterval(interval); interval=null; running=false; };
   const finishSession = async completed => {
-    stopLoop(); beep(); notify(completed?'Timer completed':'Timer stopped');
+    stopLoop(); stopNoiseMeter('Timer finished · listening stopped'); beep(); notify(completed?'Timer completed':'Timer stopped');
     const item={label:state.label||'Timer session',mode:state.mode,planned_seconds:state.duration,elapsed_seconds:Math.max(0,elapsed),completed,completed_at:new Date().toISOString()};
     history.unshift(item);history=history.slice(0,100);saveLocal();renderHistory();
     if(user&&db){const {error}=await db.from('configkit_timer_history').insert({user_id:user.id,...item});if(error)say('Timer finished. Cloud history could not sync: '+error.message,true);else say(completed?'Session complete — saved to your account.':'Session saved to your account.');}
@@ -162,7 +188,7 @@
     running=true;startedAt=startedAt||Date.now();interval=setInterval(tick,200);say('Timer running. You can pause at any time.');updateDisplay();
   };
   const reset = () => {
-    stopLoop();round=1;phase='work';elapsed=0;startedAt=0;sessionStartedAt=0;remaining=state.mode==='stopwatch'?0:state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration;
+    stopLoop();stopNoiseMeter('Timer reset · listening stopped');round=1;phase='work';elapsed=0;startedAt=0;sessionStartedAt=0;remaining=state.mode==='stopwatch'?0:state.mode==='pomodoro'||state.mode==='interval'?state.work:state.duration;
     updateDisplay();say('Timer reset.');
   };
   const setMode = mode => {
@@ -214,6 +240,8 @@
     }catch(error){$('timer-account').textContent='Signed in · cloud sync unavailable';say('Timer is still usable. Cloud sync could not start: '+error.message,true);}
   };
   $('timer-start').addEventListener('click',start);
+  $('timer-noise-start').addEventListener('click',startNoiseMeter);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&noiseStream)stopNoiseMeter('Paused while this tab is hidden.');});
   $('timer-sound-search').addEventListener('input',()=>{soundLimit=30;renderSoundLibrary();});
   $('timer-sound-more').addEventListener('click',()=>{soundLimit+=30;renderSoundLibrary();});
   $('timer-sound-results').addEventListener('click',async e=>{const preview=e.target.closest('[data-sound-preview]'),select=e.target.closest('[data-sound-select]');if(preview){await playSound(preview.dataset.soundPreview);return;}if(select){state.soundId=select.dataset.soundSelect;saveLocal();renderSoundLibrary();say('Timer sound set to '+soundById(state.soundId).name+'.');}});
