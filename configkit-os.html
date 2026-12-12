@@ -80,6 +80,7 @@ async function init(){if(!client){$('user-label').textContent='Sign-in required'
 $('open-setup').addEventListener('click',openSetup);$('setup-again').addEventListener('click',openSetup);$('cancel-setup').addEventListener('click',()=>{$('setup-modal').classList.remove('open')});$('back-step').addEventListener('click',()=>showStep(Math.max(1,step-1)));$('next-step').addEventListener('click',async()=>{if(step===1){readForm();showStep(2);return}if(step===2){readForm();showStep(3);return}readForm();if(await save())$('setup-modal').classList.remove('open')});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>openWindow(b.dataset.go,b.textContent.trim())));
 $('apps').addEventListener('click',e=>{const a=e.target.closest('a.app');if(!a)return;e.preventDefault();openWindow(a.getAttribute('href'),a.innerText.trim())});
+document.querySelector('.dock').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();openWindow(a.getAttribute('href'),a.title||a.innerText.trim())});
 init().then(()=>{if(prefs.accent){const a={mint:'#8be3ac',blue:'#83caff',violet:'#c4a2ff',amber:'#ffd27d'};document.documentElement.style.setProperty('--mint',a[prefs.accent]||a.mint)}if(prefs.grid_density==='compact')$('apps').style.gap='6px';renderApps();renderNotices()});
 
 // ConfigKit OS desktop shell: windows, notifications, app visibility and quick settings.
@@ -120,7 +121,7 @@ const accents={mint:'#8be3ac',blue:'#83caff',violet:'#c4a2ff',amber:'#ffd27d'};
 $('accent-choice').onchange=async e=>{prefs.accent=e.target.value;document.documentElement.style.setProperty('--mint',accents[prefs.accent]);await persistOS();notify('Appearance updated','Your desktop accent has changed.')};
 $('grid-density').onchange=async e=>{prefs.grid_density=e.target.value;$('apps').style.gap=e.target.value==='compact'?'6px':'11px';await persistOS()};
 renderApps();renderNotices();
-window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='configkit-os-close'){$('window-layer').innerHTML='';$('window-layer').style.display='none'}if(event.data.type==='configkit-os-launch'){const app=(prefs.installed_apps||[]).find(x=>x.id===event.data.id);if(app)openWindow('configkit-os-app.html?id='+encodeURIComponent(app.id),app.name)}});
+window.addEventListener('message',async event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='configkit-os-close'){$('window-layer').innerHTML='';$('window-layer').style.display='none'}if(event.data.type==='configkit-os-launch'){const app=(prefs.installed_apps||[]).find(x=>x.id===event.data.id);if(app)openWindow('configkit-os-app.html?id='+encodeURIComponent(app.id),app.name)}if(event.data.type==='configkit-os-refresh'){const {data,error}=await client.from('configkit_os_preferences').select('preferences').eq('user_id',user.id).maybeSingle();if(!error&&data?.preferences){prefs={...prefs,...data.preferences};renderApps()}}});
 
 })();
 </script></body></html>
