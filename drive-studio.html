@@ -352,29 +352,29 @@ function toolkitTemplate(type){
   const cells=t==='budget'?[['Category','Planned','Actual','Difference'],['Housing','0','0','=B2-C2'],['Food','0','0','=B3-C3'],['Transport','0','0','=B4-C4'],['Other','0','0','=B5-C5'],['TOTAL','=SUM(B2:B5)','=SUM(C2:C5)','=B6-C6']]:[['Task','Owner','Status','Due date'],['Plan project','','Not started',''],['Work on task 1','','Not started',''],['Review progress','','Not started','']];
   doc.content={cells,images:[]};
  }else if(type==='presentation'){
-  doc.content={theme:'forest',show_numbers:true,slides:[{title:'Project overview',body:'Purpose and key message',layout:'title',notes:'Introduce the topic.'},{title:'Agenda',body:'Background\\nGoals\\nNext steps',layout:'bullets',notes:''},{title:'Key information',body:'Add your main points here.',layout:'section',notes:''},{title:'Next steps',body:'Action · Owner · Due date',layout:'split',notes:''}]};
+  doc.content={theme:'forest',show_numbers:true,slides:[{title:'Project overview',body:'Purpose and key message',layout:'title',notes:'Introduce the topic.'},{title:'Agenda',body:'Background\nGoals\nNext steps',layout:'bullets',notes:''},{title:'Key information',body:'Add your main points here.',layout:'section',notes:''},{title:'Next steps',body:'Action · Owner · Due date',layout:'split',notes:''}]};
  }else{
   const templates={
-   project:'# Project plan\\n\\nDate: '+stamp+'\\n\\n## Goal\\nWhat are we trying to achieve?\\n\\n## Tasks\\n- [ ] Task 1\\n- [ ] Task 2\\n- [ ] Review\\n\\n## Timeline\\n\\n## Notes and decisions\\n',
-   meeting:'# Meeting notes\\n\\nDate: '+stamp+'\\nAttendees: \\n\\n## Agenda\\n1. \\n2. \\n\\n## Discussion\\n\\n## Decisions\\n\\n## Action items\\n- [ ] Action — owner — due date\\n',
-   study:'# Study notes\\n\\nTopic: \\nDate: '+stamp+'\\n\\n## Learning goals\\n\\n## Key terms\\n\\n## Explanation\\n\\n## Examples\\n\\n## Questions to review\\n- '
+   project:'# Project plan\n\nDate: '+stamp+'\n\n## Goal\nWhat are we trying to achieve?\n\n## Tasks\n- [ ] Task 1\n- [ ] Task 2\n- [ ] Review\n\n## Timeline\n\n## Notes and decisions\n',
+   meeting:'# Meeting notes\n\nDate: '+stamp+'\nAttendees: \n\n## Agenda\n1. \n2. \n\n## Discussion\n\n## Decisions\n\n## Action items\n- [ ] Action — owner — due date\n',
+   study:'# Study notes\n\nTopic: \nDate: '+stamp+'\n\n## Learning goals\n\n## Key terms\n\n## Explanation\n\n## Examples\n\n## Questions to review\n- '
   };
   doc.content={text:templates[t]||templates.project,images:[]};
  }
  render();changed();toolkitOutput('Template inserted. Your changes are marked unsaved and will sync through Save now / autosave.');
 }
 function toolkitInsights(){
- const c=read(),type=doc.document_type;let out='File: '+doc.title+'\\nType: '+type+'\\n';
- if(type==='spreadsheet'){const rows=c.cells||[],filled=rows.reduce((n,r)=>n+r.filter(v=>String(v).trim()).length,0),formulas=rows.flat().filter(v=>String(v).startsWith('=')).length;out+='Rows: '+rows.length+'\\nColumns: '+Math.max(0,...rows.map(r=>r.length))+'\\nFilled cells: '+filled+'\\nFormula cells: '+formulas+'\\nImages: '+(c.images||[]).length;}
- else if(type==='presentation'){const slides=c.slides||[];out+='Slides: '+slides.length+'\\nWords: '+slides.reduce((n,x)=>n+((x.title+' '+x.body).trim().match(/\\S+/g)||[]).length,0)+'\\nSpeaker notes: '+slides.filter(x=>x.notes?.trim()).length+'\\nSlides with images: '+slides.filter(x=>x.image_url).length;}
- else{const textValue=c.text||'',words=textValue.trim()?textValue.trim().split(/\\s+/).length:0;out+='Words: '+words+'\\nCharacters: '+textValue.length+'\\nLines: '+(textValue?textValue.split('\\n').length:0)+'\\nImages: '+(c.images||[]).length;}
+ const c=read(),type=doc.document_type;let out='File: '+doc.title+'\nType: '+type+'\n';
+ if(type==='spreadsheet'){const rows=c.cells||[],filled=rows.reduce((n,r)=>n+r.filter(v=>String(v).trim()).length,0),formulas=rows.flat().filter(v=>String(v).startsWith('=')).length;out+='Rows: '+rows.length+'\nColumns: '+Math.max(0,...rows.map(r=>r.length))+'\nFilled cells: '+filled+'\nFormula cells: '+formulas+'\nImages: '+(c.images||[]).length;}
+ else if(type==='presentation'){const slides=c.slides||[];out+='Slides: '+slides.length+'\nWords: '+slides.reduce((n,x)=>n+((x.title+' '+x.body).trim().match(/\S+/g)||[]).length,0)+'\nSpeaker notes: '+slides.filter(x=>x.notes?.trim()).length+'\nSlides with images: '+slides.filter(x=>x.image_url).length;}
+ else{const textValue=c.text||'',words=textValue.trim()?textValue.trim().split(/\s+/).length:0;out+='Words: '+words+'\nCharacters: '+textValue.length+'\nLines: '+(textValue?textValue.split('\n').length:0)+'\nImages: '+(c.images||[]).length;}
  toolkitOutput(out);
 }
 function toolkitOutline(){
  const c=read(),type=doc.document_type;let outline='';
- if(type==='spreadsheet'){const rows=c.cells||[];outline='Spreadsheet structure\\n'+(rows[0]||[]).map((x,i)=>colName(i)+': '+(x||'(untitled column)')).join('\\n');}
- else if(type==='presentation'){outline=(c.slides||[]).map((x,i)=>(i+1)+'. '+(x.title||'(Untitled slide)')+(x.body?'\\n   '+x.body.split('\\n').slice(0,2).join(' / '):'')).join('\\n');}
- else{const lines=(c.text||'').split('\\n');outline=lines.filter(x=>/^#{1,3}\\s+/.test(x)).map(x=>x.trim()).join('\\n')||'No Markdown headings found. Add headings beginning with # to build a structured outline.';}
+ if(type==='spreadsheet'){const rows=c.cells||[];outline='Spreadsheet structure\n'+(rows[0]||[]).map((x,i)=>colName(i)+': '+(x||'(untitled column)')).join('\n');}
+ else if(type==='presentation'){outline=(c.slides||[]).map((x,i)=>(i+1)+'. '+(x.title||'(Untitled slide)')+(x.body?'\n   '+x.body.split('\n').slice(0,2).join(' / '):'')).join('\n');}
+ else{const lines=(c.text||'').split('\n');outline=lines.filter(x=>/^#{1,3}\s+/.test(x)).map(x=>x.trim()).join('\n')||'No Markdown headings found. Add headings beginning with # to build a structured outline.';}
  toolkitOutput(outline||'This file does not have outline content yet.');
 }
 async function toolkitCheckpoint(){
@@ -394,7 +394,7 @@ async function toolkitCompare(){
   const {data,error}=await db.from('drive_document_versions').select('version_number,created_at,content').eq('document_id',id).order('version_number',{ascending:false}).limit(1);if(error)throw error;
   if(!data?.length)return toolkitOutput('There is no previous version to compare yet. Save a checkpoint first.');
   const current=read(),previous=data[0].content||{},same=JSON.stringify(current)===JSON.stringify(previous);
-  toolkitOutput('Compared with version '+data[0].version_number+' ('+new Date(data[0].created_at).toLocaleString()+').\\n'+(same?'No content differences detected.':'The current editor content differs from that saved version.')+'\\nThis is a whole-file comparison, not a word-by-word diff.');
+  toolkitOutput('Compared with version '+data[0].version_number+' ('+new Date(data[0].created_at).toLocaleString()+').\n'+(same?'No content differences detected.':'The current editor content differs from that saved version.')+'\nThis is a whole-file comparison, not a word-by-word diff.');
  }catch(e){toolkitOutput('Comparison unavailable: '+e.message)}finally{b.disabled=false}
 }
 async function toolkitIntegrity(){
@@ -404,7 +404,7 @@ async function toolkitIntegrity(){
   const payload=JSON.stringify({document_id:id,document_type:doc.document_type,title:doc.title,content:read()});
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
   const hex=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
-  toolkitOutput('SHA-256 content fingerprint\\n'+hex+'\\nGenerated locally in this browser. Re-run after edits to compare fingerprints. This is an integrity fingerprint, not encryption or proof of server-side authenticity.');
+  toolkitOutput('SHA-256 content fingerprint\n'+hex+'\nGenerated locally in this browser. Re-run after edits to compare fingerprints. This is an integrity fingerprint, not encryption or proof of server-side authenticity.');
  }catch(e){toolkitOutput('Fingerprint unavailable: '+e.message)}finally{b.disabled=false}
 }
 $('studio-apply-template').onclick=()=>toolkitTemplate(doc.document_type);
@@ -414,7 +414,8 @@ $('studio-checkpoint').onclick=toolkitCheckpoint;
 $('studio-compare').onclick=toolkitCompare;
 $('studio-integrity').onclick=toolkitIntegrity;
 $('studio-portable').onclick=()=>{try{saveToDevice();toolkitOutput('Portable ConfigKit JSON copy exported. Keep it somewhere private.')}catch(e){toolkitOutput(e.message)}};
-\nfunction connectRealtime(){
+\n
+function connectRealtime(){
  if(channel)db.removeChannel(channel);
  channel=db.channel('drive-doc:'+id,{config:{private:true,presence:{key:user.id}}})
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'drive_documents',filter:'id=eq.'+id},payload=>{
