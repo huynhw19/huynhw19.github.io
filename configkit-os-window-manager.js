@@ -92,7 +92,7 @@ function open(url,title,icon){
  focus(w);remember(canonical,label,glyph);
 }
 function cycle(){const list=wins().filter(w=>w.dataset.min!=='1');if(list.length<2)return;const i=list.findIndex(w=>w.dataset.id===active);focus(list[(i+1)%list.length])}
-document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const isLauncher=!!a.closest('#apps,.dock'),app=findApp(a.href);if(!isLauncher&&!app)return;e.preventDefault();e.stopImmediatePropagation();const app=findApp(a.href);open(a.getAttribute('href'),a.innerText.trim()||app?.name,app?.icon)},true);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const isLauncher=!!a.closest('#apps,.dock'),app=findApp(a.href);if(!isLauncher&&!app)return;e.preventDefault();e.stopImmediatePropagation();open(a.getAttribute('href'),a.innerText.trim()||app?.name,app?.icon)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const app=findApp(b.dataset.go);open(b.dataset.go,b.textContent.trim(),app?.icon)},true);
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||!e.data||!['configkit-os-close','configkit-os-launch','configkit-os-refresh','configkit-os-open-url'].includes(e.data.type))return;e.stopImmediatePropagation();
