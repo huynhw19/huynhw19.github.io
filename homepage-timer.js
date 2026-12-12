@@ -274,3 +274,11 @@
   remaining=state.duration;durationInputs(state.duration);$('timer-work-minutes').value=Math.round(state.work/60);$('timer-rest-minutes').value=Math.round(state.rest/60);$('timer-rounds').value=state.rounds;applyTheme();renderPresets();renderHistory();renderSoundLibrary();updateDisplay();syncAccount();
   if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED'){user=session?.user||null;syncAccount();}});
 })();
+
+// Load the homepage Download Manager after the page and shared Supabase client are ready.
+if (document.getElementById('configkit-timer')) {
+  const downloadManager = document.createElement('script');
+  downloadManager.src = 'download-manager.js?v=20261213';
+  downloadManager.defer = true;
+  document.body.append(downloadManager);
+}
