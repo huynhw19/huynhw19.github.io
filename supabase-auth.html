@@ -24,7 +24,7 @@
 <div class="nav-label">Supabase Control · One page</div>
 <nav class="side-nav" aria-label="Supabase console sections">
 <button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="health">💚 Project Health</button><button type="button" data-section="vault">🔐 Secrets Vault</button><button type="button" data-section="users">👤 Users</button>
-<button type="button" data-section="email">✉️ Email</button>
+<button type="button" data-section="email">✉️ Email</button><button type="button" data-section="auth-hooks">🪝 Auth Hooks &amp; Settings</button>
 <button type="button" data-section="oauth">🔐 OAuth</button>
 <button type="button" data-section="functions">⚡ Edge Functions</button>
 <button type="button" data-section="secrets">🗝️ Function Secrets</button>
@@ -46,7 +46,7 @@
 <div class="field"><label for="management-token">Supabase personal access token</label><input id="management-token" type="password" autocomplete="off" placeholder="sbp_…"></div>
 <button type="button" class="primary" id="save-token">Securely connect</button>
 </div>
-<p class="small muted">Required scopes: Projects (read), Analytics logs (read), Auth config (read), Edge Functions (read/write), Edge Function Secrets (read/write), and Database (read/write) for Storage policy management, backup listing and PITR recovery. If already connected, reconnect with database_read and database_write permissions to manage policies. <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings</a>. Never paste the token into chat or a public file.</p>
+<p class="small muted">Required scopes: Projects (read), Analytics logs (read), Auth config (read/write), Edge Functions (read/write), Edge Function Secrets (read/write), and Database (read/write) for Storage policy management, backup listing and PITR recovery. If already connected, reconnect with database_read and database_write permissions to manage policies. <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Open token settings</a>. Never paste the token into chat or a public file.</p>
 </section>
 
 
@@ -76,7 +76,7 @@
 <div id="auth-error-log-list" class="empty">Connect the Management API to load authentication errors.</div>
 </article>
 <div class="cards" style="margin-top:.8rem">
-<article class="item-card"><h3>Project Health Centre</h3><p class="small muted">Live checks for database, Auth, Storage, Edge Functions and recent errors.</p><button type="button" data-go="health">Open Health Centre</button></article><article class="item-card"><h3>Secrets Vault</h3><p class="small muted">Owner-only encrypted secrets with reveal, copy, update and delete controls.</p><button type="button" data-go="vault">Open Secrets Vault</button></article><article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers and URLs.</p><button type="button" data-go="users">Open authentication</button></article>
+<article class="item-card"><h3>Project Health Centre</h3><p class="small muted">Live checks for database, Auth, Storage, Edge Functions and recent errors.</p><button type="button" data-go="health">Open Health Centre</button></article><article class="item-card"><h3>Secrets Vault</h3><p class="small muted">Owner-only encrypted secrets with reveal, copy, update and delete controls.</p><button type="button" data-go="vault">Open Secrets Vault</button></article><article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers, Auth Hooks and project Auth settings.</p><button type="button" data-go="users">Open authentication</button></article>
 <article class="item-card"><h3>Edge Functions</h3><p class="small muted">Deploy functions and manage function secrets.</p><button type="button" data-go="functions">Open Edge Functions</button></article>
 <article class="item-card"><h3>Database</h3><p class="small muted">SQL workspace, tables and migrations.</p><button type="button" data-go="database">Open Database Control</button></article>
 <article class="item-card"><h3>Storage</h3><p class="small muted">Buckets, files and storage policies.</p><button type="button" data-go="storage">Open Storage Control</button></article>
@@ -271,6 +271,42 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 <div class="toolbar"><input id="user-search" type="search" placeholder="Search email, full UID or provider…"><button type="button" id="refresh-users">Refresh users</button><span id="user-count" class="muted small"></span></div>
 <div class="status warn small">Permanent deletion removes the Auth account and may affect linked application data. Already-issued access tokens can remain valid until they expire. Review dependencies before deleting. The owner account cannot be deleted.</div>
 <div id="users-list" class="empty">Loading users…</div>
+</section>
+
+
+<section class="panel section" id="section-auth-hooks">
+<h2>🪝 Auth Hooks &amp; Project Auth Settings</h2>
+<p class="muted">Read, configure, edit and remove supported Supabase Auth Hook connections. Changes apply to the live project. Hook secrets are never displayed.</p>
+<div class="toolbar"><button type="button" class="primary" id="refresh-auth-hooks">Read Auth Hooks &amp; settings</button><span id="auth-hooks-status" class="small muted" role="status">Connect the Management API to inspect this project.</span></div>
+<div class="status warn small">Caution: changing an active hook can affect sign-in, account creation, email delivery or token issuance. Test endpoints before enabling them. Removing a hook disables it and clears its configured URI and hook secret.</div>
+<h3>Available Auth Hooks</h3>
+<div id="auth-hooks-list" class="cards"><div class="empty">Load Auth Hooks to view their current state.</div></div>
+<h3 style="margin-top:1.2rem">Create or edit a hook</h3>
+<div class="editor-grid">
+<label>Hook type<select id="auth-hook-type">
+<option value="before_user_created">Before User Created</option>
+<option value="after_user_created">After User Created</option>
+<option value="custom_access_token">Custom Access Token</option>
+<option value="send_email">Send Email</option>
+<option value="send_sms">Send SMS</option>
+<option value="mfa_verification_attempt">MFA Verification Attempt</option>
+<option value="password_verification_attempt">Password Verification Attempt</option>
+</select></label>
+<label>Hook endpoint URI<input id="auth-hook-uri" type="url" maxlength="2048" placeholder="https://… or pg-functions://postgres/public/function_name"></label>
+<label class="check"><input id="auth-hook-enabled" type="checkbox"> Enable this hook</label>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="save-auth-hook">Save hook</button><button type="button" id="clear-auth-hook">Clear editor</button></div>
+<h3 style="margin-top:1.2rem">Project Auth Settings</h3>
+<p class="muted">Only these supported settings are exposed here. The Reset button restores the ConfigKit baseline for that setting.</p>
+<div class="editor-grid">
+<label>Site URL<input id="project-auth-site-url" type="url" placeholder="https://huynhw19.github.io"></label>
+<label>JWT expiry (seconds)<input id="project-auth-jwt-exp" type="number" min="300" max="604800"></label>
+<label class="check"><input id="project-auth-disable-signup" type="checkbox"> Disable new sign-ups</label>
+<label class="check"><input id="project-auth-autoconfirm" type="checkbox"> Automatically confirm email sign-ups</label>
+<label class="check"><input id="project-auth-unverified" type="checkbox"> Allow unverified email sign-ins</label>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="save-project-auth-settings">Save project Auth settings</button><button type="button" id="reload-project-auth-settings">Reload settings</button></div>
+<div id="project-auth-reset-list" class="cards"></div>
 </section>
 
 <section class="panel section" id="section-email">
@@ -743,6 +779,88 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     if(!warnings.length)warnings.push({title:"No common OAuth configuration warnings detected",message:"The basic provider and redirect checks look okay. This is not a full security audit.",severity:"ok"});
     warnings.forEach(w=>{const card=node("article",undefined,"item-card");card.append(node("h3",w.title));card.append(node("p",w.message,"small muted"));const tag=node("span",w.severity==="warn"?"Warning":w.severity==="info"?"Info":"Check","pill"+(w.severity==="warn"?" off":""));card.append(tag);root.append(card);});
   }
+
+  const authHookLabels={
+    before_user_created:"Before User Created",after_user_created:"After User Created",
+    custom_access_token:"Custom Access Token",send_email:"Send Email",send_sms:"Send SMS",
+    mfa_verification_attempt:"MFA Verification Attempt",password_verification_attempt:"Password Verification Attempt"
+  };
+  let authHookRows=[];
+  function renderAuthHooks(){
+    const root=$("auth-hooks-list");root.replaceChildren();
+    if(!authHookRows.length){root.append(node("div","No hook configurations were returned.","empty"));return;}
+    authHookRows.forEach(h=>{
+      const card=node("article",undefined,"item-card");
+      const head=node("div",undefined,"toolbar");
+      head.append(node("h3",authHookLabels[h.type]||h.type));
+      head.append(node("span",h.enabled?"Enabled":"Disabled","pill"+(h.enabled?"":" off")));
+      card.append(head);
+      card.append(node("p",h.uri||"No endpoint configured.","small muted"));
+      card.append(node("p",h.secret_configured?"Hook secret configured (value hidden).":"No hook secret configured.","small muted"));
+      const actions=node("div",undefined,"toolbar");
+      const edit=node("button","Edit");
+      edit.addEventListener("click",()=>{$("auth-hook-type").value=h.type;$("auth-hook-uri").value=h.uri||"";$("auth-hook-enabled").checked=!!h.enabled;$("auth-hook-uri").focus();});
+      const del=node("button","Delete configuration");
+      del.addEventListener("click",async()=>{
+        if(!confirm("Disable and clear the "+(authHookLabels[h.type]||h.type)+" hook? This may affect the related authentication flow."))return;
+        del.disabled=true;
+        try{await call("delete_auth_hook",{hook_type:h.type});await loadAuthHooks();status("Auth Hook disabled and configuration cleared.");}
+        catch(e){status(e.message,"error");}finally{del.disabled=false;}
+      });
+      actions.append(edit,del);card.append(actions);root.append(card);
+    });
+  }
+  async function loadAuthHooks(){
+    $("auth-hooks-status").textContent="Reading live Auth Hook configuration…";
+    const result=await call("auth_hooks");authHookRows=result.hooks||[];renderAuthHooks();
+    $("auth-hooks-status").textContent="Read "+authHookRows.length+" supported Auth Hook configurations.";
+  }
+  async function loadProjectAuthSettings(){
+    const result=await call("project_auth_settings"),s=result.settings||{};
+    $("project-auth-site-url").value=s.site_url||"";
+    $("project-auth-jwt-exp").value=s.jwt_exp||3600;
+    $("project-auth-disable-signup").checked=!!s.disable_signup;
+    $("project-auth-autoconfirm").checked=!!s.mailer_autoconfirm;
+    $("project-auth-unverified").checked=!!s.mailer_allow_unverified_email_sign_ins;
+    const root=$("project-auth-reset-list");root.replaceChildren();
+    const resetKeys=[
+      ["site_url","Site URL"],["disable_signup","Disable sign-ups"],
+      ["jwt_exp","JWT expiry"],["mailer_autoconfirm","Email auto-confirm"],
+      ["mailer_allow_unverified_email_sign_ins","Allow unverified email sign-ins"]
+    ];
+    resetKeys.forEach(([key,label])=>{
+      const row=node("article",undefined,"item-card"),actions=node("div",undefined,"toolbar");
+      row.append(node("strong",label+" · Reset to ConfigKit baseline"));
+      const btn=node("button","Reset");
+      btn.addEventListener("click",async()=>{
+        if(!confirm("Reset "+label+" to the ConfigKit baseline? This changes live Supabase Auth behavior."))return;
+        btn.disabled=true;
+        try{await call("reset_project_auth_setting",{key});await loadProjectAuthSettings();status(label+" reset to baseline.");}
+        catch(e){status(e.message,"error");}finally{btn.disabled=false;}
+      });
+      actions.append(btn);row.append(actions);root.append(row);
+    });
+  }
+  async function saveAuthHook(){
+    const type=$("auth-hook-type").value,uri=$("auth-hook-uri").value.trim(),enabled=$("auth-hook-enabled").checked;
+    if(enabled&&!uri)return status("Enter an endpoint URI before enabling this hook.","error");
+    if(!confirm("Save this live Supabase Auth Hook configuration? Authentication behavior may change immediately."))return;
+    try{await call("save_auth_hook",{hook_type:type,uri,enabled});await loadAuthHooks();status("Auth Hook configuration saved.");}
+    catch(e){status(e.message,"error");}
+  }
+  async function saveProjectAuthSettings(){
+    const settings={
+      site_url:$("project-auth-site-url").value.trim(),
+      jwt_exp:Number($("project-auth-jwt-exp").value),
+      disable_signup:$("project-auth-disable-signup").checked,
+      mailer_autoconfirm:$("project-auth-autoconfirm").checked,
+      mailer_allow_unverified_email_sign_ins:$("project-auth-unverified").checked
+    };
+    if(!confirm("Save these project-wide Auth settings? They can change how all ConfigKit users sign in and register."))return;
+    try{await call("update_project_auth_settings",{settings});await loadProjectAuthSettings();status("Project Auth settings saved.");}
+    catch(e){status(e.message,"error");}
+  }
+
   async function loadAuthConfig(){
     const r=await call("auth_config");templates=r.templates||{};providers=r.providers||[];urls=r.urls||{};renderEmail();renderOAuth();renderUrls();renderAuthWarnings();loadEmailSettings();
   }
@@ -1256,6 +1374,12 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("remove-token").addEventListener("click",async()=>{if(!confirm("Remove the saved Management API token from Supabase Vault?"))return;try{await call("remove_management_token");connected=false;$("connect-panel").hidden=false;$("connection-details").textContent="Management API is disconnected.";status("Saved token removed.");}catch(e){status(e.message,"error");}});
   $("refresh-users").addEventListener("click",()=>loadUsers().then(()=>status("Users refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-email").addEventListener("click",()=>loadAuthConfig().then(()=>status("Email templates refreshed.")).catch(e=>status(e.message,"error")));
+  $("refresh-auth-hooks").addEventListener("click",()=>Promise.all([loadAuthHooks(),loadProjectAuthSettings()]).then(()=>status("Auth Hooks and project settings refreshed.")).catch(e=>status(e.message,"error")));
+  $("save-auth-hook").addEventListener("click",saveAuthHook);
+  $("clear-auth-hook").addEventListener("click",()=>{$("auth-hook-uri").value="";$("auth-hook-enabled").checked=false;});
+  $("save-project-auth-settings").addEventListener("click",saveProjectAuthSettings);
+  $("reload-project-auth-settings").addEventListener("click",()=>loadProjectAuthSettings().then(()=>status("Project Auth settings reloaded.")).catch(e=>status(e.message,"error")));
+
   $("refresh-oauth").addEventListener("click",()=>loadAuthConfig().then(()=>status("OAuth settings refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-functions").addEventListener("click",()=>loadFunctions().then(()=>status("Edge Functions refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-secrets").addEventListener("click",()=>loadSecrets().then(()=>status("Secret names refreshed.")).catch(e=>status(e.message,"error")));
