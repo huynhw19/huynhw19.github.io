@@ -483,7 +483,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadAuthHooks(),loadProjectAuthSettings(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
