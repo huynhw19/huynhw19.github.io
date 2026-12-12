@@ -4,6 +4,8 @@
 
 ### Your all-in-one workspace for profiles, productivity, learning and community.
 
+**Current desktop package version: `1.0.2`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
+
 Build and review Apple configuration profiles, organise your work, explore learning tools and share knowledge — all from a browser.
 
 [![Live website](https://img.shields.io/badge/Website-Visit%20ConfigKit-2563eb?style=for-the-badge)](https://huynhw19.github.io/)
@@ -72,7 +74,7 @@ The project is designed to work as a static website with browser-side JavaScript
 
 ## 📥 Download ConfigKit
 
-Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). Windows, macOS, Linux and Android packages are published as release assets; iPhone and iPad users can generate an Apple mobileconfig profile in the browser. See [platform installation instructions](PLATFORM-INSTALL.md).
+Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.2`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
 
 ## 🧭 Explore ConfigKit
 
@@ -433,3 +435,15 @@ Use these current entry points to explore the wider ConfigKit workspace:
 Search results depend on the signed-in user's access and the availability of the search database function. A missing result does not mean private content is public or that a feature is unavailable. Download availability and platform compatibility can change; check the Downloads page for the current package links and requirements.
 
 **Project direction:** keep the core experience accessible, explain feature status honestly, protect private content, and prefer free or already-configured services where practical. Roadmap entries are proposals until the relevant feature is released and verified.
+
+
+## ConfigKit 1.0.2 project update — 12 December 2026
+
+The desktop package metadata is now set to **1.0.2**. Recent website and workspace improvements documented for this project include:
+
+- **Drive Studio Power Centre:** starter templates for notes, documents, spreadsheets and slides; content insights; outlines; recovery checkpoints; version comparison; local SHA-256 fingerprints; and portable JSON export.
+- **Combined Backup & Restore:** a single ZIP workflow for supported account/workspace data and website source, with a manifest and integrity checks. It is not a complete Supabase infrastructure backup; see the [Backup & Restore page](https://huynhw19.github.io/backup-restore.html) for scope and exclusions.
+- **ConfigKit AI Power Tools:** guided prompt workflows for learning, writing, planning, troubleshooting and code explanations.
+- **Security and privacy documentation:** clearer information about account protection, private storage, backup scope and safe handling of exported archives.
+
+These are project/website changes, not proof that a new desktop installer has been built or published. The Downloads page links to the actual release assets and states the latest published installer version.
