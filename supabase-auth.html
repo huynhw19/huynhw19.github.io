@@ -23,7 +23,7 @@
 <aside>
 <div class="nav-label">Supabase Control · One page</div>
 <nav class="side-nav" aria-label="Supabase console sections">
-<button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="health">💚 Project Health</button><button type="button" data-section="vault">🔐 Secrets Vault</button><button type="button" data-section="users">👤 Users</button>
+<button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="power-tools">🚀 20 Power Tools</button><button type="button" data-section="health">💚 Project Health</button><button type="button" data-section="vault">🔐 Secrets Vault</button><button type="button" data-section="users">👤 Users</button>
 <button type="button" data-section="email">✉️ Email</button><button type="button" data-section="auth-hooks">🪝 Auth Hooks &amp; Settings</button>
 <button type="button" data-section="oauth">🔐 OAuth</button>
 <button type="button" data-section="functions">⚡ Edge Functions</button>
@@ -402,6 +402,35 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 <div id="connection-details" class="empty">Checking Management API connection…</div>
 <div class="toolbar"><button type="button" id="check-connection">Check connection</button><button type="button" id="reconnect-token">Update Management API token</button><button type="button" id="remove-token" class="danger">Disconnect and remove saved token</button></div>
 <p class="small muted">The Management API token is stored in Supabase Vault. It is never included in page source, browser storage or logs. Removing it disables Auth configuration, Edge Function and secret management until a new token is connected.</p>
+</section>
+
+<section class="panel section" id="section-power-tools">
+<h2>🚀 Supabase Control — 20 Power Tools</h2>
+<p class="muted">Fast owner-only shortcuts for project diagnostics and administration. Read actions refresh existing views; copy actions only copy safe SQL templates. No destructive operations are included.</p>
+<div class="toolbar"><button type="button" class="primary" id="power-refresh-all">Refresh all safe diagnostics</button><span class="small muted">Auth Hook secret values are never requested or displayed here.</span></div>
+<div class="cards" id="power-tools-grid">
+<article class="item-card"><h3>1. Project status refresh</h3><p class="small muted">Reload project status and project details.</p><button type="button" data-power-action="overview">Refresh project status</button></article>
+<article class="item-card"><h3>2. Full health scan</h3><p class="small muted">Check database, Auth, Storage, Functions and project health.</p><button type="button" data-power-action="health">Run health scan</button></article>
+<article class="item-card"><h3>3. Error log inspector</h3><p class="small muted">Reload recent project errors and warnings.</p><button type="button" data-power-action="errors">Refresh error logs</button></article>
+<article class="item-card"><h3>4. Auth error monitor</h3><p class="small muted">Reload recent authentication errors.</p><button type="button" data-power-action="auth-errors">Refresh Auth errors</button></article>
+<article class="item-card"><h3>5. User directory refresh</h3><p class="small muted">Reload the Auth user list.</p><button type="button" data-power-action="users">Refresh users</button></article>
+<article class="item-card"><h3>6. Auth Hook inventory</h3><p class="small muted">View hook types, enabled states and endpoint URIs. Secret values are excluded.</p><button type="button" data-power-action="hooks">Refresh Hook inventory</button></article>
+<article class="item-card"><h3>7. Auth settings reload</h3><p class="small muted">Reload supported project Auth settings.</p><button type="button" data-power-action="auth-settings">Reload Auth settings</button></article>
+<article class="item-card"><h3>8. OAuth provider check</h3><p class="small muted">Refresh configured OAuth provider status.</p><button type="button" data-power-action="oauth">Refresh OAuth status</button></article>
+<article class="item-card"><h3>9. Email configuration check</h3><p class="small muted">Reload email authentication settings and templates.</p><button type="button" data-power-action="email">Refresh email settings</button></article>
+<article class="item-card"><h3>10. Edge Function inventory</h3><p class="small muted">Reload deployed function metadata.</p><button type="button" data-power-action="functions">Refresh Functions</button></article>
+<article class="item-card"><h3>11. Function secret-name inventory</h3><p class="small muted">Refresh secret names and usage metadata only; values are not displayed.</p><button type="button" data-power-action="secret-names">Refresh secret names</button></article>
+<article class="item-card"><h3>12. Storage bucket inventory</h3><p class="small muted">Reload bucket names and configuration.</p><button type="button" data-power-action="buckets">Refresh buckets</button></article>
+<article class="item-card"><h3>13. Selected bucket browser</h3><p class="small muted">Reload files in the currently selected bucket.</p><button type="button" data-power-action="files">Refresh selected bucket files</button></article>
+<article class="item-card"><h3>14. Storage policy inspector</h3><p class="small muted">Reload Storage access policies for review.</p><button type="button" data-power-action="storage-policies">Refresh Storage policies</button></article>
+<article class="item-card"><h3>15. Database security audit</h3><p class="small muted">Reload RLS policies, roles, grants and protection coverage.</p><button type="button" data-power-action="security">Run security audit</button></article>
+<article class="item-card"><h3>16. Backup inventory</h3><p class="small muted">Reload available backup and recovery information.</p><button type="button" data-power-action="backups">Refresh backups</button></article>
+<article class="item-card"><h3>17. Supabase URL map</h3><p class="small muted">Refresh Auth configuration and rebuild the project's endpoint list.</p><button type="button" data-power-action="urls">Refresh URL map</button></article>
+<article class="item-card"><h3>18. Copy project reference</h3><p class="small muted">Copy the ConfigKit Supabase project reference.</p><button type="button" data-power-action="copy-ref">Copy project ref</button></article>
+<article class="item-card"><h3>19. Copy RLS coverage SQL</h3><p class="small muted">Copy a read-only query to inspect RLS enabled status on public tables. It is not executed automatically.</p><button type="button" data-power-action="copy-rls-sql">Copy RLS audit SQL</button></article>
+<article class="item-card"><h3>20. Copy table-size SQL</h3><p class="small muted">Copy a read-only query to inspect public table sizes and row estimates.</p><button type="button" data-power-action="copy-size-sql">Copy table-size SQL</button></article>
+</div>
+<div id="power-tools-status" class="status" role="status" aria-live="polite">Choose a Power Tool to get started.</div>
 </section>
 </main>
 </div>
@@ -1389,6 +1418,46 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("clear-function").addEventListener("click",()=>{["function-slug","function-name","function-source"].forEach(id=>$(id).value="");$("function-verify-jwt").checked=true;});
   $("save-secret").addEventListener("click",async()=>{const name=$("secret-name").value.trim().toUpperCase(),value=$("secret-value").value;if(!name||!value)return status("Enter a secret name and value.","error");const btn=$("save-secret");btn.disabled=true;try{await call("secret_save",{name,value});$("secret-value").value="";await loadSecrets();status("Secret saved. Its value will not be shown again by Supabase.");}catch(e){status(e.message,"error");}finally{btn.disabled=false;}});
   $("toggle-secret-value").addEventListener("click",()=>{const el=$("secret-value");el.type=el.type==="password"?"text":"password";$("toggle-secret-value").textContent=el.type==="password"?"Show value":"Hide value";});
+
+  const powerActions={
+    overview:()=>loadProjectOverview(),
+    health:()=>loadProjectHealth(),
+    errors:()=>loadErrorLogs(),
+    "auth-errors":()=>loadAuthErrorLogs(),
+    users:()=>loadUsers(),
+    hooks:()=>loadAuthHooks(),
+    "auth-settings":()=>loadProjectAuthSettings(),
+    oauth:()=>loadAuthConfig(),
+    email:()=>loadEmailSettings(),
+    functions:()=>loadFunctions(),
+    "secret-names":()=>loadSecrets(),
+    buckets:()=>loadStorageBuckets(),
+    files:()=>selectedStorageBucket?loadStorageFiles():Promise.reject(new Error("Select a Storage bucket first.")),
+    "storage-policies":()=>loadStoragePolicies(),
+    security:()=>loadSecurityControl(),
+    backups:()=>loadBackups(),
+    urls:async()=>{await loadAuthConfig();renderUrls();}
+  };
+  document.querySelectorAll("[data-power-action]").forEach(button=>button.addEventListener("click",async()=>{
+    const action=button.dataset.powerAction,root=$("power-tools-status");
+    try{
+      if(action==="copy-ref"){await navigator.clipboard.writeText(PROJECT);root.textContent="Project reference copied.";return;}
+      if(action==="copy-rls-sql"){await navigator.clipboard.writeText("select schemaname, tablename, rowsecurity from pg_tables where schemaname = 'public' order by tablename;");root.textContent="Read-only RLS audit SQL copied. Review it in SQL Studio before running.";return;}
+      if(action==="copy-size-sql"){await navigator.clipboard.writeText("select schemaname, relname as table_name, pg_size_pretty(pg_total_relation_size(schemaname || '.' || relname)) as total_size, n_live_tup as estimated_rows from pg_stat_user_tables where schemaname = 'public' order by pg_total_relation_size(schemaname || '.' || relname) desc;");root.textContent="Read-only table-size SQL copied. Review it in SQL Studio before running.";return;}
+      const run=powerActions[action];if(!run)throw new Error("Unknown Power Tool.");
+      button.disabled=true;root.textContent="Running "+button.textContent.trim()+"…";
+      await run();root.textContent=button.textContent.trim()+" completed.";
+    }catch(error){root.textContent="Could not complete this tool: "+(error.message||String(error));}
+    finally{button.disabled=false;}
+  }));
+  $("power-refresh-all").addEventListener("click",async()=>{
+    const button=$("power-refresh-all"),root=$("power-tools-status");button.disabled=true;root.textContent="Refreshing safe project diagnostics…";
+    const tasks=["overview","health","errors","auth-errors","hooks","auth-settings","functions","buckets","security","backups"];
+    const results=await Promise.allSettled(tasks.map(key=>powerActions[key]()));
+    const failed=results.filter(item=>item.status==="rejected").length;
+    root.textContent="Refresh finished: "+(results.length-failed)+" of "+results.length+" diagnostic groups updated"+(failed?"; "+failed+" need attention.":"." );
+    button.disabled=false;
+  });
   (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
 })();
 </script>
