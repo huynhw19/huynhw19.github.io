@@ -11,7 +11,7 @@ body{margin:0;background:#f7f9f6;color:#17231f;font:15px/1.6 system-ui}header,ma
 <div id="remote-conflict" class="panel" hidden><strong>A teammate saved a newer version.</strong><p class="muted">Your unsaved edits are kept in this tab. Load the latest version or export your draft before replacing it.</p><div class="bar"><button id="load-remote" class="secondary">Load latest version</button><button id="export-draft" class="secondary">Export my draft</button></div></div>
 <div id="share-panel" class="panel" hidden><div class="bar"><h2>Share this file</h2><button id="share-close" class="secondary">Close</button></div><section class="panel"><h3>Public view link</h3><p class="muted">Anyone who receives the link can view this file. Only signed-in ConfigKit accounts can comment. Link sharing never grants edit access. You can revoke the link at any time.</p><label><input id="share-comments" type="checkbox" checked> Allow signed-in ConfigKit accounts to comment</label><div class="toolbar"><button id="public-share-create">Create / refresh share link</button><button id="public-share-revoke" class="secondary">Revoke link</button></div><div id="public-share-output" hidden><input id="public-share-url" readonly aria-label="Public share link" style="width:min(100%,620px)"><button id="public-share-copy" class="secondary">Copy link</button><p class="muted">Refreshing the link invalidates the previous link.</p></div><div id="public-share-status" class="muted" role="status"></div></section><section><h3>Individual account access</h3><p class="muted">Invite an existing ConfigKit account. Viewer can read; Editor can make changes.</p><div class="toolbar"><input id="share-email" type="email" placeholder="Account email"><select id="share-permission"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button id="share-add">Grant access</button></div><div id="share-list"></div></section></div>
 <div id="ai-panel" class="panel" hidden><div class="bar"><h2>ConfigKit AI · Document analysis</h2><button id="ai-close" class="secondary">Close</button></div><p class="muted">Your document content is sent to ConfigKit AI only when you press Analyse. It is not shared automatically.</p><textarea id="ai-prompt" style="min-height:90px" aria-label="Ask ConfigKit AI" placeholder="What should ConfigKit AI analyse?">Summarise this document, identify important points and suggest improvements.</textarea><div class="toolbar"><button id="ai-run">Analyse this document</button><span id="ai-status" class="muted"></span></div><div id="ai-output" class="ai-output" hidden></div></div>
-<div class="panel"><div class="bar"><strong id="kind"></strong><span id="save-state" class="muted">Saved</span></div><div id="editor" style="margin-top:12px"></div></div><div id="versions" class="panel" hidden><div class="bar"><h2>Version history</h2><button id="close" class="secondary">Close</button></div><div id="version-list"></div></div><div class="panel"><strong>Need help?</strong><p class="muted">Open ConfigKit AI to brainstorm, summarize or plan your next steps.</p><a class="btn" href="configkit-ai.html">Open ConfigKit AI</a></div></section>
+<div class="panel"><div class="bar"><strong id="kind"></strong><span id="save-state" class="muted">Saved</span></div><div id="editor" style="margin-top:12px"></div></div><div id="versions" class="panel" hidden><div class="bar"><h2>Version history</h2><button id="close" class="secondary">Close</button></div><div id="version-list"></div></div><section class="panel" id="studio-toolkit"><div class="bar"><div><small style="color:#226b51;font-weight:800">DRIVE STUDIO POWER CENTRE</small><h2>Smart workspace · Protection · Creation</h2><p class="muted">Useful tools for this file. Changes use your existing Drive save and version-history system.</p></div><span id="toolkit-state" class="muted" role="status">Ready</span></div><div class="toolbar"><label>Starter template <select id="studio-template"><option value="">Choose a template…</option><option value="project">Project plan</option><option value="meeting">Meeting notes</option><option value="study">Study notes</option><option value="budget">Budget spreadsheet</option><option value="tracker">Task tracker</option><option value="slides">Presentation outline</option></select></label><button id="studio-apply-template" class="secondary" type="button">Insert template</button><button id="studio-insights" class="secondary" type="button">Content insights</button><button id="studio-outline" class="secondary" type="button">Create outline</button></div><div class="toolbar"><button id="studio-checkpoint" type="button">＋ Save recovery checkpoint</button><button id="studio-compare" class="secondary" type="button">Compare with last version</button><button id="studio-integrity" class="secondary" type="button">Verify content fingerprint</button><button id="studio-portable" class="secondary" type="button">Export portable copy</button></div><div id="studio-toolkit-output" class="ai-output" role="status" aria-live="polite">Your document stays private to its existing Drive permissions. Checkpoints are stored in Drive version history.</div></section><div class="panel"><strong>Need help?</strong><p class="muted">Open ConfigKit AI to brainstorm, summarize or plan your next steps.</p><a class="btn" href="configkit-ai.html">Open ConfigKit AI</a></div></section>
 </main><script>
 (()=>{
 'use strict';
@@ -340,7 +340,81 @@ async function analyse(){
   $('ai-output').textContent=result.answer;$('ai-output').hidden=false;$('ai-status').textContent='Analysis complete · '+(result.model||'ConfigKit AI');
  }catch(e){$('ai-status').textContent=e.message}finally{$('ai-run').disabled=false}
 }
-function connectRealtime(){
+
+// Drive Studio Power Centre: templates, content insights, recovery checkpoints and integrity fingerprints.
+function toolkitOutput(text){$('studio-toolkit-output').textContent=text;$('toolkit-state').textContent='Updated'}
+function toolkitTemplate(type){
+ const t=$('studio-template').value;if(!t)return say('Choose a template first.');
+ if(!canEdit)return say('You need edit access to insert a template.');
+ if(!confirm('Replace the current editor content with this starter template? Save or export anything you want to keep first.'))return;
+ const stamp=new Date().toLocaleDateString();
+ if(type==='spreadsheet'){
+  const cells=t==='budget'?[['Category','Planned','Actual','Difference'],['Housing','0','0','=B2-C2'],['Food','0','0','=B3-C3'],['Transport','0','0','=B4-C4'],['Other','0','0','=B5-C5'],['TOTAL','=SUM(B2:B5)','=SUM(C2:C5)','=B6-C6']]:[['Task','Owner','Status','Due date'],['Plan project','','Not started',''],['Work on task 1','','Not started',''],['Review progress','','Not started','']];
+  doc.content={cells,images:[]};
+ }else if(type==='presentation'){
+  doc.content={theme:'forest',show_numbers:true,slides:[{title:'Project overview',body:'Purpose and key message',layout:'title',notes:'Introduce the topic.'},{title:'Agenda',body:'Background\\nGoals\\nNext steps',layout:'bullets',notes:''},{title:'Key information',body:'Add your main points here.',layout:'section',notes:''},{title:'Next steps',body:'Action · Owner · Due date',layout:'split',notes:''}]};
+ }else{
+  const templates={
+   project:'# Project plan\\n\\nDate: '+stamp+'\\n\\n## Goal\\nWhat are we trying to achieve?\\n\\n## Tasks\\n- [ ] Task 1\\n- [ ] Task 2\\n- [ ] Review\\n\\n## Timeline\\n\\n## Notes and decisions\\n',
+   meeting:'# Meeting notes\\n\\nDate: '+stamp+'\\nAttendees: \\n\\n## Agenda\\n1. \\n2. \\n\\n## Discussion\\n\\n## Decisions\\n\\n## Action items\\n- [ ] Action — owner — due date\\n',
+   study:'# Study notes\\n\\nTopic: \\nDate: '+stamp+'\\n\\n## Learning goals\\n\\n## Key terms\\n\\n## Explanation\\n\\n## Examples\\n\\n## Questions to review\\n- '
+  };
+  doc.content={text:templates[t]||templates.project,images:[]};
+ }
+ render();changed();toolkitOutput('Template inserted. Your changes are marked unsaved and will sync through Save now / autosave.');
+}
+function toolkitInsights(){
+ const c=read(),type=doc.document_type;let out='File: '+doc.title+'\\nType: '+type+'\\n';
+ if(type==='spreadsheet'){const rows=c.cells||[],filled=rows.reduce((n,r)=>n+r.filter(v=>String(v).trim()).length,0),formulas=rows.flat().filter(v=>String(v).startsWith('=')).length;out+='Rows: '+rows.length+'\\nColumns: '+Math.max(0,...rows.map(r=>r.length))+'\\nFilled cells: '+filled+'\\nFormula cells: '+formulas+'\\nImages: '+(c.images||[]).length;}
+ else if(type==='presentation'){const slides=c.slides||[];out+='Slides: '+slides.length+'\\nWords: '+slides.reduce((n,x)=>n+((x.title+' '+x.body).trim().match(/\\S+/g)||[]).length,0)+'\\nSpeaker notes: '+slides.filter(x=>x.notes?.trim()).length+'\\nSlides with images: '+slides.filter(x=>x.image_url).length;}
+ else{const textValue=c.text||'',words=textValue.trim()?textValue.trim().split(/\\s+/).length:0;out+='Words: '+words+'\\nCharacters: '+textValue.length+'\\nLines: '+(textValue?textValue.split('\\n').length:0)+'\\nImages: '+(c.images||[]).length;}
+ toolkitOutput(out);
+}
+function toolkitOutline(){
+ const c=read(),type=doc.document_type;let outline='';
+ if(type==='spreadsheet'){const rows=c.cells||[];outline='Spreadsheet structure\\n'+(rows[0]||[]).map((x,i)=>colName(i)+': '+(x||'(untitled column)')).join('\\n');}
+ else if(type==='presentation'){outline=(c.slides||[]).map((x,i)=>(i+1)+'. '+(x.title||'(Untitled slide)')+(x.body?'\\n   '+x.body.split('\\n').slice(0,2).join(' / '):'')).join('\\n');}
+ else{const lines=(c.text||'').split('\\n');outline=lines.filter(x=>/^#{1,3}\\s+/.test(x)).map(x=>x.trim()).join('\\n')||'No Markdown headings found. Add headings beginning with # to build a structured outline.';}
+ toolkitOutput(outline||'This file does not have outline content yet.');
+}
+async function toolkitCheckpoint(){
+ if(!canEdit)return say('Only an editor can create a recovery checkpoint.');
+ const b=$('studio-checkpoint');b.disabled=true;
+ try{
+  if(dirty)await save();if(dirty)throw new Error('Save did not finish. Check the save status before creating a checkpoint.');
+  const {data:latest,error:le}=await db.from('drive_document_versions').select('version_number').eq('document_id',id).order('version_number',{ascending:false}).limit(1);if(le)throw le;
+  const number=(latest?.[0]?.version_number||0)+1;
+  const {error}=await db.from('drive_document_versions').insert({document_id:id,owner_id:user.id,version_number:number,content:read()});if(error)throw error;
+  toolkitOutput('Recovery checkpoint saved as version '+number+'. Open Version history to review or restore it.');
+ }catch(e){toolkitOutput('Checkpoint could not be saved: '+e.message)}finally{b.disabled=false}
+}
+async function toolkitCompare(){
+ const b=$('studio-compare');b.disabled=true;
+ try{
+  const {data,error}=await db.from('drive_document_versions').select('version_number,created_at,content').eq('document_id',id).order('version_number',{ascending:false}).limit(1);if(error)throw error;
+  if(!data?.length)return toolkitOutput('There is no previous version to compare yet. Save a checkpoint first.');
+  const current=read(),previous=data[0].content||{},same=JSON.stringify(current)===JSON.stringify(previous);
+  toolkitOutput('Compared with version '+data[0].version_number+' ('+new Date(data[0].created_at).toLocaleString()+').\\n'+(same?'No content differences detected.':'The current editor content differs from that saved version.')+'\\nThis is a whole-file comparison, not a word-by-word diff.');
+ }catch(e){toolkitOutput('Comparison unavailable: '+e.message)}finally{b.disabled=false}
+}
+async function toolkitIntegrity(){
+ const b=$('studio-integrity');b.disabled=true;
+ try{
+  if(!crypto?.subtle)throw new Error('Secure browser cryptography is unavailable in this tab.');
+  const payload=JSON.stringify({document_id:id,document_type:doc.document_type,title:doc.title,content:read()});
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+  const hex=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  toolkitOutput('SHA-256 content fingerprint\\n'+hex+'\\nGenerated locally in this browser. Re-run after edits to compare fingerprints. This is an integrity fingerprint, not encryption or proof of server-side authenticity.');
+ }catch(e){toolkitOutput('Fingerprint unavailable: '+e.message)}finally{b.disabled=false}
+}
+$('studio-apply-template').onclick=()=>toolkitTemplate(doc.document_type);
+$('studio-insights').onclick=toolkitInsights;
+$('studio-outline').onclick=toolkitOutline;
+$('studio-checkpoint').onclick=toolkitCheckpoint;
+$('studio-compare').onclick=toolkitCompare;
+$('studio-integrity').onclick=toolkitIntegrity;
+$('studio-portable').onclick=()=>{try{saveToDevice();toolkitOutput('Portable ConfigKit JSON copy exported. Keep it somewhere private.')}catch(e){toolkitOutput(e.message)}};
+\nfunction connectRealtime(){
  if(channel)db.removeChannel(channel);
  channel=db.channel('drive-doc:'+id,{config:{private:true,presence:{key:user.id}}})
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'drive_documents',filter:'id=eq.'+id},payload=>{
