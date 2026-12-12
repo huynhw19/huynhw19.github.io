@@ -48,7 +48,33 @@ const category=r=>{const m=(r.mime_type||'').toLowerCase(),n=(r.name||'').toLowe
 const icon=r=>({folder:'📁',image:'🖼️',pdf:'📕',video:'🎬',audio:'🎵',document:'📝',other:'📄'}[category(r)]||'📄');
 function pathRows(id){const path=[];let cur=active().find(x=>x.id===id);while(cur){path.unshift(cur);cur=active().find(x=>x.id===cur.parent_id)}return path}
 function currentList(){let list=rows.filter(r=>view==='trash'?!!r.deleted_at:!r.deleted_at).filter(r=>!r.workspace_id);if(view==='files')list=list.filter(r=>r.parent_id===folderId);if(view==='starred')list=list.filter(r=>r.is_starred);if(view==='recent')list=list.filter(r=>r.item_type==='file').sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,100);const q=$('search').value.trim().toLowerCase();if(q)list=list.filter(r=>(r.name||'').toLowerCase().includes(q));const t=$('type-filter').value;if(t!=='all')list=list.filter(r=>category(r)===t);const s=$('sort').value;list.sort((a,b)=>a.item_type===b.item_type?(s==='newest'?new Date(b.updated_at)-new Date(a.updated_at):s==='oldest'?new Date(a.updated_at)-new Date(b.updated_at):s==='size'?(b.size_bytes||0)-(a.size_bytes||0):a.name.localeCompare(b.name)):a.item_type==='folder'?-1:1);return list}
-function render(){const a=active();$('file-count').textContent=a.filter(r=>r.item_type==='file').length;$('folder-count').textContent=a.filter(r=>r.item_type==='folder').length;$('storage-used').textContent=fmt(a.reduce((n,r)=>n+(Number(r.size_bytes)||0),0));const list=currentList();selected=new Set([...selected].filter(id=>list.some(r=>r.id===id)));$('selected-count').textContent=selected.size;$('breadcrumbs').hidden=view!=='files';$('breadcrumbs').innerHTML=view==='files'?'<button data-crumb="">My Drive</button>'+pathRows(folderId).map(r=>'<span>›</span><button data-crumb="'+r.id+'">'+esc(r.name)+'</button>').join(''):'';document.querySelectorAll('.side-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('dropzone').hidden=view==='trash';$('items').innerHTML=list.length?list.map(r=>'<article class="file"><div class="file-icon">'+icon(r)+'</div><div class="file-name">'+(r.is_starred?'★ ':'')+esc(r.name)+'</div><div class="file-meta">'+(r.item_type==='folder'?'Folder':fmt(r.size_bytes))+' · '+new Date(r.updated_at||r.created_at).toLocaleDateString()+'</div><div class="file-actions">'+(view==='trash'?'<button data-restore="'+r.id+'">Restore</button><button data-purge="'+r.id+'">Delete forever</button>':(r.item_type==='folder'?'<button data-open="'+r.id+'">Open</button>':'<button data-preview="'+r.id+'">Preview / Edit</button><button data-download="'+r.id+'">Download</button>')+'<button data-star="'+r.id+'">'+(r.is_starred?'Unstar':'Star')+'</button><button data-rename="'+r.id+'">Rename</button>'+(view==='files'?'<button data-move="'+r.id+'">Move</button><button data-trash="'+r.id+'">Bin</button>':'' )+'</div></article>').join(''):'<div class="empty">'+(view==='trash'?'Your Bin is empty.':'No items here yet. Upload a file or create a document.')+'</div>'}
+function render(){
+const a=active();
+$('file-count').textContent=a.filter(r=>r.item_type==='file').length;
+$('folder-count').textContent=a.filter(r=>r.item_type==='folder').length;
+$('storage-used').textContent=fmt(a.reduce((n,r)=>n+(Number(r.size_bytes)||0),0));
+const list=currentList();
+selected=new Set([...selected].filter(id=>list.some(r=>r.id===id)));
+$('selected-count').textContent=selected.size;
+$('breadcrumbs').hidden=view!=='files';
+$('breadcrumbs').innerHTML=view==='files'?'<button data-crumb="">My Drive</button>'+pathRows(folderId).map(r=>'<span>›</span><button data-crumb="'+r.id+'">'+esc(r.name)+'</button>').join(''):'';
+document.querySelectorAll('.side-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+$('dropzone').hidden=view==='trash';
+const cards=list.map(r=>{
+ let actions='';
+ if(view==='trash'){
+  actions='<button data-restore="'+r.id+'">Restore</button><button data-purge="'+r.id+'">Delete forever</button>';
+ }else if(r.item_type==='folder'){
+  actions='<button data-open="'+r.id+'">Open</button>';
+ }else{
+  actions='<button data-preview="'+r.id+'">Preview / Edit</button><button data-download="'+r.id+'">Download</button>';
+ }
+ actions+='<button data-star="'+r.id+'">'+(r.is_starred?'Unstar':'Star')+'</button><button data-rename="'+r.id+'">Rename</button>';
+ if(view==='files')actions+='<button data-move="'+r.id+'">Move</button><button data-trash="'+r.id+'">Bin</button>';
+ return '<article class="file"><div class="file-icon">'+icon(r)+'</div><div class="file-name">'+(r.is_starred?'★ ':'')+esc(r.name)+'</div><div class="file-meta">'+(r.item_type==='folder'?'Folder':fmt(r.size_bytes))+' · '+new Date(r.updated_at||r.created_at).toLocaleDateString()+'</div><div class="file-actions">'+actions+'</div></article>';
+});
+$('items').innerHTML=cards.length?cards.join(''):'<div class="empty">'+(view==='trash'?'Your Bin is empty.':'No items here yet. Upload a file or create a document.')+'</div>';
+}
 async function load(){const {data,error}=await db.from('drive_items').select('id,user_id,parent_id,item_type,name,storage_path,storage_bucket,mime_type,size_bytes,created_at,updated_at,deleted_at,is_starred,tags,description,workspace_id,document_id').eq('user_id',user.id).is('workspace_id',null).order('updated_at',{ascending:false}).limit(2000);if(error)throw error;rows=data||[];render()}
 async function getBlob(r){const {data,error}=await db.storage.from(r.storage_bucket||BUCKET).download(r.storage_path);if(error)throw error;return data}
 async function signedUrl(r){const {data,error}=await db.storage.from(r.storage_bucket||BUCKET).createSignedUrl(r.storage_path,900);if(error)throw error;return data.signedUrl}
