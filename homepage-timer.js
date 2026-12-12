@@ -178,7 +178,7 @@
     if(remaining<=0) advancePhase();
   };
   const start = async () => {
-    if(running){stopLoop();say('Paused. Your timer is ready to resume.');updateDisplay();return;}
+    if(running){stopLoop();stopNoiseMeter('Timer paused · listening stopped');say('Paused. Your timer is ready to resume.');updateDisplay();return;}
     if(state.sound) await unlockAudio();
     if(state.mode==='countdown' && remaining<=0) remaining=state.duration;
     if((state.mode==='pomodoro'||state.mode==='interval')&&remaining<=0) remaining=phase==='work'?state.work:state.rest;
