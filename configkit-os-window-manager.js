@@ -81,13 +81,17 @@ function open(url,title,icon){
  drag.addEventListener('pointermove',e=>{if(moving){w.style.left=Math.max(0,moving.left+e.clientX-moving.x)+'px';w.style.top=Math.max(0,moving.top+e.clientY-moving.y)+'px'}});
  drag.addEventListener('pointerup',()=>{if(moving){moving=null;saveBounds(w)}});
  w.addEventListener('mouseup',()=>saveBounds(w));
- w.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+ function handleWindowAction(act,b){
   if(act==='close'){w.remove();if(active===id)active=null;drawTaskbar();save();return}
   if(act==='min'){w.hidden=true;w.dataset.min='1';if(active===id)active=null;drawTaskbar();save();return}
   if(act==='max'){if(w.dataset.max==='1'){w.dataset.max='0';w.style.left=w.dataset.oldLeft;w.style.top=w.dataset.oldTop;w.style.width=w.dataset.oldWidth;w.style.height=w.dataset.oldHeight}else{w.dataset.oldLeft=w.style.left;w.dataset.oldTop=w.style.top;w.dataset.oldWidth=w.style.width;w.dataset.oldHeight=w.style.height;w.dataset.max='1';w.style.left='4px';w.style.top='4px';w.style.width='calc(100% - 8px)';w.style.height='calc(100% - 8px)'}return}
   if(act==='pin'){const yes=state.pinned_apps.includes(canonical);state.pinned_apps=yes?state.pinned_apps.filter(x=>x!==canonical):[...state.pinned_apps,canonical];b.textContent=yes?'☆':'★';drawTaskbar();save();toast(yes?'App unpinned.':'App pinned to taskbar.');return}
   try{if(act==='back')frame.contentWindow.history.back();if(act==='forward')frame.contentWindow.history.forward();if(act==='reload')frame.contentWindow.location.reload();if(act==='home')frame.contentWindow.location.href=w.dataset.home}catch{toast('Navigation action unavailable.')}
+ }
+ w.querySelectorAll('.ckos-controls button[data-act]').forEach(button=>{
+  button.type='button';
+  button.addEventListener('pointerdown',event=>event.stopPropagation());
+  button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handleWindowAction(button.dataset.act,button)});
  });
  focus(w);remember(canonical,label,glyph);
 }
@@ -110,7 +114,7 @@ const css=[
 '.ckos-window{position:absolute;inset:auto;display:flex;flex-direction:column;min-width:320px;min-height:260px;max-width:calc(100vw - 18px);max-height:calc(100vh - 160px);resize:both;overflow:hidden;pointer-events:auto;background:#0b1b13;border:1px solid #70b78a;border-radius:15px;box-shadow:0 24px 80px #000b;pointer-events:auto}',
 '.ckos-window.focused{border-color:#a5edbd;box-shadow:0 25px 90px #000d,0 0 0 1px #8be3ac55}',
 '.ckos-bar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#173b29;border-bottom:1px solid #ffffff20;color:white;cursor:move;touch-action:none}',
-'.ckos-controls{display:flex;gap:3px;cursor:default}.ckos-controls button{border:0;border-radius:7px;background:#ffffff18;color:white;padding:5px 8px;cursor:pointer}',
+'.ckos-controls{display:flex;gap:3px;cursor:default;position:relative;z-index:5;pointer-events:auto}.ckos-controls button{position:relative;z-index:6;pointer-events:auto;touch-action:manipulation;border:0;border-radius:7px;background:#ffffff18;color:white;padding:5px 8px;cursor:pointer}',
 '.ckos-address{height:25px;flex:none;padding:3px 10px;background:#0b2117;color:#b9d8c3;font:12px/19px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 '.ckos-window iframe{border:0;flex:1;width:100%;min-height:0;background:white}.ckos-loading{padding:8px 11px;background:#10251d;color:#a8c0b0;font-size:12px}',
 '@media(max-width:650px){#ckos-taskbar{bottom:76px;width:calc(100% - 12px);max-height:50px}#ckos-taskbar button{padding:6px 8px}#ckos-taskbar .ckos-pins span{display:none}.ckos-window{max-width:calc(100vw - 12px);max-height:calc(100vh - 150px)}}'
