@@ -118,3 +118,18 @@ All Drive tables have RLS enabled. Additional restrictive policies preserve veri
 - Keep workspace and individual-share authorization in RLS and private helper functions.
 - Signed links grant temporary bearer access; share them only with intended recipients.
 - AI does not ingest files in the background. A user must explicitly request analysis.
+
+
+## Drive Studio Power Centre — 1.0.2 project update
+
+The Drive Studio editor now includes a Power Centre panel for documents, notes, spreadsheets and presentations:
+
+- Starter templates: project plan, meeting notes, study notes, budget spreadsheet, task tracker and presentation outline. Inserting a template replaces the current editor content after confirmation.
+- Content insights: reports basic counts appropriate to the active format (spreadsheet rows/cells/formulas, presentation slides/notes, or text words/characters/lines).
+- Outline generation: extracts spreadsheet column headings, slide titles and Markdown headings from text documents.
+- Recovery checkpoint: saves the current content, then inserts a snapshot into the existing drive_document_versions history.
+- Version comparison: compares the current editor content with the most recent saved version and reports whether they differ. It is a whole-file comparison, not a detailed diff.
+- SHA-256 fingerprint: calculates a fingerprint locally in the browser. It is not encryption or a server-authenticated signature.
+- Portable copy: invokes the editor's existing local JSON export.
+
+The checkpoint action depends on the existing Drive document/version schema and RLS policies. The new controls do not create a separate backup service. Live browser testing of every action is still required before treating the workflow as fully verified.
