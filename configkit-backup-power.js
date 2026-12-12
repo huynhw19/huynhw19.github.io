@@ -2,7 +2,7 @@
 const cfg=window.CONFIGKIT_AUTH||{},$=id=>document.getElementById(id);
 const db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const BUCKET='configkit-account-backups',REPO='https://codeload.github.com/Huynhw19/huynhw19.github.io/zip/refs/heads/main';
-const TABLES=[
+const TABLES=[['configkit_notes','user_id'],['configkit_profiles','user_id'],['configkit_profile_versions','user_id'],['drive_items','user_id'],['saved_profiles','user_id'],['configkit_forms','user_id'],
  ['configkit_account_settings','user_id'],['planner_items','user_id'],['configkit_tasks','user_id'],['configkit_contacts','user_id'],['configkit_projects','user_id'],['habits','user_id'],['habit_entries','user_id'],['configkit_notifications','user_id'],['configkit_user_themes','user_id'],['configkit_shortcuts','user_id'],['configkit_ai_conversations','user_id'],['configkit_ai_memory_settings','user_id'],['configkit_ai_memories','user_id'],['configkit_ai_preferences','user_id'],['configkit_saved_searches','user_id'],['configkit_maths_progress','user_id'],['configkit_maths_bookmarks','user_id'],['configkit_maths_preferences','user_id'],['configkit_timer_presets','user_id'],['configkit_timer_history','user_id'],['youtube_studio_projects','user_id'],['youtube_saved_videos','user_id'],['scratch_projects','owner_id'],['scratch_project_versions','created_by'],['drive_documents','owner_id'],['drive_document_versions','owner_id'],['drive_saved_views','user_id']
 ];
 const SECRET=/token|secret|ciphertext|password|credential|api.?key|private.?key/i;
