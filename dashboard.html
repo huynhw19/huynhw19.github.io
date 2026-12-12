@@ -2261,6 +2261,32 @@
 .dashboard-launch-count{color:var(--muted);font-size:.9rem}
 @media(prefers-reduced-motion:reduce){.dashboard-launch-card{transition:none}.dashboard-launch-card:hover{transform:none}}
 </style>
+<section class="card" id="configkit-widgets" aria-labelledby="configkit-widgets-title" style="margin:1.2rem 0;padding:1.25rem">
+ <span class="eyebrow">Personal workspace · Supabase sync</span>
+ <h2 id="configkit-widgets-title">🧩 ConfigKit Widgets</h2>
+ <p class="muted">Build your own dashboard with 30 handy widgets. Your visible widgets and personal settings sync to your signed-in ConfigKit account.</p>
+ <div class="ck-widgets-toolbar">
+  <input id="configkit-widgets-search" type="search" placeholder="Find a widget…" aria-label="Search widgets">
+  <select id="configkit-widgets-add" aria-label="Add a hidden widget"><option value="">Add a widget…</option></select>
+  <button type="button" id="configkit-widgets-reset">Restore defaults</button>
+ </div>
+ <p id="configkit-widgets-count" class="muted" aria-live="polite">30 available</p>
+ <p id="configkit-widgets-status" class="muted" role="status" aria-live="polite">Loading your widgets…</p>
+ <div id="configkit-widgets-grid" class="ck-widgets-grid"></div>
+</section>
+<style>
+ .ck-widgets-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+ .ck-widgets-toolbar input,.ck-widgets-toolbar select{flex:1;min-width:180px;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:#fff;font:inherit}
+ .ck-widgets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:.85rem;margin:1rem 0}
+ .ck-widget-card{min-width:0;padding:1rem;box-shadow:none}
+ .ck-widget-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+ .ck-widget-head h3{font-size:1.05rem;margin:0 0 .7rem}
+ .ck-widget-head button{padding:.3rem .55rem;font-size:.8rem}
+ .ck-widget-body{display:grid;gap:.55rem;min-width:0}
+ .ck-widget-body input,.ck-widget-body textarea,.ck-widget-body select{max-width:100%;font:inherit}
+ .ck-widget-body button{justify-self:start}
+ .ck-widget-body a{font-weight:650}
+</style>
 <section id="dashboard-feature-launchpad" aria-labelledby="dashboard-feature-title">
  <div class="dashboard-launch-toolbar"><div><span class="eyebrow">30 QUICK LAUNCHERS</span><h2 id="dashboard-feature-title">Your ConfigKit feature dashboard</h2><p class="muted">Jump straight into your tools. Search the list to find a feature quickly.</p></div><input id="dashboard-feature-search" type="search" placeholder="Search dashboard features…" aria-label="Search dashboard features"></div>
  <div class="dashboard-launch-count" id="dashboard-feature-count" aria-live="polite">Showing 30 features</div>
@@ -2296,5 +2322,6 @@
 (()=>{const input=document.getElementById('dashboard-feature-search');const grid=document.getElementById('dashboard-feature-grid');const count=document.getElementById('dashboard-feature-count');if(!input||!grid||!count)return;const cards=[...grid.querySelectorAll('.dashboard-launch-card')];input.addEventListener('input',()=>{const term=input.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(card=>{const match=!term||card.textContent.toLocaleLowerCase().includes(term);card.hidden=!match;if(match)shown++;});count.textContent='Showing '+shown+' of '+cards.length+' features';});})();
 </script>
 
+<script src="configkit-widgets.js?v=20261213" defer></script>
 </body>
 </html>
