@@ -19,7 +19,7 @@ async function initState(){
 }
 function save(){
  if(!user)return Promise.resolve(false);const snapshot={...state};
- queue=queue.then(async()=>{
+ queue=queue.catch(()=>{}).then(async()=>{
   const {data:r,error:re}=await db.from('configkit_os_preferences').select('preferences').eq('user_id',user.id).maybeSingle();if(re)throw re;
   const latest=r?.preferences||{},merged={...latest,os_state:{...(latest.os_state||{}),...snapshot}};
   const {error}=await db.from('configkit_os_preferences').upsert({user_id:user.id,preferences:merged,setup_completed:true,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;
