@@ -2,7 +2,7 @@
 const cfg=window.CONFIGKIT_AUTH||{},$=id=>document.getElementById(id);
 const db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const BUCKET='configkit-account-backups',REPO='https://codeload.github.com/Huynhw19/huynhw19.github.io/zip/refs/heads/main';
-const TABLES=[['configkit_notes','user_id'],['configkit_profiles','user_id'],['configkit_profile_versions','user_id'],['drive_items','user_id'],['saved_profiles','user_id'],['configkit_forms','user_id'],
+const TABLES=[
  ['configkit_account_settings','user_id'],['planner_items','user_id'],['configkit_tasks','user_id'],['configkit_contacts','user_id'],['configkit_projects','user_id'],['habits','user_id'],['habit_entries','user_id'],['configkit_notifications','user_id'],['configkit_user_themes','user_id'],['configkit_shortcuts','user_id'],['configkit_ai_conversations','user_id'],['configkit_ai_memory_settings','user_id'],['configkit_ai_memories','user_id'],['configkit_ai_preferences','user_id'],['configkit_saved_searches','user_id'],['configkit_maths_progress','user_id'],['configkit_maths_bookmarks','user_id'],['configkit_maths_preferences','user_id'],['configkit_timer_presets','user_id'],['configkit_timer_history','user_id'],['youtube_studio_projects','user_id'],['youtube_saved_videos','user_id'],['scratch_projects','owner_id'],['scratch_project_versions','created_by'],['drive_documents','owner_id'],['drive_document_versions','owner_id'],['drive_saved_views','user_id']
 ];
 const SECRET=/token|secret|ciphertext|password|credential|api.?key|private.?key/i;
@@ -31,14 +31,16 @@ async function create(){
  try{
   say('Collecting supported account and tool records…');const tables={};let total=0;
   for(const [table,key] of TABLES){const result=await fetchRows(table,key);if(result.skipped)continue;const safe=result.rows.map(row=>{const copy={...row};for(const k of Object.keys(copy))if(SECRET.test(k))delete copy[k];return copy});tables[table]={ownerColumn:key,rows:safe};total+=safe.length;}
+  if(!window.ConfigKitBuildWorkspaceBackup)throw new Error('Workspace backup engine is unavailable. Refresh and try again.');
+  say('Collecting Notes, Forms, Profile Library, Drive and attached files…');const workspaceArchive=await window.ConfigKitBuildWorkspaceBackup();
   const core={format:'configkit-complete-account-backup',version:1,createdAt:new Date().toISOString(),account:{id:user.id},tables,notice:'Excludes secrets, credentials, sessions and Storage objects.'};
   const digest=await sha(JSON.stringify(core)),accountArchive={...core,integrity:{algorithm:'SHA-256',digest}},accountText=JSON.stringify(accountArchive);
   if(accountText.length>90*1024*1024)throw new Error('Account data exceeds the 90 MB limit.');
   say('Downloading the ConfigKit website source from GitHub…');
   const response=await fetch(REPO,{mode:'cors',credentials:'omit',cache:'no-store'});if(!response.ok)throw new Error('GitHub source archive request failed ('+response.status+'). No combined archive was created.');
   const sourceBlob=await response.blob();if(!sourceBlob.size)throw new Error('GitHub returned an empty website source archive.');
-  const zip=new window.JSZip();zip.file('account-backup.json',accountText);zip.file('website-source.zip',sourceBlob);
-  const manifest={format:'configkit-complete-bundle',version:1,createdAt:new Date().toISOString(),source:'https://github.com/Huynhw19/huynhw19.github.io',sourceArchive:'website-source.zip',accountArchive:'account-backup.json',accountRecords:total,accountTables:Object.keys(tables).length,websiteSourceBytes:sourceBlob.size,excluded:['passwords','sessions','MFA secrets','integration credentials','API keys','vault contents','unsupported Storage objects'],restoreNote:'Account records can be restored through ConfigKit. Website source is included as a ZIP for manual repository recovery; this browser tool does not overwrite or redeploy GitHub.'};
+  const zip=new window.JSZip();zip.file('account-backup.json',accountText);zip.file('workspace-backup.json',JSON.stringify(workspaceArchive));zip.file('website-source.zip',sourceBlob);
+  const manifest={format:'configkit-complete-bundle',version:1,createdAt:new Date().toISOString(),source:'https://github.com/Huynhw19/huynhw19.github.io',sourceArchive:'website-source.zip',accountArchive:'account-backup.json',workspaceArchive:'workspace-backup.json',workspaceSections:['Notes','Forms and submitted responses','Profile Library and profile files','Drive folders and files','Saved-profile history'],accountRecords:total,accountTables:Object.keys(tables).length,websiteSourceBytes:sourceBlob.size,excluded:['passwords','sessions','MFA secrets','integration credentials','API keys','vault contents','unsupported Storage objects'],restoreNote:'Account records can be restored through ConfigKit. Website source is included as a ZIP for manual repository recovery; this browser tool does not overwrite or redeploy GitHub.'};
   zip.file('manifest.json',JSON.stringify(manifest,null,2));
   const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5}});
   if(blob.size>100*1024*1024)throw new Error('Combined archive exceeds the private Supabase storage limit of 100 MB.');
@@ -57,14 +59,18 @@ async function restore(){
  try{
   if(f.size>100*1024*1024)throw new Error('Combined archive exceeds 100 MB.');
   if(!window.JSZip)throw new Error('ZIP library is still loading. Refresh and try again.');
-  const zip=await window.JSZip.loadAsync(f),mf=zip.file('manifest.json'),af=zip.file('account-backup.json'),sf=zip.file('website-source.zip');
-  if(!mf||!af||!sf)throw new Error('This ZIP is missing the manifest, account data or website source archive.');
+  const zip=await window.JSZip.loadAsync(f),mf=zip.file('manifest.json'),af=zip.file('account-backup.json'),wf=zip.file('workspace-backup.json'),sf=zip.file('website-source.zip');
+  if(!mf||!af||!wf||!sf)throw new Error('This ZIP is missing the manifest, account data, workspace files or website source archive.');
   const manifest=JSON.parse(await mf.async('string'));if(manifest.format!=='configkit-complete-bundle'||manifest.version!==1)throw new Error('Unsupported combined backup format.');
-  const archive=JSON.parse(await af.async('string'));await restoreAccountArchive(archive,'uploaded combined backup');
-  say('Account restore finished. Website source is available inside the ZIP as website-source.zip for manual recovery. GitHub was not overwritten.');
+  const accountArchive=JSON.parse(await af.async('string')),workspaceArchive=JSON.parse(await wf.async('string'));
+  if(!window.ConfigKitRestoreWorkspaceBackup)throw new Error('Workspace restore engine is unavailable. Refresh and try again.');
+  const total=Object.values(accountArchive.tables||{}).reduce((n,t)=>n+(t.rows||[]).length,0);if(!confirm('Restore this complete ConfigKit backup?\\n\\nIncludes account/tool records: '+total+'\\nPlus Notes, Forms and responses, Profile Library files, Drive files and saved-profile history.\\nWebsite source is included for manual recovery.\\n\\nExisting account rows are not overwritten; workspace items are restored as new copies.'))return;
+  await window.ConfigKitRestoreWorkspaceBackup(workspaceArchive,'combined backup',true);
+  await restoreAccountArchive(accountArchive,'combined backup',true);
+  say('Combined restore finished. Account/tool records and workspace files were restored. Website source is inside the ZIP as website-source.zip for manual recovery; GitHub was not overwritten.');
  }catch(e){say(e.message||'Restore failed.',true)}finally{busy=false;$('ck-full-restore').disabled=!$('ck-full-file').files[0]}
 }
-async function restoreAccountArchive(archive,label){
+async function restoreAccountArchive(archive,label,preconfirmed=false){
  if(archive.format!=='configkit-complete-account-backup'||archive.version!==1||!archive.tables||archive.integrity?.algorithm!=='SHA-256')throw new Error('Unsupported or incomplete account backup.');
  const core={format:archive.format,version:archive.version,createdAt:archive.createdAt,account:archive.account,tables:archive.tables,notice:archive.notice};
  if(await sha(JSON.stringify(core))!==archive.integrity.digest)throw new Error('Account data integrity check failed.');
@@ -83,7 +89,7 @@ async function restoreAccountArchive(archive,label){
  }
  say('Restore finished. Added '+inserted+' missing records; '+skipped+' existing records were left unchanged. Website source remains in the ZIP for manual recovery.');
 }
-window.addEventListener('configkit:restore-complete-bundle',e=>{if(!user||busy)return;restoreAccountArchive(e.detail.archive.account,e.detail.label||'cloud combined backup').catch(err=>say(err.message||'Restore failed.',true))});
+window.addEventListener('configkit:restore-complete-bundle',async e=>{if(!user||busy)return;try{if(!window.ConfigKitRestoreWorkspaceBackup)throw new Error('Workspace restore engine is unavailable.');await window.ConfigKitRestoreWorkspaceBackup(e.detail.archive.workspace,e.detail.label||'cloud combined backup',false);await restoreAccountArchive(e.detail.archive.account,e.detail.label||'cloud combined backup',false)}catch(err){say(err.message||'Restore failed.',true)}});
 
 if(!db)return;
 db.auth.getSession().then(({data,error})=>{if(error)throw error;if(!data.session)return;user=data.session.user;mount()}).catch(e=>console.warn('ConfigKit complete backup panel:',e));
