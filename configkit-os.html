@@ -31,7 +31,7 @@
 <a class="app" href="configkit-os-file-manager.html"><span class="app-icon">📁</span><span>File Manager</span></a>
 <a class="app" href="configkit-os-ai.html"><span class="app-icon">🤖</span><span>ConfigKit AI</span></a>
 <a class="app" href="universal-search.html"><span class="app-icon">🔎</span><span>Universal Search</span></a>
-<a class="app" href="configkit-app-store.html"><span class="app-icon">🛍️</span><span>App Store</span></a>
+<a class="app" href="configkit-os-app-store.html"><span class="app-icon">🛍️</span><span>App Store</span></a>
 <a class="app" href="notes.html"><span class="app-icon">📝</span><span>Notes</span></a>
 <a class="app" href="forms.html"><span class="app-icon">📋</span><span>Forms</span></a>
 <a class="app" href="tasks.html"><span class="app-icon">✅</span><span>Tasks</span></a>
@@ -120,6 +120,7 @@ const accents={mint:'#8be3ac',blue:'#83caff',violet:'#c4a2ff',amber:'#ffd27d'};
 $('accent-choice').onchange=async e=>{prefs.accent=e.target.value;document.documentElement.style.setProperty('--mint',accents[prefs.accent]);await persistOS();notify('Appearance updated','Your desktop accent has changed.')};
 $('grid-density').onchange=async e=>{prefs.grid_density=e.target.value;$('apps').style.gap=e.target.value==='compact'?'6px':'11px';await persistOS()};
 renderApps();renderNotices();
+window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='configkit-os-close'){$('window-layer').innerHTML='';$('window-layer').style.display='none'}if(event.data.type==='configkit-os-launch'){const app=(prefs.installed_apps||[]).find(x=>x.id===event.data.id);if(app)openWindow('configkit-os-app.html?id='+encodeURIComponent(app.id),app.name)}});
 
 })();
 </script></body></html>
