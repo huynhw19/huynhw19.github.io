@@ -151,4 +151,4 @@ renderApps();renderNotices();
 window.addEventListener('message',async event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='configkit-os-close'){$('window-layer').innerHTML='';$('window-layer').style.display='none'}if(event.data.type==='configkit-os-launch'){const app=(prefs.installed_apps||[]).find(x=>x.id===event.data.id);if(app)openWindow('configkit-os-app.html?id='+encodeURIComponent(app.id),app.name)}if(event.data.type==='configkit-os-refresh'){const {data,error}=await client.from('configkit_os_preferences').select('preferences').eq('user_id',user.id).maybeSingle();if(!error&&data?.preferences){prefs={...prefs,...data.preferences};renderApps()}}});
 
 })();
-</script></body></html>
+</script><script src="configkit-os-window-manager.js?v=1" defer></script></body></html>
