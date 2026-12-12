@@ -74,7 +74,7 @@
     <div class="dm-status" id="dm-status" role="status" aria-live="polite">Add a direct HTTPS file link to begin.</div>
     <div class="dm-tools">
       <input id="dm-search" type="search" placeholder="Search file names, URLs, tags or notes" aria-label="Search downloads">
-      <select id="dm-filter" aria-label="Filter downloads"><option value="all">All downloads</option><option value="favorite">Favourites</option><option value="started">Started</option><option value="saved">Saved</option><option value="failed">Failed</option></select>
+      <select id="dm-filter" aria-label="Filter downloads"><option value="all">All downloads</option><option value="favorite">Favourites</option><option value="started">Started</option><option value="completed">Completed</option><option value="saved">Saved</option><option value="failed">Failed</option></select>
       <select id="dm-sort" aria-label="Sort downloads"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option></select>
     </div>
     <div class="dm-actions">
