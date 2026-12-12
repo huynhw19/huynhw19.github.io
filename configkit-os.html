@@ -10,7 +10,7 @@
 #window-layer{position:fixed;inset:74px 18px 78px;z-index:8;pointer-events:none}
 .os-window{position:absolute;inset:0;background:#0b1b13;border:1px solid #70b78a;border-radius:18px;box-shadow:0 25px 80px #000b;overflow:hidden;pointer-events:auto;display:flex;flex-direction:column}
 .window-bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;background:#173b29;border-bottom:1px solid #ffffff20;font-weight:800}
-.window-bar button{border:0;background:#ffffff18;color:white;border-radius:8px;padding:5px 10px;margin-left:5px}
+.window-bar button{border:0;background:#ffffff18;color:white;border-radius:8px;padding:5px 10px;margin-left:5px}.window-tools{display:flex;gap:4px}.window-tools button{border:0;background:#ffffff18;color:white;border-radius:8px;padding:5px 9px}.window-address{height:28px;padding:4px 12px;background:#0b2117;color:#b9d8c3;font:12px/20px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #ffffff18}
 .os-window iframe{border:0;flex:1;width:100%;background:white}
 #notification-panel{position:fixed;right:16px;top:74px;width:min(360px,calc(100vw - 32px));z-index:12;background:#10251d;border:1px solid #47745a;border-radius:18px;padding:16px;box-shadow:0 20px 70px #000b;display:none}
 #notification-panel.open{display:block}
@@ -102,11 +102,37 @@ function renderNotices(){const list=$('notification-list');list.innerHTML=osStat
 function notify(title,body){osState.notifications.push({title,body,at:new Date().toISOString()});osState.notifications=osState.notifications.slice(-30);renderNotices();persistOS()}
 function openWindow(url,title){
  const layer=$('window-layer'),safeTitle=String(title||'App').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const safeUrl=new URL(url,location.href);if(safeUrl.origin!==location.origin){toast('Only ConfigKit apps can open inside this desktop.');return}
- layer.innerHTML='<section class="os-window"><div class="window-bar"><span>▣ '+safeTitle+'</span><div><button id="window-minimise">—</button><button id="window-close">✕</button></div></div><iframe title="'+safeTitle+'" src="'+safeUrl.href.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" loading="eager"></iframe></section>';
- layer.style.display='block';$('window-close').onclick=()=>{layer.innerHTML='';layer.style.display='none'};$('window-minimise').onclick=()=>{layer.innerHTML='';layer.style.display='none';toast(safeTitle+' minimised.')};
+ let safeUrl;try{safeUrl=new URL(url,location.href)}catch{toast('This app link is invalid.');return}
+ if(safeUrl.origin!==location.origin){toast('Open external websites in the built-in Browser app.');return}
+ const escapeAttr=value=>String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ layer.innerHTML='<section class="os-window"><div class="window-bar"><span>▣ '+safeTitle+'</span><div class="window-tools"><button id="window-back" title="Back">←</button><button id="window-forward" title="Forward">→</button><button id="window-reload" title="Reload">⟳</button><button id="window-home" title="App home">⌂</button><button id="window-minimise" title="Minimise">—</button><button id="window-close" title="Close">✕</button></div></div><div class="window-address" id="window-address">'+escapeAttr(safeUrl.pathname+safeUrl.search)+'</div><iframe id="os-app-frame" title="'+safeTitle+'" src="'+escapeAttr(safeUrl.href)+'" sandbox="allow-scripts allow-forms allow-same-origin allow-downloads" loading="eager"></iframe></section>';
+ layer.style.display='block';
+ const frame=$('os-app-frame'),homeUrl=safeUrl.href;
+ const showAddress=()=>{try{$('window-address').textContent=frame.contentWindow.location.pathname+frame.contentWindow.location.search}catch{$('window-address').textContent='External page'}}; 
+ frame.addEventListener('load',()=>{
+  showAddress();
+  try{
+   const doc=frame.contentDocument;
+   if(!doc||doc.documentElement.dataset.configkitOsBound==='1')return;
+   doc.documentElement.dataset.configkitOsBound='1';
+   doc.addEventListener('click',event=>{
+    const link=event.target.closest?.('a[href]');
+    if(!link)return;
+    link.removeAttribute('target');
+    const destination=new URL(link.href,frame.contentWindow.location.href);
+    if(destination.origin!==location.origin){link.target='_self';return}
+    link.target='_self';
+   },true);
+   doc.addEventListener('submit',event=>{const form=event.target;if(form?.target&&form.target!=='_self')form.target='_self'},true);
+  }catch{}
+ });
+ $('window-back').onclick=()=>{try{frame.contentWindow.history.back()}catch{}};
+ $('window-forward').onclick=()=>{try{frame.contentWindow.history.forward()}catch{}};
+ $('window-reload').onclick=()=>{try{frame.contentWindow.location.reload()}catch{}};
+ $('window-home').onclick=()=>{frame.src=homeUrl};
+ $('window-close').onclick=()=>{layer.innerHTML='';layer.style.display='none'};
+ $('window-minimise').onclick=()=>{layer.innerHTML='';layer.style.display='none';toast(safeTitle+' minimised.')};
 }
-// All app shortcuts use normal full-page navigation; no iframe window interception.
 $('show-notifications').onclick=()=>{$('notification-panel').classList.add('open');renderNotices()};
 $('close-notifications').onclick=()=>$('notification-panel').classList.remove('open');
 $('clear-notifications').onclick=()=>{osState.notifications=[];renderNotices();persistOS()};
