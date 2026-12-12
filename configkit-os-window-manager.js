@@ -123,7 +123,8 @@ const css=[
 '.ckos-bar{position:relative;z-index:20;pointer-events:auto;height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#173b29;border-bottom:1px solid #ffffff20;color:white;cursor:move;touch-action:none}',
 '.ckos-controls{display:flex;gap:3px;cursor:default;position:relative;z-index:30;pointer-events:auto;isolation:isolate}.ckos-controls button{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;position:relative;z-index:31;pointer-events:auto;touch-action:manipulation;border:0;border-radius:7px;background:#ffffff18;color:white;padding:5px 8px;cursor:pointer}',
 '.ckos-address{height:25px;flex:none;padding:3px 10px;background:#0b2117;color:#b9d8c3;font:12px/19px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-'.ckos-window iframe{position:relative;z-index:1;border:0;flex:1;width:100%;min-height:0;background:white}'.ckos-loading{padding:8px 11px;background:#10251d;color:#a8c0b0;font-size:12px}',
+'.ckos-window iframe{position:relative;z-index:1;border:0;flex:1;width:100%;min-height:0;background:white}',
+'.ckos-loading{padding:8px 11px;background:#10251d;color:#a8c0b0;font-size:12px}',
 '@media(max-width:650px){#ckos-taskbar{bottom:76px;width:calc(100% - 12px);max-height:50px}#ckos-taskbar button{padding:6px 8px}#ckos-taskbar .ckos-pins span{display:none}.ckos-window{max-width:calc(100vw - 12px);max-height:calc(100vh - 150px)}}'
 ].join('\n');
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
