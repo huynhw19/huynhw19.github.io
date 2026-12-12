@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Universal Search provides one discovery surface for ConfigKit tools, guides, platform destinations and indexed application content.
+Universal Search provides one discovery surface for ConfigKit tools, guides, platform destinations and indexed application content. Project version 1.0.2 adds/refreshes the Drive Studio destination in the curated page catalogue; database-backed results remain governed by the deployed RPC and table RLS.
 
 Live page: https://huynhw19.github.io/universal-search.html
 
@@ -78,7 +78,7 @@ When a new ConfigKit page or feature ships:
 
 1. Add or update its curated catalogue entry in `universal-search.html`.
 2. Choose the correct filter and include useful search keywords.
-3. If its records should be searchable, add a bounded SQL branch to `configkit_universal_search`.
+3. If its records should be searchable, add a bounded SQL branch to `configkit_universal_search`. A page-only destination such as Drive Studio can be added to the curated catalogue without inventing a database record.
 4. Ensure the source table has appropriate full-text search data and correct RLS policies.
 5. Add its category to `typeName` and `filterForDb`.
 6. Update the README, platform guide or feature documentation when the change affects user workflows.
