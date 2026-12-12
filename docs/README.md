@@ -29,7 +29,7 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 ### Product and user guides
 
 - [Coding Studio](CODING-STUDIO.md)
-- [ConfigKit Drive](CONFIGKIT-DRIVE.md)
+- [ConfigKit Drive](CONFIGKIT-DRIVE.md) — includes Drive Studio Power Centre notes for project version 1.0.2.
 - [Drive sharing](CONFIGKIT-DRIVE-SHARING.md)
 - [Drive Studio photos and links](CONFIGKIT-DRIVE-STUDIO-PHOTOS-AND-LINKS.md)
 - [File Creator](CONFIGKIT-FILE-CREATOR.md)
