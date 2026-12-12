@@ -479,6 +479,13 @@
     .timer-history li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.84rem}
     .timer-history small{display:block;color:var(--muted);font-size:.73rem}
     .timer-status{margin:.8rem 0 0;padding:.65rem .8rem;border-radius:.7rem;background:#edf7f0;color:#24563d;font-size:.86rem}
+    .timer-noise{margin:1rem auto 0;max-width:520px;padding:1rem;border:1px solid #dce9df;border-radius:1.1rem;background:linear-gradient(135deg,#f4fbf6,#eef7ff);text-align:left;box-shadow:0 12px 30px #1c56300d}
+    .timer-noise-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}.timer-noise-title{font-weight:800;color:#24563d}.timer-noise-status{font-size:.78rem;color:#60786a}
+    .timer-noise button{border:0;border-radius:999px;padding:.62rem 1rem;background:linear-gradient(120deg,#23764a,#3b9b72);color:#fff;font:inherit;font-weight:750;cursor:pointer;box-shadow:0 5px 14px #23764a25}
+    .timer-noise-track{height:14px;border-radius:99px;background:#dce9e0;overflow:hidden;margin:.8rem 0 .4rem}.timer-noise-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#55bd80 0%,#f0c45c 65%,#e87968 100%);transition:width .12s ease}
+    .timer-noise-readout{display:flex;justify-content:space-between;gap:.5rem;color:#4e6959;font-size:.78rem}.timer-noise-note{margin:.55rem 0 0;color:#60786a;font-size:.74rem;line-height:1.45}
+    .timer-studio[data-theme="midnight"] .timer-noise{background:linear-gradient(135deg,#203c32,#263e52);border-color:#456452}.timer-studio[data-theme="midnight"] .timer-noise-title,.timer-studio[data-theme="midnight"] .timer-noise-readout{color:#e3f6e9}.timer-studio[data-theme="midnight"] .timer-noise-status,.timer-studio[data-theme="midnight"] .timer-noise-note{color:#c1d8c9}
+
     .timer-status.error{background:#fff1f1;color:#9b3030}
     .timer-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem}
     .timer-tools button,.timer-tools label{cursor:pointer;border:1px solid var(--line);border-radius:.7rem;background:#fff;padding:.55rem .7rem;font:inherit;font-size:.8rem;font-weight:650;color:var(--ink)}
@@ -747,6 +754,12 @@
           </div>
           <button type="button" class="timer-tool-btn" id="timer-set">Set custom countdown</button>
           <p class="timer-status" id="timer-status" role="status" aria-live="polite">Choose a timer mode and press Start.</p>
+          <section class="timer-noise" aria-labelledby="timer-noise-title">
+            <div class="timer-noise-head"><span class="timer-noise-title" id="timer-noise-title">👂 Room noise metre</span><button type="button" id="timer-noise-start">Start listening 👂</button></div>
+            <div class="timer-noise-track" role="meter" aria-label="Relative room sound level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="timer-noise-meter"><div class="timer-noise-fill" id="timer-noise-fill"></div></div>
+            <div class="timer-noise-readout"><span id="timer-noise-level">Waiting to listen</span><span id="timer-noise-percent">0%</span></div>
+            <p class="timer-noise-note">Microphone access is optional. Sound is analysed on this device only; ConfigKit does not record, save, or upload audio. This is a relative meter, not a calibrated decibel reading.</p>
+          </section>
         </div>
         <aside class="timer-side">
           <div class="timer-side-block">
