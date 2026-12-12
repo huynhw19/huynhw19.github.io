@@ -5,13 +5,13 @@ if(!layer||!launcher||!window.CONFIGKIT_AUTH||!window.supabase)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const apps=[...launcher.querySelectorAll('a.app')].map(a=>({url:a.getAttribute('href'),name:a.innerText.trim(),icon:a.querySelector('.app-icon')?.innerText.trim()||'📦'}));
 const findApp=url=>{try{const u=new URL(url,location.href);return apps.find(a=>new URL(a.url,location.href).pathname===u.pathname)||null}catch{return null}};
-const db=window.supabase.createClient(CONFIGKIT_AUTH.supabaseUrl,CONFIGKIT_AUTH.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const db=CONFIGKIT_AUTH.getClient?.()||window.supabase.createClient(CONFIGKIT_AUTH.supabaseUrl,CONFIGKIT_AUTH.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let user=null,prefs={},state={pinned_apps:[],recent_apps:[],window_bounds:{}},seq=0,z=30,active=null,queue=Promise.resolve();
 const wins=()=>[...layer.querySelectorAll('.ckos-window')];
 function toast(message){const el=$('toast');if(el){el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}}
 async function initState(){
  const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s?.session)return;
- const {data:u,error:ue}=await db.auth.getUser();if(ue||!u?.user)throw new Error('Account verification failed.');user=u.user;
+ const {data:u,error:ue}=await db.auth.getUser();user=(!ue&&u?.user)||s.session.user;if(!user)throw new Error('No active account session.');
  const {data:r,error}=await db.from('configkit_os_preferences').select('preferences').eq('user_id',user.id).maybeSingle();if(error)throw error;
  prefs=r?.preferences||{};const saved=prefs.os_state||{};
  state={...state,...saved,pinned_apps:Array.isArray(saved.pinned_apps)?saved.pinned_apps:[],recent_apps:Array.isArray(saved.recent_apps)?saved.recent_apps:[],window_bounds:saved.window_bounds||{}};
@@ -120,7 +120,7 @@ const css=[
 '#ckos-taskbar button{border:1px solid #ffffff20;background:#ffffff0c;color:#eaffef;border-radius:9px;padding:7px 10px;white-space:nowrap}#ckos-taskbar button.active{background:#8be3ac;color:#082114}',
 '#window-layer{z-index:40;pointer-events:none} .ckos-window{position:absolute;inset:auto;isolation:isolate;display:flex;flex-direction:column;min-width:320px;min-height:260px;max-width:calc(100vw - 18px);max-height:calc(100vh - 160px);resize:both;overflow:hidden;pointer-events:auto;background:#0b1b13;border:1px solid #70b78a;border-radius:15px;box-shadow:0 24px 80px #000b;pointer-events:auto}',
 '.ckos-window.focused{border-color:#a5edbd;box-shadow:0 25px 90px #000d,0 0 0 1px #8be3ac55}',
-'.ckos-bar{position:relative;z-index:20;pointer-events:auto;height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#173b29;border-bottom:1px solid #ffffff20;color:white;cursor:move;touch-action:none}',
+'.ckos-bar{position:relative;z-index:20;pointer-events:auto;height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#173b29;border-bottom:1px solid #ffffff20;color:white;cursor:move;touch-action:pan-y}',
 '.ckos-controls{display:flex;gap:3px;cursor:default;position:relative;z-index:30;pointer-events:auto;isolation:isolate}.ckos-controls button{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;position:relative;z-index:31;pointer-events:auto;touch-action:manipulation;border:0;border-radius:7px;background:#ffffff18;color:white;padding:5px 8px;cursor:pointer}',
 '.ckos-address{height:25px;flex:none;padding:3px 10px;background:#0b2117;color:#b9d8c3;font:12px/19px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 '.ckos-window iframe{position:relative;z-index:1;border:0;flex:1;width:100%;min-height:0;background:white}',
