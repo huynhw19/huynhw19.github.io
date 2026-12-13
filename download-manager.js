@@ -10,7 +10,7 @@
     'Bulk removal','Export history as JSON','Import a JSON backup','Clear local history',
     'Copy source link','Open source in a new tab','Mobile-friendly layout','Keyboard-accessible controls',
     'Private guest mode','No account required','No server-side file proxy','Direct source downloads',
-    'Helpful error messages','Feature guide',"Bulk-add links from a multiline list","Live library statistics","CSV spreadsheet export","Copy a download URL","Best-effort source availability check","Known file-size total","Host and domain display","Pinned downloads on this device","Slash-key quick search","Recent activity summary"
+    'Helpful error messages','Feature guide',"Bulk-add links from a multiline list","Live library statistics","CSV spreadsheet export","Best-effort source availability check","Known file-size total","Slash-key quick search"
   ];
   const accountFeatures = [
     'Everything in guest mode','Supabase cloud history','Private per-user records','Row-level security',
@@ -20,7 +20,7 @@
     'Local-to-cloud import','Cloud-to-device JSON export','Cloud backup restore','Account sync indicator',
     'Sign-in state detection','Session-aware refresh','Duplicate detection','File metadata records',
     'MIME type records','File-size metadata','Created and updated timestamps','Completed-time field',
-    'User-only database access','Guest data stays on device',"Realtime updates across open devices","Cloud-persisted pinned downloads","Cloud metadata sync","Account library statistics","Cloud CSV export","Cloud source availability checks","Cloud duplicate prevention","Cloud refresh and recovery","Session-scoped realtime channel","Cross-device pin sync"
+    'User-only database access','Guest data stays on device',"Realtime updates across open devices","Account library statistics","Cloud CSV export","Cloud source availability checks","Cloud refresh and recovery","Session-scoped realtime channel"
   ];
 
   const style = document.createElement('style');
