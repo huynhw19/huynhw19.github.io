@@ -113,14 +113,17 @@ Deno.serve(async (req: Request) => {
     const owner = cleanSegment(input.owner || "huynhw19", "repository owner");
     const repo = cleanSegment(input.repo || "huynhw19.github.io", "repository name");
     const base = repoPath(owner, repo);
+
+    // The status check never mints a token or reveals any secret values.
+    if (action === "status") {
+      const missing = ["GITHUB_APP_ID", "GITHUB_PRIVATE_KEY", "GITHUB_INSTALLATION_ID"].filter(name => !Deno.env.get(name));
+      return json({ ok: true, result: { connected: missing.length === 0, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, repository: owner + "/" + repo } });
+    }
     const token = await installationToken();
 
     // Every operation is allow-listed. No arbitrary GitHub URL or endpoint can be supplied.
     let result: unknown;
     switch (action) {
-      case "status":
-        result = { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), repository: owner + "/" + repo };
-        break;
       case "repositories":
         result = await gh("/installation/repositories?per_page=100", token);
         break;
