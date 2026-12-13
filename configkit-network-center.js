@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const status=$('nc-status');
+const grid=$('nc-features');
 const featureData=[
 ['Live connection','Live online/offline state and browser connection hints.'],
 ['Connection type','Effective network type, when the browser exposes it.'],
@@ -121,7 +122,7 @@ if(i===36){add('p',p,'This page uses browser-provided connection hints and same-
 if(i===37){add('p',p,'Keyboard: Tab to move, Enter or Space to activate. The page respects prefers-reduced-motion. Use browser zoom for larger text.')}
 if(i===39){const words={'DNS':'Turns domain names into IP addresses.','DHCP':'Automatically provides local network settings.','Gateway':'The next-hop router used to reach other networks.','IP address':'A numerical address for a network interface.','IPv4':'The familiar four-octet IP address format.','IPv6':'A newer IP format using hexadecimal groups.','Latency':'Time taken for a request and response.','Subnet':'A logical range of IP addresses.','TLS':'Encryption used to protect data in transit.','VPN':'An encrypted connection to a VPN provider.'};const x=field(p,'Search glossary','glossary-search','Try DNS, gateway, TLS…');const out=add('div',p);const draw=()=>{out.replaceChildren();Object.entries(words).filter(([k,v])=>(k+' '+v).toLowerCase().includes(x.value.toLowerCase())).forEach(([k,v])=>{add('h3',out,k);add('p',out,v)})};x.oninput=draw;draw()}
 }
-featureData.forEach((f,i)=>{const card=grid.children[i];const b=add('button',card,'Open tool');b.onclick=()=>showFeature(i)});
+featureData.forEach((f,i)=>{const card=add('article',grid,undefined,'feature');add('span',card,String(i+1).padStart(2,'0'),'num');add('h3',card,f[0]);add('p',card,f[1]);const b=add('button',card,'Open tool');b.onclick=()=>showFeature(i)});
 $('nc-refresh').onclick=paint;
 $('nc-test').onclick=()=>showFeature(3);
 $('nc-save').onclick=async()=>{if(!user)return note('Sign in before saving a profile.','error');const name=$('nc-name').value.trim();if(!name)return note('Enter a profile name.','error');const settings={notes:$('nc-notes').value.slice(0,2000),connection:connection(),saved_from:'ConfigKit Network Center'};let q;if(editingId)q=await client.from('configkit_network_profiles').update({name,settings,updated_at:new Date().toISOString()}).eq('id',editingId).eq('user_id',user.id);else q=await client.from('configkit_network_profiles').insert({user_id:user.id,name,settings});if(q.error)return note(q.error.message,'error');await log(editingId?'profile_updated':'profile_saved',editingId?'Updated a network profile':'Saved a network profile');editingId=null;$('nc-name').value='';$('nc-notes').value='';$('nc-save').textContent='Save profile';await loadProfiles();await loadEvents();note('Profile saved to your account.','good')};
