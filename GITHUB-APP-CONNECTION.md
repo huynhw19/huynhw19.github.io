@@ -11,6 +11,12 @@ Install your GitHub App on the `Huynhw19/huynhw19.github.io` repository. Grant o
 - Issues: Read and write (list and create issues).
 - Pull requests: Read and write (list and create pull requests).
 - Actions: Read and write (list workflows/runs and dispatch workflows).
+- Administration: Read-only (inspect collaborators, webhooks, branch protection and Pages settings).
+- Deployments: Read-only (inspect deployment history).
+- Environments: Read-only (inspect deployment environments).
+- Dependabot alerts: Read-only.
+- Code scanning alerts: Read-only.
+- Secret scanning alerts: Read-only (alert metadata only; ConfigKit never displays secret values).
 
 Do not enable organization-wide access unless it is genuinely needed. Revisit the permission list if you add more features.
 
