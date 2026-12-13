@@ -239,6 +239,7 @@
       <a href="ai-testing.html">AI Testing Connector</a>
       <a href="ai-control.html">AI Control Hub</a>
       <a id="owner-dashboard-link" href="owner-dashboard.html" hidden>Owner Dashboard</a>
+      <a id="github-control-panel-link" href="github-control-panel.html" hidden>🐙 GitHub Control Panel</a>
       <a href="#supabase-control">Supabase Control</a>
       <a href="account-docs.html">Account Help</a><br><a href="support.html">Contact Support</a>
       <a id="family-nav-link" href="family-dashboard.html" hidden>Family dashboard</a>
@@ -254,6 +255,13 @@
         <span id="account-type-badge" class="badge" hidden></span>
         <p id="account-label" class="muted"></p>
         <div id="workspace-details" class="workspace" hidden><strong>Work account workspace</strong><div id="workplace-label" class="muted"></div><small class="muted">This is a local profile label and does not provide employer-managed access.</small></div>
+      </section>
+
+      <section class="card" id="github-control-panel-card" hidden aria-labelledby="github-control-panel-title" style="padding:1.25rem;margin:1rem 0;border:2px solid var(--green)">
+        <span class="eyebrow">Private owner tools · GitHub</span>
+        <h2 id="github-control-panel-title">🐙 ConfigKit GitHub Control Panel</h2>
+        <p class="muted">Open the owner-only GitHub workspace for your ConfigKit repository, including 30 shortcuts for code, branches, commits, pull requests, Actions, deployments, security, settings and more.</p>
+        <p><a href="github-control-panel.html" style="display:inline-block;padding:.7rem 1rem;border-radius:.7rem;background:var(--green);color:#fff;text-decoration:none;font-weight:700">Open GitHub Control Panel →</a></p>
       </section>
 
       <section class="card" id="configkit-os-launcher" aria-labelledby="configkit-os-title" style="margin:1rem 0;padding:1.25rem">
@@ -1387,6 +1395,8 @@
             loadMergePullRequests();
           }
           document.getElementById('owner-dashboard-link').hidden = !isOwnerTester;
+          document.getElementById('github-control-panel-link').hidden = !isOwnerTester;
+          document.getElementById('github-control-panel-card').hidden = !isOwnerTester;
           const smokePanel = document.getElementById('configkit-smoke-test');
           if (isOwnerTester) {
             smokePanel.hidden = false;
