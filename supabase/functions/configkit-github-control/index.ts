@@ -1,0 +1,225 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
+const API = "https://api.github.com";
+const cors = {
+  "Access-Control-Allow-Origin": "https://huynhw19.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
+  });
+}
+function b64url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function pemBytes(pem: string) {
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const binary = atob(body);
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+async function createAppJwt(appId: string, pem: string) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ iat: now - 60, exp: now + 540, iss: appId })));
+  const signingInput = header + "." + payload;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", pemBytes(pem),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false, ["sign"]
+  );
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signingInput));
+  return signingInput + "." + b64url(new Uint8Array(signature));
+}
+let cachedToken = "";
+let cachedUntil = 0;
+async function installationToken() {
+  if (cachedToken && cachedUntil > Date.now() + 60000) return cachedToken;
+  const appId = Deno.env.get("GITHUB_APP_ID") || "";
+  const privateKey = Deno.env.get("GITHUB_PRIVATE_KEY") || "";
+  const installationId = Deno.env.get("GITHUB_INSTALLATION_ID") || "";
+  if (!appId || !privateKey || !installationId) {
+    throw new Error("GitHub App setup is incomplete. Configure GITHUB_APP_ID, GITHUB_PRIVATE_KEY and GITHUB_INSTALLATION_ID in Supabase Edge Function secrets.");
+  }
+  const jwt = await createAppJwt(appId, privateKey.replace(/\\n/g, "\n"));
+  const response = await fetch(API + "/app/installations/" + encodeURIComponent(installationId) + "/access_tokens", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + jwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.token) throw new Error("GitHub App could not create an installation token. Check its installation, private key and repository permissions. " + (result.message || ""));
+  cachedToken = result.token;
+  cachedUntil = Date.parse(result.expires_at || "") || Date.now() + 3300000;
+  return cachedToken;
+}
+async function gh(path: string, token: string, method = "GET", body?: unknown) {
+  const response = await fetch(API + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 500) }; }
+  if (!response.ok) {
+    const message = data.message || ("GitHub returned HTTP " + response.status);
+    throw new Error(message + " (HTTP " + response.status + ")");
+  }
+  return data;
+}
+function cleanSegment(value: unknown, label: string, max = 100) {
+  const text = String(value || "").trim();
+  if (!text || text.length > max || !/^[A-Za-z0-9_.-]+$/.test(text)) throw new Error("Invalid " + label + ".");
+  return text;
+}
+function repoPath(owner: string, repo: string) { return "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo); }
+function requiredText(value: unknown, label: string, max = 5000) {
+  const text = String(value || "").trim();
+  if (!text || text.length > max) throw new Error(label + " is required (maximum " + max + " characters).");
+  return text;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const origin = req.headers.get("Origin");
+  if (origin && origin !== "https://huynhw19.github.io") return json({ error: "Origin not allowed." }, 403);
+
+  try {
+    const auth = req.headers.get("Authorization") || "";
+    const apiKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    if (!auth.startsWith("Bearer ") || !apiKey || !supabaseUrl) return json({ error: "Sign in to ConfigKit first." }, 401);
+    const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: apiKey, Authorization: auth }
+    });
+    const user = await userResponse.json().catch(() => ({}));
+    if (!userResponse.ok || user.id !== OWNER_ID) return json({ error: "Owner access required." }, 403);
+
+    const input = await req.json();
+    const action = String(input.action || "");
+    const owner = cleanSegment(input.owner || "huynhw19", "repository owner");
+    const repo = cleanSegment(input.repo || "huynhw19.github.io", "repository name");
+    const base = repoPath(owner, repo);
+    const token = await installationToken();
+
+    // Every operation is allow-listed. No arbitrary GitHub URL or endpoint can be supplied.
+    let result: unknown;
+    switch (action) {
+      case "status":
+        result = { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), repository: owner + "/" + repo };
+        break;
+      case "repositories":
+        result = await gh("/installation/repositories?per_page=100", token);
+        break;
+      case "repository":
+        result = await gh(base, token);
+        break;
+      case "contents":
+        result = await gh(base + "/contents" + (input.path ? "/" + String(input.path).split("/").map(encodeURIComponent).join("/") : ""), token);
+        break;
+      case "read_file": {
+        const path = requiredText(input.path, "File path", 500).split("/").map(encodeURIComponent).join("/");
+        const file = await gh(base + "/contents/" + path, token);
+        if (file.type !== "file") throw new Error("The selected path is not a file.");
+        const decoded = atob(String(file.content || "").replace(/\s/g, ""));
+        const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0));
+        result = { name: file.name, path: file.path, sha: file.sha, size: file.size, content: new TextDecoder().decode(bytes) };
+        break;
+      }
+      case "save_file": {
+        const path = requiredText(input.path, "File path", 500).split("/").map(encodeURIComponent).join("/");
+        const message = requiredText(input.message || "Update file from ConfigKit", "Commit message", 200);
+        const content = requiredText(input.content, "File content", 900000);
+        const bytes = new TextEncoder().encode(content);
+        let binary = "";
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        const payload: Record<string, unknown> = { message, content: btoa(binary) };
+        if (input.sha) payload.sha = requiredText(input.sha, "File SHA", 100);
+        if (input.branch) payload.branch = cleanSegment(input.branch, "branch name", 250);
+        result = await gh(base + "/contents/" + path, token, "PUT", payload);
+        break;
+      }
+      case "branches":
+        result = await gh(base + "/branches?per_page=100", token);
+        break;
+      case "create_branch": {
+        const branch = cleanSegment(input.branch, "new branch name", 250);
+        const from = cleanSegment(input.from || "main", "source branch", 250);
+        const ref = await gh(base + "/git/ref/heads/" + encodeURIComponent(from), token);
+        result = await gh(base + "/git/refs", token, "POST", { ref: "refs/heads/" + branch, sha: ref.object.sha });
+        break;
+      }
+      case "commits":
+        result = await gh(base + "/commits?per_page=30" + (input.branch ? "&sha=" + encodeURIComponent(cleanSegment(input.branch, "branch name", 250)) : ""), token);
+        break;
+      case "issues":
+        result = await gh(base + "/issues?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
+        break;
+      case "create_issue":
+        result = await gh(base + "/issues", token, "POST", {
+          title: requiredText(input.title, "Issue title", 240),
+          body: String(input.body || "").slice(0, 60000)
+        });
+        break;
+      case "pulls":
+        result = await gh(base + "/pulls?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
+        break;
+      case "create_pull":
+        result = await gh(base + "/pulls", token, "POST", {
+          title: requiredText(input.title, "Pull request title", 240),
+          head: cleanSegment(input.head, "head branch", 250),
+          base: cleanSegment(input.base || "main", "base branch", 250),
+          body: String(input.body || "").slice(0, 60000)
+        });
+        break;
+      case "workflows":
+        result = await gh(base + "/actions/workflows?per_page=100", token);
+        break;
+      case "runs":
+        result = await gh(base + "/actions/runs?per_page=30", token);
+        break;
+      case "dispatch_workflow":
+        result = await gh(base + "/actions/workflows/" + encodeURIComponent(String(input.workflow_id || "")) + "/dispatches", token, "POST", {
+          ref: cleanSegment(input.ref || "main", "workflow branch", 250),
+          inputs: input.inputs && typeof input.inputs === "object" ? input.inputs : {}
+        });
+        break;
+      case "releases":
+        result = await gh(base + "/releases?per_page=50", token);
+        break;
+      case "create_release":
+        result = await gh(base + "/releases", token, "POST", {
+          tag_name: cleanSegment(input.tag, "release tag", 100),
+          name: requiredText(input.title || input.tag, "Release title", 240),
+          body: String(input.body || "").slice(0, 60000),
+          draft: false,
+          prerelease: Boolean(input.prerelease)
+        });
+        break;
+      case "tags":
+        result = await gh(base + "/tags?per_page=100", token);
+        break;
+      default:
+        return json({ error: "Unknown or unavailable GitHub action." }, 400);
+    }
+    console.info("ConfigKit GitHub owner action", JSON.stringify({ action, ownerId: user.id, repository: owner + "/" + repo }));
+    return json({ ok: true, result });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "GitHub request failed.";
+    console.error("ConfigKit GitHub action failed:", message.slice(0, 300));
+    return json({ error: message }, 400);
+  }
+});
