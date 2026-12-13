@@ -34,8 +34,7 @@
     ['ai','ConfigKit AI','Open your AI workspace.','✨','productivity','ai-control.html'],
     ['sync','Sync settings','Review your account sync preferences.','🔄','productivity','account-settings.html'],
     ['help','Help centre','Find guides and support.','❔','productivity','support.html'],
-    ['achievements','Achievements','Visit your rewards and achievements.','🏆','productivity','rewards-center.html']
-
+    ['achievements','Achievements','Visit your rewards and achievements.','🏆','productivity','rewards-center.html'],
     ['stopwatch','Stopwatch','Track elapsed time with start, pause and reset.','⏱️','utility'],
     ['timer','Custom timer','Set a countdown in minutes and seconds.','⏳','utility'],
     ['text-counter','Text counter','Count words, characters and lines.','🔢','utility'],
