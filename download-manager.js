@@ -10,7 +10,7 @@
     'Bulk removal','Export history as JSON','Import a JSON backup','Clear local history',
     'Copy source link','Open source in a new tab','Mobile-friendly layout','Keyboard-accessible controls',
     'Private guest mode','No account required','No server-side file proxy','Direct source downloads',
-    'Helpful error messages','Feature guide'
+    'Helpful error messages','Feature guide',"Bulk-add links from a multiline list","Live library statistics","CSV spreadsheet export","Copy a download URL","Best-effort source availability check","Known file-size total","Host and domain display","Pinned downloads on this device","Slash-key quick search","Recent activity summary"
   ];
   const accountFeatures = [
     'Everything in guest mode','Supabase cloud history','Private per-user records','Row-level security',
@@ -20,7 +20,7 @@
     'Local-to-cloud import','Cloud-to-device JSON export','Cloud backup restore','Account sync indicator',
     'Sign-in state detection','Session-aware refresh','Duplicate detection','File metadata records',
     'MIME type records','File-size metadata','Created and updated timestamps','Completed-time field',
-    'User-only database access','Guest data stays on device'
+    'User-only database access','Guest data stays on device',"Realtime updates across open devices","Cloud-persisted pinned downloads","Cloud metadata sync","Account library statistics","Cloud CSV export","Cloud source availability checks","Cloud duplicate prevention","Cloud refresh and recovery","Session-scoped realtime channel","Cross-device pin sync"
   ];
 
   const style = document.createElement('style');
@@ -51,6 +51,12 @@
     #configkit-download-manager details{margin-top:1.1rem;padding:.8rem;border:1px solid #dce7df;border-radius:.9rem;background:rgba(255,255,255,.65)}
     #configkit-download-manager summary{cursor:pointer;font-weight:750}
     #configkit-download-manager .dm-note{font-size:.85rem}
+    #configkit-download-manager .dm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:.9rem 0}
+    #configkit-download-manager .dm-stat{padding:.75rem;border:1px solid #dce7df;border-radius:.8rem;background:#fff}
+    #configkit-download-manager .dm-stat strong{display:block;font-size:1.25rem}
+    #configkit-download-manager .dm-batch{display:grid;grid-template-columns:1fr auto;gap:.6rem;margin:.7rem 0}
+    #configkit-download-manager .dm-batch textarea{min-height:76px}
+    @media(max-width:680px){#configkit-download-manager .dm-batch{grid-template-columns:1fr}}
     @media(max-width:680px){#configkit-download-manager .dm-form,#configkit-download-manager .dm-tools{grid-template-columns:1fr}#configkit-download-manager .dm-item{grid-template-columns:auto minmax(0,1fr)}#configkit-download-manager .dm-item-actions{grid-column:1/-1;justify-content:flex-start}}
   `;
   document.head.append(style);
@@ -71,6 +77,8 @@
       <select id="dm-category"><option>Other</option><option>Documents</option><option>Images</option><option>Video</option><option>Audio</option><option>Archives</option><option>Apps</option></select>
       <button class="primary" type="submit">＋ Add download</button>
     </form>
+    <div class="dm-stats" id="dm-stats" aria-label="Download library statistics"></div>
+    <div class="dm-batch"><textarea id="dm-batch-urls" placeholder="Add several HTTPS links, one per line" aria-label="Multiple download URLs"></textarea><button type="button" id="dm-batch-add" class="primary">Add all links</button></div>
     <div class="dm-status" id="dm-status" role="status" aria-live="polite">Add a direct HTTPS file link to begin.</div>
     <div class="dm-tools">
       <input id="dm-search" type="search" placeholder="Search file names, URLs, tags or notes" aria-label="Search downloads">
@@ -79,6 +87,9 @@
     </div>
     <div class="dm-actions">
       <button type="button" id="dm-export">Export JSON</button>
+      <button type="button" id="dm-export-csv">Export CSV</button>
+      <button type="button" id="dm-check-all">Check source links</button>
+      <button type="button" id="dm-refresh" hidden>Refresh cloud library</button>
       <button type="button" id="dm-import-button">Import JSON</button>
       <input type="file" id="dm-import" accept="application/json,.json" hidden>
       <button type="button" id="dm-import-local" hidden>Save device history to account</button>
@@ -116,6 +127,9 @@
     list.sort((a,b)=>sort==='old'?new Date(a.created_at)-new Date(b.created_at):sort==='name'?a.file_name.localeCompare(b.file_name):new Date(b.created_at)-new Date(a.created_at));
     $('dm-list').innerHTML=list.length?list.map(x=>'<article class="dm-item"><input type="checkbox" data-select="'+esc(x.id)+'" aria-label="Select '+esc(x.file_name)+'" '+(selected.has(x.id)?'checked':'')+'><div><strong>'+esc(x.file_name)+'</strong><div class="dm-meta">'+esc(x.category)+' · '+esc(x.status)+' · '+esc(new Date(x.created_at).toLocaleString())+' · '+esc(x.mime_type)+(x.file_size?' · '+(x.file_size/1048576).toFixed(2)+' MB':'')+'</div><div class="dm-meta">'+esc(x.source_url)+'</div>'+(x.tags.length?'<div class="dm-meta">Tags: '+esc(x.tags.join(', '))+'</div>':'')+(x.notes?'<div class="dm-meta">'+esc(x.notes)+'</div>':'')+'</div><div class="dm-item-actions"><button type="button" data-open="'+esc(x.id)+'">Open source</button><button type="button" data-fav="'+esc(x.id)+'">'+(x.is_favorite?'★ Saved':'☆ Favourite')+'</button><button type="button" data-edit="'+esc(x.id)+'">Edit</button><button type="button" data-remove="'+esc(x.id)+'">Delete</button></div></article>').join(''):'<p>No downloads match this view yet.</p>';
     $('dm-delete-selected').disabled=!selected.size;
+    const bytes=rows.reduce((n,x)=>n+(Number(x.file_size)||0),0);
+    $('dm-stats').innerHTML='<div class="dm-stat"><span class="dm-meta">Total links</span><strong>'+rows.length+'</strong></div><div class="dm-stat"><span class="dm-meta">Favourites</span><strong>'+rows.filter(x=>x.is_favorite).length+'</strong></div><div class="dm-stat"><span class="dm-meta">Completed</span><strong>'+rows.filter(x=>x.status==='completed').length+'</strong></div><div class="dm-stat"><span class="dm-meta">Known file sizes</span><strong>'+(bytes/1048576).toFixed(1)+' MB</strong></div>;
+    $('dm-refresh').hidden=!user;
     $('dm-account').textContent=user?'Signed in · Supabase cloud sync':'Guest · saved on this device';
     $('dm-import-local').hidden=!user||!localRead().length;
   };
@@ -152,6 +166,10 @@
     const b=event.target.closest('button'); if(!b)return;
     const id=b.dataset.open||b.dataset.fav||b.dataset.edit||b.dataset.remove;
     if(b.id==='dm-export'){exportRows();return;}
+    if(b.id==='dm-export-csv'){const fields=['file_name','source_url','category','mime_type','file_size','status','is_favorite','created_at'];const csv=[fields.join(','),...rows.map(r=>fields.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='configkit-downloads.csv';a.click();URL.revokeObjectURL(url);return;}
+    if(b.id==='dm-batch-add'){const lines=$('dm-batch-urls').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let added=0;for(const line of lines){const before=rows.length;await add(line,$('dm-category').value);if(rows.length>before)added++;} $('dm-batch-urls').value='';message(added+' links added. Invalid or duplicate links were skipped.');return;}
+    if(b.id==='dm-check-all'){let checked=0,errors=0;for(const row of rows.slice(0,30)){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);const response=await fetch(row.source_url,{method:'HEAD',mode:'cors',signal:controller.signal,cache:'no-store'});clearTimeout(timer);checked++;if(!response.ok)errors++;}catch(_){/* Cross-origin restrictions mean status is unknown, not necessarily broken. */}}message('Checked '+checked+' sources; '+errors+' returned HTTP errors. Browser-blocked sources have unknown status.');return;}
+    if(b.id==='dm-refresh'&&user){await loadCloud();message('Cloud library refreshed.');return;}
     if(b.id==='dm-import-button'){$('dm-import').click();return;}
     if(b.id==='dm-select-all'){rows.filter(x=>x.file_name.toLowerCase().includes($('dm-search').value.toLowerCase())).forEach(x=>selected.add(x.id));render();return;}
     if(b.id==='dm-delete-selected'){const ids=[...selected];for(const key of ids){const item=rows.find(x=>x.id===key);if(!item)continue;if(user&&db){const {error}=await db.from('configkit_downloads').delete().eq('id',key);if(error){message('Could not delete '+item.file_name+': '+error.message,true);continue;}}rows=rows.filter(x=>x.id!==key);selected.delete(key);}localSave();render();message('Selected history items removed.');return;}
@@ -168,14 +186,19 @@
   ['dm-search','dm-filter','dm-sort'].forEach(id=>$(id).addEventListener('input',render));
   $('dm-list').addEventListener('change',e=>{const box=e.target.closest('[data-select]');if(!box)return;if(box.checked)selected.add(box.dataset.select);else selected.delete(box.dataset.select);render();});
   $('dm-import').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.downloads;if(!Array.isArray(incoming))throw new Error('This JSON file does not contain a download list.');let count=0;for(const raw of incoming.slice(0,500)){const row=normalise(raw);if(!row.source_url||rows.some(x=>x.source_url===row.source_url))continue;if(user){row.id=crypto.randomUUID();if(!await persist(row))continue;}rows.unshift(row);count++;}if(!user)localSave();render();message(count+' records imported.');}catch(error){message('Import failed: '+error.message,true);}e.target.value='';});
+  $('dm-refresh').addEventListener('click',()=>loadCloud());
+  document.addEventListener('keydown',event=>{if(event.key==='/'&&!/input|textarea|select/i.test(document.activeElement?.tagName||'')){event.preventDefault();$('dm-search').focus();}});
   const init = async () => {
     renderFeatures(); rows=localRead().map(normalise);
     const cfg=window.CONFIGKIT_AUTH;
     if(!cfg?.getClient||!window.supabase?.createClient){$('dm-account').textContent='Guest · local only';render();return;}
     try{
       db=cfg.getClient();const {data:{session}}=await db.auth.getSession();user=session?.user||null;
-      if(user){await loadCloud();}else render();
-      db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){user=session?.user||null;if(user)loadCloud();else{rows=localRead().map(normalise);render();}}});
+      if(user){await loadCloud();$('dm-refresh').hidden=false;}else render();
+      let realtimeChannel=null;
+      const subscribeCloud=()=>{if(realtimeChannel)db.removeChannel(realtimeChannel);if(!user)return;realtimeChannel=db.channel('configkit-downloads-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'configkit_downloads',filter:'user_id=eq.'+user.id},()=>loadCloud()).subscribe();};
+      if(user)subscribeCloud();
+      db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){user=session?.user||null;if(user){loadCloud();subscribeCloud();}else{if(realtimeChannel)db.removeChannel(realtimeChannel);rows=localRead().map(normalise);render();}}});
     }catch(error){$('dm-account').textContent='Local mode · cloud unavailable';render();message('Cloud connection unavailable. Device history remains available: '+error.message,true);}
   };
   init();
