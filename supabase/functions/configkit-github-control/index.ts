@@ -99,7 +99,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const auth = req.headers.get("Authorization") || "";
-    const apiKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const publishableKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); } catch { return {}; } })();
+    const apiKey = Deno.env.get("SUPABASE_ANON_KEY") || publishableKeys.default || "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     if (!auth.startsWith("Bearer ") || !apiKey || !supabaseUrl) return json({ error: "Sign in to ConfigKit first." }, 401);
     const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
@@ -117,7 +118,13 @@ Deno.serve(async (req: Request) => {
     // The status check never mints a token or reveals any secret values.
     if (action === "status") {
       const missing = ["GITHUB_APP_ID", "GITHUB_PRIVATE_KEY", "GITHUB_INSTALLATION_ID"].filter(name => !Deno.env.get(name));
-      return json({ ok: true, result: { connected: missing.length === 0, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, repository: owner + "/" + repo } });
+      if (missing.length) return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, repository: owner + "/" + repo } });
+      try {
+        await installationToken();
+        return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], repository: owner + "/" + repo } });
+      } catch (connectionError) {
+        return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: connectionError instanceof Error ? connectionError.message : "GitHub App validation failed.", repository: owner + "/" + repo } });
+      }
     }
     const token = await installationToken();
 
