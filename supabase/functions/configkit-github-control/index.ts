@@ -222,6 +222,35 @@ Deno.serve(async (req: Request) => {
       case "tags":
         result = await gh(base + "/tags?per_page=100", token);
         break;
+      case "deployments":
+        result = await gh(base + "/deployments?per_page=30", token);
+        break;
+      case "collaborators":
+        result = await gh(base + "/collaborators?per_page=100", token);
+        break;
+      case "webhooks":
+        result = await gh(base + "/hooks?per_page=100", token);
+        break;
+      case "pages":
+        result = await gh(base + "/pages", token);
+        break;
+      case "environments":
+        result = await gh(base + "/environments?per_page=100", token);
+        break;
+      case "branch_protection": {
+        const branch = cleanSegment(input.branch || "main", "protected branch", 250);
+        result = await gh(base + "/branches/" + encodeURIComponent(branch) + "/protection", token);
+        break;
+      }
+      case "dependabot_alerts":
+        result = await gh(base + "/dependabot/alerts?state=open&per_page=30", token);
+        break;
+      case "code_alerts":
+        result = await gh(base + "/code-scanning/alerts?state=open&per_page=30", token);
+        break;
+      case "secret_alerts":
+        result = await gh(base + "/secret-scanning/alerts?state=open&per_page=30", token);
+        break;
       default:
         return json({ error: "Unknown or unavailable GitHub action." }, 400);
     }
