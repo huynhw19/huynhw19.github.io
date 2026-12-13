@@ -67,7 +67,7 @@ function validate(payload){
  if(!os&&!sync)throw new Error('This backup contains no restorable settings.');
  return payload;
 }
-async function createLocal(){const p=await getPayload(),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});downloadBlob(blob,'configkit-backup-'+new Date().toISOString().slice(0,10)+'.json');status('✓ Your downloadable settings backup has been created.')}
+async function createLocal(){const p=await getPayload(),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});if(blob.size>MAX_BYTES)throw new Error('Backup is larger than the 2 MB safety limit.');downloadBlob(blob,'configkit-backup-'+new Date().toISOString().slice(0,10)+'.json');status('✓ Your downloadable settings backup has been created.')}
 async function createCloud(){const p=await getPayload(),blob=new Blob([JSON.stringify(p)],{type:'application/json'});if(blob.size>MAX_BYTES)throw new Error('Backup is larger than the 2 MB safety limit.');const path=user.id+'/'+uuid()+'/backup.json';const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(error)throw error;status('✓ Private cloud backup saved.');await listBackups()}
 function makeBackupRow(file){
  const row=document.createElement('div');row.className='backup';
