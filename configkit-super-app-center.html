@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251e"><meta name="description" content="Launch and organise your ConfigKit apps in one place.">
+<title>ConfigKit Super App Center</title>
+<script src="auth-config.js?v=auth-activity-20261205"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#07130f;--panel:#10251d;--line:#315442;--text:#f1faf3;--muted:#a8c0b0;--mint:#8be3ac;--accent:#8be3ac}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#24583b 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button,input,select{font:inherit}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(18px,calc((100% - 1180px)/2));border-bottom:1px solid #ffffff20;background:#081711e8;position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}.brand{font-weight:900}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn,.filter-btn{border:1px solid var(--line);background:#ffffff0c;color:var(--text);border-radius:10px;padding:9px 12px;cursor:pointer}.btn.primary,.filter-btn[aria-pressed=true]{background:var(--mint);color:#082114;border-color:transparent;font-weight:800}.wrap{width:min(1180px,calc(100% - 30px));margin:26px auto 80px}.hero{padding:26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#163d2a,#10251d 70%)}.eyebrow{color:var(--mint);font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.75rem}.hero h1{font-size:clamp(2.1rem,6vw,3.7rem);line-height:1.04;margin:9px 0}.hero p{color:var(--muted);max-width:720px;margin:0}.hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}.toolbar{display:grid;grid-template-columns:minmax(200px,1fr) minmax(150px,.35fr);gap:10px;margin:18px 0}.toolbar input,.toolbar select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0b1b13;color:var(--text)}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;align-items:start}.panel{background:#10251ddd;border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0}.panel h2{font-size:1.05rem;margin:0 0 10px}.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.app{border:1px solid #ffffff19;border-radius:14px;background:#ffffff08;padding:13px;min-width:0;display:flex;flex-direction:column;gap:8px}.app:hover{border-color:#80dca5;transform:translateY(-1px)}.app-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.app-icon{font-size:1.65rem}.app h3{font-size:.94rem;margin:0}.app p{font-size:.8rem;color:var(--muted);margin:0;min-height:2.6em}.app-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.app-actions button,.app-actions a{font-size:.76rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#ffffff0c;color:var(--text);cursor:pointer}.app-actions a.launch{background:var(--mint);color:#082114;border-color:transparent;font-weight:800}.star{color:#ffe08a}.side{display:grid;gap:12px}.list{display:grid;gap:7px}.list-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid #ffffff17;border-radius:10px;background:#ffffff08;font-size:.85rem}.list-item a{font-weight:700}.muted{color:var(--muted);font-size:.85rem}.empty{padding:22px;border:1px dashed #ffffff35;border-radius:12px;color:var(--muted);text-align:center;grid-column:1/-1}.status{margin-top:12px;color:var(--muted);font-size:.85rem}.collection-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;margin:3px;font-size:.78rem}.footer{color:var(--muted);font-size:.82rem;margin-top:22px}.light{color-scheme:light;--bg:#f3f7f4;--panel:#fff;--line:#d5e3d9;--text:#17231f;--muted:#5f7167;background:radial-gradient(ellipse at 15% 0%,#d9f0df 0,transparent 38%),var(--bg)}.light .top{background:#ffffffed;border-color:var(--line)}.light .hero{background:linear-gradient(135deg,#e2f5e7,#fff)}.light .panel,.light .app{background:#fff;border-color:var(--line)}.light .toolbar input,.light .toolbar select{background:#fff;color:var(--text);border-color:var(--line)}.light .btn,.light .filter-btn,.light .app-actions button,.light .app-actions a{background:#fff;color:var(--text);border-color:var(--line)}.light .btn.primary,.light .filter-btn[aria-pressed=true],.light .app-actions a.launch{background:#226b51;color:#fff}.compact .app{padding:9px}.compact .app p{min-height:0}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.top{align-items:flex-start;flex-direction:column}.toolbar{grid-template-columns:1fr}.apps{grid-template-columns:repeat(2,minmax(0,1fr))}.side{grid-template-columns:1fr}.wrap{margin-top:16px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">◈ ConfigKit Super App Center</a><nav class="actions"><a class="btn" href="dashboard.html">← Account dashboard</a><a class="btn" href="configkit-os.html">ConfigKit OS</a></nav></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">One account · 50 tools and launch features</div><h1>Your digital launchpad.</h1><p>Find ConfigKit tools, launch your favourite apps, organise shortcuts and keep your personal launcher settings synced to your ConfigKit account.</p><div class="hero-actions"><button class="btn primary" id="new-collection">＋ New collection</button><button class="btn" id="new-shortcut">＋ Custom shortcut</button><button class="btn" id="toggle-theme">☀️ Light mode</button></div></section>
+<div class="toolbar"><input id="search" type="search" placeholder="Search all 50 features…" aria-label="Search features"><select id="category" aria-label="Filter by category"><option value="all">All categories</option><option>App launcher</option><option>Workspace</option><option>Productivity</option><option>Creativity</option><option>Documents</option><option>AI</option><option>Community</option><option>Education & family</option><option>Account & system</option><option>Advanced</option></select></div>
+<div class="filters" aria-label="Quick filters"><button class="filter-btn" data-filter="all" aria-pressed="true">All 50</button><button class="filter-btn" data-filter="favorites" aria-pressed="false">★ Favourites</button><button class="filter-btn" data-filter="pinned" aria-pressed="false">📌 Pinned</button><button class="filter-btn" data-filter="recent" aria-pressed="false">Recently opened</button><button class="filter-btn" data-filter="custom" aria-pressed="false">My shortcuts</button></div>
+<div class="layout"><section class="panel"><h2 id="results-title">All 50 features</h2><div class="apps" id="apps" aria-live="polite"></div><p class="status" id="save-status" role="status">Connecting to your private launcher settings…</p></section>
+<aside class="side"><section class="panel"><h2>★ Favourites</h2><div class="list" id="favorite-list"><p class="muted">No favourites yet. Star an app to save it here.</p></div></section><section class="panel"><h2>📌 Pinned apps</h2><div class="list" id="pinned-list"><p class="muted">Pin apps for quick access.</p></div></section><section class="panel"><h2>🕘 Recently opened</h2><div class="list" id="recent-list"><p class="muted">Your recent apps will appear here.</p></div></section><section class="panel"><h2>🗂️ My collections</h2><div id="collection-list"><p class="muted">Create a collection to group your apps.</p></div></section></aside></div>
+<p class="footer">Your launcher preferences are stored in Supabase and protected by account-level Row Level Security. Existing ConfigKit apps remain responsible for their own content and permissions.</p>
+</main>
+<script>
+(async()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const client=window.CONFIGKIT_AUTH?.getClient?.();
+if(!client){location.replace('login.html?next='+encodeURIComponent('configkit-super-app-center.html'));return;}
+const {data:authData,error:authError}=await client.auth.getUser();
+if(authError||!authData?.user){location.replace('login.html?next='+encodeURIComponent('configkit-super-app-center.html'));return;}
+const user=authData.user;
+const features=[
+{ id:'app-library',name:'App Library',icon:'🧩',category:'App launcher',url:'configkit-os-app-store.html',desc:'Browse ConfigKit apps and launch available tools.'},
+{ id:'app-search',name:'App Search',icon:'🔎',category:'App launcher',url:'universal-search.html',desc:'Find tools and content with universal search.'},
+{ id:'categories',name:'Categories',icon:'🗃️',category:'App launcher',url:'#category',desc:'Browse the launcher by tool category.'},
+{ id:'recent-apps',name:'Recent Apps',icon:'🕘',category:'App launcher',url:'#recent',desc:'Return to apps you opened recently.'},
+{ id:'favourites',name:'Favourites',icon:'★',category:'App launcher',url:'#favorites',desc:'Keep your favourite launchers close.'},
+{ id:'pinned-apps',name:'Pinned Apps',icon:'📌',category:'App launcher',url:'#pinned',desc:'Pin frequently used tools.'},
+{ id:'collections',name:'Custom Collections',icon:'🗂️',category:'Workspace',url:'#collections',desc:'Group apps into your own collections.'},
+{ id:'shortcuts',name:'Shortcuts',icon:'⚡',category:'Workspace',url:'configkit-shortcuts.html',desc:'Create and manage ConfigKit shortcuts.'},
+{ id:'quick-launch',name:'Quick Launch',icon:'🚀',category:'Workspace',url:'#quick',desc:'Launch any app directly from its tile.'},
+{ id:'app-details',name:'App Details',icon:'ℹ️',category:'Workspace',url:'#details',desc:'Read what each launcher does before opening it.'},
+{ id:'notes',name:'Notes',icon:'📝',category:'Productivity',url:'notes.html',desc:'Open your ConfigKit notes workspace.'},
+{ id:'tasks',name:'Tasks',icon:'✅',category:'Productivity',url:'tasks.html',desc:'Organise tasks and to-dos.'},
+{ id:'calendar',name:'Calendar',icon:'📅',category:'Productivity',url:'configkit-os-calendar.html',desc:'Open your ConfigKit calendar.'},
+{ id:'planner',name:'Planner',icon:'🗓️',category:'Productivity',url:'planner.html',desc:'Plan projects and your schedule.'},
+{ id:'reminders',name:'Reminders',icon:'🔔',category:'Productivity',url:'tasks.html',desc:'Use tasks to keep track of things to remember.'},
+{ id:'design-studio',name:'Design Studio',icon:'🎨',category:'Creativity',url:'design-studio.html',desc:'Create and edit visual designs.'},
+{ id:'website-studio',name:'Website Studio',icon:'🌐',category:'Creativity',url:'website-studio.html',desc:'Build and edit websites.'},
+{ id:'coding-studio',name:'Coding Studio',icon:'💻',category:'Creativity',url:'coding-studio.html',desc:'Create coding projects and games.'},
+{ id:'video-studio',name:'Video Studio',icon:'🎬',category:'Creativity',url:'video-studio.html',desc:'Work on video projects.'},
+{ id:'game-centre',name:'Game Centre',icon:'🎮',category:'Creativity',url:'kids-zone.html',desc:'Explore ConfigKit games and activities.'},
+{ id:'drive',name:'ConfigKit Drive',icon:'📁',category:'Documents',url:'drive.html',desc:'Open your cloud file workspace.'},
+{ id:'documents',name:'Documents',icon:'📄',category:'Documents',url:'drive.html',desc:'Open document tools in Drive Studio.'},
+{ id:'presentations',name:'Presentations',icon:'📊',category:'Documents',url:'drive.html',desc:'Open presentation tools in Drive Studio.'},
+{ id:'spreadsheets',name:'Spreadsheets',icon:'📈',category:'Documents',url:'drive.html',desc:'Open spreadsheet tools in Drive Studio.'},
+{ id:'forms',name:'Forms',icon:'📋',category:'Documents',url:'forms.html',desc:'Create and manage ConfigKit forms.'},
+{ id:'ai-assistant',name:'AI Assistant',icon:'🤖',category:'AI',url:'configkit-os-ai.html',desc:'Chat with ConfigKit AI.'},
+{ id:'research',name:'Research Launcher',icon:'🔬',category:'AI',url:'configkit-ai-connector.html',desc:'Open connected AI research tools.'},
+{ id:'writing-helper',name:'Writing Helper',icon:'✍️',category:'AI',url:'configkit-ai.html',desc:'Open ConfigKit AI writing assistance.'},
+{ id:'coding-helper',name:'Coding Helper',icon:'🧑‍💻',category:'AI',url:'configkit-ai.html',desc:'Get help with coding tasks.'},
+{ id:'ai-directory',name:'AI Tools Directory',icon:'🧠',category:'AI',url:'configkit-ai-connector.html',desc:'Explore available AI connections.'},
+{ id:'community',name:'Community',icon:'👥',category:'Community',url:'community.html',desc:'Visit the ConfigKit community.'},
+{ id:'profiles',name:'Profiles',icon:'🪪',category:'Community',url:'creators.html',desc:'Explore creator profiles.'},
+{ id:'events',name:'Events',icon:'🎟️',category:'Community',url:'events.html',desc:'Find community events.'},
+{ id:'wiki',name:'Community Wiki',icon:'📚',category:'Community',url:'wiki.html',desc:'Browse community help and knowledge.'},
+{ id:'marketplace',name:'Marketplace',icon:'🛍️',category:'Community',url:'template-marketplace.html',desc:'Discover community templates.'},
+{ id:'learning',name:'Learning Centre',icon:'🎓',category:'Education & family',url:'Education-dashboard.html',desc:'Open ConfigKit education tools.'},
+{ id:'kids-zone',name:'Kids Zone',icon:'🧸',category:'Education & family',url:'kids-zone.html',desc:'Open age-appropriate games and learning activities.'},
+{ id:'family-dashboard',name:'Family Dashboard',icon:'🏡',category:'Education & family',url:'family-dashboard.html',desc:'Manage family features and settings.'},
+{ id:'kids-message',name:'Kids Message',icon:'💬',category:'Education & family',url:'message.html',desc:'Open ConfigKit messaging.'},
+{ id:'school-tools',name:'School Tools',icon:'🏫',category:'Education & family',url:'school-finder.html',desc:'Explore school and learning tools.'},
+{ id:'account-settings',name:'Account Settings',icon:'⚙️',category:'Account & system',url:'account-settings.html',desc:'Manage your ConfigKit account preferences.'},
+{ id:'security',name:'Security Centre',icon:'🛡️',category:'Account & system',url:'security-alerts.html',desc:'Review account security tools.'},
+{ id:'device-sync',name:'Device Sync',icon:'🔄',category:'Account & system',url:'configkit-os-device-sync.html',desc:'Manage device and sync preferences.'},
+{ id:'backup',name:'Backup Centre',icon:'💾',category:'Account & system',url:'configkit-os-backup-center.html',desc:'Open backup and restore tools.'},
+{ id:'system-monitor',name:'System Monitor',icon:'📡',category:'Account & system',url:'configkit-os-control-center.html',desc:'Open system controls and service status.'},
+{ id:'downloads',name:'Download Manager',icon:'⬇️',category:'Advanced',url:'downloads.html',desc:'Manage your ConfigKit downloads.'},
+{ id:'universal-search',name:'Universal Search',icon:'🔍',category:'Advanced',url:'universal-search.html',desc:'Search across ConfigKit tools.'},
+{ id:'widgets',name:'Widgets',icon:'🧱',category:'Advanced',url:'configkit-os-dashboard.html',desc:'Open your OS dashboard and widgets.'},
+{ id:'network-center',name:'Network Center',icon:'🌐',category:'Advanced',url:'configkit-os-control-center.html',desc:'Open network and connectivity controls.'},
+{ id:'personalisation',name:'Personalisation',icon:'✨',category:'Advanced',url:'configkit-os.html',desc:'Customise your ConfigKit OS desktop.'}
+];
+let state={favorites:[],pinned:[],recent:[],collections:[],settings:{theme:'forest',compact:false,customShortcuts:[]}};
+let activeFilter='all',busy=false;
+const status=m=>{$('save-status').textContent=m};
+const unique=a=>[...new Set((Array.isArray(a)?a:[]).filter(x=>typeof x==='string'))];
+async function save(){
+ if(busy)return;busy=true;status('Saving your private launcher preferences…');
+ const payload={user_id:user.id,favorites:unique(state.favorites),pinned:unique(state.pinned),recent:state.recent.slice(0,12),collections:state.collections,settings:state.settings,updated_at:new Date().toISOString()};
+ const {error}=await client.from('configkit_super_app_preferences').upsert(payload,{onConflict:'user_id'});
+ busy=false;status(error?'Cloud save unavailable — your current changes remain on this page.':'✓ Saved privately to your ConfigKit account.');
+ if(error)console.warn('Super App Center preferences could not be saved:',error.message);
+}
+const findFeature=id=>features.find(x=>x.id===id);
+function renderList(id,items,empty){const el=$(id);el.innerHTML='';if(!items.length){el.innerHTML='<p class="muted">'+empty+'</p>';return}items.forEach(item=>{const row=document.createElement('div');row.className='list-item';const a=document.createElement('a');a.href=item.url||findFeature(item.id)?.url||'#';a.textContent=item.name||findFeature(item.id)?.name||'App';const b=document.createElement('span');b.textContent=item.icon||findFeature(item.id)?.icon||'↗';row.append(a,b);el.append(row)})}
+function renderCollections(){const el=$('collection-list');el.innerHTML='';if(!state.collections.length){el.innerHTML='<p class="muted">Create a collection to group your apps.</p>';return}state.collections.forEach(c=>{const wrap=document.createElement('div');wrap.style.margin='8px 0';const head=document.createElement('div');head.className='list-item';const label=document.createElement('strong');label.textContent='🗂️ '+c.name;const count=document.createElement('span');count.textContent=(c.items||[]).length+' apps';head.append(label,count);wrap.append(head);const chips=document.createElement('div');(c.items||[]).forEach(id=>{const f=findFeature(id);if(f){const chip=document.createElement('span');chip.className='collection-chip';chip.textContent=f.icon+' '+f.name;chips.append(chip)}});wrap.append(chips);el.append(wrap)})}
+function render(){
+ const query=$('search').value.trim().toLowerCase(),category=$('category').value;
+ const custom=state.settings.customShortcuts||[];
+ let list=features.map(x=>({...x,custom:false}));
+ if(activeFilter==='custom')list=custom.map(x=>({...x,custom:true,category:'My shortcuts',desc:'Your personal launcher shortcut.'}));
+ if(activeFilter==='favorites')list=list.filter(x=>state.favorites.includes(x.id));
+ if(activeFilter==='pinned')list=list.filter(x=>state.pinned.includes(x.id));
+ if(activeFilter==='recent')list=list.filter(x=>state.recent.some(r=>r.id===x.id));
+ if(category!=='all'&&activeFilter!=='custom')list=list.filter(x=>x.category===category);
+ if(query)list=list.filter(x=>(x.name+' '+x.desc+' '+x.category).toLowerCase().includes(query));
+ $('results-title').textContent=(activeFilter==='all'?'All 50 features':activeFilter==='favorites'?'Favourites':activeFilter==='pinned'?'Pinned apps':activeFilter==='recent'?'Recently opened':'My shortcuts')+' · '+list.length;
+ const grid=$('apps');grid.innerHTML='';
+ if(!list.length){grid.innerHTML='<div class="empty">Nothing found. Try another search or filter.</div>'}
+ list.forEach(f=>{
+  const card=document.createElement('article');card.className='app';
+  const top=document.createElement('div');top.className='app-top';
+  const icon=document.createElement('span');icon.className='app-icon';icon.textContent=f.icon;
+  const star=document.createElement('span');star.className='star';star.textContent=state.favorites.includes(f.id)?'★':'☆';top.append(icon,star);
+  const title=document.createElement('h3');title.textContent=f.name;
+  const desc=document.createElement('p');desc.textContent=f.desc;
+  const meta=document.createElement('span');meta.className='muted';meta.textContent=f.category;
+  const actions=document.createElement('div');actions.className='app-actions';
+  const launch=document.createElement('a');launch.className='launch';launch.href=f.url;launch.textContent='Open ↗';launch.addEventListener('click',()=>recordOpen(f));
+  const fav=document.createElement('button');fav.type='button';fav.textContent=state.favorites.includes(f.id)?'★ Saved':'☆ Save';fav.addEventListener('click',()=>toggle('favorites',f.id));
+  const pin=document.createElement('button');pin.type='button';pin.textContent=state.pinned.includes(f.id)?'📌 Pinned':'＋ Pin';pin.addEventListener('click',()=>toggle('pinned',f.id));
+  const add=document.createElement('button');add.type='button';add.textContent='＋ Collection';add.addEventListener('click',()=>addToCollection(f.id));
+  actions.append(launch,fav,pin,add);card.append(top,title,desc,meta,actions);grid.append(card);
+ });
+ renderList('favorite-list',state.favorites.map(id=>findFeature(id)).filter(Boolean),'No favourites yet. Star an app to save it here.');
+ renderList('pinned-list',state.pinned.map(id=>findFeature(id)).filter(Boolean),'Pin apps for quick access.');
+ renderList('recent-list',state.recent.map(r=>({id:r.id,name:findFeature(r.id)?.name,url:findFeature(r.id)?.url,icon:findFeature(r.id)?.icon})).filter(x=>x.name),'Your recent apps will appear here.');
+ renderCollections();
+}
+function toggle(field,id){state[field]=state[field].includes(id)?state[field].filter(x=>x!==id):[...state[field],id];render();save()}
+function recordOpen(f){state.recent=[{id:f.id,at:new Date().toISOString()},...state.recent.filter(x=>x.id!==f.id)].slice(0,12);save()}
+function addToCollection(id){if(!state.collections.length){newCollection();if(!state.collections.length)return}const names=state.collections.map((c,i)=>(i+1)+'. '+c.name).join('\n');const answer=prompt('Add this app to which collection?\n'+names+'\nEnter a collection number:');const n=Number(answer)-1;if(Number.isInteger(n)&&state.collections[n]){const c=state.collections[n];c.items=unique([...(c.items||[]),id]);render();save()}}
+function newCollection(){const name=prompt('Name your new collection (for example, School or Creative work):');if(!name||!name.trim())return;state.collections.push({id:'collection-'+Date.now(),name:name.trim().slice(0,48),items:[]});render();save()}
+function newShortcut(){const name=prompt('Shortcut name:');if(!name||!name.trim())return;const url=prompt('ConfigKit page path (for example, notes.html). Only local .html pages are allowed:');if(!url||!/^([a-z0-9_-]+\/)*[a-z0-9_-]+\.html(?:#[a-z0-9_-]+)?$/i.test(url.trim())){alert('Please enter a valid relative ConfigKit .html page path.');return}const item={id:'custom-'+Date.now(),name:name.trim().slice(0,48),icon:'🔗',url:url.trim(),desc:'Your personal shortcut.'};state.settings.customShortcuts=[...(state.settings.customShortcuts||[]),item].slice(0,30);activeFilter='custom';document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===activeFilter)));render();save()}
+$('new-collection').addEventListener('click',newCollection);$('new-shortcut').addEventListener('click',newShortcut);
+$('search').addEventListener('input',render);$('category').addEventListener('change',render);
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
+$('toggle-theme').addEventListener('click',()=>{state.settings.theme=state.settings.theme==='light'?'forest':'light';applySettings();save()});
+function applySettings(){document.body.classList.toggle('light',state.settings.theme==='light');document.body.classList.toggle('compact',!!state.settings.compact);$('toggle-theme').textContent=state.settings.theme==='light'?'🌙 Dark mode':'☀️ Light mode'}
+async function init(){
+ const {data,error}=await client.from('configkit_super_app_preferences').select('favorites,pinned,recent,collections,settings').eq('user_id',user.id).maybeSingle();
+ if(error){status('Launcher opened, but cloud preferences could not be loaded.');console.warn(error.message)}else if(data){state={favorites:unique(data.favorites),pinned:unique(data.pinned),recent:Array.isArray(data.recent)?data.recent:[],collections:Array.isArray(data.collections)?data.collections:[],settings:{theme:'forest',compact:false,customShortcuts:[],...(data.settings||{})}}}
+ applySettings();render();if(!error)status('✓ Connected to Supabase. Your launcher is ready.');
+ client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.href='login.html?next='+encodeURIComponent('configkit-super-app-center.html')});
+}
+await init();
+})();
+</script>
+</body>
+</html>
