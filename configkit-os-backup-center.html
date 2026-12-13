@@ -80,15 +80,24 @@ function makeBackupRow(file){
  actions.append(view,dl,del);row.append(info,actions);return row;
 }
 async function listBackups(){
- const host=$('backup-list');host.replaceChildren();const {data,error}=await db.storage.from(BUCKET).list(user.id,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+ const host=$('backup-list');host.replaceChildren();
+ const {data,error}=await db.storage.from(BUCKET).list(user.id,{limit:100,sortBy:{column:'created_at',order:'desc'}});
  if(error){host.textContent='Could not list cloud backups: '+safeError(error);return}
- const files=(data||[]).filter(f=>f.name&&/^[0-9a-f-]{36}\.json$/i.test(f.name));
+ const folders=(data||[]).filter(f=>f.name&&/^[0-9a-f-]{36}$/i.test(f.name));
+ const entries=await Promise.all(folders.map(async folder=>{
+  const {data:items,error:listError}=await db.storage.from(BUCKET).list(user.id+'/'+folder.name,{limit:5});
+  if(listError)throw listError;
+  const file=(items||[]).find(x=>x.name==='backup.json');
+  return file?{...file,name:folder.name}:null;
+ }));
+ const files=entries.filter(Boolean).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
  if(!files.length){host.textContent='No cloud backups yet. Create your first snapshot above.';return}
  files.forEach(f=>host.append(makeBackupRow(f)));
 }
 async function loadCloudBackup(name,download){
- if(!/^[0-9a-f-]{36}\.json$/i.test(name))throw new Error('Invalid backup name.');
- const path=user.id+'/'+name,{data,error}=await db.storage.from(BUCKET).download(path);if(error)throw error;
+ if(!/^[0-9a-f-]{36}$/i.test(name))throw new Error('Invalid backup name.');
+ const path=user.id+'/'+name+'/backup.json';
+ const {data,error}=await db.storage.from(BUCKET).download(path);if(error)throw error;
  if(data.size>MAX_BYTES)throw new Error('This backup exceeds the 2 MB restore safety limit.');
  const p=validate(JSON.parse(await data.text()));
  if(download){downloadBlob(data,'configkit-backup-'+name+'.json');status('✓ Backup downloaded.');return}
