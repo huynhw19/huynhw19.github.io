@@ -68,15 +68,15 @@ function validate(payload){
  return payload;
 }
 async function createLocal(){const p=await getPayload(),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});downloadBlob(blob,'configkit-backup-'+new Date().toISOString().slice(0,10)+'.json');status('✓ Your downloadable settings backup has been created.')}
-async function createCloud(){const p=await getPayload(),blob=new Blob([JSON.stringify(p)],{type:'application/json'});if(blob.size>MAX_BYTES)throw new Error('Backup is larger than the 2 MB safety limit.');const path=user.id+'/'+uuid()+'.json';const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(error)throw error;status('✓ Private cloud backup saved.');await listBackups()}
+async function createCloud(){const p=await getPayload(),blob=new Blob([JSON.stringify(p)],{type:'application/json'});if(blob.size>MAX_BYTES)throw new Error('Backup is larger than the 2 MB safety limit.');const path=user.id+'/'+uuid()+'/backup.json';const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(error)throw error;status('✓ Private cloud backup saved.');await listBackups()}
 function makeBackupRow(file){
  const row=document.createElement('div');row.className='backup';
  const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
  title.textContent='ConfigKit backup';meta.textContent=(file.created_at?new Date(file.created_at).toLocaleString():'Saved snapshot')+' · '+(file.metadata?.size?Math.round(file.metadata.size/1024)+' KB':'JSON');
  info.append(title,meta);const actions=document.createElement('div');actions.className='actions';
- const view=document.createElement('button');view.textContent='Preview';view.onclick=()=>loadCloudBackup(file.name,false);
- const dl=document.createElement('button');dl.textContent='Download';dl.onclick=()=>loadCloudBackup(file.name,true);
- const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=()=>deleteBackup(file.name);
+ const view=document.createElement('button');view.textContent='Preview';view.onclick=()=>loadCloudBackup(file.name,false).catch(handleError);
+ const dl=document.createElement('button');dl.textContent='Download';dl.onclick=()=>loadCloudBackup(file.name,true).catch(handleError);
+ const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=()=>deleteBackup(file.name).catch(handleError);
  actions.append(view,dl,del);row.append(info,actions);return row;
 }
 async function listBackups(){
@@ -91,17 +91,17 @@ async function loadCloudBackup(name,download){
  const path=user.id+'/'+name,{data,error}=await db.storage.from(BUCKET).download(path);if(error)throw error;
  if(data.size>MAX_BYTES)throw new Error('This backup exceeds the 2 MB restore safety limit.');
  const p=validate(JSON.parse(await data.text()));
- if(download){downloadBlob(data,'configkit-backup-'+name);status('✓ Backup downloaded.');return}
- showPreview(p,'Cloud snapshot');
+ if(download){downloadBlob(data,'configkit-backup-'+name+'.json');status('✓ Backup downloaded.');return}
+ showPreview(p,'Cloud snapshot',name);
 }
 async function deleteBackup(name){
  if(!confirm('Delete this cloud backup? This cannot be undone.'))return;
- const {error}=await db.storage.from(BUCKET).remove([user.id+'/'+name]);if(error)throw error;
+ const {error}=await db.storage.from(BUCKET).remove([user.id+'/'+name+'/backup.json']);if(error)throw error;
  if(selectedBackup?.source==='cloud'&&selectedBackup.name===name)clearPreview();
  status('Cloud backup deleted.');await listBackups();
 }
-function showPreview(p,source){
- selectedBackup=p;selectedBackup.source=source==='Cloud snapshot'?'cloud':'local';
+function showPreview(p,source,name){
+ selectedBackup=p;selectedBackup.source=source==='Cloud snapshot'?'cloud':'local';selectedBackup.name=name||null;
  const os=p.data.osPreferences,sync=p.data.syncPreferences,parts=[source,'Created: '+(p.createdAt?new Date(p.createdAt).toLocaleString():'Unknown date'),os?'• OS preferences: included':'• OS preferences: not included',sync?'• Cloud sync preference: '+(sync.enabled?'enabled':'paused'):'• Cloud sync preference: not included','Account: matched'];
  $('preview-text').textContent=parts.join('\n');$('restore-preview').classList.remove('hidden');status('Backup checked. Review the preview before restoring.');
 }
