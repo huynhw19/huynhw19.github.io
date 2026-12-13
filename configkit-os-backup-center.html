@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251e"><title>ConfigKit Backup & Restore Center</title>
+<script src="auth-config.js?v=auth-activity-20261205"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#07130f;--panel:#10251d;--line:#315442;--text:#f1faf3;--muted:#a8c0b0;--mint:#8be3ac;--danger:#ff9a9a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#24583b,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:#081711ed;border-bottom:1px solid #ffffff20;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+button,input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#ffffff0c;color:var(--text)}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--mint)!important;color:#082114!important;font-weight:800}.danger{border-color:#8e4545;color:#ffc1c1}
+.wrap{max-width:1080px;width:calc(100% - 28px);margin:24px auto}.hero,.panel{background:#10251de8;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}.hero h1{font-size:clamp(2rem,5vw,3rem);margin:5px 0}.muted{color:var(--muted)}.status{padding:11px;border:1px solid var(--line);border-radius:11px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.tile{border:1px solid #ffffff20;border-radius:14px;padding:14px;background:#ffffff08}.tile h3{margin:0 0 5px}.tile p{margin:0 0 12px;color:var(--muted);font-size:.92rem}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.scope{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid #ffffff18}.scope:first-of-type{border-top:0}.scope input{margin-top:4px;accent-color:var(--mint)}.scope strong{display:block}.scope small{display:block;color:var(--muted)}
+.backup{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffffff20}.backup:first-child{border-top:0}.backup small{display:block;color:var(--muted)}.preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#06100c;border:1px solid #315442;border-radius:12px;padding:12px;color:#d8f4df;min-height:52px}
+.note{font-size:.88rem;color:var(--muted)}.hidden{display:none!important}
+@media(max-width:600px){.top{align-items:flex-start;flex-direction:column}.backup{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header class="top"><strong>🛡️ ConfigKit Backup & Restore Center</strong><div><button id="desktop">← Desktop</button> <button id="refresh">Refresh</button></div></header>
+<main class="wrap">
+<section class="hero"><div class="muted">CONFIGKIT OS · DATA PROTECTION</div><h1>Keep a safe copy.</h1><p class="muted">Create a downloadable backup or store a private snapshot in your ConfigKit account. Review a backup before restoring it.</p><div id="status" class="status" role="status">Checking your ConfigKit account…</div></section>
+<section class="panel"><h2>📦 What this backup includes</h2>
+<div class="scope"><span>✓</span><div><strong>ConfigKit OS preferences</strong><small>Theme, desktop choices, installed app list and other saved OS preferences.</small></div></div>
+<div class="scope"><span>✓</span><div><strong>Cloud sync preference</strong><small>Whether preference sync is enabled or paused.</small></div></div>
+<div class="scope"><span>—</span><div><strong>Not included</strong><small>Passwords, sign-in credentials, authentication secrets, device session records, Drive file contents or other app databases.</small></div></div>
+<p class="note">This is an app-settings backup, not a full Supabase database backup. Drive files remain in ConfigKit Drive.</p></section>
+<section class="panel"><h2>✨ Create a backup</h2><div class="grid">
+<article class="tile"><h3>⬇️ Download a copy</h3><p>Generate a JSON backup file saved to this device.</p><button class="primary" id="download-backup">Download backup</button></article>
+<article class="tile"><h3>☁️ Save to private cloud</h3><p>Store a private snapshot in your account's protected backup folder.</p><button class="primary" id="cloud-backup">Create cloud backup</button></article>
+</div></section>
+<section class="panel"><h2>🗂️ Cloud backup history</h2><p class="muted">Only snapshots in your own account folder are listed. You can download, inspect or delete a snapshot.</p><div id="backup-list"><div class="note">Loading backups…</div></div></section>
+<section class="panel"><h2>♻️ Restore a backup</h2><p class="muted">Choose a ConfigKit backup JSON file from this device, or inspect a cloud snapshot above. A restore preview appears before any settings are changed.</p>
+<div class="actions"><button id="choose-file">Choose backup file</button><input id="file-input" class="hidden" type="file" accept=".json,application/json"></div>
+<div id="restore-preview" class="hidden" style="margin-top:14px"><h3>Restore preview</h3><div id="preview-text" class="preview"></div><div class="actions"><button class="primary" id="restore-now">Restore selected settings</button><button id="cancel-restore">Cancel</button></div></div>
+<p class="note">Restore merges saved OS preferences into your current preferences, preserving newer settings that are not present in the backup. Sync preference is restored only when it is included.</p>
+</section>
+<section class="panel"><h2>🔐 Privacy & safety</h2><div class="grid">
+<div class="tile"><h3>Private cloud storage</h3><p>Cloud backups use the existing private Supabase bucket and account-owned storage rules.</p></div>
+<div class="tile"><h3>Account matching</h3><p>Backup files are checked against the signed-in account before they can be restored.</p></div>
+<div class="tile"><h3>Manual control</h3><p>No background backup runs automatically. You decide when to create or restore a snapshot.</p></div>
+</div></section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),BUCKET='configkit-account-backups',MAX_BYTES=2*1024*1024;
+let db,user,selectedBackup=null,busy=false;
+const status=s=>{$('status').textContent=s};
+const safeError=e=>String(e?.message||e||'Unknown error').slice(0,240);
+const uuid=()=>crypto.randomUUID();
+function setBusy(v){busy=v;['download-backup','cloud-backup','refresh','choose-file','restore-now'].forEach(id=>$(id).disabled=v)}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+async function getPayload(){
+ const [{data:os,error:oe},{data:sync,error:se}]=await Promise.all([
+  db.from('configkit_os_preferences').select('preferences,setup_completed').eq('user_id',user.id).maybeSingle(),
+  db.from('configkit_sync_preferences').select('enabled').eq('user_id',user.id).maybeSingle()
+ ]);
+ if(oe)throw oe;if(se)throw se;
+ return {format:'configkit-backup',version:1,createdAt:new Date().toISOString(),accountId:user.id,data:{osPreferences:os?{preferences:os.preferences||{},setup_completed:!!os.setup_completed}:null,syncPreferences:sync?{enabled:!!sync.enabled}:null}};
+}
+function validate(payload){
+ if(!payload||payload.format!=='configkit-backup'||payload.version!==1||!payload.data||typeof payload.data!=='object')throw new Error('This is not a supported ConfigKit backup file.');
+ if(payload.accountId!==user.id)throw new Error('This backup belongs to a different ConfigKit account.');
+ const os=payload.data.osPreferences,sync=payload.data.syncPreferences;
+ if(os!==null&&os!==undefined&&(!os||typeof os!=='object'||!os.preferences||typeof os.preferences!=='object'||Array.isArray(os.preferences)))throw new Error('The OS preferences section is invalid.');
+ if(sync!==null&&sync!==undefined&&(!sync||typeof sync.enabled!=='boolean'))throw new Error('The sync preferences section is invalid.');
+ if(!os&&!sync)throw new Error('This backup contains no restorable settings.');
+ return payload;
+}
+async function createLocal(){const p=await getPayload(),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});downloadBlob(blob,'configkit-backup-'+new Date().toISOString().slice(0,10)+'.json');status('✓ Your downloadable settings backup has been created.')}
+async function createCloud(){const p=await getPayload(),blob=new Blob([JSON.stringify(p)],{type:'application/json'});if(blob.size>MAX_BYTES)throw new Error('Backup is larger than the 2 MB safety limit.');const path=user.id+'/'+uuid()+'.json';const {error}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(error)throw error;status('✓ Private cloud backup saved.');await listBackups()}
+function makeBackupRow(file){
+ const row=document.createElement('div');row.className='backup';
+ const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
+ title.textContent='ConfigKit backup';meta.textContent=(file.created_at?new Date(file.created_at).toLocaleString():'Saved snapshot')+' · '+(file.metadata?.size?Math.round(file.metadata.size/1024)+' KB':'JSON');
+ info.append(title,meta);const actions=document.createElement('div');actions.className='actions';
+ const view=document.createElement('button');view.textContent='Preview';view.onclick=()=>loadCloudBackup(file.name,false);
+ const dl=document.createElement('button');dl.textContent='Download';dl.onclick=()=>loadCloudBackup(file.name,true);
+ const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=()=>deleteBackup(file.name);
+ actions.append(view,dl,del);row.append(info,actions);return row;
+}
+async function listBackups(){
+ const host=$('backup-list');host.replaceChildren();const {data,error}=await db.storage.from(BUCKET).list(user.id,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+ if(error){host.textContent='Could not list cloud backups: '+safeError(error);return}
+ const files=(data||[]).filter(f=>f.name&&/^[0-9a-f-]{36}\.json$/i.test(f.name));
+ if(!files.length){host.textContent='No cloud backups yet. Create your first snapshot above.';return}
+ files.forEach(f=>host.append(makeBackupRow(f)));
+}
+async function loadCloudBackup(name,download){
+ if(!/^[0-9a-f-]{36}\.json$/i.test(name))throw new Error('Invalid backup name.');
+ const path=user.id+'/'+name,{data,error}=await db.storage.from(BUCKET).download(path);if(error)throw error;
+ if(data.size>MAX_BYTES)throw new Error('This backup exceeds the 2 MB restore safety limit.');
+ const p=validate(JSON.parse(await data.text()));
+ if(download){downloadBlob(data,'configkit-backup-'+name);status('✓ Backup downloaded.');return}
+ showPreview(p,'Cloud snapshot');
+}
+async function deleteBackup(name){
+ if(!confirm('Delete this cloud backup? This cannot be undone.'))return;
+ const {error}=await db.storage.from(BUCKET).remove([user.id+'/'+name]);if(error)throw error;
+ if(selectedBackup?.source==='cloud'&&selectedBackup.name===name)clearPreview();
+ status('Cloud backup deleted.');await listBackups();
+}
+function showPreview(p,source){
+ selectedBackup=p;selectedBackup.source=source==='Cloud snapshot'?'cloud':'local';
+ const os=p.data.osPreferences,sync=p.data.syncPreferences,parts=[source,'Created: '+(p.createdAt?new Date(p.createdAt).toLocaleString():'Unknown date'),os?'• OS preferences: included':'• OS preferences: not included',sync?'• Cloud sync preference: '+(sync.enabled?'enabled':'paused'):'• Cloud sync preference: not included','Account: matched'];
+ $('preview-text').textContent=parts.join('\n');$('restore-preview').classList.remove('hidden');status('Backup checked. Review the preview before restoring.');
+}
+function clearPreview(){selectedBackup=null;$('restore-preview').classList.add('hidden');$('preview-text').textContent=''}
+async function restore(){
+ if(!selectedBackup)throw new Error('Choose a backup first.');
+ const p=validate(selectedBackup);
+ if(!confirm('Restore the settings shown in the preview? Your current values for these settings will be updated.'))return;
+ setBusy(true);
+ try{
+  const os=p.data.osPreferences,sync=p.data.syncPreferences;
+  if(os){const {data:current,error:readError}=await db.from('configkit_os_preferences').select('preferences,setup_completed').eq('user_id',user.id).maybeSingle();if(readError)throw readError;
+   const merged={...(current?.preferences||{}),...(os.preferences||{})};
+   const {error}=await db.from('configkit_os_preferences').upsert({user_id:user.id,preferences:merged,setup_completed:os.setup_completed??current?.setup_completed??false,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;
+  }
+  if(sync){const {error}=await db.from('configkit_sync_preferences').upsert({user_id:user.id,enabled:sync.enabled,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error}
+  clearPreview();status('✓ Restore completed. Reload ConfigKit OS to apply all restored preferences.');
+ }finally{setBusy(false)}
+}
+function handleError(e){status('Could not complete that action: '+safeError(e))}
+async function init(){
+ if(!window.CONFIGKIT_AUTH){status('Authentication configuration is unavailable.');return}
+ db=CONFIGKIT_AUTH.getClient?.()||window.supabase.createClient(CONFIGKIT_AUTH.supabaseUrl,CONFIGKIT_AUTH.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:s,error}=await db.auth.getSession();if(error){status('Session check temporarily unavailable. Please retry.');return}
+ if(!s?.session){status('Please sign in to use your private backup center.');return}
+ const {data:u,error:ue}=await db.auth.getUser();user=(!ue&&u?.user)||s.session.user;
+ if(!user){status('Your account could not be verified.');return}
+ status('Connected · signed in to your ConfigKit account.');await listBackups();
+}
+$('download-backup').onclick=()=>{if(busy)return;setBusy(true);createLocal().catch(handleError).finally(()=>setBusy(false))};
+$('cloud-backup').onclick=()=>{if(busy)return;setBusy(true);createCloud().catch(handleError).finally(()=>setBusy(false))};
+$('refresh').onclick=()=>{if(busy)return;setBusy(true);listBackups().catch(handleError).finally(()=>setBusy(false))};
+$('choose-file').onclick=()=>$('file-input').click();
+$('file-input').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>MAX_BYTES)throw new Error('Choose a backup smaller than 2 MB.');const p=validate(JSON.parse(await file.text()));showPreview(p,'Local backup file')}catch(err){clearPreview();handleError(err)}};
+$('restore-now').onclick=()=>restore().catch(handleError);$('cancel-restore').onclick=clearPreview;
+$('desktop').onclick=()=>{if(parent!==window)parent.postMessage({type:'configkit-os-close'},location.origin);else location.href='configkit-os.html'};
+init().catch(handleError);
+})();
+</script></body></html>
