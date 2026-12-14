@@ -234,6 +234,26 @@ Deno.serve(async (req: Request) => {
         result = { name: file.name, path: file.path, size: file.size, content_base64: String(file.content || "").replace(/\\s/g, "") };
         break;
       }
+      case "delete_folder": {
+        const folder = requiredText(input.path, "Folder path", 500).replace(/^\/+|\/+$/g, "");
+        if (!folder || folder.split("/").some((part: string) => !part || part === "." || part === "..")) throw new Error("Invalid folder path. The repository root cannot be deleted.");
+        const repository = await gh(base, token);
+        const tree = await gh(base + "/git/trees/" + encodeURIComponent(repository.default_branch) + "?recursive=1", token);
+        if (tree.truncated) throw new Error("GitHub truncated the repository tree. Delete a smaller folder.");
+        const prefix = folder + "/";
+        const files = (tree.tree || []).filter((item: any) => item.type === "blob" && String(item.path).startsWith(prefix));
+        if (!files.length) throw new Error("Folder is empty or does not exist.");
+        if (files.length > 25) throw new Error("Folder deletion is limited to 25 files per operation. Remove some files first.");
+        let deletedCount = 0;
+        for (const item of files) {
+          const current = await gh(base + "/contents/" + String(item.path).split("/").map(encodeURIComponent).join("/"), token);
+          if (current.sha !== item.sha) throw new Error("Folder changed during deletion at " + item.path + ". " + deletedCount + " files were deleted; refresh and review the folder.");
+          await gh(base + "/contents/" + String(item.path).split("/").map(encodeURIComponent).join("/"), token, "DELETE", { message: "Delete " + item.path + " from ConfigKit folder manager", sha: current.sha });
+          deletedCount++;
+        }
+        result = { folder, deleted_count: deletedCount };
+        break;
+      }
       case "export_folder": {
         const folder = String(input.path || "").replace(/^\\/+|\\/+$/g, "");
         if (folder.split("/").some((part: string) => part === "." || part === "..")) throw new Error("Invalid folder path.");
