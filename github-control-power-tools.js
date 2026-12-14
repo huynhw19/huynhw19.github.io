@@ -56,6 +56,19 @@
         <p class="hint">One workspace for repository intelligence, files, branches, commits, issues, pull requests, automation, releases, deployments and security. No GitHub website navigation required.</p>
         <div class="toolbar"><input id="powerSearch" placeholder="Search all 100 tools…" aria-label="Search power tools"><select id="powerCategory" aria-label="Filter category"><option value="">All categories</option>${categories.map(c=>'<option value="'+esc(c[0])+'">'+esc(c[0])+'</option>').join("")}</select><span class="pill" id="powerCount">100 tools</span></div>
       </div>
+      <div class="panel">
+        <div class="eyebrow">Pull request control</div><h2>🔀 Merge & compare center</h2>
+        <p class="hint">Inspect a pull request before merging. ConfigKit checks that it is open, not a draft, and reported mergeable by GitHub. A second confirmation is required before the merge is submitted.</p>
+        <div class="split">
+          <div class="field"><label for="mergePrNumber">Pull request number</label><input id="mergePrNumber" inputmode="numeric" placeholder="e.g. 42"></div>
+          <div class="field"><label for="mergeMethod">Merge method</label><select id="mergeMethod"><option value="squash">Squash and merge</option><option value="merge">Create a merge commit</option><option value="rebase">Rebase and merge</option></select></div>
+        </div>
+        <div class="toolbar"><button id="inspectMergePr" class="primary">Inspect pull request</button><button id="submitMergePr" disabled>Merge inspected pull request</button></div>
+        <div id="mergePrSummary" class="empty">No pull request inspected yet.</div>
+        <hr><h3>Compare branches</h3>
+        <div class="split"><div class="field"><label for="compareBase">Base branch</label><input id="compareBase" value="main"></div><div class="field"><label for="compareHead">Compare branch</label><input id="compareHead" placeholder="feature/my-change"></div></div>
+        <button id="compareBranches" class="primary">Compare branches</button>
+      </div>
       <div id="powerGroups"></div>
       <div class="panel"><h3>Tool output</h3><p class="hint" id="powerOutputLabel">Choose any tool above to run it inside ConfigKit.</p><pre class="output" id="powerOutput">Ready — 100 tools available.</pre></div>`;
     tabs.after(section);
@@ -66,6 +79,63 @@
     $("powerSearch").addEventListener("input", render);
     $("powerCategory").addEventListener("change", render);
     render();
+    let inspectedMerge = null;
+    async function callAction(action, params = {}) {
+      const cfg = window.CONFIGKIT_AUTH || {};
+      if (!client) client = cfg.getClient ? cfg.getClient() : window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const {data:{session}} = await client.auth.getSession();
+      if (!session?.access_token || session.user?.id !== OWNER_ID) throw new Error("Owner sign-in required.");
+      const [owner,repo] = (($("repoSelect")?.value || "huynhw19/huynhw19.github.io")).split("/");
+      const response = await fetch(FN, {method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:cfg.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify({action,owner,repo,...params})});
+      const data = await response.json().catch(()=>({error:"Invalid server response"}));
+      if (!response.ok || data.error) throw new Error(data.error || "GitHub request failed.");
+      return data.result;
+    }
+    $("inspectMergePr").addEventListener("click", async () => {
+      const number = Number($("mergePrNumber").value);
+      const summary = $("mergePrSummary");
+      inspectedMerge = null; $("submitMergePr").disabled = true;
+      if (!Number.isSafeInteger(number) || number < 1) { summary.textContent = "Enter a valid pull request number."; return; }
+      summary.textContent = "Checking pull request with GitHub…";
+      try {
+        const p = await callAction("pull_details",{number});
+        inspectedMerge = p;
+        const canMerge = p.state === "open" && !p.draft && p.mergeable === true && !p.merged;
+        summary.className = "data-item";
+        summary.innerHTML = "<strong>#"+esc(p.number)+" · "+esc(p.title)+"</strong><p>"+esc(p.head)+" → "+esc(p.base)+"</p><small>State: "+esc(p.state)+" · Draft: "+(p.draft?"Yes":"No")+" · Mergeability: "+esc(p.mergeable===true?"Ready":p.mergeable===false?"Conflicts":"Checking")+"</small>";
+        $("submitMergePr").disabled = !canMerge;
+        $("powerOutputLabel").textContent = "Inspected pull request #"+number;
+        $("powerOutput").textContent = JSON.stringify(p,null,2);
+      } catch (e) { summary.className="empty"; summary.textContent=e.message||"Could not inspect pull request."; }
+    });
+    $("submitMergePr").addEventListener("click", async () => {
+      if (!inspectedMerge || inspectedMerge.mergeable !== true) return;
+      const number = inspectedMerge.number;
+      const method = $("mergeMethod").value;
+      if (!confirm("Merge pull request #"+number+" using "+method+"? This changes the repository and cannot be automatically undone.")) return;
+      $("submitMergePr").disabled = true;
+      $("mergePrSummary").textContent = "Submitting merge request…";
+      try {
+        const result = await callAction("merge_pull",{number,merge_method:method});
+        inspectedMerge = null;
+        $("mergePrSummary").className="data-item";
+        $("mergePrSummary").textContent = result.merged ? "Merged successfully. Commit: "+(result.sha||"created") : "GitHub responded: "+JSON.stringify(result);
+        $("powerOutputLabel").textContent = "Merge result for pull request #"+number;
+        $("powerOutput").textContent = JSON.stringify(result,null,2);
+      } catch (e) {
+        $("mergePrSummary").className="empty"; $("mergePrSummary").textContent=e.message||"Merge failed.";
+      }
+    });
+    $("compareBranches").addEventListener("click", async () => {
+      const base=$("compareBase").value.trim(), head=$("compareHead").value.trim();
+      if (!base || !head) { $("powerOutputLabel").textContent="Enter both branch names."; return; }
+      $("powerOutputLabel").textContent="Comparing "+base+"…"+head;
+      try {
+        const result=await callAction("compare_branches",{base,head});
+        $("powerOutputLabel").textContent="Branch comparison completed";
+        $("powerOutput").textContent=JSON.stringify({status:result.status,ahead_by:result.ahead_by,behind_by:result.behind_by,total_commits:result.total_commits,commits:result.commits?.map(c=>({sha:c.sha,message:c.commit?.message}))},null,2);
+      } catch(e) { $("powerOutputLabel").textContent="Branch comparison failed"; $("powerOutput").textContent=e.message||"Request failed."; }
+    });
   }
   function render() {
     const q = ($("powerSearch")?.value||"").toLowerCase();
