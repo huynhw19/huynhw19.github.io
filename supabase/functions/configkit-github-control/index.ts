@@ -20,10 +20,50 @@ function b64url(bytes: Uint8Array) {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
+function derLength(length: number): Uint8Array {
+  if (length < 128) return new Uint8Array([length]);
+  const bytes: number[] = [];
+  let n = length;
+  while (n > 0) {
+    bytes.unshift(n & 0xff);
+    n >>>= 8;
+  }
+  return new Uint8Array([0x80 | bytes.length, ...bytes]);
+}
+function der(tag: number, value: Uint8Array): Uint8Array {
+  return new Uint8Array([tag, ...derLength(value.length), ...value]);
+}
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
 function pemBytes(pem: string) {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const normalized = pem
+    .replace(/\\\\r\\\\n/g, "\n")
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .trim();
+  const match = normalized.match(/-----BEGIN (RSA )?PRIVATE KEY-----([\\s\\S]*?)-----END (RSA )?PRIVATE KEY-----/);
+  if (!match) throw new Error("Unsupported GitHub private-key PEM. Expected PRIVATE KEY or RSA PRIVATE KEY format.");
+  const body = match[2].replace(/\\s/g, "");
   const binary = atob(body);
-  return Uint8Array.from(binary, c => c.charCodeAt(0));
+  const keyDer = Uint8Array.from(binary, c => c.charCodeAt(0));
+
+  // GitHub-generated RSA PRIVATE KEY files are PKCS#1. WebCrypto imports
+  // PKCS#8, so wrap the PKCS#1 bytes in the standard rsaEncryption envelope.
+  if (match[1]) {
+    const version = new Uint8Array([0x02, 0x01, 0x00]);
+    const rsaEncryptionOid = new Uint8Array([
+      0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00
+    ]);
+    return der(0x30, concatBytes(version, rsaEncryptionOid, der(0x04, keyDer)));
+  }
+  return keyDer;
 }
 async function createAppJwt(appId: string, pem: string) {
   const now = Math.floor(Date.now() / 1000);
