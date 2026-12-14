@@ -217,6 +217,68 @@ Deno.serve(async (req: Request) => {
       case "contents":
         result = await gh(base + "/contents" + (input.path ? "/" + String(input.path).split("/").map(encodeURIComponent).join("/") : ""), token);
         break;
+      case "create_folder": {
+        const path = requiredText(input.path, "Folder path", 500).replace(/^\\/+|\\/+$/g, "");
+        if (path.split("/").some((part: string) => !part || part === "." || part === "..")) throw new Error("Invalid folder path.");
+        const folderFile = path + "/.gitkeep";
+        const exists = await fetch(API + base + "/contents/" + folderFile.split("/").map(encodeURIComponent).join("/"), { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+        if (exists.ok) throw new Error("This folder already exists or contains a .gitkeep file.");
+        result = await gh(base + "/contents/" + folderFile.split("/").map(encodeURIComponent).join("/"), token, "PUT", { message: "Create folder " + path, content: btoa("ConfigKit folder placeholder\\n") });
+        break;
+      }
+      case "download_file": {
+        const path = requiredText(input.path, "File path", 500).split("/").map(encodeURIComponent).join("/");
+        const file = await gh(base + "/contents/" + path, token);
+        if (file.type !== "file") throw new Error("Select a file, not a folder.");
+        if (Number(file.size || 0) > 900000) throw new Error("This file is too large for the in-app download. Use the file's GitHub raw download link.");
+        result = { name: file.name, path: file.path, size: file.size, content_base64: String(file.content || "").replace(/\\s/g, "") };
+        break;
+      }
+      case "export_folder": {
+        const folder = String(input.path || "").replace(/^\\/+|\\/+$/g, "");
+        if (folder.split("/").some((part: string) => part === "." || part === "..")) throw new Error("Invalid folder path.");
+        const repository = await gh(base, token);
+        const tree = await gh(base + "/git/trees/" + encodeURIComponent(repository.default_branch) + "?recursive=1", token);
+        if (tree.truncated) throw new Error("GitHub truncated the repository tree. Export a smaller folder.");
+        const prefix = folder ? folder + "/" : "";
+        const entries = (tree.tree || []).filter((item: any) => item.type === "blob" && String(item.path).startsWith(prefix));
+        if (!folder && entries.length > 100) throw new Error("Root export is limited to 100 files. Choose a smaller folder.");
+        const selected = entries.filter((item: any) => !folder || String(item.path).slice(prefix.length).length > 0);
+        if (selected.length > 100) throw new Error("Folder export is limited to 100 files.");
+        let total = 0;
+        const files = [];
+        for (const item of selected) {
+          if (Number(item.size || 0) > 500000) throw new Error("A file exceeds the 500 KB per-file export limit: " + item.path);
+          const blob = await gh(base + "/git/blobs/" + encodeURIComponent(item.sha), token);
+          if (blob.encoding !== "base64") throw new Error("GitHub returned an unsupported blob encoding for " + item.path);
+          const content = String(blob.content || "").replace(/\\s/g, "");
+          total += Math.floor(content.length * 3 / 4);
+          if (total > 5000000) throw new Error("Folder export exceeds the 5 MB total limit. Choose a smaller folder.");
+          files.push({ path: item.path, size: item.size, content_base64: content });
+        }
+        result = { folder, count: files.length, files };
+        break;
+      }
+      case "move_file": {
+        const from = requiredText(input.path, "Source file path", 500);
+        const to = requiredText(input.to, "Destination file path", 500);
+        if (from === to || [from, to].some(p => p.startsWith("/") || p.split("/").some(part => !part || part === "." || part === ".."))) throw new Error("Invalid source or destination path.");
+        const oldPath = from.split("/").map(encodeURIComponent).join("/");
+        const newPath = to.split("/").map(encodeURIComponent).join("/");
+        const current = await gh(base + "/contents/" + oldPath, token);
+        const expectedSha = requiredText(input.sha, "File SHA", 100);
+        if (current.type !== "file" || current.sha !== expectedSha) throw new Error("The source file changed. Reopen it before moving.");
+        const destination = await fetch(API + base + "/contents/" + newPath, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+        if (destination.ok) throw new Error("The destination already exists.");
+        const created = await gh(base + "/contents/" + newPath, token, "PUT", { message: "Move " + from + " to " + to, content: String(current.content || "").replace(/\\s/g, "") });
+        try {
+          await gh(base + "/contents/" + oldPath, token, "DELETE", { message: "Remove old path after move to " + to, sha: expectedSha });
+        } catch (error) {
+          throw new Error("The destination was created, but the old file could not be removed. Check both paths before retrying. " + (error instanceof Error ? error.message : ""));
+        }
+        result = { path: to, sha: created.content?.sha || "", commit: created.commit?.sha || "" };
+        break;
+      }
       case "read_file": {
         const path = requiredText(input.path, "File path", 500).split("/").map(encodeURIComponent).join("/");
         const file = await gh(base + "/contents/" + path, token);
