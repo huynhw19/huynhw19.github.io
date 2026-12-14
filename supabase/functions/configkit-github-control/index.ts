@@ -242,6 +242,22 @@ Deno.serve(async (req: Request) => {
       case "branches":
         result = await gh(base + "/branches?per_page=100", token);
         break;
+      case "delete_file": {
+        const path = requiredText(input.path, "File path", 500).split("/").map(encodeURIComponent).join("/");
+        const current = await gh(base + "/contents/" + path, token);
+        const expectedSha = requiredText(input.sha, "File SHA", 100);
+        if (current.sha !== expectedSha) throw new Error("The file changed since it was opened. Reopen it and review the latest version before deleting.");
+        result = await gh(base + "/contents/" + path, token, "DELETE", { message: requiredText(input.message || ("Delete " + input.path), "Commit message", 200), sha: expectedSha, ...(input.branch ? { branch: cleanSegment(input.branch, "branch name", 250) } : {}) });
+        break;
+      }
+      case "delete_branch": {
+        const branch = requiredText(input.branch, "branch name", 250);
+        if (branch.startsWith("/") || branch.endsWith("/") || branch.split("/").some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === "." || part === "..")) throw new Error("Invalid branch name.");
+        const repository = await gh(base, token);
+        if (branch === repository.default_branch) throw new Error("The default branch cannot be deleted.");
+        result = await gh(base + "/git/refs/heads/" + branch.split("/").map(encodeURIComponent).join("/"), token, "DELETE");
+        break;
+      }
       case "create_branch": {
         const branch = cleanSegment(input.branch, "new branch name", 250);
         const from = cleanSegment(input.from || "main", "source branch", 250);
@@ -261,6 +277,14 @@ Deno.serve(async (req: Request) => {
           body: String(input.body || "").slice(0, 60000)
         });
         break;
+      case "update_issue_state": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid issue number.");
+        const state = input.state === "closed" ? "closed" : input.state === "open" ? "open" : "";
+        if (!state) throw new Error("Choose open or closed.");
+        result = await gh(base + "/issues/" + number, token, "PATCH", { state });
+        break;
+      }
       case "pulls":
         result = await gh(base + "/pulls?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
         break;
