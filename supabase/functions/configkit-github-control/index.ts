@@ -264,6 +264,41 @@ Deno.serve(async (req: Request) => {
       case "pulls":
         result = await gh(base + "/pulls?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
         break;
+      case "pull_details": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid pull request number.");
+        const pull = await gh(base + "/pulls/" + number, token);
+        result = {
+          number: pull.number, title: pull.title, state: pull.state, draft: pull.draft,
+          merged: pull.merged, mergeable: pull.mergeable, mergeable_state: pull.mergeable_state,
+          head: pull.head?.ref, base: pull.base?.ref, user: pull.user?.login,
+          html_url: pull.html_url, updated_at: pull.updated_at
+        };
+        break;
+      }
+      case "merge_pull": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid pull request number.");
+        const method = ["merge", "squash", "rebase"].includes(String(input.merge_method)) ? String(input.merge_method) : "squash";
+        const pull = await gh(base + "/pulls/" + number, token);
+        if (pull.state !== "open") throw new Error("This pull request is not open.");
+        if (pull.draft) throw new Error("Draft pull requests cannot be merged. Mark it ready for review first.");
+        if (pull.merged) throw new Error("This pull request is already merged.");
+        if (pull.mergeable === false) throw new Error("GitHub reports merge conflicts. Resolve them before merging.");
+        if (pull.mergeable !== true) throw new Error("GitHub has not finished checking mergeability. Inspect again in a moment.");
+        result = await gh(base + "/pulls/" + number + "/merge", token, "PUT", {
+          merge_method: method,
+          ...(input.commit_title ? { commit_title: String(input.commit_title).slice(0, 240) } : {}),
+          ...(input.commit_message ? { commit_message: String(input.commit_message).slice(0, 60000) } : {})
+        });
+        break;
+      }
+      case "compare_branches": {
+        const baseBranch = cleanSegment(input.base, "base branch", 250);
+        const headBranch = cleanSegment(input.head, "compare branch", 250);
+        result = await gh(base + "/compare/" + encodeURIComponent(baseBranch) + "..." + encodeURIComponent(headBranch), token);
+        break;
+      }
       case "create_pull":
         result = await gh(base + "/pulls", token, "POST", {
           title: requiredText(input.title, "Pull request title", 240),
