@@ -447,3 +447,19 @@ The desktop package metadata is now set to **1.0.2**. Recent website and workspa
 - **Security and privacy documentation:** clearer information about account protection, private storage, backup scope and safe handling of exported archives.
 
 These are project/website changes, not proof that a new desktop installer has been built or published. The Downloads page links to the actual release assets and states the latest published installer version.
+
+
+## 🆕 Documentation and discovery update — December 14, 2026
+
+The project documentation now has a clearer guide to the desktop package status, the downloader, search tools, policies and the upgrade process.
+
+- **Desktop and downloads:** the project configuration is **v1.0.2**. The latest published desktop installer remains **v1.0.0** until a newer installer is built and attached to a GitHub Release. The browser website remains the primary full ConfigKit experience.
+- **Downloader updates:** the Downloads page explains the current project version versus published installer version, platform availability, installation notes and the v1.0.2 project changes. Always use the release page to confirm that an installer asset actually exists.
+- **Universal Search:** searches ConfigKit's tool and guide directory and, where configured, content returned by account-authorised database search. Results follow the signed-in account's permissions.
+- **ConfigKit Search:** a separate external search experience for web pages, images and news through the server-side Tavily integration. Guest searching is supported; signed-in users can save searches. External search is not the same as searching private ConfigKit Drive content.
+- **Policies:** review the [Privacy Policy](https://huynhw19.github.io/privacy.html) and [Terms of Service](https://huynhw19.github.io/terms.html). They describe information handling, third-party services, safe use and important service limitations.
+- **Knowledge:** the [Official Wiki](https://huynhw19.github.io/wiki.html) is the help centre; the [Community Wiki](https://huynhw19.github.io/community-wiki.html) is the separate member-authored article space.
+- **Developer documentation:** start at [docs/README.md](docs/README.md) for technical guides and setup references.
+- **Upgrade planning:** the [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) separates shipped work from exploring, planned and building ideas.
+
+These documentation updates do not mean that an installer was rebuilt, a new desktop binary was published, or every roadmap proposal is complete. Check each live page and release asset for its current status.
