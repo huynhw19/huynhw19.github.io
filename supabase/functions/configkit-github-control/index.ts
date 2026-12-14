@@ -44,13 +44,14 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
 }
 function pemBytes(pem: string) {
   const normalized = pem
-    .replace(/\\\\r\\\\n/g, "\n")
-    .replace(/\\\\n/g, "\n")
-    .replace(/\\n/g, "\n")
+    .replaceAll("\\\\r\\\\n", "\n")
+    .replaceAll("\\\\n", "\n")
+    .replaceAll("\\r\\n", "\n")
+    .replaceAll("\\n", "\n")
     .trim();
-  const match = normalized.match(/-----BEGIN (RSA )?PRIVATE KEY-----([\\s\\S]*?)-----END (RSA )?PRIVATE KEY-----/);
+  const match = normalized.match(/-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]*?)-----END (RSA )?PRIVATE KEY-----/);
   if (!match) throw new Error("Unsupported GitHub private-key PEM. Expected PRIVATE KEY or RSA PRIVATE KEY format.");
-  const body = match[2].replace(/\\s/g, "");
+  const body = match[2].replace(/\s/g, "");
   const binary = atob(body);
   const keyDer = Uint8Array.from(binary, c => c.charCodeAt(0));
 
