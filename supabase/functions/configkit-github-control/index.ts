@@ -285,9 +285,27 @@ Deno.serve(async (req: Request) => {
         result = await gh(base + "/issues/" + number, token, "PATCH", { state });
         break;
       }
+      case "update_issue_details": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid issue number.");
+        const payload: Record<string, unknown> = {};
+        if (typeof input.title === "string" && input.title.trim()) payload.title = requiredText(input.title, "Issue title", 240);
+        if (typeof input.body === "string") payload.body = input.body.slice(0, 60000);
+        if (!Object.keys(payload).length) throw new Error("Provide a title or body.");
+        result = await gh(base + "/issues/" + number, token, "PATCH", payload);
+        break;
+      }
       case "pulls":
         result = await gh(base + "/pulls?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
         break;
+      case "close_pull": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid pull request number.");
+        const current = await gh(base + "/pulls/" + number, token);
+        if (current.state !== "open" || current.merged) throw new Error("Only an open, unmerged pull request can be closed.");
+        result = await gh(base + "/pulls/" + number, token, "PATCH", { state: "closed" });
+        break;
+      }
       case "pull_details": {
         const number = Number(input.number);
         if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid pull request number.");
@@ -337,6 +355,20 @@ Deno.serve(async (req: Request) => {
       case "runs":
         result = await gh(base + "/actions/runs?per_page=30", token);
         break;
+      case "rerun_workflow": {
+        const id = Number(input.run_id);
+        if (!Number.isSafeInteger(id) || id < 1) throw new Error("Enter a valid workflow run ID.");
+        result = await gh(base + "/actions/runs/" + id + "/rerun", token, "POST", {});
+        break;
+      }
+      case "cancel_workflow": {
+        const id = Number(input.run_id);
+        if (!Number.isSafeInteger(id) || id < 1) throw new Error("Enter a valid workflow run ID.");
+        const current = await gh(base + "/actions/runs/" + id, token);
+        if (!["queued", "in_progress", "requested", "waiting", "pending"].includes(current.status)) throw new Error("This workflow run is not currently cancellable.");
+        result = await gh(base + "/actions/runs/" + id + "/cancel", token, "POST", {});
+        break;
+      }
       case "dispatch_workflow":
         result = await gh(base + "/actions/workflows/" + encodeURIComponent(String(input.workflow_id || "")) + "/dispatches", token, "POST", {
           ref: cleanSegment(input.ref || "main", "workflow branch", 250),
@@ -346,6 +378,12 @@ Deno.serve(async (req: Request) => {
       case "releases":
         result = await gh(base + "/releases?per_page=50", token);
         break;
+      case "delete_release": {
+        const id = Number(input.release_id);
+        if (!Number.isSafeInteger(id) || id < 1) throw new Error("Enter a valid release ID.");
+        result = await gh(base + "/releases/" + id, token, "DELETE");
+        break;
+      }
       case "create_release":
         result = await gh(base + "/releases", token, "POST", {
           tag_name: cleanSegment(input.tag, "release tag", 100),
