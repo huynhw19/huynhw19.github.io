@@ -79,24 +79,42 @@ async function createAppJwt(appId: string, pem: string) {
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signingInput));
   return signingInput + "." + b64url(new Uint8Array(signature));
 }
-let cachedToken = "";
-let cachedUntil = 0;
-async function installationToken() {
-  if (cachedToken && cachedUntil > Date.now() + 60000) return cachedToken;
+async function repositoryInstallationId(owner: string, repo: string) {
   const appId = (Deno.env.get("GITHUB_APP_ID") || "").trim();
   const privateKey = (Deno.env.get("GITHUB_PRIVATE_KEY") || "").trim();
-  const installationId = (Deno.env.get("GITHUB_INSTALLATION_ID") || "").trim();
-  if (!appId || !privateKey || !installationId) {
-    throw new Error("GitHub App setup is incomplete. Configure GITHUB_APP_ID, GITHUB_PRIVATE_KEY and GITHUB_INSTALLATION_ID in Supabase Edge Function secrets.");
+  if (!appId || !privateKey) throw new Error("Configure GITHUB_APP_ID and GITHUB_PRIVATE_KEY in Supabase Edge Function secrets.");
+  const jwt = await createAppJwt(appId, privateKey.replace(/\\n/g, "\n"));
+  const response = await fetch(API + repoPath(owner, repo) + "/installation", {
+    headers: { Authorization: "Bearer " + jwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 404) throw new Error("GitHub says the ConfigKit GitHub App is not installed on " + owner + "/" + repo + ". Check that the correct App is installed and this repository is selected.");
+    throw new Error("GitHub could not look up this repository's App installation (HTTP " + response.status + "): " + (data.message || "Unknown error."));
   }
+  if (!data.id) throw new Error("GitHub returned an installation record without an installation ID.");
+  return String(data.id);
+}
+let cachedToken = "";
+let cachedUntil = 0;
+let cachedForInstallation = "";
+async function installationToken(installationIdOverride = "") {
+  const appId = (Deno.env.get("GITHUB_APP_ID") || "").trim();
+  const privateKey = (Deno.env.get("GITHUB_PRIVATE_KEY") || "").trim();
+  const installationId = String(installationIdOverride || Deno.env.get("GITHUB_INSTALLATION_ID") || "").trim();
+  if (!appId || !privateKey || !installationId) {
+    throw new Error("GitHub App setup is incomplete. Configure GITHUB_APP_ID and GITHUB_PRIVATE_KEY in Supabase Edge Function secrets.");
+  }
+  if (cachedToken && cachedForInstallation === installationId && cachedUntil > Date.now() + 60000) return cachedToken;
   const jwt = await createAppJwt(appId, privateKey.replace(/\\n/g, "\n"));
   const response = await fetch(API + "/app/installations/" + encodeURIComponent(installationId) + "/access_tokens", {
     method: "POST",
     headers: { Authorization: "Bearer " + jwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.token) throw new Error("GitHub App could not create an installation token. Check its installation, private key and repository permissions. " + (result.message || ""));
+  if (!response.ok || !result.token) throw new Error("GitHub could not create an installation token (HTTP " + response.status + "): " + (result.message || "Unknown error."));
   cachedToken = result.token;
+  cachedForInstallation = installationId;
   cachedUntil = Date.parse(result.expires_at || "") || Date.now() + 3300000;
   return cachedToken;
 }
@@ -171,39 +189,21 @@ Deno.serve(async (req: Request) => {
       };
       const missing = [
         ...(!secretDiagnostics.appIdPresent ? ["GITHUB_APP_ID"] : []),
-        ...(!secretDiagnostics.privateKeyPresent ? ["GITHUB_PRIVATE_KEY"] : []),
-        ...(!secretDiagnostics.installationIdPresent ? ["GITHUB_INSTALLATION_ID"] : [])
+        ...(!secretDiagnostics.privateKeyPresent ? ["GITHUB_PRIVATE_KEY"] : [])
       ];
       if (missing.length) return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, secretDiagnostics, repository: owner + "/" + repo } });
       try {
-        // Verify the installation from GitHub itself before attempting token creation.
-        // This prevents a stale/wrong installation ID from producing an opaque 404.
-        const appJwt = await createAppJwt(appIdValue, privateKeyValue.replace(/\\\\n/g, "\\n"));
-        const repoInstallResponse = await fetch(API + repoPath(owner, repo) + "/installation", {
-          headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
-        });
-        const repoInstall = await repoInstallResponse.json().catch(() => ({}));
-        if (!repoInstallResponse.ok) {
-          if (repoInstallResponse.status === 404) {
-            const listResponse = await fetch(API + "/app/installations?per_page=100", {
-              headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
-            });
-            const listData = await listResponse.json().catch(() => []);
-            const accountInstalls = Array.isArray(listData) ? listData.filter((item: any) => String(item.account?.login || "").toLowerCase() === owner.toLowerCase()).map((item: any) => ({ id: item.id, account: item.account?.login, repositorySelection: item.repository_selection })) : [];
-            return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: "GitHub confirms this App has no installation for " + owner + "/" + repo + ". Check that the ConfigKit GitHub App (not another GitHub App) is installed on this account and that this repository is selected.", appInstallationsForOwner: accountInstalls, repository: owner + "/" + repo } });
-          }
-          throw new Error("GitHub could not verify the repository installation (HTTP " + repoInstallResponse.status + ").");
-        }
-        const actualInstallationId = String(repoInstall.id || "");
-        const configuredInstallationId = installationIdValue;
-        if (!actualInstallationId || actualInstallationId !== configuredInstallationId) {
-          return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: "The configured GITHUB_INSTALLATION_ID does not match the installation GitHub reports for this repository.", configuredInstallationId, correctInstallationId: actualInstallationId || null, installationAccount: repoInstall.account?.login || null, repositorySelection: repoInstall.repository_selection || null, repository: owner + "/" + repo } });
-        }
-        await installationToken();
-        return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], installationAccount: repoInstall.account?.login || null, repositorySelection: repoInstall.repository_selection || null, repository: owner + "/" + repo } });
+        // Resolve the installation ID directly from GitHub for this repository.
+        // GITHUB_INSTALLATION_ID remains optional for older deployments.
+        const actualInstallationId = await repositoryInstallationId(owner, repo);
+        await installationToken(actualInstallationId);
+        return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], installationIdResolved: true, repository: owner + "/" + repo } });
+      } catch (connectionError) {
+        return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: connectionError instanceof Error ? connectionError.message : "GitHub App validation failed.", repository: owner + "/" + repo } });
       }
     }
-    const token = await installationToken();
+    const resolvedInstallationId = await repositoryInstallationId(owner, repo);
+    const token = await installationToken(resolvedInstallationId);
 
     // Every operation is allow-listed. No arbitrary GitHub URL or endpoint can be supplied.
     let result: unknown;
