@@ -268,6 +268,35 @@ Deno.serve(async (req: Request) => {
       case "commits":
         result = await gh(base + "/commits?per_page=30" + (input.branch ? "&sha=" + encodeURIComponent(cleanSegment(input.branch, "branch name", 250)) : ""), token);
         break;
+      case "labels":
+        result = await gh(base + "/labels?per_page=100", token);
+        break;
+      case "create_label": {
+        const name = requiredText(input.name, "Label name", 50);
+        const color = String(input.color || "1d76db").replace(/^#/, "");
+        if (!/^[0-9a-fA-F]{6}$/.test(color)) throw new Error("Label color must be six hexadecimal characters.");
+        result = await gh(base + "/labels", token, "POST", { name, color });
+        break;
+      }
+      case "delete_label": {
+        const name = requiredText(input.name, "Label name", 50);
+        result = await gh(base + "/labels/" + encodeURIComponent(name), token, "DELETE");
+        break;
+      }
+      case "milestones":
+        result = await gh(base + "/milestones?state=all&per_page=100", token);
+        break;
+      case "create_milestone": {
+        const title = requiredText(input.title, "Milestone title", 240);
+        result = await gh(base + "/milestones", token, "POST", { title });
+        break;
+      }
+      case "delete_milestone": {
+        const number = Number(input.number);
+        if (!Number.isSafeInteger(number) || number < 1) throw new Error("Enter a valid milestone number.");
+        result = await gh(base + "/milestones/" + number, token, "DELETE");
+        break;
+      }
       case "issues":
         result = await gh(base + "/issues?state=" + (input.state === "closed" ? "closed" : "open") + "&per_page=50", token);
         break;
