@@ -176,10 +176,31 @@ Deno.serve(async (req: Request) => {
       ];
       if (missing.length) return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, secretDiagnostics, repository: owner + "/" + repo } });
       try {
+        // Verify the installation from GitHub itself before attempting token creation.
+        // This prevents a stale/wrong installation ID from producing an opaque 404.
+        const appJwt = await createAppJwt(appIdValue, privateKeyValue.replace(/\\\\n/g, "\\n"));
+        const repoInstallResponse = await fetch(API + repoPath(owner, repo) + "/installation", {
+          headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+        });
+        const repoInstall = await repoInstallResponse.json().catch(() => ({}));
+        if (!repoInstallResponse.ok) {
+          if (repoInstallResponse.status === 404) {
+            const listResponse = await fetch(API + "/app/installations?per_page=100", {
+              headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+            });
+            const listData = await listResponse.json().catch(() => []);
+            const accountInstalls = Array.isArray(listData) ? listData.filter((item: any) => String(item.account?.login || "").toLowerCase() === owner.toLowerCase()).map((item: any) => ({ id: item.id, account: item.account?.login, repositorySelection: item.repository_selection })) : [];
+            return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: "GitHub confirms this App has no installation for " + owner + "/" + repo + ". Check that the ConfigKit GitHub App (not another GitHub App) is installed on this account and that this repository is selected.", appInstallationsForOwner: accountInstalls, repository: owner + "/" + repo } });
+          }
+          throw new Error("GitHub could not verify the repository installation (HTTP " + repoInstallResponse.status + ").");
+        }
+        const actualInstallationId = String(repoInstall.id || "");
+        const configuredInstallationId = installationIdValue;
+        if (!actualInstallationId || actualInstallationId !== configuredInstallationId) {
+          return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: "The configured GITHUB_INSTALLATION_ID does not match the installation GitHub reports for this repository.", configuredInstallationId, correctInstallationId: actualInstallationId || null, installationAccount: repoInstall.account?.login || null, repositorySelection: repoInstall.repository_selection || null, repository: owner + "/" + repo } });
+        }
         await installationToken();
-        return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], repository: owner + "/" + repo } });
-      } catch (connectionError) {
-        return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], connectionError: connectionError instanceof Error ? connectionError.message : "GitHub App validation failed.", repository: owner + "/" + repo } });
+        return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], installationAccount: repoInstall.account?.login || null, repositorySelection: repoInstall.repository_selection || null, repository: owner + "/" + repo } });
       }
     }
     const token = await installationToken();
