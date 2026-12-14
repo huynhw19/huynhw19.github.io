@@ -42,9 +42,9 @@ let cachedToken = "";
 let cachedUntil = 0;
 async function installationToken() {
   if (cachedToken && cachedUntil > Date.now() + 60000) return cachedToken;
-  const appId = Deno.env.get("GITHUB_APP_ID") || "";
-  const privateKey = Deno.env.get("GITHUB_PRIVATE_KEY") || "";
-  const installationId = Deno.env.get("GITHUB_INSTALLATION_ID") || "";
+  const appId = (Deno.env.get("GITHUB_APP_ID") || "").trim();
+  const privateKey = (Deno.env.get("GITHUB_PRIVATE_KEY") || "").trim();
+  const installationId = (Deno.env.get("GITHUB_INSTALLATION_ID") || "").trim();
   if (!appId || !privateKey || !installationId) {
     throw new Error("GitHub App setup is incomplete. Configure GITHUB_APP_ID, GITHUB_PRIVATE_KEY and GITHUB_INSTALLATION_ID in Supabase Edge Function secrets.");
   }
@@ -117,8 +117,23 @@ Deno.serve(async (req: Request) => {
 
     // The status check never mints a token or reveals any secret values.
     if (action === "status") {
-      const missing = ["GITHUB_APP_ID", "GITHUB_PRIVATE_KEY", "GITHUB_INSTALLATION_ID"].filter(name => !Deno.env.get(name));
-      if (missing.length) return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, repository: owner + "/" + repo } });
+      const appIdValue = (Deno.env.get("GITHUB_APP_ID") || "").trim();
+      const privateKeyValue = (Deno.env.get("GITHUB_PRIVATE_KEY") || "").trim();
+      const installationIdValue = (Deno.env.get("GITHUB_INSTALLATION_ID") || "").trim();
+      const secretDiagnostics = {
+        appIdPresent: Boolean(appIdValue),
+        appIdLooksNumeric: /^[0-9]+$/.test(appIdValue),
+        privateKeyPresent: Boolean(privateKeyValue),
+        privateKeyPemHeaderPresent: privateKeyValue.includes("-----BEGIN") && privateKeyValue.includes("PRIVATE KEY-----"),
+        installationIdPresent: Boolean(installationIdValue),
+        installationIdLooksNumeric: /^[0-9]+$/.test(installationIdValue)
+      };
+      const missing = [
+        ...(!secretDiagnostics.appIdPresent ? ["GITHUB_APP_ID"] : []),
+        ...(!secretDiagnostics.privateKeyPresent ? ["GITHUB_PRIVATE_KEY"] : []),
+        ...(!secretDiagnostics.installationIdPresent ? ["GITHUB_INSTALLATION_ID"] : [])
+      ];
+      if (missing.length) return json({ ok: true, result: { connected: false, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing, secretDiagnostics, repository: owner + "/" + repo } });
       try {
         await installationToken();
         return json({ ok: true, result: { connected: true, appClientIdConfigured: Boolean(Deno.env.get("GITHUB_APP_CLIENT_ID")), missing: [], repository: owner + "/" + repo } });
