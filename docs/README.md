@@ -104,3 +104,25 @@ For a proposed feature or improvement, use the [Upgrade Roadmap](https://huynhw1
 Search behaviour: guests can explore the public tool and guide directory. Signed-in searches may include community and private records only where the backend search function returns records the current account is permitted to access. If the database search is unavailable, the local directory remains available and the page displays a status message.
 
 Release note: platform download links, package names, sizes and supported operating systems should be checked against the current Downloads page before being repeated in other documentation.
+
+
+## Search, policies and release notes
+
+| Resource | What it covers |
+|---|---|
+| [Universal Search](https://huynhw19.github.io/universal-search.html) | ConfigKit tool and guide discovery, plus account-authorised database results where configured. |
+| [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) | External web, image and news search through the server-side Tavily integration. Guest searching and signed-in saved searches are supported. |
+| [Privacy Policy](https://huynhw19.github.io/privacy.html) | Account and content data, search queries, third-party providers, storage, backups and privacy rights. |
+| [Terms of Service](https://huynhw19.github.io/terms.html) | Acceptable use, safety, downloads, search limitations and service terms. |
+| [Downloads and desktop status](https://huynhw19.github.io/downloads.html) | Project version versus published installer version, platform guidance and release links. |
+| [Official Help Centre](https://huynhw19.github.io/wiki.html) | Searchable user-facing guides, troubleshooting and feature explanations. |
+| [Community Wiki](https://huynhw19.github.io/community-wiki.html) | Separate member-authored knowledge articles and publishing guidance. |
+| [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) | Public feature ideas and their exploring, planned, building or shipped status. |
+
+### Version and publication note
+
+As of December 14, 2026, the desktop package configuration is documented as **v1.0.2**, while the latest published desktop installer release remains **v1.0.0**. Do not describe v1.0.2 as a downloadable installer unless a matching asset has been attached to the official GitHub Release. The hosted website remains the primary full ConfigKit experience.
+
+### Search distinction
+
+Universal Search is for ConfigKit's own directory and permitted in-app content. ConfigKit Search is for external web, image and news results through Tavily. They are separate services with different data sources and privacy considerations.
