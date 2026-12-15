@@ -840,7 +840,7 @@ $('ai-send').onclick=async()=>{
   aiHistory.push({role:'user',content:fullPrompt},{role:'assistant',content:data.answer});
   if(aiHistory.length>16)aiHistory.splice(0,aiHistory.length-16);
   $('ai-answer').textContent=data.answer;
-  $('ai-status').textContent='Answered by '+(data.provider||'AI')+' · '+(data.model||'model');
+  $('ai-status').textContent='Answered by '+(data.provider||'AI')+' · '+(data.model||'model')+(data.quota?' · '+data.quota.remaining+'/'+data.quota.limit+' AI requests left today':'');
  }catch(e){
   const message=e?.context?.error||e?.message||'Could not reach ConfigKit AI.';
   $('ai-answer').textContent='';$('ai-status').textContent='AI request failed: '+String(message).slice(0,350);
