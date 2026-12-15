@@ -63,8 +63,7 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503);
   const quotaClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: quotaData, error: quotaError } = await quotaClient.schema("private")
-    .rpc("consume_configkit_ai_daily_quota", { p_user_id: userData.user.id, p_limit: 30 });
+  const { data: quotaData, error: quotaError } = await quotaClient.rpc("consume_configkit_ai_daily_quota", { p_user_id: userData.user.id, p_limit: 30 });
   if (quotaError) {
     console.error("ConfigKit AI quota check failed:", quotaError.message.slice(0, 200));
     return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503);
