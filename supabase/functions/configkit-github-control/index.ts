@@ -489,6 +489,16 @@ Deno.serve(async (req: Request) => {
       case "releases":
         result = await gh(base + "/releases?per_page=50", token);
         break;
+      case "update_release": {
+        const id = Number(input.release_id);
+        if (!Number.isSafeInteger(id) || id < 1) throw new Error("Enter a valid release ID.");
+        const payload: Record<string, unknown> = {};
+        if (typeof input.title === "string" && input.title.trim()) payload.name = requiredText(input.title, "Release title", 240);
+        if (typeof input.body === "string") payload.body = input.body.slice(0, 60000);
+        if (!Object.keys(payload).length) throw new Error("Provide a release title or notes.");
+        result = await gh(base + "/releases/" + id, token, "PATCH", payload);
+        break;
+      }
       case "delete_release": {
         const id = Number(input.release_id);
         if (!Number.isSafeInteger(id) || id < 1) throw new Error("Enter a valid release ID.");
@@ -507,6 +517,30 @@ Deno.serve(async (req: Request) => {
       case "tags":
         result = await gh(base + "/tags?per_page=100", token);
         break;
+      case "create_tag":
+      case "update_tag": {
+        const tag = requiredText(input.tag, "Tag name", 100);
+        if (tag.startsWith("/") || tag.endsWith("/") || tag.split("/").some((part: string) => !/^[A-Za-z0-9_.-]+$/.test(part) || part === "." || part === "..")) throw new Error("Invalid tag name.");
+        const target = requiredText(input.target, "Tag target", 250);
+        let targetSha = target;
+        if (!/^[0-9a-f]{40}$/i.test(target)) {
+          const branch = await gh(base + "/git/ref/heads/" + target.split("/").map(encodeURIComponent).join("/"), token);
+          targetSha = branch.object?.sha || "";
+        }
+        if (!/^[0-9a-f]{40}$/i.test(targetSha)) throw new Error("GitHub did not return a valid commit SHA for that target.");
+        if (action === "create_tag") {
+          result = await gh(base + "/git/refs", token, "POST", { ref: "refs/tags/" + tag, sha: targetSha });
+        } else {
+          result = await gh(base + "/git/refs/tags/" + tag.split("/").map(encodeURIComponent).join("/"), token, "PATCH", { sha: targetSha, force: true });
+        }
+        break;
+      }
+      case "delete_tag": {
+        const tag = requiredText(input.tag, "Tag name", 100);
+        if (tag.startsWith("/") || tag.endsWith("/") || tag.split("/").some((part: string) => !/^[A-Za-z0-9_.-]+$/.test(part) || part === "." || part === "..")) throw new Error("Invalid tag name.");
+        result = await gh(base + "/git/refs/tags/" + tag.split("/").map(encodeURIComponent).join("/"), token, "DELETE");
+        break;
+      }
       case "deployments":
         result = await gh(base + "/deployments?per_page=30", token);
         break;
