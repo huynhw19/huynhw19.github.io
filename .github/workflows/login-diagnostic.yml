@@ -67,7 +67,7 @@ jobs:
             if (status.includes('library is unavailable') || status.includes('configuration is unavailable')) {
               throw new Error('The published page could not initialise its authentication dependencies: ' + status);
             }
-            if (pageErrors.length) throw new Error(pageErrors.join('\\n'));
+            if (pageErrors.length) throw new Error(pageErrors.join('\n'));
             console.log('PASS: published login page left its initial configuration-check state without JavaScript exceptions.');
           } finally {
             await browser.close();
