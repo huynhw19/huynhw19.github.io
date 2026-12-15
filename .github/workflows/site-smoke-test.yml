@@ -361,7 +361,7 @@ jobs:
             if (!(await page.locator('#saved-projects option').evaluateAll(options => options.some(option => option.value === 'CI Coding Project')))) errors.push('Saved project did not appear in the project list.');
             await page.locator('#saved-projects').selectOption('CI Coding Project');
             await page.locator('#open-project').click();
-            if (errors.length) throw new Error(errors.join('\\n'));
+            if (errors.length) throw new Error(errors.join('\n'));
             console.log('PASS: Blockly loads, JS/Python generation works, JS runner executes, and local save/open works.');
           } finally { await browser.close(); }
           NODE
