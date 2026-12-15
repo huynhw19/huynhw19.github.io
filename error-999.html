@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10152e">
+<title>Error 999 — Secret ConfigKit Room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,#293b70,#10152e 65%);color:#f4f6ff;font:16px/1.55 system-ui,sans-serif}.room{width:min(680px,100%);padding:clamp(22px,5vw,42px);border:1px solid #6477ad;border-radius:24px;background:#182344;box-shadow:0 24px 80px #05081799;text-align:center}.eyebrow{letter-spacing:.18em;text-transform:uppercase;color:#9fb8ff;font-weight:800;font-size:.8rem}.number{font-size:clamp(5rem,20vw,9rem);line-height:1;font-weight:950;letter-spacing:-.08em;color:#a9c4ff;text-shadow:0 0 35px #7ba7ff77}h1{font-size:clamp(1.6rem,5vw,2.5rem);margin:.4rem 0}p{color:#c5cee8}.tiles{display:flex;justify-content:center;gap:12px;margin:24px 0;flex-wrap:wrap}.tile{width:76px;height:76px;border:1px solid #8298d4;border-radius:16px;background:#25365f;color:#fff;font-size:2rem;font-weight:900;cursor:pointer}.tile:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #ffe28a;outline-offset:3px}.tile[aria-pressed=true]{background:#4265a9;transform:translateY(-3px)}button.action,a.action{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border:0;border-radius:12px;background:#a9c4ff;color:#10152e;font-weight:850;text-decoration:none;cursor:pointer;margin:5px}.message{min-height:3em;color:#ffe28a;font-weight:750}.prize{display:none;margin:18px auto;padding:18px;border:1px solid #d5c078;border-radius:16px;background:#3b3525;color:#fff0b5}.prize.show{display:block}.foot{font-size:.85rem;color:#9ba9ce;margin-top:24px}
+</style>
+</head>
+<body>
+<main class="room">
+<div class="eyebrow">A hidden ConfigKit easter egg</div>
+<div class="number">999</div>
+<h1>Welcome to the Secret Error Room!</h1>
+<p>This isn't a broken page. It's a tiny mystery. Tap the three tiles in the right order to unlock the surprise.</p>
+<div class="tiles" aria-label="Mystery tiles">
+<button class="tile" data-value="7" aria-pressed="false">?</button>
+<button class="tile" data-value="9" aria-pressed="false">?</button>
+<button class="tile" data-value="3" aria-pressed="false">?</button>
+</div>
+<div class="message" id="message" role="status" aria-live="polite">Hint: the room number is the key. Find the matching digit three times!</div>
+<button class="action" id="reset" type="button">Reset puzzle</button>
+<section class="prize" id="prize">
+<div style="font-size:2.5rem">🏆✨🎮</div>
+<h2>SECRET 999 EXPLORER!</h2>
+<p>You found the hidden room and solved its puzzle. Your secret achievement is unlocked!</p>
+<a class="action" href="learning-games.html">Visit Learning Games</a>
+<a class="action" href="index.html">Back to ConfigKit</a>
+</section>
+<div class="foot">Keep the secret safe… or share the discovery with a friend. 💙</div>
+</main>
+<script>
+(()=>{const tiles=[...document.querySelectorAll('.tile')],message=document.getElementById('message'),prize=document.getElementById('prize');let picked=[];tiles.forEach(tile=>tile.addEventListener('click',()=>{if(picked.length>=3)return;const value=tile.dataset.value;picked.push(value);tile.setAttribute('aria-pressed','true');tile.textContent=value;if(picked.length===3){if(picked.join('')==='999'){message.textContent='ACCESS GRANTED! The secret is yours!';prize.classList.add('show')}else{message.textContent='Not quite! The hint says the same digit three times. Reset and try again.'}}else{message.textContent='Good start! Choose the next tile.'}}));document.getElementById('reset').addEventListener('click',()=>{picked=[];tiles.forEach(t=>{t.textContent='?';t.setAttribute('aria-pressed','false')});prize.classList.remove('show');message.textContent='Hint: the room number is the key. Find the matching digit three times!'})})();
+</script>
+</body>
+</html>
