@@ -337,7 +337,7 @@ async function analyse(){
   const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s.session)throw new Error('Please sign in again.');
   const response=await fetch(cfg.supabaseUrl+'/functions/v1/configkit-coding-ai',{method:'POST',headers:{'Authorization':'Bearer '+s.session.access_token,'apikey':cfg.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({task:'drive_analyze',prompt:prompt+'\n\nDocument title: '+doc.title+'\nDocument type: '+doc.document_type+'\nDocument content (user-authorised for this analysis):\n'+clipped})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||'ConfigKit AI could not analyse this document.');
-  $('ai-output').textContent=result.answer;$('ai-output').hidden=false;$('ai-status').textContent='Analysis complete · '+(result.model||'ConfigKit AI');
+  $('ai-output').textContent=result.answer;$('ai-output').hidden=false;$('ai-status').textContent='Analysis complete · '+(result.model||'ConfigKit AI')+(result.quota?' · '+result.quota.remaining+'/'+result.quota.limit+' AI requests left today':'');
  }catch(e){$('ai-status').textContent=e.message}finally{$('ai-run').disabled=false}
 }
 
