@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: configkit-platform-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify-site:
@@ -42,6 +42,7 @@ jobs:
     needs: [verify-site]
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         include:
           - name: Windows
@@ -49,12 +50,12 @@ jobs:
             command: npm run dist:win
             artifact: ConfigKit-Windows
             extension: exe
-          - name: macOS x64
-            os: macos-latest
+          - name: macOS x64 (Intel)
+            os: macos-15-intel
             command: npm run dist:mac:x64
             artifact: ConfigKit-macOS-x64
             extension: dmg
-          - name: macOS arm64
+          - name: macOS arm64 (Apple Silicon)
             os: macos-latest
             command: npm run dist:mac:arm64
             artifact: ConfigKit-macOS-arm64
@@ -65,7 +66,7 @@ jobs:
             artifact: ConfigKit-Linux
             extension: AppImage
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,6 +80,8 @@ jobs:
             ~/.npm
             ~/.cache/electron
             ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
           key: ${{ runner.os }}-${{ matrix.name }}-node22-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-${{ matrix.name }}-node22-
@@ -89,14 +92,15 @@ jobs:
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           node -e "const fs=require('node:fs');const p=require('./package.json');p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n');" "$VERSION_NAME"
       - name: Install desktop dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --prefer-offline
       - name: Build desktop package
         run: ${{ matrix.command }}
       - name: Verify package file
         shell: bash
         run: |
           shopt -s nullglob
-          files=(release/*.${{ matrix.extension }})
+          files=(release/*. ${{ matrix.extension }})
+          files=(release/*.\${{ matrix.extension }})
           test "${#files[@]}" -gt 0
           for file in "${files[@]}"; do
             test -s "$file"
