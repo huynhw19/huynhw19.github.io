@@ -59,6 +59,21 @@ Deno.serve(async (req: Request) => {
     return content ? [{ role: item.role, content }] : [];
   }) : [];
   if (!question || question.length > 1500) return json({ error: "Your question must be between 1 and 1,500 characters." }, 400);
+
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey) return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503);
+  const quotaClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: quotaData, error: quotaError } = await quotaClient.schema("private")
+    .rpc("consume_configkit_ai_daily_quota", { p_user_id: userData.user.id, p_limit: 30 });
+  if (quotaError) {
+    console.error("ConfigKit AI quota check failed:", quotaError.message.slice(0, 200));
+    return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503);
+  }
+  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData;
+  if (!quota?.allowed) {
+    return json({ error: "You've reached the free daily AI limit of 30 requests. Your allowance resets at " + quota?.resets_at + ".", limit: 30, used: quota?.used ?? 30, resets_at: quota?.resets_at }, 429);
+  }
+
   if (!["iphone", "mac", "managed", "unsure"].includes(context)) return json({ error: "Choose a valid device context." }, 400);
 
   let personalContext = "";
