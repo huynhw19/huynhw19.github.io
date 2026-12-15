@@ -4,7 +4,7 @@
 
 ### Your all-in-one workspace for profiles, productivity, learning and community.
 
-**Current desktop package version: `1.0.3`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
+**Current desktop package version: `1.0.4`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
 
 Build and review Apple configuration profiles, organise your work, explore learning tools and share knowledge — all from a browser.
 
@@ -74,7 +74,7 @@ The project is designed to work as a static website with browser-side JavaScript
 
 ## 📥 Download ConfigKit
 
-Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.3`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
+Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.4`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
 
 ## 🧭 Explore ConfigKit
 
@@ -463,15 +463,15 @@ The desktop package metadata is now set to **1.0.2**. Recent website and workspa
 - **ConfigKit AI Power Tools:** guided prompt workflows for learning, writing, planning, troubleshooting and code explanations.
 - **Security and privacy documentation:** clearer information about account protection, private storage, backup scope and safe handling of exported archives.
 
-These are project/website changes, not proof that a new desktop installer has been built or published. The Downloads page links to the actual release assets and states the latest published installer version.
+The v1.0.4 package metadata is committed. The Downloads page distinguishes this project version from the latest published installer; do not assume v1.0.4 binaries are available until the tagged platform build completes and attaches its assets.
 
 
 ## 🆕 Documentation and discovery update — December 14, 2026
 
 The project documentation now has a clearer guide to the desktop package status, the downloader, search tools, policies and the upgrade process.
 
-- **Desktop and downloads:** the project configuration is **v1.0.3**. The latest published desktop installer remains **v1.0.0** until a newer installer is built and attached to a GitHub Release. The browser website remains the primary full ConfigKit experience.
-- **Downloader updates:** the Downloads page explains the current project version versus published installer version, platform availability, installation notes and the v1.0.3 project changes. Always use the release page to confirm that an installer asset actually exists.
+- **Desktop and downloads:** the project configuration is **v1.0.4**. The latest published desktop installer remains **v1.0.0** until a newer installer is built and attached to a GitHub Release. The browser website remains the primary full ConfigKit experience.
+- **Downloader updates:** the Downloads page explains the current project version versus published installer version, platform availability, installation notes and the v1.0.4 project changes. Always use the release page to confirm that an installer asset actually exists.
 - **Universal Search:** searches ConfigKit's tool and guide directory and, where configured, content returned by account-authorised database search. Results follow the signed-in account's permissions.
 - **ConfigKit Search:** a separate external search experience for web pages, images and news through the server-side Tavily integration. Guest searching is supported; signed-in users can save searches. External search is not the same as searching private ConfigKit Drive content.
 - **Policies:** review the [Privacy Policy](https://huynhw19.github.io/privacy.html) and [Terms of Service](https://huynhw19.github.io/terms.html). They describe information handling, third-party services, safe use and important service limitations.
@@ -481,6 +481,12 @@ The project documentation now has a clearer guide to the desktop package status,
 
 These documentation updates do not mean that an installer was rebuilt, a new desktop binary was published, or every roadmap proposal is complete. Check each live page and release asset for its current status.
 
+
+## ConfigKit 1.0.4 — December 15, 2026
+
+The desktop package metadata has been bumped to **v1.0.4** in `package.json`. The platform build workflow can build Windows, macOS and Linux desktop installers from the `v1.0.4` release tag. The previous v1.0.3 installers remain the latest published downloads until the v1.0.4 build and release succeeds.
+
+**Release status:** package metadata updated; v1.0.4 installer publication pending the tagged platform build.
 
 ## ConfigKit 1.0.3 — December 14, 2026
 
