@@ -365,6 +365,8 @@
     .newsletter-form .button[disabled] { opacity: .65; cursor: wait; }
     .newsletter .status { flex-basis: 100%; margin-top: .2rem; }
     .newsletter .status:empty { display: none; }
+    .newsletter-consent { flex: 1 1 100%; display:flex; align-items:flex-start; gap:.55rem; color:var(--muted); font-size:.9rem; }
+    .newsletter-consent input { width:auto; min-height:auto; margin:.2rem 0 0; accent-color:var(--green); }
     .visually-hidden {
       position: absolute !important;
       width: 1px; height: 1px;
@@ -1148,15 +1150,15 @@
       <div>
         <span class="eyebrow" data-i18n="newsletterEyebrow">Newsletter</span>
         <h2 id="newsletter-title" data-i18n="newsletterTitle">Get ConfigKit updates</h2>
-        <p data-i18n="newsletterText">New builders, profile tips and safety notes, sent now and then. No spam, and you can unsubscribe any time.</p>
+        <p data-i18n="newsletterText">Join the ConfigKit updates list for occasional product news and helpful announcements. No account is needed.</p>
       </div>
-      <form id="newsletter-form" class="newsletter-form" action="https://formspree.io/f/moeeynvr" method="POST" novalidate>
+      <form id="newsletter-form" class="newsletter-form" novalidate>
         <label for="newsletter-name" class="visually-hidden" data-i18n="newsletterNameLabel">Name (optional)</label>
         <input id="newsletter-name" name="name" type="text" autocomplete="name" maxlength="100" placeholder="Your name (optional)" data-i18n-placeholder="newsletterNamePlaceholder">
         <label for="newsletter-email" class="visually-hidden" data-i18n="newsletterEmailLabel">Email address</label>
         <input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Your email address" data-i18n-placeholder="newsletterEmailPlaceholder" required>
-        <input type="hidden" name="_subject" value="New newsletter subscriber">
-        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+        <label class="newsletter-consent"><input id="newsletter-consent" type="checkbox" required> I agree to receive occasional ConfigKit updates.</label>
+        <input id="newsletter-website" type="text" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
         <button class="button primary" type="submit" data-i18n="newsletterButton">Subscribe</button>
         <div id="newsletter-status" class="status" role="status" aria-live="polite"></div>
       </form>
@@ -1459,23 +1461,29 @@
       const form = document.getElementById('newsletter-form');
       if (!form) return;
       const email = document.getElementById('newsletter-email');
+      const name = document.getElementById('newsletter-name');
+      const honeypot = document.getElementById('newsletter-website');
       const button = form.querySelector('button[type="submit"]');
       const note = document.getElementById('newsletter-status');
       const text = (key) => {
         const lang = document.documentElement.lang || 'en';
         return (translations[lang] && translations[lang][key]) || translations.en[key];
       };
-      const show = (kind, key) => {
+      const show = (kind, message) => {
         note.className = 'status ' + kind;
-        note.textContent = text(key);
+        note.textContent = message;
       };
-
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        email.value = email.value.trim();
-        if (!email.value || !email.checkValidity()) {
-          show('error', 'newsletterInvalid');
-          email.focus();
+        email.value = email.value.trim().toLowerCase();
+        if (honeypot.value) {
+          form.reset();
+          show('success', 'Thanks! Your request has been received.');
+          return;
+        }
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          if (!email.value || !email.checkValidity()) show('error', text('newsletterInvalid'));
           return;
         }
         button.disabled = true;
@@ -1483,22 +1491,25 @@
         note.className = 'status';
         note.textContent = '';
         try {
-          const response = await fetch(form.action, {
-            method: 'POST',
-            body: new FormData(form),
-            headers: { Accept: 'application/json' }
+          const auth = window.CONFIGKIT_AUTH;
+          if (!auth?.getClient) throw new Error('ConfigKit database connection is unavailable.');
+          const client = auth.getClient();
+          const { error } = await client.from('configkit_newsletter_subscribers').insert({
+            email: email.value,
+            name: name.value.trim() || null,
+            source: 'homepage'
           });
-          const data = await response.json().catch(() => ({}));
-          if (response.ok && data.ok !== false) {
+          if (error?.code === '23505') {
             form.reset();
-            show('success', 'newsletterSuccess');
-          } else {
-            console.error('Newsletter sign-up failed', response.status, data);
-            show('error', 'newsletterError');
+            show('success', 'That email is already on the ConfigKit updates list.');
+          } else if (error) throw error;
+          else {
+            form.reset();
+            show('success', 'Thanks! You are on the ConfigKit updates list.');
           }
         } catch (error) {
           console.error('Newsletter sign-up failed', error);
-          show('error', 'newsletterError');
+          show('error', 'We could not save your subscription. Please try again later.');
         } finally {
           button.disabled = false;
           button.textContent = text('newsletterButton');
