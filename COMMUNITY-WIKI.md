@@ -31,6 +31,24 @@ Tables:
 
 Both tables have RLS enabled. Anonymous users can select only published, visible articles. Signed-in users can read published visible articles and their own entries. Authors can manage only their own drafts/published/archived entries. The registered site administrator has a separate trusted authorization path through private.configkit_is_site_admin(). Reports can only be submitted by signed-in users and can only be reviewed by the registered administrator.
 
+
+
+## 🔐 ConfigKit Secret Language
+
+ConfigKit has a fun, community-created secret-language glossary. It is a playful spelling style using accented and modified characters; it is not an encryption method or a security feature.
+
+| Secret spelling | Standard meaning |
+|---|---|
+| ĆÕÑFĪĠĶĪȚ | CONFIGKIT |
+| Ŷéş | YES |
+| Ħí | HI |
+| Ŋò | NO |
+| íț | IT |
+| éŋď | END |
+| Śtop ŊÓŴ | STOP NOW |
+
+Use it for friendly, playful messages. Do not use it to hide passwords, personal information, or anything that needs real security.
+
 ## URLs
 - Community Wiki: https://huynhw19.github.io/community-wiki.html
 - Official Help Centre: https://huynhw19.github.io/wiki.html
