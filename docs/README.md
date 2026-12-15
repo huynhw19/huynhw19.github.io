@@ -38,6 +38,7 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 - [Education books](EDUCATION-BOOKS.md)
 - [Scratch Project Studio](SCRATCH-PROJECT-STUDIO.md)
 - [Universal Search](UNIVERSAL-SEARCH.md)
+- ConfigKit Secret Language glossary — see the [Official Help Centre](https://huynhw19.github.io/wiki.html#secret-language)
 
 ### Platform and developer references
 
@@ -60,6 +61,24 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 - [Kids Messages](../KIDS-MESSAGES.md)
 - [Education testing](../EDUCATION-TESTS.md)
 - [Windows desktop app](../WINDOWS-APP.md)
+
+
+
+## 🔐 ConfigKit Secret Language
+
+ConfigKit has a fun, community-created secret-language glossary. It is a playful spelling style using accented and modified characters; it is not an encryption method or a security feature.
+
+| Secret spelling | Standard meaning |
+|---|---|
+| ĆÕÑFĪĠĶĪȚ | CONFIGKIT |
+| Ŷéş | YES |
+| Ħí | HI |
+| Ŋò | NO |
+| íț | IT |
+| éŋď | END |
+| Śtop ŊÓŴ | STOP NOW |
+
+Use it for friendly, playful messages. Do not use it to hide passwords, personal information, or anything that needs real security.
 
 ## Kids Zone: Two-Player Star Challenge
 
