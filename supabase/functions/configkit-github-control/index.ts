@@ -255,7 +255,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
       case "export_folder": {
-        const folder = String(input.path || "").replace(/^\\/+|\\/+$/g, "");
+        const folder = String(input.path || "").replace(/^\/+|\/+$/g, "");
         if (folder.split("/").some((part: string) => part === "." || part === "..")) throw new Error("Invalid folder path.");
         const repository = await gh(base, token);
         const tree = await gh(base + "/git/trees/" + encodeURIComponent(repository.default_branch) + "?recursive=1", token);
