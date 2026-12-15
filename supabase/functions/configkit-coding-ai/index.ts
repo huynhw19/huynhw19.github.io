@@ -80,6 +80,20 @@ Deno.serve(async (req: Request) => {
     const content = row.content.trim().slice(0, 2000);
     return content ? [{ role: row.role as "user" | "assistant", content }] : [];
   }) : [];
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey) return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503, origin);
+  const quotaClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: quotaData, error: quotaError } = await quotaClient.schema("private")
+    .rpc("consume_configkit_ai_daily_quota", { p_user_id: authData.user.id, p_limit: 30 });
+  if (quotaError) {
+    console.error("ConfigKit AI quota check failed:", quotaError.message.slice(0, 200));
+    return json({ error: "Usage protection is temporarily unavailable. Please try again later." }, 503, origin);
+  }
+  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData;
+  if (!quota?.allowed) {
+    return json({ error: "You've reached the free daily AI limit of 30 requests. Your allowance resets at " + quota?.resets_at + ".", limit: 30, used: quota?.used ?? 30, resets_at: quota?.resets_at }, 429, origin);
+  }
+
   const maxTokens = task === "blocks" ? 1400 : 1800;
 
   const messages = [
