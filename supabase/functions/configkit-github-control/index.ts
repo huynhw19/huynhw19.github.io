@@ -218,7 +218,7 @@ Deno.serve(async (req: Request) => {
         result = await gh(base + "/contents" + (input.path ? "/" + String(input.path).split("/").map(encodeURIComponent).join("/") : ""), token);
         break;
       case "create_folder": {
-        const path = requiredText(input.path, "Folder path", 500).replace(/^\\/+|\\/+$/g, "");
+        const path = requiredText(input.path, "Folder path", 500).replace(/^\/+|\/+$/g, "");
         if (path.split("/").some((part: string) => !part || part === "." || part === "..")) throw new Error("Invalid folder path.");
         const folderFile = path + "/.gitkeep";
         const exists = await fetch(API + base + "/contents/" + folderFile.split("/").map(encodeURIComponent).join("/"), { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
