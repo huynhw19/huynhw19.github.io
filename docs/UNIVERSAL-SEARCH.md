@@ -32,6 +32,10 @@ The browser catalogue is not a replacement for database search. It helps people 
 
 Database categories are mapped to user-facing filters in the `filterForDb` function. Keep the category label map (`typeName`) and filter map in sync with the SQL function.
 
+## Curated community glossary
+
+The curated page catalogue includes **ConfigKit Secret Language**, a playful glossary published in the Official Help Centre at `wiki.html#secret-language`. Keep its title, route and searchable spellings aligned in `universal-search.html` and `configkit-search.html`. This glossary is informational only; it is not encryption and must not be described as a security control.
+
 ## Query behaviour
 
 - Queries are trimmed and limited to 120 characters in the browser.
