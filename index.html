@@ -1164,7 +1164,7 @@
   </main>
 
   <footer class="wrap footer">
-    <span data-i18n="footerText">ConfigKit · Independent mobileconfig builder demo</span>
+    <span id="configkit-footer-easter-egg" data-i18n="footerText" role="button" tabindex="0" aria-label="ConfigKit footer easter egg">ConfigKit · Independent mobileconfig builder demo</span>
     <div class="footer-links">
       <a href="login.html" data-i18n="footerLogin">Log in / Sign up</a>
       <a href="safety.html" data-i18n="footerSafety">Safety &amp; contact</a>
@@ -1634,6 +1634,33 @@
   $('home-favorite-form').addEventListener('submit',e=>{e.preventDefault();const href=$('home-favorite-choice').value;let favorites=read(keys.favorites,['learning-games.html','website-studio.html','coding-studio.html']);if(!favorites.includes(href)){favorites=[...favorites,href].slice(-8);write(keys.favorites,favorites);renderFavorites();note('Favourite pinned.')}else note('That page is already in your favourites.')});
   function tick(){const now=new Date();$('home-live-time').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('home-live-date').textContent=now.toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
   renderRecent();renderPopular();renderFavorites();renderToggles();setTheme(read(keys.theme,'light'));tick();setInterval(tick,1000);
+})();
+</script>
+
+
+<script>
+(() => {
+  const trigger = document.getElementById('configkit-footer-easter-egg');
+  if (!trigger) return;
+  let taps = 0;
+  let resetTimer;
+  const countTap = () => {
+    taps += 1;
+    window.clearTimeout(resetTimer);
+    if (taps >= 9) {
+      window.location.href = 'error-999.html';
+      return;
+    }
+    resetTimer = window.setTimeout(() => { taps = 0; }, 6000);
+  };
+  trigger.style.cursor = 'default';
+  trigger.addEventListener('click', countTap);
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      countTap();
+    }
+  });
 })();
 </script>
 
