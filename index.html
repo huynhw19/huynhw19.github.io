@@ -577,6 +577,41 @@
       .ck-christmas-banner .ck-xmas-sparkle{animation:ck-xmas-twinkle 2.4s ease-in-out infinite alternate}
       @keyframes ck-xmas-twinkle{from{opacity:.65}to{opacity:1}}
     }
+
+/* ConfigKit Homepage Control Centre */
+.home-control{margin:1.4rem 0 2.4rem;padding:clamp(1rem,3vw,1.6rem);border:1px solid var(--line);border-radius:1.35rem;background:linear-gradient(145deg,#eef7f0,#fff 55%,#f1f7f2);box-shadow:var(--shadow)}
+.home-control-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+.home-control h2{margin:.3rem 0 .4rem;font-size:clamp(1.5rem,3vw,2rem)}
+.home-control p{color:var(--muted)}
+.home-control-tools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.home-control-tools select,.home-control-tools button,.home-search input{font:inherit;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.7rem;background:#fff;color:var(--ink)}
+.home-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.85rem;margin-top:1rem}
+.home-module{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:#fff;box-shadow:0 7px 20px rgba(18,54,37,.045)}
+.home-module h3{margin:0 0 .35rem;font-size:1.05rem}
+.home-module p{margin:.25rem 0 .7rem;font-size:.92rem}
+.home-module a{font-weight:750}
+.home-module .home-big{font-size:1.6rem;font-weight:850;letter-spacing:-.03em;color:var(--green-dark)}
+.home-module .home-small{font-size:.82rem;color:var(--muted)}
+.home-action-list{display:flex;gap:.5rem;flex-wrap:wrap}
+.home-action-list a,.home-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.48rem .7rem;border:1px solid var(--line);border-radius:.7rem;background:#fff;font-size:.9rem;font-weight:700}
+.home-search{display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}
+.home-search input{flex:1;min-width:120px}
+.home-search button,.home-module button{cursor:pointer;font:inherit;font-weight:750;padding:.55rem .75rem;border:1px solid var(--green);border-radius:.7rem;background:var(--green);color:white}
+.home-list{display:grid;gap:.45rem;padding:0;margin:.5rem 0;list-style:none}
+.home-list li{display:flex;justify-content:space-between;gap:.6rem;align-items:center;font-size:.91rem}
+.home-list a{overflow-wrap:anywhere}
+.home-muted{color:var(--muted);font-size:.88rem}
+.home-module[hidden]{display:none!important}
+.home-control[data-theme="night"]{--ink:#e8f2ec;--muted:#b5c8bd;--line:#355247;--paper:#15251e;--white:#20372c;--green:#70c394;--green-dark:#a9e2bd;--mint:#254b37;background:#172c21;color:var(--ink)}
+.home-control[data-theme="night"] .home-module,.home-control[data-theme="night"] .home-action-list a,.home-control[data-theme="night"] .home-chip,.home-control[data-theme="night"] input,.home-control[data-theme="night"] select{background:#20372c;color:#e8f2ec;border-color:#355247}
+.home-control[data-theme="night"] .home-module .home-big{color:#a9e2bd}
+.home-personalize{margin-top:.85rem;padding:.8rem;border:1px dashed var(--line);border-radius:.8rem;background:rgba(255,255,255,.65)}
+.home-personalize summary{cursor:pointer;font-weight:750}
+.home-toggle-list{display:flex;gap:.55rem 1rem;flex-wrap:wrap;margin-top:.7rem}
+.home-toggle-list label{display:flex;align-items:center;gap:.4rem;font-size:.88rem}
+.home-toggle-list input{width:auto}
+@media(max-width:600px){.home-control{padding:1rem}.home-module{padding:.9rem}.home-control-tools{width:100%}.home-control-tools select{flex:1}}
+
 </style>
   <link rel="stylesheet" href="brand.css?v=2">
 </head>
@@ -673,6 +708,80 @@
     <article class="quick-path"><strong>Search the web</strong><p>Explore web pages, images and news with ConfigKit Search — no account required.</p><a href="configkit-search.html">Open ConfigKit Search →</a></article>
         <article class="quick-path"><strong>My ConfigKit workspace</strong><p>Open Drive, Studio, AI, Dashboard and Backup Center from one place.</p><a href="workspace.html">Open workspace →</a></article>
       </section>
+
+
+    <section class="home-control" id="configkit-home-control" aria-labelledby="home-control-title">
+      <div class="home-control-head">
+        <div><span class="section-kicker">Your ConfigKit launchpad</span><h2 id="home-control-title">ConfigKit Control Centre</h2><p>Shortcuts, learning, projects and useful updates — all in one place.</p></div>
+        <div class="home-control-tools">
+          <label for="home-theme" class="home-small">Theme</label>
+          <select id="home-theme" aria-label="Homepage control centre theme"><option value="light">Light</option><option value="night">Night</option></select>
+          <button type="button" id="home-customize">Customise</button>
+        </div>
+      </div>
+      <div class="home-control-grid" id="home-control-grid">
+        <article class="home-module" data-home-module="quick">
+          <h3>⚡ 1. Quick Actions Centre</h3><p>Jump straight into common tasks.</p>
+          <div class="home-action-list">
+            <a href="website-studio.html">🌐 Create a website</a><a href="coding-studio.html">💻 Start coding</a><a href="forms.html">📋 Create a form</a><a href="drive.html">☁️ Open Drive</a><a href="learning-games.html">🎮 Play games</a><a href="configkit-search.html">🔎 Search</a>
+          </div>
+        </article>
+        <article class="home-module" data-home-module="live">
+          <h3>🕒 2. Live Dashboard Widgets</h3><div class="home-big" id="home-live-time">Loading time…</div><div id="home-live-date" class="home-muted">Loading date…</div><p>Local time on this device. Open the calendar or search for a weather forecast.</p>
+          <div class="home-action-list"><a href="configkit-os-calendar.html">🗓️ Open calendar</a><a href="configkit-search.html?q=weather">🌤️ Find weather</a></div>
+        </article>
+        <article class="home-module" data-home-module="achievements">
+          <h3>🏆 3. My Achievements</h3><p>Visit your rewards centre to view earned badges and milestones.</p><a href="rewards-center.html">View achievements →</a>
+        </article>
+        <article class="home-module" data-home-module="search">
+          <h3>🔎 4. Universal ConfigKit Search</h3><p>Find tools, pages, learning resources and community content.</p>
+          <form class="home-search" id="home-universal-search"><input id="home-search-query" type="search" placeholder="What are you looking for?" aria-label="Search ConfigKit" required><button type="submit">Search</button></form>
+          <a href="universal-search.html">Open full search →</a>
+        </article>
+        <article class="home-module" data-home-module="games">
+          <h3>🎮 5. Game Centre</h3><p>Join a room, host a learning game or discover games.</p>
+          <div class="home-action-list"><a href="learning-games.html?tab=join">Join a game</a><a href="learning-games.html">Host / create a game</a><a href="community-games.html">Community games</a></div>
+        </article>
+        <article class="home-module" data-home-module="updates">
+          <h3>🆕 6. What's New</h3><p>Homepage highlights and recently added shortcuts.</p>
+          <ul class="home-list"><li><span>🎮 Learning Games join shortcut</span><span class="home-small">New</span></li><li><span>⚡ Quick Actions Centre</span><span class="home-small">New</span></li><li><span>🧭 Homepage Control Centre</span><span class="home-small">New</span></li></ul>
+          <a href="community-wiki.html">Explore ConfigKit guides →</a>
+        </article>
+        <article class="home-module" data-home-module="recent">
+          <h3>📂 7. Continue Working</h3><p>Pages you recently opened on this device.</p><ul class="home-list" id="home-recent-list"><li class="home-muted">Your recently opened ConfigKit pages will appear here.</li></ul>
+        </article>
+        <article class="home-module" data-home-module="custom">
+          <h3>🧩 8. Customisable Homepage</h3><p>Choose which Control Centre sections are visible. Your choices stay on this device.</p><button type="button" id="home-open-customize">Choose sections</button>
+        </article>
+        <article class="home-module" data-home-module="challenge">
+          <h3>🧠 9. Daily Challenge</h3><p id="home-challenge-question">Today's quick brain teaser is ready.</p>
+          <form class="home-search" id="home-challenge-form"><input id="home-challenge-answer" type="number" inputmode="numeric" placeholder="Your answer" aria-label="Daily challenge answer" required><button type="submit">Check</button></form><div id="home-challenge-result" class="home-muted" role="status" aria-live="polite"></div>
+        </article>
+        <article class="home-module" data-home-module="community">
+          <h3>👥 10. Community Spotlight</h3><p>Discover member projects, shared ideas and community activities.</p><a href="community.html">Explore the community →</a>
+        </article>
+        <article class="home-module" data-home-module="popular">
+          <h3>🔥 11. Popular Tools</h3><p>Your most-opened shortcuts on this device.</p><ol class="home-list" id="home-popular-list"><li class="home-muted">Open a few tools to build your list.</li></ol>
+        </article>
+        <article class="home-module" data-home-module="status">
+          <h3>🖥️ 12. System Status</h3><p>Open the service monitor for the latest reported checks. A status is not assumed until the monitor reports it.</p><a href="system-monitor.html">View system status →</a>
+        </article>
+        <article class="home-module" data-home-module="favorites">
+          <h3>⭐ 13. Saved Favourites</h3><p>Pin useful destinations for quick access.</p><div class="home-action-list" id="home-favorites-list"></div>
+          <form class="home-search" id="home-favorite-form"><select id="home-favorite-choice" aria-label="Choose a favourite"><option value="learning-games.html">Learning Games</option><option value="website-studio.html">Website Studio</option><option value="coding-studio.html">Coding Studio</option><option value="drive.html">Drive</option><option value="forms.html">Forms</option><option value="configkit-search.html">ConfigKit Search</option><option value="community.html">Community</option></select><button type="submit">＋ Pin</button></form>
+        </article>
+        <article class="home-module" data-home-module="help">
+          <h3>❔ 14. Help Centre Shortcut</h3><p>Find setup instructions, troubleshooting and answers.</p><div class="home-action-list"><a href="wiki.html">Help &amp; troubleshooting</a><a href="community-wiki.html">Community Wiki</a></div>
+        </article>
+        <article class="home-module" data-home-module="themes">
+          <h3>🎨 15. Homepage Themes</h3><p>Switch the Control Centre between light and night appearance.</p><div class="home-action-list"><button type="button" id="home-theme-light">☀️ Light</button><button type="button" id="home-theme-night">🌙 Night</button></div>
+        </article>
+      </div>
+      <details class="home-personalize" id="home-personalize">
+        <summary>Personalise visible sections</summary><div class="home-toggle-list" id="home-toggle-list"></div><p class="home-small">These preferences are stored locally in this browser. They do not change your account settings.</p>
+      </details>
+      <p class="home-small" id="home-control-note" role="status" aria-live="polite">Your local homepage preferences are ready.</p>
+    </section>
 
     <section class="home-intro" aria-labelledby="home-features-title">
       <div class="home-intro-head">
@@ -1471,5 +1580,62 @@
   <script src="download-manager.js?v=20261213" defer></script>
   <script src="saved-profiles.js"></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
-<p><a href="network-center.html">Open ConfigKit Network Center</a></p>\n</body>
+<p><a href="network-center.html">Open ConfigKit Network Center</a></p>\n
+<script>
+(() => {
+  const root=document.getElementById('configkit-home-control');
+  if(!root) return;
+  const $=id=>document.getElementById(id);
+  const keys={recent:'configkit-home-recent-v1',counts:'configkit-home-counts-v1',favorites:'configkit-home-favorites-v1',hidden:'configkit-home-hidden-v1',theme:'configkit-home-theme-v1'};
+  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch(_){return fallback}};
+  const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch(_){}};
+  const labels={quick:'Quick Actions',live:'Live Widgets',achievements:'Achievements',search:'Universal Search',games:'Game Centre',updates:"What's New",recent:'Continue Working',custom:'Customisable Homepage',challenge:'Daily Challenge',community:'Community Spotlight',popular:'Popular Tools',status:'System Status',favorites:'Saved Favourites',help:'Help Centre',themes:'Homepage Themes'};
+  const note=(msg)=>{$('home-control-note').textContent=msg};
+  const pageName=href=>{try{const u=new URL(href,location.href);return decodeURIComponent(u.pathname.split('/').pop()||'Homepage').replace(/.html?$/i,'').replace(/[-_]/g,' ').replace(/w/g,c=>c.toUpperCase())}catch(_){return 'ConfigKit page'}};
+  const isInternal=a=>{try{return new URL(a.href,location.href).origin===location.origin && !a.href.includes('#')}catch(_){return false}};
+  let recent=read(keys.recent,[]),counts=read(keys.counts,{});
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a');if(!a||!isInternal(a))return;
+    const href=new URL(a.href,location.href).pathname.split('/').pop();if(!href||href==='index.html')return;
+    recent=[{href,title:pageName(href),at:Date.now()},...recent.filter(x=>x.href!==href)].slice(0,6);
+    counts[href]=(counts[href]||0)+1;write(keys.recent,recent);write(keys.counts,counts);renderRecent();renderPopular();
+  });
+  function renderRecent(){
+    const el=$('home-recent-list');el.replaceChildren();
+    if(!recent.length){el.innerHTML='<li class="home-muted">Your recently opened ConfigKit pages will appear here.</li>';return}
+    recent.slice(0,4).forEach(x=>{const li=document.createElement('li'),a=document.createElement('a');a.href=x.href;a.textContent=x.title;li.append(a);el.append(li)});
+  }
+  function renderPopular(){
+    const el=$('home-popular-list');el.replaceChildren();
+    const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    if(!top.length){el.innerHTML='<li class="home-muted">Open a few tools to build your list.</li>';return}
+    top.forEach(([href,n])=>{const li=document.createElement('li'),a=document.createElement('a'),small=document.createElement('span');a.href=href;a.textContent=pageName(href);small.className='home-small';small.textContent=n+' opens';li.append(a,small);el.append(li)});
+  }
+  function renderFavorites(){
+    const el=$('home-favorites-list');el.replaceChildren();
+    const favorites=read(keys.favorites,['learning-games.html','website-studio.html','coding-studio.html']);
+    favorites.forEach(href=>{const a=document.createElement('a');a.href=href;a.textContent='⭐ '+pageName(href);el.append(a)});
+  }
+  function setTheme(theme){root.dataset.theme=theme;$('home-theme').value=theme;write(keys.theme,theme)}
+  function renderToggles(){
+    const hidden=read(keys.hidden,[]),wrap=$('home-toggle-list');wrap.replaceChildren();
+    Object.entries(labels).forEach(([key,label])=>{const lab=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!hidden.includes(key);input.dataset.homeToggle=key;lab.append(input,document.createTextNode(label));wrap.append(lab);const card=root.querySelector('[data-home-module="'+key+'"]');if(card)card.hidden=hidden.includes(key)});
+  }
+  $('home-toggle-list').addEventListener('change',e=>{const key=e.target.dataset.homeToggle;if(!key)return;let hidden=read(keys.hidden,[]);hidden=e.target.checked?hidden.filter(x=>x!==key):[...hidden,key];write(keys.hidden,hidden);const card=root.querySelector('[data-home-module="'+key+'"]');if(card)card.hidden=!e.target.checked;note('Homepage layout saved on this device.')});
+  $('home-customize').addEventListener('click',()=>{$('home-personalize').open=true;$('home-personalize').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  $('home-open-customize').addEventListener('click',()=>$('home-customize').click());
+  $('home-theme').addEventListener('change',e=>setTheme(e.target.value));
+  $('home-theme-light').addEventListener('click',()=>setTheme('light'));
+  $('home-theme-night').addEventListener('click',()=>setTheme('night'));
+  $('home-universal-search').addEventListener('submit',e=>{e.preventDefault();const q=$('home-search-query').value.trim();if(q)location.href='universal-search.html?q='+encodeURIComponent(q)});
+  const today=new Date(),dayOfYear=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(today.getFullYear(),0,0))/86400000),a=3+(dayOfYear%8),b=4+((dayOfYear*3)%9),answer=a*b;
+  $('home-challenge-question').textContent='Daily maths challenge: '+a+' × '+b+' = ?';
+  $('home-challenge-form').addEventListener('submit',e=>{e.preventDefault();const value=Number($('home-challenge-answer').value);$('home-challenge-result').textContent=value===answer?'🎉 Correct! Great work. Come back tomorrow for another challenge.':'Not quite — try again!';});
+  $('home-favorite-form').addEventListener('submit',e=>{e.preventDefault();const href=$('home-favorite-choice').value;let favorites=read(keys.favorites,['learning-games.html','website-studio.html','coding-studio.html']);if(!favorites.includes(href)){favorites=[...favorites,href].slice(-8);write(keys.favorites,favorites);renderFavorites();note('Favourite pinned.')}else note('That page is already in your favourites.')});
+  function tick(){const now=new Date();$('home-live-time').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('home-live-date').textContent=now.toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+  renderRecent();renderPopular();renderFavorites();renderToggles();setTheme(read(keys.theme,'light'));tick();setInterval(tick,1000);
+})();
+</script>
+
+</body>
 </html>
