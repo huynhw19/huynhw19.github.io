@@ -140,12 +140,16 @@ Release note: platform download links, package names, sizes and supported operat
 
 ### Version and publication note
 
-As of December 14, 2026, the desktop package configuration is documented as **v1.0.3**, while the latest published desktop installer release remains **v1.0.0**. Do not describe v1.0.3 as a downloadable installer unless a matching asset has been attached to the official GitHub Release. The hosted website remains the primary full ConfigKit experience.
+As of December 15, 2026, the desktop package configuration is **v1.0.4**. The latest published desktop installer is **v1.0.3** until the v1.0.4 platform build completes and attaches its assets to the official GitHub Release. The hosted website remains the primary full ConfigKit experience.
 
 ### Search distinction
 
 Universal Search is for ConfigKit's own directory and permitted in-app content. ConfigKit Search is for external web, image and news results through Tavily. They are separate services with different data sources and privacy considerations.
 
+
+## ConfigKit v1.0.4 — December 15, 2026
+
+Updated `package.json` to desktop package version 1.0.4 and aligned the download page, README and Help Centre version status. The tagged platform build workflow is responsible for producing and publishing matching installers. Until that workflow succeeds, v1.0.3 remains the latest published installer release.
 
 ## ConfigKit v1.0.3 — December 14, 2026
 
