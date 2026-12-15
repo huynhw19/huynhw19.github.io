@@ -49,10 +49,15 @@ jobs:
             command: npm run dist:win
             artifact: ConfigKit-Windows
             extension: exe
-          - name: macOS
+          - name: macOS x64
             os: macos-latest
-            command: npm run dist:mac
-            artifact: ConfigKit-macOS
+            command: npm run dist:mac:x64
+            artifact: ConfigKit-macOS-x64
+            extension: dmg
+          - name: macOS arm64
+            os: macos-latest
+            command: npm run dist:mac:arm64
+            artifact: ConfigKit-macOS-arm64
             extension: dmg
           - name: Linux
             os: ubuntu-latest
@@ -66,6 +71,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Cache npm and Electron downloads
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: ${{ runner.os }}-${{ matrix.name }}-node22-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.name }}-node22-
       - name: Resolve build version
         shell: bash
         run: |
