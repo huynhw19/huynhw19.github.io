@@ -176,6 +176,23 @@ Members can explore published books and reading lists. Writing access is control
 ### 📖 Community Wiki
 Signed-in members can create drafts, publish and manage their own articles, and report content that needs review. Published, visible articles can be read publicly. The registered site administrator handles moderation. See [Community Wiki documentation](COMMUNITY-WIKI.md).
 
+
+## 🔐 ConfigKit Secret Language
+
+ConfigKit has a fun, community-created secret-language glossary. It is a playful spelling style using accented and modified characters; it is not an encryption method or a security feature.
+
+| Secret spelling | Standard meaning |
+|---|---|
+| ĆÕÑFĪĠĶĪȚ | CONFIGKIT |
+| Ŷéş | YES |
+| Ħí | HI |
+| Ŋò | NO |
+| íț | IT |
+| éŋď | END |
+| Śtop ŊÓŴ | STOP NOW |
+
+Use it for friendly, playful messages. Do not use it to hide passwords, personal information, or anything that needs real security.
+
 Please publish original, useful material. Never include passwords, verification codes, recovery codes, private information or content you do not have permission to share.
 
 ---
