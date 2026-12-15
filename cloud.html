@@ -44,7 +44,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
 <article class="service"><div class="ico">♧</div><h3>Team administration</h3><p>Invitations, role management and organization settings.</p><span class="tag planned">Foundation ready</span></article>
 <article class="service"><div class="ico">◉</div><h3>Monitoring &amp; usage</h3><p>Service health, metering and quota reporting.</p><span class="tag planned">Planned</span></article>
 </div></section>
-<div class="two-col"><section class="panel"><div class="section-head"><h2>Recent activity</h2></div><div id="events" class="event-list"><p class="muted">No activity yet.</p></div></section><section class="panel"><div class="section-head"><h2>Cloud platform status</h2></div><p class="muted">Your workspace and project control plane is connected. Hosting deployments, managed database provisioning, billing and live usage metering are not enabled yet.</p><div class="note">This console shows real workspace and project records. Planned services are clearly labelled and won't appear as operational until their backends are implemented.</div></section></div>
+<div class="two-col"><section class="panel"><div class="section-head"><h2>Recent activity</h2></div><div id="events" class="event-list"><p class="muted">No activity yet.</p></div></section><section class="panel"><div class="section-head"><h2>Cloud platform status</h2></div><p class="muted">Your workspace and project control plane is connected. Shared Drive storage is measured from the complete paginated file listing below. Hosting deployments, managed database provisioning, billing and provider-wide usage metering are not enabled yet.</p><div class="note">This console shows real workspace and project records. Planned services are clearly labelled and won't appear as operational until their backends are implemented.</div></section></div>
 </div>
 </section>
 
@@ -72,7 +72,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   <div id="data-list" class="event-list"><p class="muted">No managed data projects.</p></div>
   <p class="muted">This registers a planned resource only. It does not create a Supabase project or expose database credentials.</p>
  </section>
- <section class="panel"><div class="section-head"><h2>Usage &amp; limits</h2><span class="tag planned">Metering adapter pending</span></div><div id="usage-list" class="event-list"><p class="muted">No usage data recorded.</p></div></section>
+ <section class="panel"><div class="section-head"><h2>Usage &amp; limits</h2><span class="tag">Drive storage meter live</span></div><div id="usage-list" class="event-list"><p class="muted">No usage data recorded.</p></div></section>
  <section class="panel"><div class="section-head"><h2>Administration audit</h2><span class="tag">Owner / admin</span></div><div id="audit-list" class="event-list"><p class="muted">No administrative actions recorded.</p></div></section>
  <section class="panel"><div class="section-head"><h2>Plans &amp; billing</h2><span class="tag planned">Payment provider pending</span></div><div id="billing-list" class="event-list"><p class="muted">Billing has not been connected for this workspace.</p></div><p class="muted">No charges or subscriptions are created by this console. Payment processing and signed webhook ingestion must be connected before billing is enabled.</p></section>
 </section>
@@ -147,9 +147,16 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   const allFiles=[];
   for(const member of team.data){
    const folder=activeWorkspace+'/'+member.user_id;
-   const {data:files,error:fileError}=await db.storage.from('configkit-cloud-files').list(folder,{limit:50,sortBy:{column:'created_at',order:'desc'}});
-   if(fileError)throw fileError;
-   for(const file of files||[])if(file.name&&file.id)allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,size:Number(file.metadata?.size||0),created_at:file.created_at});
+   let offset=0;
+   const pageSize=100;
+   while(true){
+    const {data:files,error:fileError}=await db.storage.from('configkit-cloud-files').list(folder,{limit:pageSize,offset,sortBy:{column:'created_at',order:'desc'}});
+    if(fileError)throw fileError;
+    const page=files||[];
+    for(const file of page)if(file.name&&file.id)allFiles.push({name:file.name,path:folder+'/'+file.name,owner:member.user_id,size:Number(file.metadata?.size||0),created_at:file.created_at});
+    if(page.length<pageSize)break;
+    offset+=pageSize;
+   }
   }
   cloudStorageBytes=allFiles.reduce((total,file)=>total+file.size,0);
   if(!allFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No shared files yet. Upload a file to this workspace.';fileList.append(p);}
@@ -172,7 +179,7 @@ button,.button{font:inherit;font-weight:700;border:1px solid var(--green);border
   fillList('domain-list',domains.data,r=>r.hostname+' · '+r.status,'No domains registered.');
   fillList('data-list',dataRows.data,r=>r.instance_name+' · '+(r.region||'region not set')+' · '+r.status,'No managed data projects.');
   fillList('usage-list',usage.data,r=>r.metric+': '+r.quantity+' · '+r.period_start+' to '+r.period_end,'No usage data recorded.');
-  const storageUsage=document.createElement('div');storageUsage.className='event';storageUsage.textContent='Shared Drive storage: '+(cloudStorageBytes/1024/1024).toFixed(2)+' MB (current file metadata)';$('usage-list').prepend(storageUsage);
+  const storageUsage=document.createElement('div');storageUsage.className='event';storageUsage.textContent='Shared Drive storage: '+(cloudStorageBytes/1024/1024).toFixed(2)+' MB across '+allFiles.length+' files (live paginated file metadata). Per-file upload limit: 50 MB. Supabase project storage limits still apply.';$('usage-list').prepend(storageUsage);
   fillList('audit-list',audit.data,r=>r.action+' · '+r.target_type+(r.target_id?' · '+r.target_id:''),'No admin audit entries yet.');
   fillList('billing-list',subs.data,r=>(r.plan_id||'No plan')+' · '+r.status+(r.current_period_end?' · ends '+new Date(r.current_period_end).toLocaleDateString():''),'No subscription configured.');
   const projectSelects=[$('domain-project'),$('data-project')];
