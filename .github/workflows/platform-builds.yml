@@ -99,8 +99,7 @@ jobs:
         shell: bash
         run: |
           shopt -s nullglob
-          files=(release/*. ${{ matrix.extension }})
-          files=(release/*.\${{ matrix.extension }})
+          files=(release/*.${{ matrix.extension }})
           test "${#files[@]}" -gt 0
           for file in "${files[@]}"; do
             test -s "$file"
