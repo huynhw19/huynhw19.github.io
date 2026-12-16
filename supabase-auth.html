@@ -1092,7 +1092,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         status(f.slug+" updated to active version "+deployed.version+". JWT setting preserved.");
       }catch(error){status(f.slug+" not updated: "+(error.message||String(error)),"error");}
       finally{update.disabled=false;}
-    };actions.append(btn,update);td.append(actions);tr.append(td);body.append(tr);});
+    });actions.append(btn,update);td.append(actions);tr.append(td);body.append(tr);});
     table.append(body);root.append(table);
   }
   async function openFunction(slug){try{status("Loading "+slug+"…");const r=await call("function_detail",{slug});$("function-slug").value=slug;$("function-name").value=r.details?.name||slug;const files=r.body?.files||r.body?.data?.files||[];const entry=files.find(x=>x.name==="index.ts")||files[0];$("function-source").value=entry?.content||JSON.stringify(r.body,null,2);$("function-verify-jwt").checked=!!r.details?.verify_jwt;setSection("functions");status("Loaded "+slug+".");}catch(e){status(e.message,"error");}}
