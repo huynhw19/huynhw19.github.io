@@ -18,8 +18,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: configkit-platform-${{ github.ref }}
+  group: configkit-platform-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   verify-site:
@@ -73,13 +74,14 @@ jobs:
         with:
           node-version: 22
       - name: Cache npm and Electron downloads
-        if: runner.os == 'macOS'
         uses: actions/cache@v4
         with:
           path: |
             ~/.npm
             ~/.cache/electron
             ~/.cache/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
             ~/Library/Caches/electron
             ~/Library/Caches/electron-builder
           key: ${{ runner.os }}-${{ matrix.name }}-node22-${{ hashFiles('package.json') }}
