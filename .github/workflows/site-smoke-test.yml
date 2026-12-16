@@ -429,3 +429,109 @@ jobs:
           }
           console.log('PASS: Drive formulas, layouts, collaboration, sharing and AI wiring are present');
           NODE
+
+  super-studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Super Studio source and all 40 tools
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('super-studio.html', 'utf8');
+          if (!html.includes('data-studio-build="super-studio-2.1-cloud-20261216"')) throw new Error('Super Studio build marker missing.');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+          if (!scripts.length) throw new Error('Super Studio inline script missing.');
+          for (const source of scripts) new Function(source);
+          for (const marker of ['configkit_super_studio_data', 'revision:cloudRevision+1', "KEY+'.user.'+user.id", 'Import guest workspace', 'Load cloud copy', 'Replace cloud copy', 'data.boardStrokes', 'data.activeRun', 'data.statusUpdates']) {
+            if (!html.includes(marker)) throw new Error('Super Studio cloud or persistence wiring missing: ' + marker);
+          }
+          const groups = [...html.matchAll(/\{name:'([^']+)',icon:/g)].map(m => m[1]);
+          const toolIds = [...html.matchAll(/\['[^']+','[^']+','([^']+)'\]/g)].map(m => m[1]);
+          if (groups.length !== 12) throw new Error('Expected 12 studios; found ' + groups.length);
+          if (toolIds.length !== 40 || new Set(toolIds).size !== 40) throw new Error('Expected 40 unique tools; found ' + toolIds.length);
+          console.log('PASS: Super Studio source parses; 12 studios, 40 unique tools and cloud/persistence protections are present.');
+          NODE
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify published Super Studio and exercise all tools
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const base = process.env.SITE_URL;
+          const marker = 'data-studio-build="super-studio-2.1-cloud-20261216"';
+          let published = false;
+          for (let i = 0; i < 30; i++) {
+            const response = await fetch(base + '/super-studio.html?check=' + Date.now(), { cache: 'no-store' });
+            if (response.ok && (await response.text()).includes(marker)) { published = true; break; }
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          if (!published) throw new Error('Super Studio cloud build has not appeared on GitHub Pages.');
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+            await page.goto(base + '/super-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.locator('#cloud-status').waitFor({ state: 'visible', timeout: 10000 });
+            await page.waitForFunction(() => document.querySelector('#cloud-status')?.textContent !== 'Checking account…', null, { timeout: 20000 });
+            const cards = page.locator('[data-tool]');
+            const count = await cards.count();
+            const groups = await page.locator('.group').count();
+            if (count !== 40 || groups !== 12) throw new Error('Published catalogue mismatch: ' + count + ' tools across ' + groups + ' groups.');
+            const tools = await cards.evaluateAll(nodes => nodes.map(n => ({ id: n.dataset.tool, title: n.closest('.tool')?.querySelector('h3')?.textContent?.trim() })));
+            for (const tool of tools) {
+              await page.locator('[data-tool="' + tool.id + '"]').first().click();
+              const title = await page.locator('#panel-title').innerText();
+              if (title !== tool.title) throw new Error('Tool failed to open: ' + tool.id + ' (' + title + ').');
+            }
+            await page.locator('[data-tool="note"]').first().click();
+            await page.locator('#note-title').fill('Cloud test note');
+            await page.locator('#note-body').fill('Local-first persistence test');
+            await page.locator('#save-note').click();
+            let state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            if (state.notes?.[0]?.body !== 'Local-first persistence test') throw new Error('Note did not persist to guest workspace.');
+            await page.locator('[data-tool="snapshot"]').first().click();
+            await page.locator('#snap-name').fill('CI snapshot');
+            await page.locator('#save-snapshot').click();
+            state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            if (state.snapshots?.[0]?.name !== 'CI snapshot') throw new Error('Snapshot did not persist.');
+            await page.locator('[data-tool="sequence"]').first().click();
+            await page.locator('#sequence-text').fill('Step one\nStep two');
+            await page.locator('#save-sequence').click();
+            state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            if (state.sequence?.length !== 2) throw new Error('Automation sequence did not persist.');
+            await page.locator('[data-tool="board"]').first().click();
+            const canvas = page.locator('#draw-board');
+            const rect = await canvas.boundingBox();
+            await page.mouse.move(rect.x + 30, rect.y + 30);
+            await page.mouse.down();
+            await page.mouse.move(rect.x + 100, rect.y + 90, { steps: 5 });
+            await page.mouse.up();
+            state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            if (!state.boardStrokes?.length) throw new Error('Whiteboard strokes did not persist.');
+            await context.setOffline(true);
+            await page.locator('[data-tool="queue"]').first().click();
+            await page.locator('#queue-item').fill('Offline queue smoke test');
+            await page.locator('#add-queue').click();
+            state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            if (!state.queue?.some(item => item.text === 'Offline queue smoke test')) throw new Error('Offline queue did not save locally.');
+            await context.setOffline(false);
+            await page.locator('#sync-now').click();
+            const cloudStatus = await page.locator('#cloud-status').innerText();
+            if (!cloudStatus.includes('Guest mode')) throw new Error('Unauthenticated browser did not remain in guest-only mode: ' + cloudStatus);
+            if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join('\n'));
+            console.log('PASS: published Super Studio opens all 40 tools, saves notes/snapshots/workflows/whiteboard, works offline, and keeps guest mode separate from cloud.');
+          } finally { await browser.close(); }
+          NODE
