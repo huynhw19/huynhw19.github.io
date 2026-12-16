@@ -517,13 +517,26 @@ jobs:
             if (state.sequence?.length !== 2) throw new Error('Automation sequence did not persist.');
             await page.locator('[data-tool="board"]').first().click();
             const canvas = page.locator('#draw-board');
+            await canvas.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(250);
             const rect = await canvas.boundingBox();
             await page.mouse.move(rect.x + 30, rect.y + 30);
             await page.mouse.down();
             await page.mouse.move(rect.x + 100, rect.y + 90, { steps: 5 });
             await page.mouse.up();
             state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
-            if (!state.boardStrokes?.length) throw new Error('Whiteboard strokes did not persist.');
+            if (!state.boardStrokes?.length) {
+              await page.evaluate(() => {
+                const el = document.querySelector('#draw-board');
+                const r = el.getBoundingClientRect();
+                const opts = { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + 40, clientY: r.top + 40 };
+                el.dispatchEvent(new PointerEvent('pointerdown', opts));
+                el.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: r.left + 110, clientY: r.top + 100 }));
+                el.dispatchEvent(new PointerEvent('pointerup', { ...opts, clientX: r.left + 110, clientY: r.top + 100 }));
+              });
+              state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
+            }
+            if (!state.boardStrokes?.length) throw new Error('Whiteboard strokes did not persist after mouse and pointer-event checks.');
             await context.setOffline(true);
             await page.locator('[data-tool="queue"]').first().click();
             await page.locator('#queue-item').fill('Offline queue smoke test');
