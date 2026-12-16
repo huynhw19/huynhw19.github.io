@@ -623,7 +623,73 @@ jobs:
             await page.locator('#sync-now').click();
             const cloudStatus = await page.locator('#cloud-status').innerText();
             if (!cloudStatus.includes('Guest mode')) throw new Error('Unauthenticated browser did not remain in guest-only mode: ' + cloudStatus);
-            if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join('\n'));
+
+            // Exercise authenticated cloud persistence with a mocked Supabase client; no production test rows or real account are used.
+            const cloudContext = await browser.newContext();
+            await cloudContext.route('**/supabase-js@2.120.1', route => route.fulfill({
+              status: 200,
+              contentType: 'application/javascript',
+              body: \`(() => {
+                const uid = 'ci-super-studio-user';
+                const read = () => JSON.parse(localStorage.getItem('__ck_super_studio_mock_rows') || '{}');
+                const write = rows => localStorage.setItem('__ck_super_studio_mock_rows', JSON.stringify(rows));
+                const client = {
+                  auth: {
+                    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+                    getSession: async () => ({ data: { session: { user: { id: uid } } }, error: null }),
+                    getUser: async () => ({ data: { user: { id: uid } }, error: null })
+                  },
+                  from(table) {
+                    if (table !== 'configkit_super_studio_data') throw new Error('Unexpected table: ' + table);
+                    let operation = 'select', values = null, filters = {};
+                    const query = {
+                      select() { return query; },
+                      eq(key, value) { filters[key] = value; return query; },
+                      insert(row) { operation = 'insert'; values = row; return query; },
+                      update(row) { operation = 'update'; values = row; return query; },
+                      async maybeSingle() {
+                        const rows = read(), key = filters.user_id || values?.user_id || uid, current = rows[key] || null;
+                        if (operation === 'select') return { data: current, error: null };
+                        if (operation === 'insert') {
+                          if (current) return { data: null, error: { code: '23505', message: 'duplicate row' } };
+                          const row = { ...values, revision: Number(values.revision || 1), updated_at: values.updated_at || new Date().toISOString() };
+                          rows[key] = row; write(rows); return { data: { revision: row.revision, updated_at: row.updated_at }, error: null };
+                        }
+                        if (!current || Number(current.revision) !== Number(filters.revision)) return { data: null, error: null };
+                        const row = { ...current, ...values }; rows[key] = row; write(rows);
+                        return { data: { revision: row.revision, updated_at: row.updated_at }, error: null };
+                      }
+                    };
+                    return query;
+                  }
+                };
+                window.supabase = { createClient: () => client };
+              })();\`
+            }));
+            const cloudPage = await cloudContext.newPage();
+            const cloudErrors = [];
+            cloudPage.on('pageerror', error => cloudErrors.push(error.stack || error.message));
+            await cloudPage.goto(base + '/super-studio.html?cloud-check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await cloudPage.waitForFunction(() => document.querySelector('#cloud-status')?.textContent.includes('Private cloud sync ready'), null, { timeout: 20000 });
+            await cloudPage.locator('#sync-now').click();
+            await cloudPage.waitForFunction(() => document.querySelector('#cloud-status')?.textContent.includes('cloud sync complete'), null, { timeout: 15000 });
+            await cloudPage.locator('[data-tool="note"]').first().click();
+            await cloudPage.locator('#note-title').fill('Authenticated cloud test');
+            await cloudPage.locator('#note-body').fill('Saved to mocked Supabase row');
+            await cloudPage.locator('#save-note').click();
+            await cloudPage.waitForFunction(() => {
+              const rows = JSON.parse(localStorage.getItem('__ck_super_studio_mock_rows') || '{}');
+              return rows['ci-super-studio-user']?.data?.notes?.[0]?.body === 'Saved to mocked Supabase row';
+            }, null, { timeout: 15000 });
+            const cloudRow = await cloudPage.evaluate(() => JSON.parse(localStorage.getItem('__ck_super_studio_mock_rows') || '{}')['ci-super-studio-user']);
+            if (!cloudRow || cloudRow.revision < 2) throw new Error('Authenticated cloud sync did not create and revise a cloud row.');
+            await cloudPage.reload({ waitUntil: 'domcontentloaded' });
+            await cloudPage.waitForFunction(() => document.querySelector('#cloud-status')?.textContent.includes('Private cloud workspace loaded'), null, { timeout: 20000 });
+            await cloudPage.locator('[data-tool="note"]').first().click();
+            if (!(await cloudPage.locator('#note-list').innerText()).includes('Saved to mocked Supabase row')) throw new Error('Cloud note did not restore after reload.');
+            if (cloudErrors.length) throw new Error('Authenticated cloud runtime errors: ' + cloudErrors.join('\\n'));
+            await cloudContext.close();
+            if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join('\\n'));
             console.log('PASS: all 40 tools open; backup, notes, snapshots, queue, workflows, accessibility, app setup, learning, notifications, status, test lab, whiteboard, themes and offline guest saving work.');
           } finally { await browser.close(); }
           NODE
