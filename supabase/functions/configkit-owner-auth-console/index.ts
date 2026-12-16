@@ -34,7 +34,10 @@ async function managementRequest(token: string, path: string, init: RequestInit 
   const raw = await response.text();
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
-  if (!response.ok || data?.error) throw new Error(data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + response.status));
+  if (!response.ok || data?.error) {
+    const detail = data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || "No error details returned";
+    throw new Error("Supabase Management API " + response.status + " on " + String(init.method || "GET").toUpperCase() + " " + path + ": " + String(detail).slice(0, 500));
+  }
   return data;
 }
 
