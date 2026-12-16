@@ -1113,8 +1113,8 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         if(f.slug==="configkit-owner-auth-console")return status("The Supabase Control function is protected and cannot be removed here.","error");
         if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(f.slug||"")||!Number.isInteger(Number(f.version)))return status("Function name or live version is unavailable. Refresh before removing.","error");
         const expectedVersion=Number(f.version);
-        if(!confirm("REMOVE EDGE FUNCTION?\\n\\nFunction: "+f.slug+"\\nCurrent live version: "+expectedVersion+"\\n\\nThis permanently removes the deployed Edge Function from this Supabase project. Any app feature calling it may stop working. This cannot be undone by this button. Continue?"))return;
-        const typed=prompt("For an extra safety check, type the exact function name to remove:\\n"+f.slug);
+        if(!confirm("REMOVE EDGE FUNCTION?\n\nFunction: "+f.slug+"\nCurrent live version: "+expectedVersion+"\n\nThis permanently removes the deployed Edge Function from this Supabase project. Any app feature calling it may stop working. This cannot be undone by this button. Continue?"))return;
+        const typed=prompt("For an extra safety check, type the exact function name to remove:\n"+f.slug);
         if(typed!==f.slug){status("Function name did not match. Nothing was removed.");return;}
         remove.disabled=true;
         try{
