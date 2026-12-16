@@ -30,9 +30,9 @@ const KEY='configkit.superstudio.v1',REV_KEY=KEY+'.localUpdatedAt';
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}};
 let data=read(); if(!data||typeof data!=='object'||Array.isArray(data))data={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(REV_KEY,String(Date.now()));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Check this browser storage.');return false}};
-let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false;
+let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false,cloudPending=false;
 function setCloudStatus(message){const el=$('cloud-status');if(el)el.textContent=message;}
-function queueCloudSave(){if(!cloudClient||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud('push'),900);}
+function queueCloudSave(){if(!cloudClient||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(cloudBusy){cloudPending=true;return;}syncCloud('push');},900);}
 async function syncCloud(mode){
  if(!cloudClient||!cloudUser){setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return false;}
  if(cloudBusy)return false;cloudBusy=true;setCloudStatus('Syncing your private Super Studio workspace…');
@@ -56,7 +56,7 @@ async function syncCloud(mode){
   setCloudStatus('✓ Private cloud sync complete · '+new Date().toLocaleTimeString());
   return true;
  }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy is still saved.');return false;}
- finally{cloudBusy=false;}
+ finally{cloudBusy=false;if(cloudPending){cloudPending=false;queueCloudSave();}}
 }
 async function initCloudSync(){
  if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient){setCloudStatus('Cloud sync library unavailable. Local mode remains available.');return;}
