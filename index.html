@@ -672,6 +672,7 @@
         <a href="template-marketplace.html">Template Marketplace</a>
         <a href="creators.html">Creator Profiles</a>
         <a href="collaboration.html">Collaboration Studio</a>
+        <a href="offline-studio.html">Offline Studio · 50 sections</a>
       </nav>
       <div class="lang-switch" aria-label="Language selector">
         <label for="lang-select">Language</label>
@@ -1672,5 +1673,23 @@
 })();
 </script>
 
+<script>
+(function(){
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./offline-service-worker.js').catch(function(error) {
+        console.warn('ConfigKit offline support could not be registered:', error);
+      });
+    });
+  }
+  function openOfflineStudio() {
+    if (!navigator.onLine && !/offline-studio\.html$/i.test(location.pathname)) {
+      location.replace('offline-studio.html');
+    }
+  }
+  window.addEventListener('offline', openOfflineStudio);
+  if (!navigator.onLine) openOfflineStudio();
+})();
+</script>
 </body>
 </html>
