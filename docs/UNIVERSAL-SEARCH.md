@@ -108,3 +108,12 @@ Universal Search is a discovery page, not a way around ConfigKit permissions.
 - A result count is not a guarantee that every matching item is indexed.
 
 Related destinations: [Help Centre](https://huynhw19.github.io/wiki.html), [Community Wiki](https://huynhw19.github.io/community-wiki.html), [Roadmap](https://huynhw19.github.io/roadmap.html), [Downloads](https://huynhw19.github.io/downloads.html).
+
+
+## VIP catalogue additions — December 16, 2026
+
+The curated directory now includes Offline Studio and its ten studio destinations: Offline Super Dashboard, Creative Studio Pro, Video Studio, Spreadsheet Pro, Learning Games World, Developer Studio, Documents Pro, Backup & Recovery Centre, Project Manager Pro and Ultimate Customisation. It also indexes Cookie Choices, the Privacy Policy, Terms of Service and Upgrade Roadmap.
+
+Keep descriptions honest about tool depth. Some Offline Studio entries are local planning/text workspaces; selected tools provide drawing, colour selection, number analysis, safe HTML preview or encrypted export. Do not describe all entries as full desktop-grade editors. The learning catalogue consists of generated challenge variations, not hundreds of thousands of separately authored game apps.
+
+Privacy: public page-directory searches run locally in the browser. Signed-in database searches use the configured configkit_universal_search RPC and must remain subject to the current user's RLS permissions. Do not store search phrases in analytics or add sensitive query content to logs. External web search is a separate ConfigKit Search experience.
