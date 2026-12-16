@@ -79,7 +79,7 @@ window.CONFIGKIT_AUTH.createClient = (options = {}) => {
       detectSessionInUrl: true,
       ...authOptions,
       // Every ConfigKit app shares one same-origin Supabase session.
-      storageKey: config.sessionStorageKey
+      storageKey: authOptions.storageKey || config.sessionStorageKey
     }
   });
   config.trackSession(client);
@@ -533,7 +533,7 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
                 autoRefreshToken: true,
                 detectSessionInUrl: true,
                 ...authOptions,
-                storageKey: window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
+                storageKey: authOptions.storageKey || window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
               }
             };
             return protectClient(createClient(url, key, options));
@@ -632,7 +632,7 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
           autoRefreshToken: true,
           detectSessionInUrl: true,
           ...authOptions,
-          storageKey: window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
+          storageKey: authOptions.storageKey || window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token'
         }
       });
       window.CONFIGKIT_AUTH?.trackSession?.(client);
