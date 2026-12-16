@@ -27,6 +27,7 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 ## Documentation map
 
 ### Product and user guides
+- [Offline Studio](OFFLINE-STUDIO.md) — ten studio areas, local storage, offline cache boundaries, exports and current tool capabilities.
 
 - [Coding Studio](CODING-STUDIO.md)
 - [ConfigKit Drive](CONFIGKIT-DRIVE.md) — includes Drive Studio Power Centre notes for project version 1.0.2.
@@ -156,3 +157,17 @@ Updated `package.json` to desktop package version 1.0.4 and aligned the download
 The current desktop package metadata is v1.0.3. This update records the documentation and discovery refresh across the README, Downloader, Official Wiki, Universal Search, ConfigKit Search, privacy and terms pages, and the upgrade roadmap.
 
 The latest published desktop installer remains v1.0.0 until a matching v1.0.3 installer asset is built and attached to the official GitHub Release. Package metadata changes do not publish binaries.
+
+
+## VIP design and free-first product principles
+
+- “VIP” describes visual quality and depth, not a paid tier.
+- Keep core tools free and avoid subscription prompts or artificial feature locks.
+- Prefer local processing and browser storage where suitable; explain when a feature needs a network connection or account.
+- Keep optional analytics opt-in and document consent categories in [Cookie Choices](https://huynhw19.github.io/cookies.html).
+- Label functionality accurately: a planner is not a full editor, generated challenges are not individually authored game applications, and a roadmap item is not shipped until verified.
+- Keep the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms](https://huynhw19.github.io/terms.html), [Official Wiki](https://huynhw19.github.io/wiki.html) and [Universal Search](https://huynhw19.github.io/universal-search.html) aligned with the live code.
+
+## Documentation refresh — December 16, 2026
+
+Added the Offline Studio guide, clarified free-first and local-first principles, and linked the Cookie Choices page. The [README](../README.md) remains the project overview; this index is the maintainer documentation map.
