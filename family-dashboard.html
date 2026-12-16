@@ -247,7 +247,7 @@
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) {
         accountLabel.textContent = 'Sign-in is not configured on this site.'; return;
       }
-      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const client = typeof config.getClient === 'function' ? config.getClient() : (typeof config.createClient === 'function' ? config.createClient() : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
       const reset = () => { form.reset(); editingId = null; title.textContent = 'Add a child'; save.textContent = 'Create child profile'; cancel.hidden = true; };
       const field = id => document.getElementById(id);
       async function loadChildren() {
@@ -688,7 +688,8 @@
         subscribeFamilyMedia();
         await loadChildren();
       }
-      client.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace('login.html');});
+      // init() owns the initial session check. Do not redirect on INITIAL_SESSION:null,
+      // which can fire while Supabase is restoring a persisted session.
       void init();
     })();
   </script>
