@@ -53,3 +53,18 @@ Use it for friendly, playful messages. Do not use it to hide passwords, personal
 - Community Wiki: https://huynhw19.github.io/community-wiki.html
 - Official Help Centre: https://huynhw19.github.io/wiki.html
 - Owner moderation: https://huynhw19.github.io/owner-control.html
+
+
+## ConfigKit VIP design and privacy principles
+
+“VIP” refers to a premium-quality, accessible presentation; it does not create a paid membership tier or promise paid-only features. ConfigKit's direction is free-first and privacy-aware.
+
+- Keep community publishing rules, moderation and reporting boundaries clear.
+- Do not post passwords, passkeys, recovery codes, API keys, private messages or personal information.
+- Use original writing and media you have permission to share; cite sources and respect copyright.
+- Public articles are community contributions, not automatically official product documentation. Use the [Official Help Centre](https://huynhw19.github.io/wiki.html) for maintainer-controlled guidance.
+- Read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html) and [Terms of Service](https://huynhw19.github.io/terms.html).
+
+## Offline Studio discovery
+
+Offline Studio is a separate local-first workspace. Its local drafts are not Community Wiki articles and are not automatically published or uploaded. Publishing an article requires the online Community Wiki workflow and sign-in.
