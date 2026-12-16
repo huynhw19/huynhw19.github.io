@@ -449,7 +449,7 @@ jobs:
           const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
           if (!scripts.length) throw new Error('Super Studio inline script missing.');
           for (const source of scripts) new Function(source);
-          for (const marker of ['configkit_super_studio_data', 'revision:cloudRevision+1', "KEY+'.user.'+user.id", 'localDirtyKey', 'Import guest workspace', 'Load cloud copy', 'Replace cloud copy', 'data.boardStrokes', 'data.activeRun', 'data.statusUpdates', 'version:2,schema_version:2']) {
+          for (const marker of ['configkit_super_studio_data', 'revision:cloudRevision+1', "KEY+'.user.'+user.id", 'localDirtyKey', 'refreshCloudIfNewer', 'Import guest workspace', 'Load cloud copy', 'Replace cloud copy', 'data.boardStrokes', 'data.activeRun', 'data.statusUpdates', 'version:2,schema_version:2']) {
             if (!html.includes(marker)) throw new Error('Super Studio cloud or persistence wiring missing: ' + marker);
           }
           const groups = [...html.matchAll(/\{name:'([^']+)',icon:/g)].map(m => m[1]);
