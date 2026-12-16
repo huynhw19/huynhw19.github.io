@@ -171,3 +171,11 @@ The latest published desktop installer remains v1.0.0 until a matching v1.0.3 in
 ## Documentation refresh — December 16, 2026
 
 Added the Offline Studio guide, clarified free-first and local-first principles, and linked the Cookie Choices page. The [README](../README.md) remains the project overview; this index is the maintainer documentation map.
+
+
+### Community publishing and policy references
+
+- [Community Wiki publishing rules](../COMMUNITY-WIKI.md) — article limits, privacy, moderation and member responsibilities.
+- [Privacy Policy](https://huynhw19.github.io/privacy.html) — information handling and privacy choices.
+- [Cookie Choices](https://huynhw19.github.io/cookies.html) — essential storage, optional preferences, external media and opt-in analytics.
+- [Terms of Service](https://huynhw19.github.io/terms.html) — service use, limitations and acceptable use.
