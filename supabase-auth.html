@@ -807,6 +807,19 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       if(isOwner){loadSecurity.disabled=true;securityStatus.textContent="The protected owner account's passkeys and 2FA are managed in its Account Settings page.";}
       securityButtons.append(loadSecurity);securityPanel.append(securityStatus,securityButtons,securityResults);details.append(securityPanel);
       const editActions=node("div",undefined,"actions");
+      const magicLink=node("button","Send lucky 🍀 link");magicLink.disabled=!u.email||!u.email_confirmed_at;magicLink.title=!u.email?"This account has no email address":!u.email_confirmed_at?"This email address is not confirmed":"Send a one-time sign-in link to this account's confirmed email";
+      magicLink.addEventListener("click",async()=>{
+        if(!u.email||!u.email_confirmed_at)return;
+        if(!confirm("Send a one-time sign-in link to "+u.email+"? The link will go only to this account's confirmed email address."))return;
+        magicLink.disabled=true;try{await call("send_magic_link",{user_id:u.id,email:u.email});status("Magic sign-in email sent to "+u.email+".");}catch(err){status("Could not send magic link: "+err.message,"error");magicLink.disabled=false;}
+      });
+      const resetLink=node("button","Send password reset");resetLink.disabled=!u.email||!u.email_confirmed_at;resetLink.title=!u.email?"This account has no email address":!u.email_confirmed_at?"This email address is not confirmed":"Send a password-recovery email to this account";
+      resetLink.addEventListener("click",async()=>{
+        if(!u.email||!u.email_confirmed_at)return;
+        if(!confirm("Send a password-reset email to "+u.email+"? The user must open the email and choose a new password."))return;
+        resetLink.disabled=true;try{await call("send_password_reset",{user_id:u.id,email:u.email});status("Password-reset email sent to "+u.email+".");}catch(err){status("Could not send password reset: "+err.message,"error");resetLink.disabled=false;}
+      });
+      editActions.append(magicLink,resetLink);
       const save=node("button","Save account changes");save.className="primary";save.disabled=isOwner;save.addEventListener("click",async()=>{
         let metadata;try{metadata=JSON.parse(metaInput.value||"{}");if(!metadata||typeof metadata!=="object"||Array.isArray(metadata))throw new Error("User metadata must be a JSON object.");}catch(err){status("Invalid user metadata: "+err.message,"error");return;}
         const emailValue=emailInput.value.trim();if(emailValue&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)){status("Enter a valid email address.","error");return;}
