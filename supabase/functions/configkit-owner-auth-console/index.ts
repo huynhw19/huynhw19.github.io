@@ -34,10 +34,7 @@ async function managementRequest(token: string, path: string, init: RequestInit 
   const raw = await response.text();
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
-  if (!response.ok || data?.error) {
-    const detail = data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || "No error details returned";
-    throw new Error("Supabase Management API " + response.status + " on " + String(init.method || "GET").toUpperCase() + " " + path + ": " + String(detail).slice(0, 500));
-  }
+  if (!response.ok || data?.error) throw new Error(data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + response.status));
   return data;
 }
 
@@ -619,6 +616,7 @@ Deno.serve(async (req: Request) => {
       if (source.length > 500000) return reply(413, { error: "Function source is too large." });
 
       if (input?.update_mode === true) {
+        try {
         const expectedVersion = Number(input?.expected_version);
         const sourceCommit = String(input?.source_commit || "");
         if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return reply(400, { error: "A valid expected live version is required. Refresh the function list and try again." });
@@ -648,6 +646,10 @@ Deno.serve(async (req: Request) => {
           return reply(502, { success: false, error: "The deployment response did not confirm a newer version. Check the function status before relying on it." });
         }
         return reply(200, { success: true, updated: true, version: after.version, status: after.status, verify_jwt: after.verify_jwt, source_commit: sourceCommit });
+        } catch (updateError) {
+          const detail = updateError instanceof Error ? updateError.message : String(updateError);
+          return reply(502, { success: false, error: "Edge Function update failed: " + detail.slice(0, 700) });
+        }
       }
 
       const form = new FormData();
