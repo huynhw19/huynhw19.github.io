@@ -655,10 +655,38 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "function_delete") {
-      const slug = String(input?.slug || "");
+      const slug = String(input?.slug || "").trim();
+      const confirmSlug = String(input?.confirm_slug || "").trim();
+      const expectedVersion = Number(input?.expected_version);
       if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return reply(400, { error: "Invalid function name." });
+      if (slug === "configkit-owner-auth-console") return reply(403, { error: "The Supabase Control function is protected and cannot be removed here." });
+      if (confirmSlug !== slug) return reply(400, { error: "The typed function name did not match. Nothing was removed." });
+      if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return reply(400, { error: "A valid expected live version is required. Refresh the function list and try again." });
+
+      const beforeList = await managementRequest(pat, "functions");
+      const beforeItems = Array.isArray(beforeList) ? beforeList : beforeList?.functions || [];
+      const before = beforeItems.find((item: any) => item.slug === slug);
+      if (!before) return reply(404, { error: "That Edge Function no longer exists. Refresh the function list." });
+      if (before.status !== "ACTIVE") return reply(409, { error: "The function is not ACTIVE. Refresh and review its current state before removing it." });
+      if (Number(before.version) !== expectedVersion) return reply(409, { error: "The live version changed since this page was loaded. Nothing was removed; refresh and review the new version." });
+
       await managementRequest(pat, "functions/" + encodeURIComponent(slug), { method: "DELETE" });
-      return reply(200, { success: true, deleted: slug });
+      const afterList = await managementRequest(pat, "functions");
+      const afterItems = Array.isArray(afterList) ? afterList : afterList?.functions || [];
+      if (afterItems.some((item: any) => item.slug === slug)) {
+        return reply(502, { success: false, error: "Supabase accepted the removal request, but the function is still listed. Refresh and check its status." });
+      }
+      let auditLogged = true;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: "owner_delete_edge_function",
+        entity_type: "edge_function",
+        entity_id: slug,
+        note: "Owner removed an Edge Function from ConfigKit Supabase Control",
+        before_data: { version: expectedVersion, status: before.status, verify_jwt: before.verify_jwt }
+      });
+      if (auditError) auditLogged = false;
+      return reply(200, { success: true, deleted: slug, verified_absent: true, audit_logged: auditLogged });
     }
 
     if (action === "secrets") {
