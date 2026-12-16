@@ -629,7 +629,7 @@ jobs:
             await cloudContext.route('**/supabase-js@2.120.1', route => route.fulfill({
               status: 200,
               contentType: 'application/javascript',
-              body: \`(() => {
+              body: `(() => {
                 const uid = 'ci-super-studio-user';
                 const read = () => JSON.parse(localStorage.getItem('__ck_super_studio_mock_rows') || '{}');
                 const write = rows => localStorage.setItem('__ck_super_studio_mock_rows', JSON.stringify(rows));
@@ -664,7 +664,7 @@ jobs:
                   }
                 };
                 window.supabase = { createClient: () => client };
-              })();\`
+              })();`
             }));
             const cloudPage = await cloudContext.newPage();
             const cloudErrors = [];
