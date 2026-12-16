@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
       const userId = String(input?.user_id || "").trim();
       const requestedEmail = String(input?.email || "").trim().toLowerCase();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) return reply(400, { error: "A valid account email is required." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) return reply(400, { error: "A valid account email is required." });
       const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(userId);
       const target = targetData?.user;
       if (targetError || !target) return reply(404, { error: "The selected account could not be found." });
