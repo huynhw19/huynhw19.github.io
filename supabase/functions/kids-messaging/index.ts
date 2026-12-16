@@ -115,13 +115,23 @@ Deno.serve(async (req: Request) => {
       const { data: child } = await admin.from("family_children").select("id,messaging_enabled")
         .eq("child_user_id", user.id).maybeSingle();
       if (!child || !child.messaging_enabled) return reject403("send_friend_request", "messaging_disabled", "Messaging is not enabled");
-      const code = String(body.friend_code || "").trim().toUpperCase();
-      if (!/^[A-F0-9]{16}$/.test(code)) return json({ error: "Enter the 16-character friend code" }, 400);
+      // Accept a friend code copied with spaces or hyphens, then validate its canonical form.
+      const code = String(body.friend_code || "").replace(/[\\s-]/g, "").toUpperCase();
+      if (!/^[A-F0-9]{16}$/.test(code)) return json({ error: "Enter the complete 16-character friend code.", code: "invalid_friend_code" }, 400);
       const { data: friendshipId, error } = await admin.rpc("kids_send_friend_request", {
         p_requester_child_id: child.id, p_recipient_code: code,
       });
-      if (error) return json({ error: error.message }, 400);
-      return json({ ok: true, friendship_id: friendshipId });
+      if (error) {
+        const detail = String(error.message || "");
+        const notFound = /friend code not found/i.test(detail);
+        const duplicate = /already exists/i.test(detail);
+        const disabled = /messaging is not enabled/i.test(detail);
+        const reason = notFound ? "friend_code_not_found" : duplicate ? "friend_request_exists" : disabled ? "messaging_disabled" : "friend_request_failed";
+        console.warn(JSON.stringify({ event: "kids_friend_request_failed", reason, status: notFound ? 404 : duplicate ? 409 : disabled ? 403 : 400 }));
+        return json({ error: notFound ? "No matching friend code was found. Check the code with the other family." : duplicate ? "A friend request already exists for these profiles." : disabled ? "Messaging is not enabled for this profile." : "The friend request could not be created. Please try again.", code: reason }, notFound ? 404 : duplicate ? 409 : disabled ? 403 : 400);
+      }
+      if (!friendshipId) return json({ error: "The friend request was not created. Please try again.", code: "friend_request_not_created" }, 500);
+      return json({ ok: true, friendship_id: friendshipId, message: "Friend request sent. Both families need to approve it." });
     }
 
     if (action === "approve_friendship") {
