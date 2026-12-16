@@ -30,10 +30,10 @@ const KEY='configkit.superstudio.v1',GUEST_KEY=KEY+'.guest',REV_SUFFIX='.updated
 function readStorage(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(_){return {}}}
 try{if(!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(KEY))localStorage.setItem(GUEST_KEY,localStorage.getItem(KEY));}catch(_){}
 let activeStorageKey=GUEST_KEY,data=readStorage(GUEST_KEY);
-const localRevisionKey=()=>activeStorageKey+REV_SUFFIX;
+const localRevisionKey=()=>activeStorageKey+REV_SUFFIX,localDirtyKey=()=>activeStorageKey+'.dirty';
 let cloudClient=null,cloudUser=null,cloudRevision=null,cloudUpdatedAt=null,cloudTimer=null,cloudBusy=false,cloudPending=false,cloudConflict=false;
-const saveLocalOnly=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
-const save=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));const previous=Number(localStorage.getItem(localRevisionKey())||0);localStorage.setItem(localRevisionKey(),String(Math.max(Date.now(),previous+1)));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
+const saveLocalOnly=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));localStorage.setItem(localDirtyKey(),'0');return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
+const save=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));const previous=Number(localStorage.getItem(localRevisionKey())||0);localStorage.setItem(localRevisionKey(),String(Math.max(Date.now(),previous+1)));localStorage.setItem(localDirtyKey(),'1');queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
 function setCloudStatus(message){const el=document.getElementById('cloud-status');if(el)el.textContent=message;}
 function queueCloudSave(){if(!cloudClient||!cloudUser||cloudConflict)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(cloudBusy){cloudPending=true;return;}syncCloud('push');},1000);}
 async function fetchCloudRow(){const {data:row,error}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version,revision').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;return row;}
@@ -83,7 +83,7 @@ async function syncCloud(mode,force){
    if(!updated){const latest=await fetchCloudRow();cloudRevision=Number(latest?.revision)||null;cloudUpdatedAt=latest?.updated_at||null;cloudConflict=true;setCloudStatus('A newer cloud revision exists. Your local copy is safe; choose Load cloud copy or Replace cloud copy.');return false;}
    cloudRevision=Number(updated.revision);cloudUpdatedAt=updated.updated_at;
   }
-  cloudConflict=false;const currentLocalRevision=Number(localStorage.getItem(localRevisionKey())||0);if(currentLocalRevision===localRevisionAtStart)localStorage.setItem(localRevisionKey(),String(Date.parse(cloudUpdatedAt)||Date.now()));else cloudPending=true;
+  cloudConflict=false;const currentLocalRevision=Number(localStorage.getItem(localRevisionKey())||0);if(currentLocalRevision===localRevisionAtStart){localStorage.setItem(localRevisionKey(),String(Date.parse(cloudUpdatedAt)||Date.now()));localStorage.setItem(localDirtyKey(),'0');}else{localStorage.setItem(localDirtyKey(),'1');cloudPending=true;}
   setCloudStatus('✓ Private cloud sync complete · revision '+cloudRevision+' · '+new Date().toLocaleTimeString());
   return true;
  }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy remains saved.');return false;}
@@ -96,8 +96,8 @@ async function activateCloudUser(user){
  const row=await fetchCloudRow();
  if(row){
   cloudRevision=Number(row.revision)||1;cloudUpdatedAt=row.updated_at;
-  const localAt=Number(localStorage.getItem(localRevisionKey())||0),remoteAt=Date.parse(row.updated_at)||0;
-  if(Object.keys(data).length&&localAt>remoteAt){setCloudStatus('This device has newer unsynced edits. Uploading with revision protection…');await syncCloud('push');}
+  const localDirty=localStorage.getItem(localDirtyKey())==='1';
+  if(Object.keys(data).length&&localDirty){setCloudStatus('This device has unsynced edits. Uploading with revision protection…');await syncCloud('push');}
   else{data=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};saveLocalOnly();localStorage.setItem(localRevisionKey(),String(remoteAt||Date.now()));applyAppearance();setCloudStatus('✓ Private cloud workspace loaded · revision '+cloudRevision+' · '+new Date(row.updated_at).toLocaleString());}
  }else if(Object.keys(data).length){await syncCloud('push');}
  else{setCloudStatus('✓ Private cloud sync ready. Guest data stays separate until you explicitly import it.');}
@@ -122,7 +122,7 @@ async function importGuestWorkspace(){
  const guest=readStorage(GUEST_KEY);
  if(!Object.keys(guest).length){setCloudStatus('There is no guest workspace data to import.');return;}
  if(!confirm('Import the guest workspace from this browser into the currently signed-in account? This replaces that account current Super Studio workspace.'))return;
- data=guest;saveLocalOnly();localStorage.setItem(localRevisionKey(),String(Date.now()));await syncCloud('push',true);
+ data=guest;saveLocalOnly();localStorage.setItem(localRevisionKey(),String(Date.now()+1));localStorage.setItem(localDirtyKey(),'1');await syncCloud('push',true);
 }
 function applyAppearance(){
  const theme=data.theme||'system',dark=theme==='dark'||(theme==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
