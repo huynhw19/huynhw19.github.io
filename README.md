@@ -522,3 +522,8 @@ The current project and desktop package configuration is **v1.0.3**. This versio
 ## Privacy and cookie choices
 
 Optional analytics are off unless a visitor opts in. Essential browser storage supports core features; preferences, external media and anonymous analytics are separate choices. Review the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html) and [Terms of Service](https://huynhw19.github.io/terms.html). Roadmap entries are proposals until released and verified.
+
+
+## Documentation refresh — December 16, 2026
+
+This update gives the public-facing documentation a unified VIP visual treatment while keeping ConfigKit free-first and transparent about feature status. It adds Offline Studio coverage to the README and Official Wiki, expands Universal Search with the new studio destinations and policy pages, introduces a dedicated Cookie Choices guide, clarifies privacy and terms notes, and records the next Offline Studio development priorities in the roadmap. See [docs/OFFLINE-STUDIO.md](docs/OFFLINE-STUDIO.md) for local storage, cache and backup boundaries.
