@@ -693,3 +693,36 @@ jobs:
             console.log('PASS: all 40 tools open; backup, notes, snapshots, queue, workflows, accessibility, app setup, learning, notifications, status, test lab, whiteboard, themes and offline guest saving work.');
           } finally { await browser.close(); }
           NODE
+
+  offline-studio:
+    name: offline-studio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify offline page, 50 sections, games and service worker
+        run: |
+          node --check offline-service-worker.js
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('offline-studio.html', 'utf8');
+          const home = fs.readFileSync('index.html', 'utf8');
+          const sections = (html.match(/<section class="feature" id="section-/g) || []).length;
+          const games = (html.match(/<article class="game"/g) || []).length;
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m => m[1]);
+          const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(m => m[1]);
+          if (sections !== 50) throw new Error('Expected 50 feature sections; found ' + sections);
+          if (games < 10 || !html.includes('<h2>Games</h2>')) throw new Error('Games section or starter catalogue missing');
+          if (duplicates.length) throw new Error('Duplicate HTML ids: ' + duplicates.join(', '));
+          if (!home.includes("offline-service-worker.js") || !home.includes("openOfflineStudio")) throw new Error('Homepage offline registration/redirect missing');
+          if (scripts.length !== 1) throw new Error('Expected one offline app script');
+          for (const script of scripts) new Function(script);
+          if (!html.includes('configkit.offline.studio.v1')) throw new Error('Local persistence key missing');
+          if (!html.includes('Export backup') || !html.includes('Import backup')) throw new Error('Backup tools missing');
+          console.log('PASS: 50 feature sections, ' + games + ' playable starter games, unique IDs, offline persistence, backup tools, homepage redirect and service-worker syntax.');
+          NODE
