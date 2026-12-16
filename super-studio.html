@@ -47,6 +47,7 @@ async function syncCloud(mode,force){
   if(mode==='pull'){
    const row=await fetchCloudRow();
    if(!row){setCloudStatus('No cloud copy exists yet. Your device copy is unchanged.');return false;}
+   if(Number(localStorage.getItem(localRevisionKey())||0)!==localRevisionAtStart){cloudConflict=true;setCloudStatus('This device changed while the cloud copy was loading. Nothing was replaced; review and try again.');return false;}
    data=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};
    cloudRevision=Number(row.revision)||1;cloudUpdatedAt=row.updated_at;cloudConflict=false;
    if(!saveLocalOnly())throw new Error('Cloud data loaded but could not be cached locally.');
