@@ -15,18 +15,62 @@
 <header class="top"><a class="brand" href="dashboard.html">◈ ConfigKit</a><nav class="nav" aria-label="Main navigation"><a href="dashboard.html">Dashboard</a><a href="workspace.html">Workspace</a><a href="automations.html">Automations</a></nav></header>
 <section class="hero"><div class="eyebrow">One release · 12 studios · 40 tools</div><h1>ConfigKit Super Studio</h1><p>A practical toolbox for protecting local work, working offline, building workflows, improving accessibility, checking projects, learning and shaping your workspace.</p><div class="stats"><span class="stat"><strong>40</strong> tools</span><span class="stat"><strong>12</strong> studios</span><span class="stat">Local-first</span><span class="stat">No paid service required</span></div></section>
 <div class="notice"><strong>Important privacy note:</strong> This first release stores its own studio data in this browser on this device. It does not back up or modify your Supabase account, ConfigKit Drive, passwords, messages or other private website data. Export a backup to move this studio's data between devices.</div>
+<div class="notice" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><strong>☁️ Supabase cloud sync</strong><div id="cloud-status" role="status" aria-live="polite">Checking account…</div></div><button id="sync-now" type="button">Sync now</button></div>
 <div class="toolbar"><input id="search" type="search" placeholder="Search all 40 tools…" aria-label="Search tools"><div class="filters" id="filters"></div></div>
 <section id="panel" class="panel" aria-live="polite"><div class="panel-head"><div><span class="eyebrow" style="color:#315ee8">Selected tool</span><h2 id="panel-title"></h2></div><button id="close" type="button">Close ✕</button></div><div id="panel-body"></div></section>
 <div id="catalog"></div>
-<footer class="footer">ConfigKit Super Studio · Version 1.0 · Studio data stays in this browser unless you export it. <a href="safety.html">Safety &amp; contact</a></footer>
+<footer class="footer">ConfigKit Super Studio · Version 2.0 · Local-first with private Supabase cloud sync for signed-in users. <a href="safety.html">Safety &amp; contact</a></footer>
 </div>
+<script src="auth-config.js?v=super-studio-cloud-20261216"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 'use strict';
 const KEY='configkit.superstudio.v1';
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}};
 let data=read(); if(!data||typeof data!=='object'||Array.isArray(data))data={};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Check this browser storage.');return false}};
+let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false;
+function setCloudStatus(message){const el=$('cloud-status');if(el)el.textContent=message;}
+function queueCloudSave(){if(!cloudClient||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud('push'),900);}
+async function syncCloud(mode){
+ if(!cloudClient||!cloudUser){setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return false;}
+ if(cloudBusy)return false;cloudBusy=true;setCloudStatus('Syncing your private Super Studio workspace…');
+ try{
+  if(mode==='pull'){
+   const {data:row,error}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version').eq('user_id',cloudUser.id).maybeSingle();
+   if(error)throw error;
+   if(!row){setCloudStatus('No cloud copy yet. Your local workspace is ready to upload.');return true;}
+   data={...data,...(row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{})};
+   localStorage.setItem(KEY,JSON.stringify(data));
+   setCloudStatus('Cloud workspace loaded · last saved '+new Date(row.updated_at).toLocaleString());
+   return true;
+  }
+  const payload=JSON.stringify(data);
+  if(new Blob([payload]).size>950000)throw new Error('Workspace is too large for cloud sync (limit is about 950 KB). Export a local backup and remove large items before syncing.');
+  const {error}=await cloudClient.from('configkit_super_studio_data').upsert({user_id:cloudUser.id,data,schema_version:2,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;
+  setCloudStatus('✓ Private cloud sync complete · '+new Date().toLocaleTimeString());
+  return true;
+ }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy is still saved.');return false;}
+ finally{cloudBusy=false;}
+}
+async function initCloudSync(){
+ if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient){setCloudStatus('Cloud sync library unavailable. Local mode remains available.');return;}
+ try{
+  cloudClient=window.CONFIGKIT_AUTH.getClient();
+  const {data:authData,error}=await cloudClient.auth.getUser();
+  if(error)throw error;
+  cloudUser=authData?.user||null;
+  if(!cloudUser){cloudClient=null;setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
+  setCloudStatus('Signed in · checking your private cloud workspace…');
+  const {data:row,error:readError}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version').eq('user_id',cloudUser.id).maybeSingle();
+  if(readError)throw readError;
+  if(row){const localKeys=Object.keys(data);data={...data,...(row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{})};localStorage.setItem(KEY,JSON.stringify(data));setCloudStatus('✓ Private cloud workspace loaded · '+new Date(row.updated_at).toLocaleString()+' · '+localKeys.length+' local sections merged.');}
+  else if(Object.keys(data).length){await syncCloud('push');}
+  else setCloudStatus('✓ Private cloud sync ready. Your first save will be uploaded automatically.');
+ }catch(e){cloudClient=null;cloudUser=null;setCloudStatus('Cloud connection unavailable: '+String(e?.message||e).slice(0,200)+' · Local mode remains available.');}
+}
 const groups=[
 {name:'Backup Center',icon:'🛟',desc:'Protect and move this studio’s own local data.',tools:[
 ['Create a backup','Export a JSON backup of this studio’s local settings, notes and learning progress.','backup'],
@@ -178,7 +222,7 @@ if(id==='theme')['light','dark','system'].forEach(v=>on('theme-'+v,()=>{data.the
 function drawCatalog(){const q=$('search').value.toLowerCase(),filter=window.ckFilter||'All';$('catalog').innerHTML=groups.filter(g=>(filter==='All'||g.name===filter)&&g.tools.some(t=>(t[0]+' '+t[1]+' '+g.name).toLowerCase().includes(q))).map(g=>'<section class="group"><h2>'+g.icon+' '+g.name+'</h2><p>'+g.desc+'</p><div class="grid">'+g.tools.filter(t=>(t[0]+' '+t[1]+' '+g.name).toLowerCase().includes(q)).map(t=>'<article class="tool"><span class="icon">'+g.icon+'</span><h3>'+esc(t[0])+'</h3><p>'+esc(t[1])+'</p><span class="tag">'+esc(g.name)+'</span><button type="button" data-tool="'+t[2]+'">Open tool →</button></article>').join('')+'</div></section>').join('')||'<p class="muted">No tools match your search.</p>';$('catalog').querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>panel(b.dataset.tool)))}
 $('filters').innerHTML=['All',...groups.map(g=>g.name)].map((x,i)=>'<button type="button" class="'+(i===0?'active':'')+'" data-filter="'+esc(x)+'">'+esc(x)+'</button>').join('');
 $('filters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{window.ckFilter=b.dataset.filter;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));drawCatalog()}));
-$('search').addEventListener('input',drawCatalog);$('close').addEventListener('click',()=>$('panel').classList.remove('open'));drawCatalog();
+$('search').addEventListener('input',drawCatalog);$('close').addEventListener('click',()=>$('panel').classList.remove('open'));$('sync-now').addEventListener('click',()=>syncCloud('push'));drawCatalog();initCloudSync();
 })();
 </script>
 </body></html>
