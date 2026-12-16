@@ -636,7 +636,31 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   const reviewedErrorGroups=()=>{try{return new Set(JSON.parse(localStorage.getItem(REVIEWED_ERRORS_KEY)||"[]"));}catch{return new Set();}};
   const saveReviewedErrorGroups=set=>{try{localStorage.setItem(REVIEWED_ERRORS_KEY,JSON.stringify([...set].slice(-500)));}catch{}};
   const severityForError=item=>{
-    const msg=String(item.event_message||"").toLowerCase();
+    const raw=String(item.event_message||"");
+    const msg=raw.toLowerCase();
+    // Supabase edge request summaries commonly look like: METHOD | STATUS | URL | USER AGENT.
+    // Classify by HTTP status before scanning text: endpoint names such as
+    // configkit_browser_error_logs contain the word "error" but are not failures.
+    let statusCode=Number(item.status??item.status_code??item.response_status);
+    if(!Number.isFinite(statusCode)||statusCode<100||statusCode>599){
+      const match=raw.match(/^\\s*(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\\s*\\|\\s*(\\d{3})\\s*\\|/i);
+      if(match)statusCode=Number(match[1]);
+    }
+    if(Number.isFinite(statusCode)&&statusCode>=100&&statusCode<=599){
+      if(statusCode>=500)return "error";
+      if(statusCode>=400)return "warning";
+      return "info";
+    }
+    // Structured Auth / service logs carry their own severity and sometimes status.
+    try{
+      const detail=JSON.parse(raw);
+      const level=String(detail.level||detail.severity||item.level||"").toLowerCase();
+      const structuredStatus=Number(detail.status??detail.status_code);
+      if(Number.isFinite(structuredStatus)&&structuredStatus>=400)return structuredStatus>=500?"error":"warning";
+      if(/fatal|panic|error|critical/.test(level))return "error";
+      if(/warn|warning/.test(level))return "warning";
+      if(/info|notice|debug/.test(level))return "info";
+    }catch{}
     if(/fatal|panic|exception|error|failed|failure|denied|timeout/.test(msg))return "error";
     if(/warn|retry|throttl|rate.?limit|deprecated/.test(msg))return "warning";
     return "info";
