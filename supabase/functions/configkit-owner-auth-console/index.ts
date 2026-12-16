@@ -129,6 +129,33 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, connected: false });
     }
 
+    if (action === "send_magic_link" || action === "send_password_reset") {
+      const userId = String(input?.user_id || "").trim();
+      const requestedEmail = String(input?.email || "").trim().toLowerCase();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return reply(400, { error: "Invalid user ID." });
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) return reply(400, { error: "A valid account email is required." });
+      const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(userId);
+      const target = targetData?.user;
+      if (targetError || !target) return reply(404, { error: "The selected account could not be found." });
+      const actualEmail = String(target.email || "").trim().toLowerCase();
+      if (!actualEmail || actualEmail !== requestedEmail) return reply(409, { error: "The selected email no longer matches this account. Refresh the user list and try again." });
+      if (!target.email_confirmed_at) return reply(403, { error: "This account's email address is not confirmed. No email was sent." });
+      const deliveryClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+      if (action === "send_magic_link") {
+        const { error } = await deliveryClient.auth.signInWithOtp({
+          email: actualEmail,
+          options: { shouldCreateUser: false, emailRedirectTo: SITE_ORIGIN + "/dashboard.html" }
+        });
+        if (error) throw new Error("Supabase could not send the magic sign-in email: " + safeMessage(error));
+        return reply(200, { success: true, action: "magic_link_sent", user_id: userId });
+      }
+      const { error } = await deliveryClient.auth.resetPasswordForEmail(actualEmail, {
+        redirectTo: SITE_ORIGIN + "/reset-password.html"
+      });
+      if (error) throw new Error("Supabase could not send the password-reset email: " + safeMessage(error));
+      return reply(200, { success: true, action: "password_reset_sent", user_id: userId });
+    }
+
     if (action === "users") {
       const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (error) throw error;
