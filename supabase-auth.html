@@ -1105,7 +1105,28 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         status(f.slug+" updated and verified: active v"+deployed.version+", JWT setting unchanged. Source commit "+sourceCommit.slice(0,12)+".");
       }catch(error){status(f.slug+" not updated: "+(error.message||String(error)),"error");}
       finally{update.disabled=false;}
-    });actions.append(btn,update);td.append(actions);tr.append(td);body.append(tr);});
+    });
+      const remove=node("button","Remove this edge function");
+      remove.className="danger";
+      if(f.slug==="configkit-owner-auth-console"){remove.disabled=true;remove.title="The Supabase Control function is protected.";}
+      remove.addEventListener("click",async()=>{
+        if(f.slug==="configkit-owner-auth-console")return status("The Supabase Control function is protected and cannot be removed here.","error");
+        if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(f.slug||"")||!Number.isInteger(Number(f.version)))return status("Function name or live version is unavailable. Refresh before removing.","error");
+        const expectedVersion=Number(f.version);
+        if(!confirm("REMOVE EDGE FUNCTION?\\n\\nFunction: "+f.slug+"\\nCurrent live version: "+expectedVersion+"\\n\\nThis permanently removes the deployed Edge Function from this Supabase project. Any app feature calling it may stop working. This cannot be undone by this button. Continue?"))return;
+        const typed=prompt("For an extra safety check, type the exact function name to remove:\\n"+f.slug);
+        if(typed!==f.slug){status("Function name did not match. Nothing was removed.");return;}
+        remove.disabled=true;
+        try{
+          status("Checking the live version before removing "+f.slug+"…");
+          const result=await call("function_delete",{slug:f.slug,confirm_slug:typed,expected_version:expectedVersion});
+          await loadFunctions();
+          if(functions.some(item=>item.slug===f.slug)){status(f.slug+" is still listed. Check Supabase before trying again.","warn");return;}
+          status(f.slug+" removed and verified. "+(result.audit_logged===false?"The removal succeeded, but the audit entry could not be saved.":"The removal was recorded in the audit log."));
+        }catch(error){status(f.slug+" was not confirmed as removed: "+(error.message||String(error)),"error");}
+        finally{remove.disabled=false;}
+      });
+      actions.append(btn,update,remove);td.append(actions);tr.append(td);body.append(tr);});
     table.append(body);root.append(table);
   }
   async function openFunction(slug){try{status("Loading "+slug+"…");const r=await call("function_detail",{slug});$("function-slug").value=slug;$("function-name").value=r.details?.name||slug;const files=r.body?.files||r.body?.data?.files||[];const entry=files.find(x=>x.name==="index.ts")||files[0];$("function-source").value=entry?.content||JSON.stringify(r.body,null,2);$("function-verify-jwt").checked=!!r.details?.verify_jwt;setSection("functions");status("Loaded "+slug+".");}catch(e){status(e.message,"error");}}
