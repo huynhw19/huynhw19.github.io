@@ -491,17 +491,9 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=esc(text);if(className)el.className=className;return el;};
   async function call(action,extra={}) {
     const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
-    if(error){
-      let detail=data?.error||data?.message||"";
-      const context=error.context;
-      if(!detail&&context&&typeof context.json==="function"){
-        try{const body=await (typeof context.clone==="function"?context.clone():context).json();detail=body?.error||body?.message||"";}catch{}
-      }
-      const httpStatus=context?.status;
-      throw new Error(action+": "+(detail||error.message||"Request failed.")+(httpStatus?" (HTTP "+httpStatus+")":""));
-    }
-    if(data?.error)throw new Error(action+": "+data.error);
-    if(data?.success===false)throw new Error(action+": "+(data.error||data.message||"Request failed."));
+    if(error)throw new Error(data?.error||error.message||"Request failed.");
+    if(data?.error)throw new Error(data.error);
+    if(data?.success===false)throw new Error(data.error||data.message||"Request failed.");
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
@@ -525,16 +517,9 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const tasks=[
-      ["Users",loadUsers],["OAuth and email templates",loadAuthConfig],["Auth hooks",loadAuthHooks],
-      ["Project Auth settings",loadProjectAuthSettings],["Edge Functions",loadFunctions],["Function secrets",loadSecrets],
-      ["Project overview",loadProjectOverview],["Project health",loadProjectHealth],["Vault secrets",loadVaultSecrets],
-      ["Error logs",loadErrorLogs],["Auth error logs",loadAuthErrorLogs],["Storage buckets",loadStorageBuckets],
-      ["Security controls",loadSecurityControl],["Backups",loadBackups]
-    ];
-    const results=await Promise.allSettled(tasks.map(([,run])=>run()));
-    const failed=results.map((result,index)=>({result,label:tasks[index][0]})).filter(x=>x.result.status==="rejected");
-    if(failed.length)status("Some sections could not load: "+failed.map(x=>x.label+" — "+(x.result.reason?.message||"Unknown error")).join(" · "),"warn");
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadAuthHooks(),loadProjectAuthSettings(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
+    const failed=results.filter(x=>x.status==="rejected");
+    if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
   }
 
@@ -1089,8 +1074,23 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       if(typeof f.verify_jwt!=="boolean"||!Number.isInteger(Number(f.version)))return status("Live version or JWT setting is unavailable. Refresh the function list before updating.","error");
       update.disabled=true;
       try{
+        const updateCall=async(action,extra={})=>{
+          const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
+          if(error){
+            let detail=data?.error||data?.message||"";
+            const context=error.context;
+            if(!detail&&context&&typeof context.json==="function"){
+              try{const body=await (typeof context.clone==="function"?context.clone():context).json();detail=body?.error||body?.message||"";}catch{}
+            }
+            throw new Error(action+": "+(detail||error.message||"Request failed.")+(context?.status?" (HTTP "+context.status+")":""));
+          }
+          if(data?.error||data?.success===false)throw new Error(action+": "+(data.error||data.message||"Request failed."));
+          return data||{};
+        };
         status("Refreshing the live function version and JWT setting…");
-        await loadFunctions();
+        const freshList=await updateCall("functions");
+        functions=freshList.functions||[];
+        renderFunctions();
         const current=functions.find(item=>item.slug===f.slug);
         if(!current||current.status!=="ACTIVE"||typeof current.verify_jwt!=="boolean"||!Number.isSafeInteger(Number(current.version)))throw new Error("The latest live function details are unavailable or not ACTIVE. No deployment was made.");
         const expectedVersion=Number(current.version);
@@ -1111,7 +1111,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         if(/^version https:\/\/git-lfs\.github\.com\/spec\/v1/m.test(source))throw new Error("Git LFS pointer detected instead of source code. No deployment was made.");
         if(/\b(?:from\s*|import\s*)["']\.{1,2}\//.test(source))throw new Error("This function imports local files. The single-file updater cannot package its dependencies, so it stopped safely. No deployment was made.");
         if(/\bDeno\.env\.get\s*\(\s*["'](?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY)["']/.test(source)&&f.slug!=="configkit-owner-auth-console")throw new Error("Privileged environment access detected. Use the reviewed full-bundle deployment workflow instead.");
-        const result=await call("function_deploy",{slug:f.slug,name:f.name||f.slug,source,verify_jwt:expectedJwt,update_mode:true,expected_version:expectedVersion,source_commit:sourceCommit});
+        const result=await updateCall("function_deploy",{slug:f.slug,name:f.name||f.slug,source,verify_jwt:expectedJwt,update_mode:true,expected_version:expectedVersion,source_commit:sourceCommit});
         if(result.unchanged===true){
           status(f.slug+" is already running the same source (v"+(result.version??expectedVersion)+"). No unnecessary redeployment was made.");
           return;
@@ -1121,7 +1121,11 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
           return;
         }
         let refreshNote="";
-        try{await loadFunctions();}catch(refreshError){refreshNote=" The list refresh failed ("+refreshError.message+"), but Supabase confirmed the deployed version."}
+        try{
+          const refreshed=await updateCall("functions");
+          functions=refreshed.functions||[];
+          renderFunctions();
+        }catch(refreshError){refreshNote=" The list refresh failed ("+refreshError.message+"), but Supabase confirmed the deployed version."}
         status(f.slug+" updated and verified: active v"+result.version+", JWT setting unchanged. Source commit "+sourceCommit.slice(0,12)+"."+refreshNote);
       }catch(error){status(f.slug+" not updated: "+(error.message||String(error)),"error");}
       finally{update.disabled=false;}
