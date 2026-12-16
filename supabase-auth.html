@@ -643,7 +643,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     // configkit_browser_error_logs contain the word "error" but are not failures.
     let statusCode=Number(item.status??item.status_code??item.response_status);
     if(!Number.isFinite(statusCode)||statusCode<100||statusCode>599){
-      const match=raw.match(/^\\s*(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\\s*\\|\\s*(\\d{3})\\s*\\|/i);
+      const match=raw.match(/^\s*(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s*\|\s*(\d{3})\s*\|/i);
       if(match)statusCode=Number(match[1]);
     }
     if(Number.isFinite(statusCode)&&statusCode>=100&&statusCode<=599){
