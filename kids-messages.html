@@ -73,12 +73,29 @@
  let profile=null,selected=null,friends=[],adultContacts=[],selectedAdult=null,adultConversationId=null,chatMessageChannel=null,callChannel=null,callChannelReady=false,peer=null,localStream=null,remoteStream=null,queuedIce=[];
  async function childStatus(){
    const {data,error}=await child.functions.invoke('kids-messaging',{body:{action:'child_status'}});
-   if(error||data?.error)throw new Error(data?.error||error?.message||'Could not verify child profile.');
+   if(error||data?.error){
+     let detail=data||{};
+     try{if(error?.context)detail=await error.context.clone().json();}catch(_){}
+     const failure=new Error(detail?.error||error?.message||'Could not verify child profile.');
+     failure.code=detail?.code||'';
+     throw failure;
+   }
    if(data.child_id!==childId)throw new Error('This PIN belongs to a different child profile.');
    const {data:userData,error:userError}=await child.auth.getUser();
-   if(userError||!userData?.user?.id)throw new Error('The child session could not be verified. Your sign-in has been kept; please try again later.');
+   if(userError||!userData?.user?.id){
+     const failure=new Error('The child session could not be verified. Please unlock this profile again with your parent.');
+     failure.code='child_session_invalid';
+     throw failure;
+   }
    profile=data;document.getElementById('child-name').textContent=data.child_name;profile.user_id=userData.user.id;
    pinPanel.hidden=true;app.hidden=false;status.hidden=true;await loadFriends();await loadAdultContacts();
+ }
+ async function showParentPinUnlock(message){
+   const {data:parentData,error:parentSessionError}=await parent.auth.getSession();
+   if(parentSessionError){say('ConfigKit could not check your parent sign-in session. Your parent account has not been signed out. Please refresh and try again.',true);return;}
+   if(!parentData?.session){location.replace('login.html?next='+encodeURIComponent('kids-messages.html?child='+childId));return;}
+   pinPanel.hidden=false;
+   say(message||'Parent account confirmed. Enter the six-digit PIN set for this child profile.');
  }
  async function init(){
    const {data:sessionData,error:childSessionError}=await child.auth.getSession();
@@ -86,16 +103,21 @@
    if(sessionData?.session){
      try{await childStatus();return;}
      catch(e){
-       // A failed profile/API check is not proof that the child session is invalid.
-       // Preserve both the child and parent sessions instead of forcing a logout loop.
+       // Only a server-confirmed child/profile mismatch or invalid child token
+       // clears this isolated child session. Parent auth uses a separate client
+       // and storage key and is never signed out here.
+       if(e?.code==='child_profile_not_found'||e?.code==='child_session_invalid'){
+         const {error:clearError}=await child.auth.signOut({scope:'local'});
+         if(clearError){say('The old child session could not be cleared. Your parent account is untouched; refresh and try again.',true);return;}
+         await showParentPinUnlock('The previous child session was rejected. Your parent is still signed in. Enter the six-digit PIN to create a fresh child session.');
+         return;
+       }
+       // Network errors and unrelated permission failures do not sign anyone out.
        say(e?.message||'ConfigKit could not verify this child profile. Your sign-in has been kept.',true);
        return;
      }
    }
-   const {data:parentData,error:parentSessionError}=await parent.auth.getSession();
-   if(parentSessionError){say('ConfigKit could not check your parent sign-in session. Your account has not been signed out. Please refresh and try again.',true);return;}
-   if(!parentData?.session){location.replace('login.html?next='+encodeURIComponent('kids-messages.html?child='+childId));return;}
-   pinPanel.hidden=false;say('Parent account confirmed. Enter the six-digit PIN set for this child profile.');
+   await showParentPinUnlock();
  }
  document.getElementById('pin-form').addEventListener('submit',async e=>{
    e.preventDefault();const pin=document.getElementById('pin').value.trim(),button=document.getElementById('pin-submit');
