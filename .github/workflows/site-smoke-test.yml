@@ -453,7 +453,10 @@ jobs:
             if (!html.includes(marker)) throw new Error('Super Studio cloud or persistence wiring missing: ' + marker);
           }
           const groups = [...html.matchAll(/\{name:'([^']+)',icon:/g)].map(m => m[1]);
-          const toolIds = [...html.matchAll(/\['[^']+','[^']+','([^']+)'\]/g)].map(m => m[1]);
+          const groupStart = html.indexOf('const groups=[');
+          const groupEnd = html.indexOf('const tools=', groupStart);
+          if (groupStart < 0 || groupEnd < 0) throw new Error('Could not locate the 12-studio catalogue.');
+          const toolIds = [...html.slice(groupStart, groupEnd).matchAll(/\['[^']+','[^']+','([^']+)'\]/g)].map(m => m[1]);
           if (groups.length !== 12) throw new Error('Expected 12 studios; found ' + groups.length);
           if (toolIds.length !== 40 || new Set(toolIds).size !== 40) throw new Error('Expected 40 unique tools; found ' + toolIds.length);
           console.log('PASS: Super Studio source parses; 12 studios, 40 unique tools and cloud/persistence protections are present.');
