@@ -721,6 +721,15 @@ jobs:
           if (!html.includes('500,000 numbered, playable challenge variations') || !html.includes('function challenge(id)') || !html.includes('id="mega-game-catalogue"')) throw new Error('500,000 challenge catalogue is missing its generator or UI');
           if ((html.match(/<section class="feature" id="section-/g) || []).length !== 100) throw new Error('The 100-section catalogue is incomplete');
           if (!html.includes('open-local-tool') || !html.includes('state.tools[n]=area.value')) throw new Error('The 50 additional local tools are missing save behaviour');
+          if (!html.includes('id="premium-studios"')) throw new Error('Premium Studios section missing');
+          const toolMatch = html.match(/const studioTools=(\\[[\\s\\S]*?\\]);/);
+          const groupMatch = html.match(/const studioGroups=(\\[[\\s\\S]*?\\]);/);
+          if (!toolMatch || !groupMatch) throw new Error('Studio catalogue data missing');
+          const studioTools = JSON.parse(toolMatch[1]);
+          const studioGroups = JSON.parse(groupMatch[1]);
+          if (studioTools.length !== 100 || studioGroups.length !== 10) throw new Error('Expected 100 tools across 10 studios');
+          if (new Set(studioTools.map(t => t.id)).size !== 100) throw new Error('Studio tool IDs are not unique');
+          if (!html.includes('Save locally') || !html.includes('Encrypted backup') || !html.includes('Preview HTML') || !html.includes('setupStudioSpecial')) throw new Error('Studio workspace actions are incomplete');
           if (duplicates.length) throw new Error('Duplicate HTML ids: ' + duplicates.join(', '));
           if (!home.includes("offline-service-worker.js") || !home.includes("openOfflineStudio")) throw new Error('Homepage offline registration/redirect missing');
           if (scripts.length !== 1) throw new Error('Expected one offline app script');
