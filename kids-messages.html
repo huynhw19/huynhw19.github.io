@@ -66,7 +66,7 @@
  const say=(msg,error=false)=>{status.hidden=false;status.classList.toggle('error',error);status.textContent=msg;};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){say('Sign-in is not configured. Please contact the site owner.',true);return;}
  if(!childId||!/^[0-9a-f-]{36}$/i.test(childId)){say('Open this page from your Family Dashboard so the correct child profile is selected.',true);return;}
- const parent=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const parent=typeof config.getClient==='function'?config.getClient(): (typeof config.createClient==='function'?config.createClient():window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
  const child=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{storageKey:'configkit-kid-'+childId,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  let profile=null,selected=null,friends=[],adultContacts=[],selectedAdult=null,adultConversationId=null,chatMessageChannel=null,callChannel=null,callChannelReady=false,peer=null,localStream=null,remoteStream=null,queuedIce=[];
  async function childStatus(){
@@ -79,9 +79,10 @@
  async function init(){
    const {data:sessionData}=await child.auth.getSession();
    if(sessionData.session){try{await childStatus();return;}catch(e){await child.auth.signOut({scope:'local'});}}
-   const {data:parentData,error}=await parent.auth.getSession();
-   if(error||!parentData.session){location.replace('login.html?next='+encodeURIComponent('kids-messages.html?child='+childId));return;}
-   pinPanel.hidden=false;say('Enter the PIN set by your parent or guardian.');
+   const {data:parentData,error:parentSessionError}=await parent.auth.getSession();
+   if(parentSessionError){say('ConfigKit could not check your parent sign-in session. Your account has not been signed out. Please refresh and try again.',true);return;}
+   if(!parentData?.session){location.replace('login.html?next='+encodeURIComponent('kids-messages.html?child='+childId));return;}
+   pinPanel.hidden=false;say('Parent account confirmed. Enter the six-digit PIN set for this child profile.');
  }
  document.getElementById('pin-form').addEventListener('submit',async e=>{
    e.preventDefault();const pin=document.getElementById('pin').value.trim(),button=document.getElementById('pin-submit');
