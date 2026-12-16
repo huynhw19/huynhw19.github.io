@@ -75,7 +75,7 @@
 <footer>ConfigKit Forms · Powered by Supabase · <a href="privacy.html">Privacy policy</a></footer>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{},db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?cfg.createClient():null;
+const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{},db=cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?(typeof cfg.getClient==='function'?cfg.getClient():cfg.createClient()):null;
 const token=new URLSearchParams(location.search).get('p');let user=null,forms=[],selected=null,selectedAccessRole='owner',submissions=[],responseMeta=[],selectedResponses=new Set(),busy=false,activeTab='build',responseChannel=null,responseChannelFormId=null,responseHasMore=false,responseTotal=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types={short:'Short answer',paragraph:'Long answer',email:'Email',phone:'Phone number',url:'Website URL',number:'Number',date:'Date',time:'Time',datetime:'Date & time',single:'Multiple choice',image_choice:'Visual choice cards',ranking:'Rank choices',matrix:'Rating matrix',calculation:'Calculated value',signature:'Signature',multi:'Checkboxes',dropdown:'Dropdown',checkbox:'Yes / No',rating:'Rating (1–5)',scale:'Linear scale (1–10)',address:'Address',currency:'Currency amount',color:'Colour (hex)',month:'Month',week:'Week',page:'Page break'};
@@ -264,7 +264,7 @@ function renderPublicField(f){const id=esc(f.id),label=esc((f.displayNumber?f.di
 async function publicRequest(payload,timeoutMs=15000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
-  const sessionResult=await db.auth.getSession();const accessToken=sessionResult.data?.session?.access_token||cfg.supabaseAnonKey;const response=await fetch(cfg.supabaseUrl+'/functions/v1/configkit-form-public',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.supabaseAnonKey,'Authorization':'Bearer '+accessToken,'Accept':'application/json'},body:JSON.stringify(payload),signal:controller.signal,cache:'no-store'});
+  const sessionResult=await Promise.race([db.auth.getSession(),new Promise(resolve=>setTimeout(()=>resolve(null),4500))]);const accessToken=sessionResult?.data?.session?.access_token||cfg.supabaseAnonKey;const response=await fetch(cfg.supabaseUrl+'/functions/v1/configkit-form-public',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.supabaseAnonKey,'Authorization':'Bearer '+accessToken,'Accept':'application/json'},body:JSON.stringify(payload),signal:controller.signal,cache:'no-store'});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'The form service returned HTTP '+response.status+'.');
   return result;
