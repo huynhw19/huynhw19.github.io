@@ -75,12 +75,23 @@
    const {data,error}=await child.functions.invoke('kids-messaging',{body:{action:'child_status'}});
    if(error||data?.error)throw new Error(data?.error||error?.message||'Could not verify child profile.');
    if(data.child_id!==childId)throw new Error('This PIN belongs to a different child profile.');
-   profile=data;document.getElementById('child-name').textContent=data.child_name;profile.user_id=(await child.auth.getUser()).data.user.id;
+   const {data:userData,error:userError}=await child.auth.getUser();
+   if(userError||!userData?.user?.id)throw new Error('The child session could not be verified. Your sign-in has been kept; please try again later.');
+   profile=data;document.getElementById('child-name').textContent=data.child_name;profile.user_id=userData.user.id;
    pinPanel.hidden=true;app.hidden=false;status.hidden=true;await loadFriends();await loadAdultContacts();
  }
  async function init(){
-   const {data:sessionData}=await child.auth.getSession();
-   if(sessionData.session){try{await childStatus();return;}catch(e){await child.auth.signOut({scope:'local'});}}
+   const {data:sessionData,error:childSessionError}=await child.auth.getSession();
+   if(childSessionError){say('ConfigKit could not check the child session. No account has been signed out. Please try again later.',true);return;}
+   if(sessionData?.session){
+     try{await childStatus();return;}
+     catch(e){
+       // A failed profile/API check is not proof that the child session is invalid.
+       // Preserve both the child and parent sessions instead of forcing a logout loop.
+       say(e?.message||'ConfigKit could not verify this child profile. Your sign-in has been kept.',true);
+       return;
+     }
+   }
    const {data:parentData,error:parentSessionError}=await parent.auth.getSession();
    if(parentSessionError){say('ConfigKit could not check your parent sign-in session. Your account has not been signed out. Please refresh and try again.',true);return;}
    if(!parentData?.session){location.replace('login.html?next='+encodeURIComponent('kids-messages.html?child='+childId));return;}
