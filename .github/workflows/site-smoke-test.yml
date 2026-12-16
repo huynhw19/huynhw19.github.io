@@ -725,12 +725,12 @@ jobs:
           if (!html.includes('open-local-tool') || !html.includes('state.tools[n]=area.value')) throw new Error('The 50 additional local tools are missing save behaviour');
           if (!html.includes('id="premium-studios"')) throw new Error('Premium Studios section missing');
           const groupStart = html.indexOf('const studioGroups=') + 'const studioGroups='.length;
-          const groupEnd = html.indexOf(';\\nconst studioTools=', groupStart);
+          const groupEnd = html.indexOf('const studioTools=', groupStart);
           const toolStart = html.indexOf('const studioTools=') + 'const studioTools='.length;
-          const toolEnd = html.indexOf(';\\nconst studioTemplates=', toolStart);
+          const toolEnd = html.indexOf('const studioTemplates=', toolStart);
           if (groupStart < 'const studioGroups='.length || groupEnd < 0 || toolStart < 'const studioTools='.length || toolEnd < 0) throw new Error('Studio catalogue data missing');
-          const studioGroups = JSON.parse(html.slice(groupStart, groupEnd));
-          const studioTools = JSON.parse(html.slice(toolStart, toolEnd));
+          const studioGroups = JSON.parse(html.slice(groupStart, groupEnd).trim().replace(/;$/, ''));
+          const studioTools = JSON.parse(html.slice(toolStart, toolEnd).trim().replace(/;$/, ''));
           if (studioTools.length !== 100 || studioGroups.length !== 10) throw new Error('Expected 100 tools across 10 studios');
           if (new Set(studioTools.map(t => t.id)).size !== 100) throw new Error('Studio tool IDs are not unique');
           if (!html.includes('Save locally') || !html.includes('Encrypted backup') || !html.includes('Preview HTML') || !html.includes('setupStudioSpecial')) throw new Error('Studio workspace actions are incomplete');
