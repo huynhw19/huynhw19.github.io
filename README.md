@@ -4,6 +4,16 @@
 
 ### Your all-in-one workspace for profiles, productivity, learning and community.
 
+<div align="center">
+
+> ✦ **CONFIGKIT VIP EDITION — EVERY CORE TOOL FREE** ✦
+>
+> Premium-quality design, free-first tools, privacy-aware defaults and local-first experiences where practical.
+
+[**Open ConfigKit**](https://huynhw19.github.io/) · [**Offline Studio**](https://huynhw19.github.io/offline-studio.html) · [**Universal Search**](https://huynhw19.github.io/universal-search.html) · [**Official Wiki**](https://huynhw19.github.io/wiki.html) · [**Upgrade Roadmap**](https://huynhw19.github.io/roadmap.html)
+
+</div>
+
 **Current desktop package version: `1.0.4`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
 
 Build and review Apple configuration profiles, organise your work, explore learning tools and share knowledge — all from a browser.
@@ -75,6 +85,20 @@ The project is designed to work as a static website with browser-side JavaScript
 ## 📥 Download ConfigKit
 
 Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.4`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
+
+
+## ✦ ConfigKit Offline Studio — free local-first workspace
+
+Offline Studio includes **10 studio areas, 100 new tool entries, 100 numbered feature sections and a generated 500,000-entry learning challenge catalogue**. The catalogue contains generated variations from reusable game modes, not 500,000 separately authored standalone games.
+
+The ten areas are Offline Super Dashboard, Creative Studio Pro, Video Studio, Spreadsheet Pro, Learning Games World, Developer Studio, Documents Pro, Backup & Recovery Centre, Project Manager Pro and Ultimate Customisation. Capabilities vary: many entries are local text workspaces and planners; selected tools provide drawing, colour selection, number analysis, safe HTML preview and encrypted export. This is not yet a full offline replacement for every cloud-connected service.
+
+- Local workspace content stays in this browser unless you export it. Clearing browser data can erase it.
+- Visit while online to cache the page for later offline use; first-time access without a connection cannot fetch missing files.
+- Account sync, community content and external search still require internet.
+- No subscription or paid upgrade is required for these local tools.
+
+[Open Offline Studio](https://huynhw19.github.io/offline-studio.html) · [Technical notes](docs/OFFLINE-STUDIO.md)
 
 ## 🧭 Explore ConfigKit
 
@@ -493,3 +517,8 @@ The desktop package metadata has been bumped to **v1.0.4** in `package.json`. Th
 The current project and desktop package configuration is **v1.0.3**. This version bump includes the documentation and discovery refresh: updated README and developer index, clearer desktop and downloader release notes, expanded privacy and terms guidance for search, improved Wiki guidance, and clearer separation between Universal Search and ConfigKit Search.
 
 **Installer status:** the latest published desktop installer remains **v1.0.0** until a v1.0.3 build is created and attached to the official GitHub Releases page. Updating package metadata does not publish an installer. The hosted website remains the primary full ConfigKit experience.
+
+
+## Privacy and cookie choices
+
+Optional analytics are off unless a visitor opts in. Essential browser storage supports core features; preferences, external media and anonymous analytics are separate choices. Review the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html) and [Terms of Service](https://huynhw19.github.io/terms.html). Roadmap entries are proposals until released and verified.
