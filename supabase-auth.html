@@ -491,9 +491,17 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=esc(text);if(className)el.className=className;return el;};
   async function call(action,extra={}) {
     const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
-    if(error)throw new Error(data?.error||error.message||"Request failed.");
-    if(data?.error)throw new Error(data.error);
-    if(data?.success===false)throw new Error(data.error||data.message||"Request failed.");
+    if(error){
+      let detail=data?.error||data?.message||"";
+      const context=error.context;
+      if(!detail&&context&&typeof context.json==="function"){
+        try{const body=await (typeof context.clone==="function"?context.clone():context).json();detail=body?.error||body?.message||"";}catch{}
+      }
+      const httpStatus=context?.status;
+      throw new Error(action+": "+(detail||error.message||"Request failed.")+(httpStatus?" (HTTP "+httpStatus+")":""));
+    }
+    if(data?.error)throw new Error(action+": "+data.error);
+    if(data?.success===false)throw new Error(action+": "+(data.error||data.message||"Request failed."));
     return data||{};
   }
   function setSection(name){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id==="section-"+name));document.querySelectorAll("[data-section]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.section===name)));}
@@ -517,9 +525,16 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadAuthHooks(),loadProjectAuthSettings(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
-    const failed=results.filter(x=>x.status==="rejected");
-    if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
+    const tasks=[
+      ["Users",loadUsers],["OAuth and email templates",loadAuthConfig],["Auth hooks",loadAuthHooks],
+      ["Project Auth settings",loadProjectAuthSettings],["Edge Functions",loadFunctions],["Function secrets",loadSecrets],
+      ["Project overview",loadProjectOverview],["Project health",loadProjectHealth],["Vault secrets",loadVaultSecrets],
+      ["Error logs",loadErrorLogs],["Auth error logs",loadAuthErrorLogs],["Storage buckets",loadStorageBuckets],
+      ["Security controls",loadSecurityControl],["Backups",loadBackups]
+    ];
+    const results=await Promise.allSettled(tasks.map(([,run])=>run()));
+    const failed=results.map((result,index)=>({result,label:tasks[index][0]})).filter(x=>x.result.status==="rejected");
+    if(failed.length)status("Some sections could not load: "+failed.map(x=>x.label+" — "+(x.result.reason?.message||"Unknown error")).join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
   }
 
@@ -1072,10 +1087,15 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     items.forEach(f=>{const tr=node("tr");tr.append(node("td",f.name||f.slug),node("td",f.status||"—"),node("td",f.version??"—"),node("td",f.verify_jwt?"Yes":"No"),node("td",f.updated_at?new Date(Number(f.updated_at)).toLocaleString():"—"));const td=node("td"),actions=node("div",undefined,"actions"),btn=node("button","Open source"),update=node("button","Update version");btn.addEventListener("click",()=>openFunction(f.slug));update.addEventListener("click",async()=>{
       if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(f.slug||""))return status("Invalid function slug. No deployment was made.","error");
       if(typeof f.verify_jwt!=="boolean"||!Number.isInteger(Number(f.version)))return status("Live version or JWT setting is unavailable. Refresh the function list before updating.","error");
-      const expectedVersion=Number(f.version);
-      if(!confirm("SECURE UPDATE REVIEW\n\nFunction: "+f.slug+"\nCurrent live version: "+expectedVersion+"\nJWT verification: "+(f.verify_jwt?"ON":"OFF")+" (will be preserved)\nSource: latest immutable commit from the ConfigKit GitHub repository.\n\nThis replaces the live function if the source differs. Continue?"))return;
       update.disabled=true;
       try{
+        status("Refreshing the live function version and JWT setting…");
+        await loadFunctions();
+        const current=functions.find(item=>item.slug===f.slug);
+        if(!current||current.status!=="ACTIVE"||typeof current.verify_jwt!=="boolean"||!Number.isSafeInteger(Number(current.version)))throw new Error("The latest live function details are unavailable or not ACTIVE. No deployment was made.");
+        const expectedVersion=Number(current.version);
+        const expectedJwt=current.verify_jwt;
+        if(!confirm("SECURE UPDATE REVIEW\n\nFunction: "+f.slug+"\nCurrent live version: "+expectedVersion+"\nJWT verification: "+(expectedJwt?"ON":"OFF")+" (will be preserved)\nSource: latest immutable commit from the ConfigKit GitHub repository.\n\nThis replaces the live function if the source differs. Continue?"))return;
         status("Resolving the latest repository commit…");
         const commitResponse=await fetch("https://api.github.com/repos/huynhw19/huynhw19.github.io/commits/main",{cache:"no-store",headers:{Accept:"application/vnd.github+json"}});
         if(!commitResponse.ok)throw new Error("Could not verify the repository commit (HTTP "+commitResponse.status+"). No deployment was made.");
@@ -1091,18 +1111,18 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         if(/^version https:\/\/git-lfs\.github\.com\/spec\/v1/m.test(source))throw new Error("Git LFS pointer detected instead of source code. No deployment was made.");
         if(/\b(?:from\s*|import\s*)["']\.{1,2}\//.test(source))throw new Error("This function imports local files. The single-file updater cannot package its dependencies, so it stopped safely. No deployment was made.");
         if(/\bDeno\.env\.get\s*\(\s*["'](?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY)["']/.test(source)&&f.slug!=="configkit-owner-auth-console")throw new Error("Privileged environment access detected. Use the reviewed full-bundle deployment workflow instead.");
-        const result=await call("function_deploy",{slug:f.slug,name:f.name||f.slug,source,verify_jwt:f.verify_jwt,update_mode:true,expected_version:expectedVersion,source_commit:sourceCommit});
-        await loadFunctions();
-        const deployed=functions.find(item=>item.slug===f.slug);
+        const result=await call("function_deploy",{slug:f.slug,name:f.name||f.slug,source,verify_jwt:expectedJwt,update_mode:true,expected_version:expectedVersion,source_commit:sourceCommit});
         if(result.unchanged===true){
-          status(f.slug+" is already running the same source (v"+(deployed?.version??expectedVersion)+"). No unnecessary redeployment was made.");
+          status(f.slug+" is already running the same source (v"+(result.version??expectedVersion)+"). No unnecessary redeployment was made.");
           return;
         }
-        if(!deployed||deployed.status!=="ACTIVE"||Number(deployed.version)<=expectedVersion||deployed.verify_jwt!==f.verify_jwt){
-          status(f.slug+" deployment could not be fully verified. Check its status and JWT setting before relying on it.","warn");
+        if(result.success!==true||result.status!=="ACTIVE"||!Number.isSafeInteger(Number(result.version))||Number(result.version)<=expectedVersion||result.verify_jwt!==expectedJwt){
+          status(f.slug+" deployment was not verified by Supabase. Check its live status and JWT setting before relying on it.","warn");
           return;
         }
-        status(f.slug+" updated and verified: active v"+deployed.version+", JWT setting unchanged. Source commit "+sourceCommit.slice(0,12)+".");
+        let refreshNote="";
+        try{await loadFunctions();}catch(refreshError){refreshNote=" The list refresh failed ("+refreshError.message+"), but Supabase confirmed the deployed version."}
+        status(f.slug+" updated and verified: active v"+result.version+", JWT setting unchanged. Source commit "+sourceCommit.slice(0,12)+"."+refreshNote);
       }catch(error){status(f.slug+" not updated: "+(error.message||String(error)),"error");}
       finally{update.disabled=false;}
     });
