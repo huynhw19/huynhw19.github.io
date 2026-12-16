@@ -104,13 +104,15 @@ async function initCloudSync(){
  if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient){setCloudStatus('Cloud sync library unavailable. Local mode remains available.');return;}
  try{
   cloudClient=window.CONFIGKIT_AUTH.getClient();
-  const {data:authData,error}=await cloudClient.auth.getUser();if(error)throw error;
-  if(!authData?.user){cloudClient=null;cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
-  await activateCloudUser(authData.user);
   cloudClient.auth.onAuthStateChange((event,session)=>{
    if(event==='SIGNED_OUT'){cloudUser=null;cloudRevision=null;cloudConflict=false;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Signed out · guest workspace active on this device.');}
-   else if(session?.user?.id&&session.user.id!==cloudUser?.id){setTimeout(()=>activateCloudUser(session.user).catch(e=>setCloudStatus('Could not switch workspace: '+String(e?.message||e).slice(0,180))),0);}
+   else if(event==='SIGNED_IN'&&session?.user?.id&&session.user.id!==cloudUser?.id){setTimeout(()=>activateCloudUser(session.user).catch(e=>setCloudStatus('Could not switch workspace: '+String(e?.message||e).slice(0,180))),0);}
   });
+  const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();if(sessionError)throw sessionError;
+  if(!sessionData?.session?.user){cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
+  const {data:authData,error}=await cloudClient.auth.getUser();if(error)throw error;
+  if(!authData?.user){cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
+  await activateCloudUser(authData.user);
  }catch(e){cloudClient=null;cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Cloud connection unavailable: '+String(e?.message||e).slice(0,200)+' · Local mode remains available.');}
 }
 async function importGuestWorkspace(){
