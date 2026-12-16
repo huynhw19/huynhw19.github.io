@@ -610,6 +610,8 @@ jobs:
             await page.locator('#layout-compact').click();
             await page.locator('[data-tool="theme"]').first().click();
             await page.locator('#theme-dark').click();
+            const darkPanelBackground = await page.locator('#panel').evaluate(el => getComputedStyle(el).backgroundColor);
+            if (darkPanelBackground === 'rgb(255, 255, 255)') throw new Error('Dark theme did not update the tool panel surface.');
             await page.locator('#theme-light').click();
             state = JSON.parse(await page.evaluate(() => localStorage.getItem('configkit.superstudio.v1.guest') || '{}'));
             if (state.layout !== 'compact' || state.theme !== 'light') throw new Error('Workspace layout or theme did not persist.');
