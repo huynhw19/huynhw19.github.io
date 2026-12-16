@@ -26,10 +26,10 @@
 <script>
 (function(){
 'use strict';
-const KEY='configkit.superstudio.v1';
+const KEY='configkit.superstudio.v1',REV_KEY=KEY+'.localUpdatedAt';
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}};
 let data=read(); if(!data||typeof data!=='object'||Array.isArray(data))data={};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Check this browser storage.');return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(REV_KEY,String(Date.now()));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Check this browser storage.');return false}};
 let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false;
 function setCloudStatus(message){const el=$('cloud-status');if(el)el.textContent=message;}
 function queueCloudSave(){if(!cloudClient||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud('push'),900);}
@@ -43,13 +43,16 @@ async function syncCloud(mode){
    if(!row){setCloudStatus('No cloud copy yet. Your local workspace is ready to upload.');return true;}
    data={...data,...(row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{})};
    localStorage.setItem(KEY,JSON.stringify(data));
+   localStorage.setItem(REV_KEY,String(Date.parse(row.updated_at)||Date.now()));
    setCloudStatus('Cloud workspace loaded · last saved '+new Date(row.updated_at).toLocaleString());
    return true;
   }
   const payload=JSON.stringify(data);
+  const revision=Date.now();
   if(new Blob([payload]).size>950000)throw new Error('Workspace is too large for cloud sync (limit is about 950 KB). Export a local backup and remove large items before syncing.');
-  const {error}=await cloudClient.from('configkit_super_studio_data').upsert({user_id:cloudUser.id,data,schema_version:2,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  const {error}=await cloudClient.from('configkit_super_studio_data').upsert({user_id:cloudUser.id,data,schema_version:2,updated_at:new Date(revision).toISOString()},{onConflict:'user_id'});
   if(error)throw error;
+  localStorage.setItem(REV_KEY,String(revision));
   setCloudStatus('✓ Private cloud sync complete · '+new Date().toLocaleTimeString());
   return true;
  }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy is still saved.');return false;}
@@ -66,7 +69,7 @@ async function initCloudSync(){
   setCloudStatus('Signed in · checking your private cloud workspace…');
   const {data:row,error:readError}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version').eq('user_id',cloudUser.id).maybeSingle();
   if(readError)throw readError;
-  if(row){const localKeys=Object.keys(data);data={...data,...(row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{})};localStorage.setItem(KEY,JSON.stringify(data));setCloudStatus('✓ Private cloud workspace loaded · '+new Date(row.updated_at).toLocaleString()+' · '+localKeys.length+' local sections merged.');}
+  if(row){const localRevision=Number(localStorage.getItem(REV_KEY)||0),remoteRevision=Date.parse(row.updated_at)||0;const remoteData=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};if(localRevision>remoteRevision){await syncCloud('push');}else{const localKeys=Object.keys(data);data={...data,...remoteData};localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(REV_KEY,String(remoteRevision||Date.now()));const hasLocalOnly=localKeys.some(key=>!(key in remoteData));setCloudStatus('✓ Private cloud workspace loaded · '+new Date(row.updated_at).toLocaleString()+' · '+localKeys.length+' local sections checked.');if(hasLocalOnly)await syncCloud('push');}}
   else if(Object.keys(data).length){await syncCloud('push');}
   else setCloudStatus('✓ Private cloud sync ready. Your first save will be uploaded automatically.');
  }catch(e){cloudClient=null;cloudUser=null;setCloudStatus('Cloud connection unavailable: '+String(e?.message||e).slice(0,200)+' · Local mode remains available.');}
