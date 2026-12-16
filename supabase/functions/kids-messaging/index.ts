@@ -7,6 +7,11 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const reject403 = (action: string, reason: string, message: string) => {
+  // Diagnostics intentionally exclude user IDs, PINs, tokens, message content, and friend codes.
+  console.warn(JSON.stringify({ event: "kids_messaging_permission_denied", action, reason, status: 403 }));
+  return json({ error: message, code: reason }, 403);
+};
 const url = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -62,8 +67,20 @@ Deno.serve(async (req: Request) => {
         p_child_id: child.id, p_parent_id: user.id, p_pin: pin,
       });
       if (verifyError || !childUserId) return json({ error: verifyError?.message || "Incorrect PIN" }, 401);
+
+      // Bind the verified PIN result to the exact child account linked to this
+      // parent-owned profile. Never reconstruct an email and risk issuing a
+      // magic link for a different or stale account.
+      if (!child.child_user_id || String(childUserId) !== String(child.child_user_id)) {
+        return json({ error: "This child sign-in is not linked correctly. Ask your parent to review the profile." }, 409);
+      }
+      const { data: childAuthRecord, error: childAuthError } = await admin.auth.admin.getUserById(String(childUserId));
+      const childEmail = childAuthRecord?.user?.email;
+      if (childAuthError || !childAuthRecord?.user?.id || childAuthRecord.user.id !== String(childUserId) || !childEmail) {
+        return json({ error: "The child sign-in account could not be verified. Ask your parent to review the profile." }, 409);
+      }
       const { data: link, error: linkError } = await admin.auth.admin.generateLink({
-        type: "magiclink", email: `kid-${child.id}@children.configkit.invalid`,
+        type: "magiclink", email: childEmail,
       });
       const tokenHash = link?.properties?.hashed_token;
       if (linkError || !tokenHash) return json({ error: "Could not start child session" }, 500);
@@ -73,8 +90,8 @@ Deno.serve(async (req: Request) => {
     if (action === "child_status") {
       const { data: child, error } = await admin.from("family_children")
         .select("id,child_name,messaging_enabled,call_enabled,friend_code").eq("child_user_id", user.id).maybeSingle();
-      if (error || !child) return json({ error: "This is not a child profile" }, 403);
-      if (!child.messaging_enabled) return json({ error: "Messaging is turned off by your parent or guardian" }, 403);
+      if (error || !child) return reject403("child_status", "child_profile_not_found", "This is not a child profile");
+      if (!child.messaging_enabled) return reject403("child_status", "messaging_disabled", "Messaging is turned off by your parent or guardian");
       return json({ child_id: child.id, child_name: child.child_name, friend_code: child.friend_code, call_enabled: child.call_enabled });
     }
 
@@ -97,7 +114,7 @@ Deno.serve(async (req: Request) => {
     if (action === "send_friend_request") {
       const { data: child } = await admin.from("family_children").select("id,messaging_enabled")
         .eq("child_user_id", user.id).maybeSingle();
-      if (!child || !child.messaging_enabled) return json({ error: "Messaging is not enabled" }, 403);
+      if (!child || !child.messaging_enabled) return reject403("send_friend_request", "messaging_disabled", "Messaging is not enabled");
       const code = String(body.friend_code || "").trim().toUpperCase();
       if (!/^[A-F0-9]{16}$/.test(code)) return json({ error: "Enter the 16-character friend code" }, 400);
       const { data: friendshipId, error } = await admin.rpc("kids_send_friend_request", {
@@ -111,7 +128,7 @@ Deno.serve(async (req: Request) => {
       const { data: status, error } = await admin.rpc("kids_parent_approve_friendship", {
         p_friendship_id: String(body.friendship_id || ""), p_parent_id: user.id, p_approve: body.approve === true,
       });
-      if (error) return json({ error: error.message }, 403);
+      if (error) return reject403("approve_friendship", "approval_rpc_rejected", "Could not update the friendship approval");
       return json({ ok: true, status });
     }
 
@@ -121,7 +138,7 @@ Deno.serve(async (req: Request) => {
       if (!f) return json({ error: "Friendship not found" }, 404);
       const { data: child } = await admin.from("family_children").select("id")
         .eq("child_user_id", user.id).in("id", [f.child_a_id, f.child_b_id]).maybeSingle();
-      if (!child) return json({ error: "Not allowed" }, 403);
+      if (!child) return reject403("remove_friendship", "not_a_friendship_member", "Not allowed");
       const { error } = await admin.from("kids_friendships")
         .update({ status: "blocked", updated_at: new Date().toISOString() }).eq("id", friendshipId);
       if (error) return json({ error: "Could not remove friend" }, 400);
@@ -135,7 +152,7 @@ Deno.serve(async (req: Request) => {
       if (!f) return json({ error: "Friendship not found" }, 404);
       const { data: owned } = await admin.from("family_children").select("id")
         .eq("parent_id", user.id).in("id", [f.child_a_id, f.child_b_id]).limit(1);
-      if (!owned?.length) return json({ error: "You cannot manage this friendship" }, 403);
+      if (!owned?.length) return reject403("parent_remove_friendship", "parent_does_not_own_either_profile", "You cannot manage this friendship");
       const { error } = await admin.from("kids_friendships")
         .update({ status: "blocked", updated_at: new Date().toISOString() }).eq("id", friendshipId);
       if (error) return json({ error: "Could not remove this friendship" }, 400);
@@ -224,7 +241,7 @@ Deno.serve(async (req: Request) => {
       const recordIds = (teacherRecords || []).map((row) => row.id);
       const { data: linked } = recordIds.length ? await admin.from("kids_education_links").select("id")
         .eq("child_id", child.id).in("education_student_id", recordIds).maybeSingle() : { data: null };
-      if (!linked) return json({ error: "This student has not been linked to your class by their parent or guardian" }, 403);
+      if (!linked) return reject403("request_teacher_contact", "student_not_linked_to_teacher", "This student has not been linked to your class by their parent or guardian");
       const { error } = await admin.from("kids_teacher_contacts").upsert({
         child_id: child.id, teacher_user_id: user.id, requested_at: new Date().toISOString(),
         approved_at: null, approved_by: null,
@@ -245,7 +262,7 @@ Deno.serve(async (req: Request) => {
         const recordIds = (teacherRecords || []).map((row) => row.id);
         const { data: linked } = recordIds.length ? await admin.from("kids_education_links").select("id")
           .eq("child_id", child.id).in("education_student_id", recordIds).maybeSingle() : { data: null };
-        if (!linked) return json({ error: "This teacher is no longer linked to the student" }, 403);
+        if (!linked) return reject403("review_teacher_contact", "teacher_student_link_missing", "This teacher is no longer linked to the student");
       }
       const { data: request } = await admin.from("kids_teacher_contacts").select("id")
         .eq("child_id", child.id).eq("teacher_user_id", teacherId).maybeSingle();
@@ -262,7 +279,7 @@ Deno.serve(async (req: Request) => {
     if (action === "child_contacts") {
       const { data: child } = await admin.from("family_children")
         .select("id,parent_id,child_name,messaging_enabled").eq("child_user_id", user.id).maybeSingle();
-      if (!child || !child.messaging_enabled) return json({ error: "Messaging is not enabled for this child" }, 403);
+      if (!child || !child.messaging_enabled) return reject403("child_contacts", "messaging_disabled", "Messaging is not enabled for this child");
       const contacts = [];
       const { data: parentData } = await admin.auth.admin.getUserById(child.parent_id);
       contacts.push({
