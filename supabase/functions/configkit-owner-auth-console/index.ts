@@ -614,6 +614,39 @@ Deno.serve(async (req: Request) => {
       const source = String(input?.source || "");
       if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug) || !source.trim()) return reply(400, { error: "Enter a valid function name and source code." });
       if (source.length > 500000) return reply(413, { error: "Function source is too large." });
+
+      if (input?.update_mode === true) {
+        const expectedVersion = Number(input?.expected_version);
+        const sourceCommit = String(input?.source_commit || "");
+        if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return reply(400, { error: "A valid expected live version is required. Refresh the function list and try again." });
+        if (!/^[a-f0-9]{40}$/i.test(sourceCommit)) return reply(400, { error: "A verified immutable Git commit SHA is required." });
+        if (typeof input?.verify_jwt !== "boolean") return reply(400, { error: "The current JWT setting must be explicitly confirmed." });
+
+        const beforeList = await managementRequest(pat, "functions");
+        const before = (Array.isArray(beforeList) ? beforeList : beforeList?.functions || []).find((item: any) => item.slug === slug);
+        if (!before || before.status !== "ACTIVE") return reply(409, { error: "The live function is missing or not ACTIVE. No deployment was made." });
+        if (Number(before.version) !== expectedVersion) return reply(409, { error: "The live version changed since this page was loaded. No deployment was made; refresh and review the new version." });
+        if (before.verify_jwt !== input.verify_jwt) return reply(409, { error: "The live JWT setting changed. No deployment was made; refresh and review the setting." });
+
+        const form = new FormData();
+        form.append("metadata", JSON.stringify({ name, entrypoint_path: "index.ts", verify_jwt: before.verify_jwt }));
+        form.append("file", new Blob([source], { type: "application/octet-stream" }), "index.ts");
+        await managementRequest(pat, "functions/deploy?slug=" + encodeURIComponent(slug), { method: "POST", body: form });
+
+        const afterList = await managementRequest(pat, "functions");
+        const after = (Array.isArray(afterList) ? afterList : afterList?.functions || []).find((item: any) => item.slug === slug);
+        if (!after || after.status !== "ACTIVE" || after.verify_jwt !== before.verify_jwt) {
+          return reply(502, { success: false, error: "The deployment was submitted, but ACTIVE status or the original JWT setting could not be verified. Check the function before relying on it." });
+        }
+        if (Number(after.version) === expectedVersion && before.source_sha256 && after.source_sha256 === before.source_sha256) {
+          return reply(200, { success: true, unchanged: true, version: after.version, verify_jwt: after.verify_jwt, source_commit: sourceCommit, message: "The deployed source already matches; Supabase skipped an unnecessary redeploy." });
+        }
+        if (!Number.isSafeInteger(Number(after.version)) || Number(after.version) <= expectedVersion) {
+          return reply(502, { success: false, error: "The deployment response did not confirm a newer version. Check the function status before relying on it." });
+        }
+        return reply(200, { success: true, updated: true, version: after.version, status: after.status, verify_jwt: after.verify_jwt, source_commit: sourceCommit });
+      }
+
       const form = new FormData();
       form.append("metadata", JSON.stringify({ name, entrypoint_path: "index.ts", verify_jwt: input?.verify_jwt !== false }));
       form.append("file", new Blob([source], { type: "application/octet-stream" }), "index.ts");
