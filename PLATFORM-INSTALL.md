@@ -1,5 +1,7 @@
 # ConfigKit platform downloads and installation
 
+**Desktop and Android package version:** 1.0.5 (build/release in progress; check the Releases page for published assets).
+
 This guide covers packages published from the official ConfigKit GitHub Releases and the supplied iPhone/iPad configuration profile.
 
 ## Windows — EXE
