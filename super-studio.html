@@ -26,53 +26,104 @@
 <script>
 (function(){
 'use strict';
-const KEY='configkit.superstudio.v1',REV_KEY=KEY+'.localUpdatedAt';
-const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}};
-let data=read(); if(!data||typeof data!=='object'||Array.isArray(data))data={};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(REV_KEY,String(Date.now()));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Check this browser storage.');return false}};
-let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false,cloudPending=false;
-function setCloudStatus(message){const el=$('cloud-status');if(el)el.textContent=message;}
-function queueCloudSave(){if(!cloudClient||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(cloudBusy){cloudPending=true;return;}syncCloud('push');},900);}
-async function syncCloud(mode){
+const KEY='configkit.superstudio.v1',GUEST_KEY=KEY+'.guest',REV_SUFFIX='.updatedAt';
+function readStorage(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(_){return {}}}
+try{if(!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(KEY))localStorage.setItem(GUEST_KEY,localStorage.getItem(KEY));}catch(_){}
+let activeStorageKey=GUEST_KEY,data=readStorage(GUEST_KEY);
+const localRevisionKey=()=>activeStorageKey+REV_SUFFIX;
+let cloudClient=null,cloudUser=null,cloudRevision=null,cloudUpdatedAt=null,cloudTimer=null,cloudBusy=false,cloudPending=false,cloudConflict=false;
+const saveLocalOnly=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
+const save=()=>{try{localStorage.setItem(activeStorageKey,JSON.stringify(data));localStorage.setItem(localRevisionKey(),String(Date.now()));queueCloudSave();return true}catch(e){setCloudStatus('Local save failed. Browser storage may be full.');return false}};
+function setCloudStatus(message){const el=document.getElementById('cloud-status');if(el)el.textContent=message;}
+function queueCloudSave(){if(!cloudClient||!cloudUser||cloudConflict)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(cloudBusy){cloudPending=true;return;}syncCloud('push');},1000);}
+async function fetchCloudRow(){const {data:row,error}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version,revision').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;return row;}
+async function syncCloud(mode,force){
  if(!cloudClient||!cloudUser){setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return false;}
- if(cloudBusy)return false;cloudBusy=true;setCloudStatus('Syncing your private Super Studio workspace…');
+ if(cloudBusy){cloudPending=true;return false;}
+ if(cloudConflict&&mode==='push'&&!force){setCloudStatus('Sync paused to protect both copies. Choose Load cloud copy or Replace cloud copy after reviewing the conflict.');return false;}
+ cloudBusy=true;setCloudStatus(mode==='pull'?'Loading your private cloud workspace…':'Syncing your private cloud workspace…');
  try{
   if(mode==='pull'){
-   const {data:row,error}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version').eq('user_id',cloudUser.id).maybeSingle();
-   if(error)throw error;
-   if(!row){setCloudStatus('No cloud copy yet. Your local workspace is ready to upload.');return true;}
-   data={...data,...(row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{})};
-   localStorage.setItem(KEY,JSON.stringify(data));
-   localStorage.setItem(REV_KEY,String(Date.parse(row.updated_at)||Date.now()));
-   setCloudStatus('Cloud workspace loaded · last saved '+new Date(row.updated_at).toLocaleString());
+   const row=await fetchCloudRow();
+   if(!row){setCloudStatus('No cloud copy exists yet. Your device copy is unchanged.');return false;}
+   data=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};
+   cloudRevision=Number(row.revision)||1;cloudUpdatedAt=row.updated_at;cloudConflict=false;
+   if(!saveLocalOnly())throw new Error('Cloud data loaded but could not be cached locally.');
+   localStorage.setItem(localRevisionKey(),String(Date.parse(row.updated_at)||Date.now()));
+   setCloudStatus('✓ Cloud copy loaded · revision '+cloudRevision+' · '+new Date(row.updated_at).toLocaleString());
    return true;
   }
   const payload=JSON.stringify(data);
-  const revision=Date.now();
-  if(new Blob([payload]).size>950000)throw new Error('Workspace is too large for cloud sync (limit is about 950 KB). Export a local backup and remove large items before syncing.');
-  const {error}=await cloudClient.from('configkit_super_studio_data').upsert({user_id:cloudUser.id,data,schema_version:2,updated_at:new Date(revision).toISOString()},{onConflict:'user_id'});
-  if(error)throw error;
-  localStorage.setItem(REV_KEY,String(revision));
-  setCloudStatus('✓ Private cloud sync complete · '+new Date().toLocaleTimeString());
+  if(new Blob([payload]).size>950000)throw new Error('Workspace exceeds the 950 KB safety limit. Export a backup and remove large items before syncing.');
+  const now=new Date().toISOString();
+  if(force){
+   const latest=await fetchCloudRow();
+   if(latest){
+    const {data:updated,error}=await cloudClient.from('configkit_super_studio_data').update({data,schema_version:2,updated_at:now,revision:Number(latest.revision)+1}).eq('user_id',cloudUser.id).eq('revision',latest.revision).select('revision,updated_at').maybeSingle();
+    if(error)throw error;
+    if(!updated){cloudConflict=true;const fresh=await fetchCloudRow();cloudRevision=Number(fresh?.revision)||null;cloudUpdatedAt=fresh?.updated_at||null;setCloudStatus('Another device changed the cloud copy during overwrite. Review again before retrying.');return false;}
+    cloudRevision=Number(updated.revision);cloudUpdatedAt=updated.updated_at;
+   }else{
+    const {data:inserted,error}=await cloudClient.from('configkit_super_studio_data').insert({user_id:cloudUser.id,data,schema_version:2,updated_at:now,revision:1}).select('revision,updated_at').maybeSingle();
+    if(error)throw error;
+    cloudRevision=Number(inserted.revision)||1;cloudUpdatedAt=inserted.updated_at;
+   }
+  }else if(cloudRevision===null){
+   const {data:inserted,error}=await cloudClient.from('configkit_super_studio_data').insert({user_id:cloudUser.id,data,schema_version:2,updated_at:now,revision:1}).select('revision,updated_at').maybeSingle();
+   if(error){
+    if(error.code==='23505'){const latest=await fetchCloudRow();cloudRevision=Number(latest?.revision)||null;cloudUpdatedAt=latest?.updated_at||null;cloudConflict=true;setCloudStatus('A cloud copy was created on another device. Your local copy is safe; choose which copy to keep.');return false;}
+    throw error;
+   }
+   cloudRevision=Number(inserted.revision)||1;cloudUpdatedAt=inserted.updated_at;
+  }else{
+   const {data:updated,error}=await cloudClient.from('configkit_super_studio_data').update({data,schema_version:2,updated_at:now,revision:cloudRevision+1}).eq('user_id',cloudUser.id).eq('revision',cloudRevision).select('revision,updated_at').maybeSingle();
+   if(error)throw error;
+   if(!updated){const latest=await fetchCloudRow();cloudRevision=Number(latest?.revision)||null;cloudUpdatedAt=latest?.updated_at||null;cloudConflict=true;setCloudStatus('A newer cloud revision exists. Your local copy is safe; choose Load cloud copy or Replace cloud copy.');return false;}
+   cloudRevision=Number(updated.revision);cloudUpdatedAt=updated.updated_at;
+  }
+  cloudConflict=false;localStorage.setItem(localRevisionKey(),String(Date.now()));
+  setCloudStatus('✓ Private cloud sync complete · revision '+cloudRevision+' · '+new Date().toLocaleTimeString());
   return true;
- }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy is still saved.');return false;}
+ }catch(e){setCloudStatus('Cloud sync paused: '+String(e?.message||e).slice(0,220)+' · Your local copy remains saved.');return false;}
  finally{cloudBusy=false;if(cloudPending){cloudPending=false;queueCloudSave();}}
+}
+async function activateCloudUser(user){
+ if(!user?.id)return;
+ cloudUser=user;activeStorageKey=KEY+'.user.'+user.id;data=readStorage(activeStorageKey);cloudRevision=null;cloudUpdatedAt=null;cloudConflict=false;
+ setCloudStatus('Signed in · checking your private workspace…');
+ const row=await fetchCloudRow();
+ if(row){
+  cloudRevision=Number(row.revision)||1;cloudUpdatedAt=row.updated_at;
+  const localAt=Number(localStorage.getItem(localRevisionKey())||0),remoteAt=Date.parse(row.updated_at)||0;
+  if(Object.keys(data).length&&localAt>remoteAt){setCloudStatus('This device has newer unsynced edits. Uploading with revision protection…');await syncCloud('push');}
+  else{data=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};saveLocalOnly();localStorage.setItem(localRevisionKey(),String(remoteAt||Date.now()));setCloudStatus('✓ Private cloud workspace loaded · revision '+cloudRevision+' · '+new Date(row.updated_at).toLocaleString());}
+ }else if(Object.keys(data).length){await syncCloud('push');}
+ else{setCloudStatus('✓ Private cloud sync ready. Guest data stays separate until you explicitly import it.');}
 }
 async function initCloudSync(){
  if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient){setCloudStatus('Cloud sync library unavailable. Local mode remains available.');return;}
  try{
   cloudClient=window.CONFIGKIT_AUTH.getClient();
-  const {data:authData,error}=await cloudClient.auth.getUser();
-  if(error)throw error;
-  cloudUser=authData?.user||null;
-  if(!cloudUser){cloudClient=null;setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
-  setCloudStatus('Signed in · checking your private cloud workspace…');
-  const {data:row,error:readError}=await cloudClient.from('configkit_super_studio_data').select('data,updated_at,schema_version').eq('user_id',cloudUser.id).maybeSingle();
-  if(readError)throw readError;
-  if(row){const localRevision=Number(localStorage.getItem(REV_KEY)||0),remoteRevision=Date.parse(row.updated_at)||0;const remoteData=row.data&&typeof row.data==='object'&&!Array.isArray(row.data)?row.data:{};if(localRevision>remoteRevision){await syncCloud('push');}else{const localKeys=Object.keys(data);data={...data,...remoteData};localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(REV_KEY,String(remoteRevision||Date.now()));const hasLocalOnly=localKeys.some(key=>!(key in remoteData));setCloudStatus('✓ Private cloud workspace loaded · '+new Date(row.updated_at).toLocaleString()+' · '+localKeys.length+' local sections checked.');if(hasLocalOnly)await syncCloud('push');}}
-  else if(Object.keys(data).length){await syncCloud('push');}
-  else setCloudStatus('✓ Private cloud sync ready. Your first save will be uploaded automatically.');
- }catch(e){cloudClient=null;cloudUser=null;setCloudStatus('Cloud connection unavailable: '+String(e?.message||e).slice(0,200)+' · Local mode remains available.');}
+  const {data:authData,error}=await cloudClient.auth.getUser();if(error)throw error;
+  if(!authData?.user){cloudClient=null;cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Guest mode: saved on this device. Sign in to enable private cloud sync.');return;}
+  await activateCloudUser(authData.user);
+  cloudClient.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT'){cloudUser=null;cloudRevision=null;cloudConflict=false;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Signed out · guest workspace active on this device.');}
+   else if(session?.user?.id&&session.user.id!==cloudUser?.id){setTimeout(()=>activateCloudUser(session.user).catch(e=>setCloudStatus('Could not switch workspace: '+String(e?.message||e).slice(0,180))),0);}
+  });
+ }catch(e){cloudClient=null;cloudUser=null;activeStorageKey=GUEST_KEY;data=readStorage(GUEST_KEY);setCloudStatus('Cloud connection unavailable: '+String(e?.message||e).slice(0,200)+' · Local mode remains available.');}
+}
+async function importGuestWorkspace(){
+ if(!cloudUser){setCloudStatus('Sign in first. Guest data remains on this device.');return;}
+ const guest=readStorage(GUEST_KEY);
+ if(!Object.keys(guest).length){setCloudStatus('There is no guest workspace data to import.');return;}
+ if(!confirm('Import the guest workspace from this browser into the currently signed-in account? This replaces that account current Super Studio workspace.'))return;
+ data=guest;saveLocalOnly();localStorage.setItem(localRevisionKey(),String(Date.now()));await syncCloud('push',true);
+}
+function applyAppearance(){
+ const theme=data.theme||'system',dark=theme==='dark'||(theme==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+ document.documentElement.style.colorScheme=dark?'dark':'light';document.body.style.background=dark?'#111827':'var(--bg)';document.body.style.color=dark?'#f8fafc':'var(--ink)';
+ const gap=data.layout==='compact'?'7px':data.layout==='spacious'?'20px':'12px';const catalog=document.getElementById('catalog');if(catalog)catalog.style.gap=gap;
 }
 const groups=[
 {name:'Backup Center',icon:'🛟',desc:'Protect and move this studio’s own local data.',tools:[
