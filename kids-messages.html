@@ -68,6 +68,8 @@
  if(!childId||!/^[0-9a-f-]{36}$/i.test(childId)){say('Open this page from your Family Dashboard so the correct child profile is selected.',true);return;}
  const parent=typeof config.getClient==='function'?config.getClient(): (typeof config.createClient==='function'?config.createClient():window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
  const child=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{storageKey:'configkit-kid-'+childId,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ // Share this exact child client with the screen-time monitor; a second client using the same storage key can disrupt session restoration.
+ window.CONFIGKIT_KIDS_SESSION_CLIENT=child;
  let profile=null,selected=null,friends=[],adultContacts=[],selectedAdult=null,adultConversationId=null,chatMessageChannel=null,callChannel=null,callChannelReady=false,peer=null,localStream=null,remoteStream=null,queuedIce=[];
  async function childStatus(){
    const {data,error}=await child.functions.invoke('kids-messaging',{body:{action:'child_status'}});
