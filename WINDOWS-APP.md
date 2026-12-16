@@ -1,5 +1,7 @@
 # ConfigKit for Windows
 
+**Current package version:** 1.0.5 (build/release in progress; check the official Releases page for installer availability).
+
 ConfigKit for Windows is an Electron desktop shell for the existing hosted ConfigKit website.
 
 ## What it does
@@ -21,7 +23,7 @@ An internet connection is required. This first version is a desktop wrapper, not
 5. Open the completed run and download **ConfigKit-Windows-Installer** from Artifacts.
 6. Extract the artifact ZIP and run the `ConfigKit-Setup-...`.exe installer.
 
-Workflow artifacts are retained for 30 days. To publish a persistent versioned download, push a version tag such as `v1.0.0`; the workflow will attach the installer to a GitHub Release.
+Workflow artifacts are retained for 30 days. To publish a persistent versioned download, push a version tag such as `v1.0.5`; the workflow will attach the installer to a GitHub Release.
 
 ## Build locally
 
