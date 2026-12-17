@@ -417,6 +417,7 @@ These guides describe ConfigKit's shared platform capabilities and how to work w
 The README and these guides describe the current implementation at a high level. A feature's presence in a guide does not override its in-app permissions, approval requirements or backend access policies.
 
 ### Community and contribution guides
+- [Maintainer guide](MAINTAINERS.md) — issue triage, pull-request reviews, releases, and community standards.
 
 - [Contributing to ConfigKit](CONTRIBUTING.md)
 - [Report a bug](https://github.com/Huynhw19/Huynhw19.github.io/issues/new?template=bug_report.md)
