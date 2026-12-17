@@ -416,6 +416,37 @@ These guides describe ConfigKit's shared platform capabilities and how to work w
 
 The README and these guides describe the current implementation at a high level. A feature's presence in a guide does not override its in-app permissions, approval requirements or backend access policies.
 
+## 🌱 Open-source maintainers
+
+ConfigKit is maintained as an open-source project under the [MIT License](LICENSE). The repository welcomes thoughtful contributions that improve reliability, accessibility, documentation, security and the experience for users.
+
+### Maintainer responsibilities
+
+- Keep project documentation accurate and distinguish released features from planned work.
+- Review issues and pull requests respectfully; explain decisions and request changes when needed.
+- Test changes that affect authentication, private data, permissions, storage or account workflows.
+- Protect users' privacy. Never publish personal data, credentials, access tokens, recovery codes or private configuration.
+- Keep dependencies and deployment workflows understandable, and document setup or migration requirements.
+- Credit contributors and preserve the project's license and notices.
+
+### Contributing to ConfigKit
+
+1. Read the relevant feature guide and existing implementation before changing code.
+2. Open an issue to describe a bug or propose a substantial change.
+3. Keep pull requests focused, explain the user impact, and include testing or verification notes.
+4. Update documentation when behaviour, configuration, permissions or limitations change.
+5. Do not add secrets, private user data, generated credentials or production configuration to commits.
+
+### GitHub Copilot Pro for open-source maintainers
+
+GitHub may provide complimentary Copilot Pro access to maintainers of popular open-source repositories. **Having a public repository, maintaining ConfigKit, or adding this section to the README does not automatically qualify an account.** GitHub determines eligibility and reevaluates it periodically; eligibility is not guaranteed.
+
+Check the official [GitHub instructions for free Copilot Pro access as an open-source maintainer](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-teachers-and-os-maintainers). If GitHub marks your account as eligible, follow the activation steps shown in your [Copilot settings](https://github.com/settings/copilot).
+
+Please grow ConfigKit through genuine users, useful contributions, transparent releases and responsible maintenance—not artificial stars, spam or misleading activity.
+
+---
+
 ## 🤝 Contributing
 
 Contributions and careful bug reports are welcome.
