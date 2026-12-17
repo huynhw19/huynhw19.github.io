@@ -383,6 +383,7 @@ A code review or syntax check is not the same as a full live-device or multi-acc
 | [COMMUNITY-WIKI.md](COMMUNITY-WIKI.md) | Community Wiki publishing and moderation |
 | [KIDS-MESSAGES.md](KIDS-MESSAGES.md) | Parent-supervised messaging |
 | [docs/README.md](docs/README.md) | Documentation index and contribution standards |
+| [RELEASES.md](RELEASES.md) | Published release history, version notes and release checklist |
 | [docs/KIDS-ZONE.md](docs/KIDS-ZONE.md) | Kids Zone catalogue notes and Two-Player Star Challenge |
 | [docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md](docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md) | Unified workspace direction |
 | [docs/KIDS-REWARDS.md](docs/KIDS-REWARDS.md) | Family rewards, points and child redemption |
