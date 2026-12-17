@@ -416,6 +416,14 @@ These guides describe ConfigKit's shared platform capabilities and how to work w
 
 The README and these guides describe the current implementation at a high level. A feature's presence in a guide does not override its in-app permissions, approval requirements or backend access policies.
 
+### Community and contribution guides
+
+- [Contributing to ConfigKit](CONTRIBUTING.md)
+- [Report a bug](https://github.com/Huynhw19/Huynhw19.github.io/issues/new?template=bug_report.md)
+- [Suggest a feature](https://github.com/Huynhw19/Huynhw19.github.io/issues/new?template=feature_request.md)
+- [Pull request checklist](.github/PULL_REQUEST_TEMPLATE.md)
+- [Security policy](SECURITY.md)
+
 ## 🌱 Open-source maintainers
 
 ConfigKit is maintained as an open-source project under the [MIT License](LICENSE). The repository welcomes thoughtful contributions that improve reliability, accessibility, documentation, security and the experience for users.
