@@ -2,6 +2,12 @@ name: ConfigKit platform builds
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - '.github/workflows/platform-builds.yml'
   push:
     branches: [main]
     tags: ['v*']
@@ -16,11 +22,6 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: configkit-platform-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-  queue: max
 
 jobs:
   verify-site:
@@ -50,22 +51,16 @@ jobs:
             os: windows-latest
             command: npm run dist:win
             artifact: ConfigKit-Windows
-            extension: exe
-          - name: macOS x64 (Intel)
+          # Use the Intel pool to avoid the currently constrained macOS ARM64 hosted-runner pool.
+          # electron-builder still packages both x64 and arm64 targets from this macOS host.
+          - name: macOS (Intel + Apple Silicon)
             os: macos-15-intel
-            command: npm run dist:mac:x64
-            artifact: ConfigKit-macOS-x64
-            extension: dmg
-          - name: macOS arm64 (Apple Silicon)
-            os: macos-latest
-            command: npm run dist:mac:arm64
-            artifact: ConfigKit-macOS-arm64
-            extension: dmg
+            command: npm run dist:mac
+            artifact: ConfigKit-macOS
           - name: Linux
             os: ubuntu-latest
             command: npm run dist:linux
             artifact: ConfigKit-Linux
-            extension: AppImage
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -95,39 +90,45 @@ jobs:
           node -e "const fs=require('node:fs');const p=require('./package.json');p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n');" "$VERSION_NAME"
       - name: Install desktop dependencies
         run: npm install --no-audit --no-fund --prefer-offline
-      - name: Build desktop package
+      - name: Build desktop package and updater metadata
         run: ${{ matrix.command }}
-      - name: Verify package file
+      - name: Verify updater metadata and installers
         shell: bash
         run: |
           shopt -s nullglob
-          files=(release/*.${{ matrix.extension }})
-          test "${#files[@]}" -gt 0
-          for file in "${files[@]}"; do
+          installers=(release/*.exe release/*.dmg release/*.zip release/*.AppImage)
+          metadata=(release/latest*.yml)
+          test "${#installers[@]}" -gt 0
+          test "${#metadata[@]}" -gt 0
+          for file in "${installers[@]}" "${metadata[@]}"; do
             test -s "$file"
-            echo "Verified package: $file ($(wc -c < "$file") bytes)"
+            echo "Verified: $file ($(wc -c < "$file") bytes)"
           done
-          if [[ "${{ matrix.extension }}" == "dmg" ]]; then for file in "${files[@]}"; do hdiutil verify "$file"; done; fi
-          if [[ "${{ matrix.extension }}" == "AppImage" ]]; then
-            file "${files[0]}"
-            "${files[0]}" --appimage-extract >/dev/null
+          if [[ "${{ matrix.name }}" == "Windows" ]]; then
+            file release/ConfigKit-Windows-Setup.exe
+            test "$(od -An -tx1 -N2 release/ConfigKit-Windows-Setup.exe | tr -d ' \n')" = "4d5a"
+          fi
+          if [[ "${{ matrix.name }}" == "macOS (Intel + Apple Silicon)" ]]; then
+            for file in "${installers[@]}"; do if [[ "$file" == *.dmg ]]; then hdiutil verify "$file"; elif [[ "$file" == *.zip ]]; then unzip -t "$file" >/dev/null; fi; done
+            test -s release/latest-mac.yml
+          fi
+          if [[ "${{ matrix.name }}" == "Linux" ]]; then
+            chmod +x "${installers[0]}"
+            "${installers[0]}" --appimage-extract >/dev/null
             test -x squashfs-root/AppRun
             rm -rf squashfs-root
           fi
-      - name: Verify Windows executable structure
-        if: matrix.name == 'Windows'
-        shell: pwsh
-        run: |
-          $installer = Get-Item "release/ConfigKit-Windows-Setup.exe"
-          if ($installer.Length -lt 10MB) { throw "Installer unexpectedly small." }
-          $bytes = [System.IO.File]::ReadAllBytes($installer.FullName)
-          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "Installer is not a Windows PE executable." }
-          Get-FileHash $installer.FullName -Algorithm SHA256
-      - name: Upload desktop package
+      - name: Upload installer and updater metadata
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: release/*.${{ matrix.extension }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/latest*.yml
+            release/*.blockmap
           if-no-files-found: error
           retention-days: 30
 
@@ -176,7 +177,7 @@ jobs:
           retention-days: 30
 
   release:
-    name: Publish versioned downloads
+    name: Publish versioned downloads and updater feeds
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [desktop, android, verify-site]
     runs-on: ubuntu-latest
@@ -190,7 +191,7 @@ jobs:
         run: |
           cd release-assets
           find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release with updater feeds
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*

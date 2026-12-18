@@ -8,16 +8,19 @@
     "start": "electron .",
     "build:icons": "node desktop/create-icons.cjs",
     "dist:win": "npm run build:icons && electron-builder --win nsis --x64 --publish never",
-    "dist:mac": "npm run build:icons && electron-builder --mac dmg --x64 --arm64 --publish never",
+    "dist:mac": "npm run build:icons && electron-builder --mac dmg zip --x64 --arm64 --publish never",
     "dist:linux": "npm run build:icons && electron-builder --linux AppImage --x64 --publish never",
-    "dist:mac:x64": "npm run build:icons && electron-builder --mac dmg --x64 --publish never",
-    "dist:mac:arm64": "npm run build:icons && electron-builder --mac dmg --arm64 --publish never"
+    "dist:mac:x64": "npm run build:icons && electron-builder --mac dmg zip --x64 --publish never",
+    "dist:mac:arm64": "npm run build:icons && electron-builder --mac dmg zip --arm64 --publish never"
   },
   "devDependencies": {
     "electron": "39.2.7",
     "electron-builder": "26.0.12",
     "sharp": "0.34.5",
     "png-to-ico": "2.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
   },
   "build": {
     "appId": "com.configkit.desktop",
@@ -32,6 +35,14 @@
       "package.json",
       "build/icon.png",
       "android/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Huynhw19",
+        "repo": "Huynhw19.github.io",
+        "releaseType": "release"
+      }
     ],
     "win": {
       "target": [
@@ -60,6 +71,13 @@
       "target": [
         {
           "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
           "arch": [
             "x64",
             "arm64"
