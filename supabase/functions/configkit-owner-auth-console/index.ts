@@ -410,6 +410,85 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, checked_at: new Date().toISOString(), checks, project: project ? { name: project.name, ref: project.ref, region: project.region, status: project.status } : null, database: dbMetrics });
     }
 
+    if (action.startsWith("storage_") && !["storage_buckets","storage_files","storage_policies","storage_policy_delete"].includes(action)) {
+      const bucketId = String(input?.bucket_id || "").trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bucketId)) return reply(400, { error: "Invalid Storage bucket ID." });
+      const validPath = (value: unknown) => {
+        const path = String(value || "").trim();
+        return path && path.length <= 1024 && !path.startsWith("/") && !path.split("/").some((part) => !part || part === "." || part === "..") && !/[\\\\\\u0000-\\u001f]/.test(path);
+      };
+      if (action === "storage_create_bucket") {
+        const name = String(input?.name || bucketId).trim().slice(0, 100);
+        const publicBucket = input?.public === true;
+        const rawLimit = input?.file_size_limit;
+        const fileSizeLimit = rawLimit === "" || rawLimit == null ? undefined : Number(rawLimit);
+        if (fileSizeLimit !== undefined && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
+        const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : undefined;
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => v.length > 120 || !/^[A-Za-z0-9.+*-]+\\/[A-Za-z0-9.+*-]+$/.test(v)))) return reply(400, { error: "One or more MIME types are invalid." });
+        const { data, error } = await admin.storage.createBucket(bucketId, { public: publicBucket, ...(fileSizeLimit ? { fileSizeLimit } : {}), ...(allowedMimeTypes?.length ? { allowedMimeTypes } : {}) });
+        if (error) throw error;
+        return reply(200, { success: true, bucket: { id: data.name || bucketId, name: data.name || name } });
+      }
+      if (action === "storage_update_bucket") {
+        const rawLimit = input?.file_size_limit;
+        const fileSizeLimit = rawLimit === "" || rawLimit == null ? null : Number(rawLimit);
+        if (fileSizeLimit !== null && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
+        const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : null;
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => v.length > 120 || !/^[A-Za-z0-9.+*-]+\\/[A-Za-z0-9.+*-]+$/.test(v)))) return reply(400, { error: "One or more MIME types are invalid." });
+        const { data, error } = await admin.storage.updateBucket(bucketId, { public: input?.public === true, fileSizeLimit, allowedMimeTypes });
+        if (error) throw error;
+        return reply(200, { success: true, bucket: { id: data.name || bucketId } });
+      }
+      if (action === "storage_delete_bucket") {
+        if (String(input?.confirm_bucket_id || "") !== bucketId) return reply(400, { error: "Bucket confirmation did not match. No bucket was deleted." });
+        const { error } = await admin.storage.deleteBucket(bucketId);
+        if (error) throw error;
+        return reply(200, { success: true, deleted: true, bucket_id: bucketId });
+      }
+      if (action === "storage_upload") {
+        const path = String(input?.path || "").trim();
+        const encoded = String(input?.file_base64 || "");
+        const contentType = String(input?.content_type || "application/octet-stream").slice(0, 150);
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        if (!encoded || encoded.length > 14000000) return reply(413, { error: "Upload must be a non-empty file no larger than 10 MB." });
+        let binary: string;
+        try { binary = atob(encoded); } catch { return reply(400, { error: "Upload data is not valid base64." }); }
+        if (binary.length > 10 * 1024 * 1024) return reply(413, { error: "Upload must be no larger than 10 MB." });
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const { data, error } = await admin.storage.from(bucketId).upload(path, bytes, { contentType, upsert: false });
+        if (error) throw error;
+        return reply(200, { success: true, path: data.path, id: data.id || null });
+      }
+      if (action === "storage_download") {
+        const path = String(input?.path || "").trim();
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        const { data, error } = await admin.storage.from(bucketId).download(path);
+        if (error) throw error;
+        const bytes = new Uint8Array(await data.arrayBuffer());
+        if (bytes.byteLength > 10 * 1024 * 1024) return reply(413, { error: "Downloads through this console are limited to 10 MB." });
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        return reply(200, { success: true, file_base64: btoa(binary), content_type: data.type || "application/octet-stream" });
+      }
+      if (action === "storage_move_file") {
+        const path = String(input?.path || "").trim();
+        const destination = String(input?.destination_path || "").trim();
+        if (!validPath(path) || !validPath(destination) || path === destination) return reply(400, { error: "Source and destination must be valid, different object paths." });
+        const { data, error } = await admin.storage.from(bucketId).move(path, destination);
+        if (error) throw error;
+        return reply(200, { success: true, path: data?.path || destination });
+      }
+      if (action === "storage_delete_file") {
+        const path = String(input?.path || "").trim();
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        if (String(input?.confirm_path || "") !== path) return reply(400, { error: "Object path confirmation did not match. No file was deleted." });
+        const { data, error } = await admin.storage.from(bucketId).remove([path]);
+        if (error) throw error;
+        return reply(200, { success: true, deleted: true, path, removed: (data || []).length });
+      }
+    }
+
     if (action === "storage_buckets") {
       const { data, error } = await admin.storage.listBuckets();
       if (error) throw error;
