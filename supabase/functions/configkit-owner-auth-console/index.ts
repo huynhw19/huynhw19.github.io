@@ -362,6 +362,88 @@ Deno.serve(async (req: Request) => {
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
 
+    const authHookTypes = ["before_user_created","after_user_created","custom_access_token","send_email","send_sms","mfa_verification_attempt","password_verification_attempt"];
+    const authHookField = (type: string, field: string) => "hook_" + type + "_" + field;
+    if (action === "auth_hooks" || action === "save_auth_hook" || action === "delete_auth_hook") {
+      const config = await managementRequest(pat, "config/auth");
+      if (action === "auth_hooks") {
+        const hooks = authHookTypes.map((type) => ({
+          type,
+          enabled: config[authHookField(type, "enabled")] === true,
+          uri: String(config[authHookField(type, "uri")] || ""),
+          secret_configured: !!String(config[authHookField(type, "secrets")] || "").trim()
+        }));
+        return reply(200, { success: true, hooks });
+      }
+      const type = String(input?.hook_type || "");
+      if (!authHookTypes.includes(type)) return reply(400, { error: "Unsupported Auth Hook type." });
+      const prefix = "hook_" + type + "_";
+      if (action === "delete_auth_hook") {
+        await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({
+          [prefix + "enabled"]: false, [prefix + "uri"]: "", [prefix + "secrets"]: ""
+        }) });
+        return reply(200, { success: true, type, enabled: false });
+      }
+      const enabled = input?.enabled === true;
+      const uri = String(input?.uri || "").trim();
+      if (enabled) {
+        let parsed: URL;
+        try { parsed = new URL(uri); } catch { return reply(400, { error: "Enter a valid HTTPS or pg-functions hook URI." }); }
+        if (parsed.protocol !== "https:" && !uri.startsWith("pg-functions://")) return reply(400, { error: "Auth Hook endpoints must use HTTPS or the pg-functions:// scheme." });
+        if (uri.length > 2048) return reply(400, { error: "Auth Hook URI is too long." });
+        if (parsed.protocol === "https:" && (parsed.username || parsed.password || parsed.hash)) return reply(400, { error: "Hook URI cannot contain credentials or a URL fragment." });
+        const secret = String(config[authHookField(type, "secrets")] || "").trim();
+        if (parsed.protocol === "https:" && !secret) return reply(409, { error: "This HTTP Auth Hook has no signing secret configured. Configure a Standard Webhooks signing secret in Supabase before enabling it." });
+      }
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({
+        [prefix + "enabled"]: enabled, [prefix + "uri"]: uri
+      }) });
+      return reply(200, { success: true, type, enabled });
+    }
+
+    const authSettingsBaseline: Record<string, unknown> = {
+      site_url: SITE_ORIGIN, jwt_exp: 3600, disable_signup: false,
+      mailer_autoconfirm: false, mailer_allow_unverified_email_sign_ins: false
+    };
+    const authSettingKeys = Object.keys(authSettingsBaseline);
+    if (action === "project_auth_settings") {
+      const config = await managementRequest(pat, "config/auth");
+      const settings: Record<string, unknown> = {};
+      for (const key of authSettingKeys) settings[key] = config[key] ?? authSettingsBaseline[key];
+      return reply(200, { success: true, settings });
+    }
+    if (action === "update_project_auth_settings") {
+      const settings = input?.settings;
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) return reply(400, { error: "Auth settings must be an object." });
+      const patch: Record<string, unknown> = {};
+      if (typeof settings.site_url !== "string") return reply(400, { error: "Site URL must be text." });
+      try {
+        const site = new URL(settings.site_url);
+        if (site.protocol !== "https:" || site.origin !== settings.site_url.replace(/\\/$/, "") || site.username || site.password) throw new Error();
+        patch.site_url = site.origin;
+      } catch { return reply(400, { error: "Site URL must be a valid HTTPS origin without a path, query, or credentials." }); }
+      if (!Number.isInteger(settings.jwt_exp) || settings.jwt_exp < 300 || settings.jwt_exp > 604800) return reply(400, { error: "JWT expiry must be between 300 and 604800 seconds." });
+      patch.jwt_exp = settings.jwt_exp;
+      for (const key of ["disable_signup","mailer_autoconfirm","mailer_allow_unverified_email_sign_ins"]) {
+        if (typeof settings[key] !== "boolean") return reply(400, { error: "Invalid boolean Auth setting: " + key });
+        patch[key] = settings[key];
+      }
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
+      const verified = await managementRequest(pat, "config/auth");
+      const mismatches = Object.keys(patch).filter((key) => verified[key] !== patch[key]);
+      if (mismatches.length) return reply(502, { success: false, error: "Supabase did not confirm all Auth settings.", mismatches });
+      return reply(200, { success: true, settings: patch });
+    }
+    if (action === "reset_project_auth_setting") {
+      const key = String(input?.key || "");
+      if (!authSettingKeys.includes(key)) return reply(400, { error: "Unsupported Auth setting reset key." });
+      const value = authSettingsBaseline[key];
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({ [key]: value }) });
+      const verified = await managementRequest(pat, "config/auth");
+      if (verified[key] !== value) return reply(502, { success: false, error: "Supabase did not confirm the reset value.", key });
+      return reply(200, { success: true, key, value });
+    }
+
     if (action === "project_health") {
       const readOnlyRows = async (query: string) => {
         const result = await managementRequest(pat, "database/query/read-only", {
@@ -820,7 +902,7 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, name });
     }
 
-    const knownButUnavailable = new Set(["auth_hooks","database_restore_pitr","delete_auth_hook","project_auth_settings","reset_project_auth_setting","save_auth_hook","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete","update_project_auth_settings"]);
+    const knownButUnavailable = new Set(["database_restore_pitr","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete"]);
     if (knownButUnavailable.has(action)) {
       return reply(501, { success: false, error: "This Supabase Control operation is not implemented by the deployed Edge Function yet. No change was made.", action, supported: false });
     }
