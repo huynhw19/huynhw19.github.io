@@ -419,7 +419,7 @@ Deno.serve(async (req: Request) => {
       if (typeof settings.site_url !== "string") return reply(400, { error: "Site URL must be text." });
       try {
         const site = new URL(settings.site_url);
-        if (site.protocol !== "https:" || site.origin !== settings.site_url.replace(/\\/$/, "") || site.username || site.password) throw new Error();
+        if (site.protocol !== "https:" || (settings.site_url !== site.origin && settings.site_url !== site.origin + "/") || site.username || site.password) throw new Error();
         patch.site_url = site.origin;
       } catch { return reply(400, { error: "Site URL must be a valid HTTPS origin without a path, query, or credentials." }); }
       if (!Number.isInteger(settings.jwt_exp) || settings.jwt_exp < 300 || settings.jwt_exp > 604800) return reply(400, { error: "JWT expiry must be between 300 and 604800 seconds." });
