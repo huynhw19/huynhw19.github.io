@@ -820,7 +820,7 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, name });
     }
 
-    const knownButUnavailable = new Set(["auth_hooks","database_restore_pitr","delete_auth_hook","project_auth_settings","reset_project_auth_setting","save_auth_hook","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_create_bucket","storage_delete_bucket","storage_delete_file","storage_download","storage_move_file","storage_policy_delete","storage_update_bucket","storage_upload","update_project_auth_settings"]);
+    const knownButUnavailable = new Set(["auth_hooks","database_restore_pitr","delete_auth_hook","project_auth_settings","reset_project_auth_setting","save_auth_hook","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete","update_project_auth_settings"]);
     if (knownButUnavailable.has(action)) {
       return reply(501, { success: false, error: "This Supabase Control operation is not implemented by the deployed Edge Function yet. No change was made.", action, supported: false });
     }
