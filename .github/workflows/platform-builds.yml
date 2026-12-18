@@ -2,6 +2,12 @@ name: ConfigKit platform builds
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - '.github/workflows/platform-builds.yml'
   push:
     branches: [main]
     tags: ['v*']
@@ -101,6 +107,13 @@ jobs:
             test -s "$file"
             echo "Verified: $file ($(wc -c < "$file") bytes)"
           done
+          if [[ "${{ matrix.name }}" == "Windows" ]]; then
+            file release/ConfigKit-Windows-Setup.exe
+            test "$(od -An -tx1 -N2 release/ConfigKit-Windows-Setup.exe | tr -d ' \n')" = "4d5a"
+          fi
+          if [[ "${{ matrix.name }}" == "macOS (Intel + Apple Silicon)" ]]; then
+            for file in "${installers[@]}"; do hdiutil verify "$file"; done
+          fi
           if [[ "${{ matrix.name }}" == "Linux" ]]; then
             chmod +x "${installers[0]}"
             "${installers[0]}" --appimage-extract >/dev/null
