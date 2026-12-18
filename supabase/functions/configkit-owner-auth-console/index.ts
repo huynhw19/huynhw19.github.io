@@ -934,7 +934,7 @@ Deno.serve(async (req: Request) => {
     if (action === "secret_test_api") {
       const name = String(input?.name || "").trim();
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
-      return reply(200, { success: false, supported: false, message: "There is no safe universal API test for an arbitrary secret. Use the service-specific connection test where that integration is configured; this button will not send your secret to an unknown endpoint." });
+      return reply(200, { success: true, supported: false, message: "There is no safe universal API test for an arbitrary secret. Use the service-specific connection test where that integration is configured; this button will not send your secret to an unknown endpoint." });
     }
 
     if (action === "database_restore_pitr") {
@@ -963,6 +963,7 @@ Deno.serve(async (req: Request) => {
       if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(schema) || !/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(table) || protectedSchemas.has(schema.toLowerCase())) return reply(400, { error: "This schema or table name is not editable through ConfigKit." });
       const exists = await runReadSql("SELECT c.relrowsecurity, c.relforcerowsecurity FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=" + "'" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "' AND c.relkind IN ('r','p')");
       if (!exists.length) return reply(404, { error: "Table not found or not an ordinary/partitioned table." });
+      if (action === "security_rls_force" && exists[0]?.relrowsecurity !== true) return reply(409, { error: "Enable RLS before forcing it. No change was made." });
       const statement = action === "security_rls_enable" ? "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " ENABLE ROW LEVEL SECURITY" : "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " FORCE ROW LEVEL SECURITY";
       await runWriteSql(statement);
       const verified = await runReadSql("SELECT c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "'");
