@@ -489,7 +489,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 
   const esc=value=>String(value??"");
   const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=esc(text);if(className)el.className=className;return el;};
-  const unavailableControlActions=new Set(["auth_hooks","database_restore_pitr","delete_auth_hook","project_auth_settings","reset_project_auth_setting","save_auth_hook","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete","update_project_auth_settings"]);
+  const unavailableControlActions=new Set(["database_restore_pitr","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete"]);
   async function call(action,extra={}) {
     if(unavailableControlActions.has(action))throw new Error("This control is temporarily unavailable: its Edge Function handler has not been deployed yet. No request or live change was made.");
     const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
