@@ -415,7 +415,7 @@ Deno.serve(async (req: Request) => {
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bucketId)) return reply(400, { error: "Invalid Storage bucket ID." });
       const validPath = (value: unknown) => {
         const path = String(value || "").trim();
-        return path && path.length <= 1024 && !path.startsWith("/") && !path.includes("\\\\") && !path.split("/").some((part) => !part || part === "." || part === "..") && !/[\\u0000-\\u001f]/.test(path);
+        return path && path.length <= 1024 && !path.startsWith("/") && !path.includes("\\") && !path.split("/").some((part) => !part || part === "." || part === "..") && ![...path].some((character) => character.charCodeAt(0) < 32);
       };
       if (action === "storage_create_bucket") {
         const name = String(input?.name || bucketId).trim().slice(0, 100);
