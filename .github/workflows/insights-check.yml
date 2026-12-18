@@ -1,0 +1,41 @@
+name: ConfigKit Insights checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "insights.html"
+      - ".github/workflows/insights-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Insights script syntax and summary/export wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('insights.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(source => source.trim());
+          if (!scripts.length) throw new Error('ConfigKit Insights scripts are missing.');
+          for (const source of scripts) new Function(source);
+          const source = scripts.join('\\n');
+          if (/income\\s*:\\s*income\\b/.test(source) || /expenses\\s*:\\s*expenses\\b/.test(source)) {
+            throw new Error('Insights summary still references undefined income/expenses variables.');
+          }
+          if (!source.includes('Object.fromEntries(Object.entries(totals)')) {
+            throw new Error('Insights summary does not derive currency totals from loaded transactions.');
+          }
+          if (!source.includes("Object.entries(s.income||{})") || !source.includes("Object.entries(s.expenses||{})")) {
+            throw new Error('CSV export is not wired to the currency-aware summary.');
+          }
+          console.log('PASS: ConfigKit Insights scripts parse; summary and CSV use defined currency totals.');
+          NODE
