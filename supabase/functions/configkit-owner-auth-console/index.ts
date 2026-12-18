@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
+// Owner-only control plane; keep the signed-in owner check and JWT verification enabled.
 const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
 const PROJECT_REF = "gwhqnqzzlgslwgijkkpt";
 const SITE_ORIGIN = "https://huynhw19.github.io";
