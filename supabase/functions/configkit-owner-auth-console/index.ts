@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
+// Owner-only control plane; keep the signed-in owner check and JWT verification enabled.
 const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
 const PROJECT_REF = "gwhqnqzzlgslwgijkkpt";
 const SITE_ORIGIN = "https://huynhw19.github.io";
@@ -362,6 +363,88 @@ Deno.serve(async (req: Request) => {
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
 
+    const authHookTypes = ["before_user_created","after_user_created","custom_access_token","send_email","send_sms","mfa_verification_attempt","password_verification_attempt"];
+    const authHookField = (type: string, field: string) => "hook_" + type + "_" + field;
+    if (action === "auth_hooks" || action === "save_auth_hook" || action === "delete_auth_hook") {
+      const config = await managementRequest(pat, "config/auth");
+      if (action === "auth_hooks") {
+        const hooks = authHookTypes.map((type) => ({
+          type,
+          enabled: config[authHookField(type, "enabled")] === true,
+          uri: String(config[authHookField(type, "uri")] || ""),
+          secret_configured: !!String(config[authHookField(type, "secrets")] || "").trim()
+        }));
+        return reply(200, { success: true, hooks });
+      }
+      const type = String(input?.hook_type || "");
+      if (!authHookTypes.includes(type)) return reply(400, { error: "Unsupported Auth Hook type." });
+      const prefix = "hook_" + type + "_";
+      if (action === "delete_auth_hook") {
+        await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({
+          [prefix + "enabled"]: false, [prefix + "uri"]: "", [prefix + "secrets"]: ""
+        }) });
+        return reply(200, { success: true, type, enabled: false });
+      }
+      const enabled = input?.enabled === true;
+      const uri = String(input?.uri || "").trim();
+      if (enabled) {
+        let parsed: URL;
+        try { parsed = new URL(uri); } catch { return reply(400, { error: "Enter a valid HTTPS or pg-functions hook URI." }); }
+        if (parsed.protocol !== "https:" && !uri.startsWith("pg-functions://")) return reply(400, { error: "Auth Hook endpoints must use HTTPS or the pg-functions:// scheme." });
+        if (uri.length > 2048) return reply(400, { error: "Auth Hook URI is too long." });
+        if (parsed.protocol === "https:" && (parsed.username || parsed.password || parsed.hash)) return reply(400, { error: "Hook URI cannot contain credentials or a URL fragment." });
+        const secret = String(config[authHookField(type, "secrets")] || "").trim();
+        if (parsed.protocol === "https:" && !secret) return reply(409, { error: "This HTTP Auth Hook has no signing secret configured. Configure a Standard Webhooks signing secret in Supabase before enabling it." });
+      }
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({
+        [prefix + "enabled"]: enabled, [prefix + "uri"]: uri
+      }) });
+      return reply(200, { success: true, type, enabled });
+    }
+
+    const authSettingsBaseline: Record<string, unknown> = {
+      site_url: SITE_ORIGIN, jwt_exp: 3600, disable_signup: false,
+      mailer_autoconfirm: false, mailer_allow_unverified_email_sign_ins: false
+    };
+    const authSettingKeys = Object.keys(authSettingsBaseline);
+    if (action === "project_auth_settings") {
+      const config = await managementRequest(pat, "config/auth");
+      const settings: Record<string, unknown> = {};
+      for (const key of authSettingKeys) settings[key] = config[key] ?? authSettingsBaseline[key];
+      return reply(200, { success: true, settings });
+    }
+    if (action === "update_project_auth_settings") {
+      const settings = input?.settings;
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) return reply(400, { error: "Auth settings must be an object." });
+      const patch: Record<string, unknown> = {};
+      if (typeof settings.site_url !== "string") return reply(400, { error: "Site URL must be text." });
+      try {
+        const site = new URL(settings.site_url);
+        if (site.protocol !== "https:" || (settings.site_url !== site.origin && settings.site_url !== site.origin + "/") || site.username || site.password) throw new Error();
+        patch.site_url = site.origin;
+      } catch { return reply(400, { error: "Site URL must be a valid HTTPS origin without a path, query, or credentials." }); }
+      if (!Number.isInteger(settings.jwt_exp) || settings.jwt_exp < 300 || settings.jwt_exp > 604800) return reply(400, { error: "JWT expiry must be between 300 and 604800 seconds." });
+      patch.jwt_exp = settings.jwt_exp;
+      for (const key of ["disable_signup","mailer_autoconfirm","mailer_allow_unverified_email_sign_ins"]) {
+        if (typeof settings[key] !== "boolean") return reply(400, { error: "Invalid boolean Auth setting: " + key });
+        patch[key] = settings[key];
+      }
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
+      const verified = await managementRequest(pat, "config/auth");
+      const mismatches = Object.keys(patch).filter((key) => verified[key] !== patch[key]);
+      if (mismatches.length) return reply(502, { success: false, error: "Supabase did not confirm all Auth settings.", mismatches });
+      return reply(200, { success: true, settings: patch });
+    }
+    if (action === "reset_project_auth_setting") {
+      const key = String(input?.key || "");
+      if (!authSettingKeys.includes(key)) return reply(400, { error: "Unsupported Auth setting reset key." });
+      const value = authSettingsBaseline[key];
+      await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify({ [key]: value }) });
+      const verified = await managementRequest(pat, "config/auth");
+      if (verified[key] !== value) return reply(502, { success: false, error: "Supabase did not confirm the reset value.", key });
+      return reply(200, { success: true, key, value });
+    }
+
     if (action === "project_health") {
       const readOnlyRows = async (query: string) => {
         const result = await managementRequest(pat, "database/query/read-only", {
@@ -408,6 +491,85 @@ Deno.serve(async (req: Request) => {
       if (logsResult.status === "fulfilled") checks.push({ key: "errors", label: "Recent errors", status: errorCount > 0 ? "warning" : "healthy", detail: errorCount + " matching log entries in the last 24 hours" });
       else addFailure("errors", "Recent errors", logsResult);
       return reply(200, { success: true, checked_at: new Date().toISOString(), checks, project: project ? { name: project.name, ref: project.ref, region: project.region, status: project.status } : null, database: dbMetrics });
+    }
+
+    if (action.startsWith("storage_") && !["storage_buckets","storage_files","storage_policies","storage_policy_delete"].includes(action)) {
+      const bucketId = String(input?.bucket_id || "").trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bucketId)) return reply(400, { error: "Invalid Storage bucket ID." });
+      const validPath = (value: unknown) => {
+        const path = String(value || "").trim();
+        return path && path.length <= 1024 && !path.startsWith("/") && !path.includes("\\") && !path.split("/").some((part) => !part || part === "." || part === "..") && ![...path].some((character) => character.charCodeAt(0) < 32);
+      };
+      if (action === "storage_create_bucket") {
+        const name = String(input?.name || bucketId).trim().slice(0, 100);
+        const publicBucket = input?.public === true;
+        const rawLimit = input?.file_size_limit;
+        const fileSizeLimit = rawLimit === "" || rawLimit == null ? undefined : Number(rawLimit);
+        if (fileSizeLimit !== undefined && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
+        const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : undefined;
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => { const parts = v.split("/"); return v.length > 120 || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9.+*-]+$/.test(part)); }))) return reply(400, { error: "One or more MIME types are invalid." });
+        const { data, error } = await admin.storage.createBucket(bucketId, { public: publicBucket, ...(fileSizeLimit ? { fileSizeLimit } : {}), ...(allowedMimeTypes?.length ? { allowedMimeTypes } : {}) });
+        if (error) throw error;
+        return reply(200, { success: true, bucket: { id: data.name || bucketId, name: data.name || name } });
+      }
+      if (action === "storage_update_bucket") {
+        const rawLimit = input?.file_size_limit;
+        const fileSizeLimit = rawLimit === "" || rawLimit == null ? null : Number(rawLimit);
+        if (fileSizeLimit !== null && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
+        const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : null;
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => { const parts = v.split("/"); return v.length > 120 || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9.+*-]+$/.test(part)); }))) return reply(400, { error: "One or more MIME types are invalid." });
+        const { data, error } = await admin.storage.updateBucket(bucketId, { public: input?.public === true, fileSizeLimit, allowedMimeTypes });
+        if (error) throw error;
+        return reply(200, { success: true, bucket: { id: bucketId } });
+      }
+      if (action === "storage_delete_bucket") {
+        if (String(input?.confirm_bucket_id || "") !== bucketId) return reply(400, { error: "Bucket confirmation did not match. No bucket was deleted." });
+        const { error } = await admin.storage.deleteBucket(bucketId);
+        if (error) throw error;
+        return reply(200, { success: true, deleted: true, bucket_id: bucketId });
+      }
+      if (action === "storage_upload") {
+        const path = String(input?.path || "").trim();
+        const encoded = String(input?.file_base64 || "");
+        const contentType = String(input?.content_type || "application/octet-stream").slice(0, 150);
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        if (!encoded || encoded.length > 14000000) return reply(413, { error: "Upload must be a non-empty file no larger than 10 MB." });
+        let binary: string;
+        try { binary = atob(encoded); } catch { return reply(400, { error: "Upload data is not valid base64." }); }
+        if (binary.length > 10 * 1024 * 1024) return reply(413, { error: "Upload must be no larger than 10 MB." });
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const { data, error } = await admin.storage.from(bucketId).upload(path, bytes, { contentType, upsert: false });
+        if (error) throw error;
+        return reply(200, { success: true, path: data.path, id: data.id || null });
+      }
+      if (action === "storage_download") {
+        const path = String(input?.path || "").trim();
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        const { data, error } = await admin.storage.from(bucketId).download(path);
+        if (error) throw error;
+        const bytes = new Uint8Array(await data.arrayBuffer());
+        if (bytes.byteLength > 10 * 1024 * 1024) return reply(413, { error: "Downloads through this console are limited to 10 MB." });
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        return reply(200, { success: true, file_base64: btoa(binary), content_type: data.type || "application/octet-stream" });
+      }
+      if (action === "storage_move_file") {
+        const path = String(input?.path || "").trim();
+        const destination = String(input?.destination_path || "").trim();
+        if (!validPath(path) || !validPath(destination) || path === destination) return reply(400, { error: "Source and destination must be valid, different object paths." });
+        const { data, error } = await admin.storage.from(bucketId).move(path, destination);
+        if (error) throw error;
+        return reply(200, { success: true, path: destination });
+      }
+      if (action === "storage_delete_file") {
+        const path = String(input?.path || "").trim();
+        if (!validPath(path)) return reply(400, { error: "Invalid Storage object path." });
+        if (String(input?.confirm_path || "") !== path) return reply(400, { error: "Object path confirmation did not match. No file was deleted." });
+        const { data, error } = await admin.storage.from(bucketId).remove([path]);
+        if (error) throw error;
+        return reply(200, { success: true, deleted: true, path, removed: (data || []).length });
+      }
     }
 
     if (action === "storage_buckets") {
@@ -741,7 +903,108 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, name });
     }
 
-    return reply(400, { error: "Unsupported action." });
+    if (action === "secret_check_runtime") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      const listed = await managementRequest(pat, "secrets");
+      const present = Array.isArray(listed) && listed.some((item: any) => String(item.name || "").toUpperCase() === name);
+      return reply(200, { success: true, name, present, message: present ? name + " exists in the project's Edge Function secrets." : name + " was not found in the project's Edge Function secrets." });
+    }
+
+    if (action === "secret_usage") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      const list = await managementRequest(pat, "functions");
+      const functionsList = Array.isArray(list) ? list : Array.isArray(list?.functions) ? list.functions : [];
+      const matches: string[] = [];
+      const failures: string[] = [];
+      await Promise.all(functionsList.slice(0, 100).map(async (fn: any) => {
+        const slug = String(fn.slug || fn.name || "");
+        if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return;
+        try {
+          const body = await managementRequest(pat, "functions/" + encodeURIComponent(slug) + "/body");
+          const files = Array.isArray(body?.files) ? body.files : Array.isArray(body?.body?.files) ? body.body.files : [];
+          const sourceText = files.map((file: any) => String(file.content || "")).join("\n");
+          const pattern = new RegExp("(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get|process\\s*\\.\\s*env)\\s*(?:\\(\\s*['\\x22]" + name + "['\\x22]\\s*\\)|\\[\\s*['\\x22]" + name + "['\\x22]\\s*\\])");
+          if (pattern.test(sourceText)) matches.push(slug);
+        } catch { failures.push(slug); }
+      }));
+      return reply(200, { success: true, usage: { available: true, note: matches.length ? "Static source scan found references in: " + matches.join(", ") + (failures.length ? ". Some functions could not be scanned." : ".") : "No direct static environment-variable references were found in the scanned function sources. Dynamic lookups and external services may not be detected.", functions: matches, scanned_functions: functionsList.length, scan_incomplete: functionsList.length > 100 || failures.length > 0 } });
+    }
+
+    if (action === "secret_test_api") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      return reply(200, { success: true, supported: false, message: "There is no safe universal API test for an arbitrary secret. Use the service-specific connection test where that integration is configured; this button will not send your secret to an unknown endpoint." });
+    }
+
+    if (action === "database_restore_pitr") {
+      const target = Number(input?.recovery_time_target_unix);
+      if (String(input?.confirm_phrase || "") !== "RESTORE DATABASE") return reply(400, { error: "Type RESTORE DATABASE exactly. No restore was started." });
+      if (!Number.isSafeInteger(target) || target <= 0 || target >= Math.floor(Date.now() / 1000)) return reply(400, { error: "Recovery time must be a valid time in the past." });
+      const result = await managementRequest(pat, "database/backups/restore-pitr", {
+        method: "POST", body: JSON.stringify({ recovery_time_target_unix: target })
+      });
+      return reply(200, { success: true, ...result, status: result?.status || "accepted" });
+    }
+
+    const quoteIdentifier = (value: string) => '"' + value.replace(/"/g, '""') + '"';
+    const runWriteSql = async (query: string) => managementRequest(pat, "database/query", {
+      method: "POST", body: JSON.stringify({ query })
+    });
+    const runReadSql = async (query: string) => {
+      const result = await managementRequest(pat, "database/query/read-only", { method: "POST", body: JSON.stringify({ query }) });
+      return Array.isArray(result) ? result : Array.isArray(result?.result) ? result.result : Array.isArray(result?.rows) ? result.rows : [];
+    };
+    const protectedSchemas = new Set(["pg_catalog","information_schema","auth","extensions","realtime","vault","pgbouncer","supabase_migrations","graphql","graphql_public","net"]);
+    if (action === "security_rls_enable" || action === "security_rls_force") {
+      const schema = String(input?.schema || "").trim(), table = String(input?.table || "").trim();
+      const label = schema + "." + table;
+      if (String(input?.confirm_table || "") !== label) return reply(400, { error: "Table confirmation did not match. No RLS change was made." });
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(schema) || !/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(table) || protectedSchemas.has(schema.toLowerCase())) return reply(400, { error: "This schema or table name is not editable through ConfigKit." });
+      const exists = await runReadSql("SELECT c.relrowsecurity, c.relforcerowsecurity FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=" + "'" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "' AND c.relkind IN ('r','p')");
+      if (!exists.length) return reply(404, { error: "Table not found or not an ordinary/partitioned table." });
+      if (action === "security_rls_force" && exists[0]?.relrowsecurity !== true) return reply(409, { error: "Enable RLS before forcing it. No change was made." });
+      const statement = action === "security_rls_enable" ? "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " ENABLE ROW LEVEL SECURITY" : "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " FORCE ROW LEVEL SECURITY";
+      await runWriteSql(statement);
+      const verified = await runReadSql("SELECT c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "'");
+      const expected = action === "security_rls_enable" ? verified[0]?.enabled === true : verified[0]?.forced === true;
+      if (!expected) return reply(502, { success: false, error: "Supabase did not confirm the RLS change.", table: label });
+      return reply(200, { success: true, table: label, rls_enabled: verified[0]?.enabled === true, rls_forced: verified[0]?.forced === true });
+    }
+
+    if (action === "security_policy_delete" || action === "storage_policy_delete") {
+      const schema = action === "storage_policy_delete" ? "storage" : String(input?.schema || "").trim();
+      const table = String(input?.table || "").trim();
+      const name = String(input?.policy_name || "").trim();
+      if (!name || name.length > 63 || String(input?.confirm_policy_name || "") !== name) return reply(400, { error: "Exact policy-name confirmation is required. No policy was deleted." });
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(schema) || !/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(table)) return reply(400, { error: "Invalid schema or table name." });
+      if (action === "security_policy_delete" && protectedSchemas.has(schema.toLowerCase())) return reply(403, { error: "Policies in protected schemas cannot be deleted here." });
+      if (action === "storage_policy_delete" && !["objects","buckets"].includes(table)) return reply(400, { error: "Only Storage objects/buckets policies can be changed here." });
+      const exists = await runReadSql("SELECT 1 FROM pg_catalog.pg_policies WHERE schemaname='" + schema.replace(/'/g, "''") + "' AND tablename='" + table.replace(/'/g, "''") + "' AND policyname='" + name.replace(/'/g, "''") + "'");
+      if (!exists.length) return reply(404, { error: "The selected policy no longer exists. Refresh the policy list." });
+      await runWriteSql("DROP POLICY " + quoteIdentifier(name) + " ON " + quoteIdentifier(schema) + "." + quoteIdentifier(table));
+      return reply(200, { success: true, deleted: true, schema, table, policy_name: name });
+    }
+
+    if (action === "security_role_delete") {
+      const name = String(input?.role_name || "").trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(name) || String(input?.confirm_role_name || "") !== name) return reply(400, { error: "Exact custom-role confirmation is required. No role was deleted." });
+      const blocked = new Set(["anon","authenticated","service_role","postgres","supabase_admin","supabase_auth_admin","authenticator","dashboard_user","pgbouncer"]);
+      if (blocked.has(name.toLowerCase()) || name.toLowerCase().startsWith("pg_")) return reply(403, { error: "This is a protected Supabase/Postgres role." });
+      const roles = await runReadSql("SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolreplication FROM pg_catalog.pg_roles WHERE rolname='" + name.replace(/'/g, "''") + "'");
+      if (!roles.length) return reply(404, { error: "Database role not found." });
+      const role = roles[0];
+      if (role.rolsuper || role.rolbypassrls || role.rolcreaterole || role.rolcreatedb || role.rolreplication) return reply(403, { error: "Privileged roles cannot be deleted through this console." });
+      await runWriteSql("DROP ROLE " + quoteIdentifier(name));
+      return reply(200, { success: true, deleted: true, role_name: name });
+    }
+
+    const knownButUnavailable = new Set<string>();
+    if (knownButUnavailable.has(action)) {
+      return reply(501, { success: false, error: "This Supabase Control operation is not implemented by the deployed Edge Function yet. No change was made.", action, supported: false });
+    }
+    return reply(400, { success: false, error: "Unknown action. Refresh ConfigKit Supabase Control and try again.", action: action || null });
   } catch (error) {
     return reply(500, { error: safeMessage(error) });
   }
