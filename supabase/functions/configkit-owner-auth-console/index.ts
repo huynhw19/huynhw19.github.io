@@ -560,7 +560,7 @@ Deno.serve(async (req: Request) => {
         if (!validPath(path) || !validPath(destination) || path === destination) return reply(400, { error: "Source and destination must be valid, different object paths." });
         const { data, error } = await admin.storage.from(bucketId).move(path, destination);
         if (error) throw error;
-        return reply(200, { success: true, path: data?.path || destination });
+        return reply(200, { success: true, path: destination });
       }
       if (action === "storage_delete_file") {
         const path = String(input?.path || "").trim();
