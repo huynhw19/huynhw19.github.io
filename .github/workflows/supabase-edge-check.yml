@@ -18,5 +18,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Prepare isolated dependency workspace
+        run: |
+          mkdir -p /tmp/configkit-edge-check
+          cp supabase/functions/configkit-owner-auth-console/index.ts /tmp/configkit-edge-check/index.ts
+          printf '{"type":"module","dependencies":{"@supabase/supabase-js":"2.119.2"}}' > /tmp/configkit-edge-check/package.json
+          npm install --prefix /tmp/configkit-edge-check --ignore-scripts --no-audit --no-fund
       - name: Type-check owner console Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/configkit-owner-auth-console/index.ts
+        working-directory: /tmp/configkit-edge-check
+        run: deno check index.ts
