@@ -902,7 +902,104 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, name });
     }
 
-    const knownButUnavailable = new Set(["database_restore_pitr","secret_check_runtime","secret_test_api","secret_usage","security_policy_delete","security_rls_enable","security_rls_force","security_role_delete","storage_policy_delete"]);
+    if (action === "secret_check_runtime") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      const listed = await managementRequest(pat, "secrets");
+      const present = Array.isArray(listed) && listed.some((item: any) => String(item.name || "").toUpperCase() === name);
+      return reply(200, { success: true, name, present, message: present ? name + " exists in the project's Edge Function secrets." : name + " was not found in the project's Edge Function secrets." });
+    }
+
+    if (action === "secret_usage") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      const list = await managementRequest(pat, "functions");
+      const functionsList = Array.isArray(list) ? list : Array.isArray(list?.functions) ? list.functions : [];
+      const matches: string[] = [];
+      const failures: string[] = [];
+      await Promise.all(functionsList.slice(0, 100).map(async (fn: any) => {
+        const slug = String(fn.slug || fn.name || "");
+        if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return;
+        try {
+          const body = await managementRequest(pat, "functions/" + encodeURIComponent(slug) + "/body");
+          const files = Array.isArray(body?.files) ? body.files : Array.isArray(body?.body?.files) ? body.body.files : [];
+          const sourceText = files.map((file: any) => String(file.content || "")).join("\n");
+          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\    const knownButUnavailable = new Set(");
+          const pattern = new RegExp("(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get|process\\s*\\.\\s*env)\\s*(?:\\(\\s*['\"]" + escaped + "['\"]\\s*\\)|\\[\\s*['\"]" + escaped + "['\"]\\s*\\])");
+          if (pattern.test(sourceText)) matches.push(slug);
+        } catch { failures.push(slug); }
+      }));
+      return reply(200, { success: true, usage: { available: true, note: matches.length ? "Static source scan found references in: " + matches.join(", ") + (failures.length ? ". Some functions could not be scanned." : ".") : "No direct static environment-variable references were found in the scanned function sources. Dynamic lookups and external services may not be detected.", functions: matches, scanned_functions: functionsList.length, scan_incomplete: functionsList.length > 100 || failures.length > 0 } });
+    }
+
+    if (action === "secret_test_api") {
+      const name = String(input?.name || "").trim();
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name) || name.startsWith("SUPABASE_")) return reply(400, { error: "Invalid or reserved secret name." });
+      return reply(200, { success: false, supported: false, message: "There is no safe universal API test for an arbitrary secret. Use the service-specific connection test where that integration is configured; this button will not send your secret to an unknown endpoint." });
+    }
+
+    if (action === "database_restore_pitr") {
+      const target = Number(input?.recovery_time_target_unix);
+      if (String(input?.confirm_phrase || "") !== "RESTORE DATABASE") return reply(400, { error: "Type RESTORE DATABASE exactly. No restore was started." });
+      if (!Number.isSafeInteger(target) || target <= 0 || target >= Math.floor(Date.now() / 1000)) return reply(400, { error: "Recovery time must be a valid time in the past." });
+      const result = await managementRequest(pat, "database/backups/restore-pitr", {
+        method: "POST", body: JSON.stringify({ recovery_time_target_unix: target })
+      });
+      return reply(200, { success: true, ...result, status: result?.status || "accepted" });
+    }
+
+    const quoteIdentifier = (value: string) => '"' + value.replace(/"/g, '""') + '"';
+    const runWriteSql = async (query: string) => managementRequest(pat, "database/query", {
+      method: "POST", body: JSON.stringify({ query })
+    });
+    const runReadSql = async (query: string) => {
+      const result = await managementRequest(pat, "database/query/read-only", { method: "POST", body: JSON.stringify({ query }) });
+      return Array.isArray(result) ? result : Array.isArray(result?.result) ? result.result : Array.isArray(result?.rows) ? result.rows : [];
+    };
+    const protectedSchemas = new Set(["pg_catalog","information_schema","auth","extensions","realtime","vault","pgbouncer","supabase_migrations","graphql","graphql_public","net"]);
+    if (action === "security_rls_enable" || action === "security_rls_force") {
+      const schema = String(input?.schema || "").trim(), table = String(input?.table || "").trim();
+      const label = schema + "." + table;
+      if (String(input?.confirm_table || "") !== label) return reply(400, { error: "Table confirmation did not match. No RLS change was made." });
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(schema) || !/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(table) || protectedSchemas.has(schema.toLowerCase())) return reply(400, { error: "This schema or table name is not editable through ConfigKit." });
+      const exists = await runReadSql("SELECT c.relrowsecurity, c.relforcerowsecurity FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=" + "'" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "' AND c.relkind IN ('r','p')");
+      if (!exists.length) return reply(404, { error: "Table not found or not an ordinary/partitioned table." });
+      const statement = action === "security_rls_enable" ? "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " ENABLE ROW LEVEL SECURITY" : "ALTER TABLE " + quoteIdentifier(schema) + "." + quoteIdentifier(table) + " FORCE ROW LEVEL SECURITY";
+      await runWriteSql(statement);
+      const verified = await runReadSql("SELECT c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='" + schema.replace(/'/g, "''") + "' AND c.relname='" + table.replace(/'/g, "''") + "'");
+      const expected = action === "security_rls_enable" ? verified[0]?.enabled === true : verified[0]?.forced === true;
+      if (!expected) return reply(502, { success: false, error: "Supabase did not confirm the RLS change.", table: label });
+      return reply(200, { success: true, table: label, rls_enabled: verified[0]?.enabled === true, rls_forced: verified[0]?.forced === true });
+    }
+
+    if (action === "security_policy_delete" || action === "storage_policy_delete") {
+      const schema = action === "storage_policy_delete" ? "storage" : String(input?.schema || "").trim();
+      const table = String(input?.table || "").trim();
+      const name = String(input?.policy_name || "").trim();
+      if (!name || name.length > 63 || String(input?.confirm_policy_name || "") !== name) return reply(400, { error: "Exact policy-name confirmation is required. No policy was deleted." });
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(schema) || !/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(table)) return reply(400, { error: "Invalid schema or table name." });
+      if (action === "security_policy_delete" && protectedSchemas.has(schema.toLowerCase())) return reply(403, { error: "Policies in protected schemas cannot be deleted here." });
+      if (action === "storage_policy_delete" && !["objects","buckets"].includes(table)) return reply(400, { error: "Only Storage objects/buckets policies can be changed here." });
+      const exists = await runReadSql("SELECT 1 FROM pg_catalog.pg_policies WHERE schemaname='" + schema.replace(/'/g, "''") + "' AND tablename='" + table.replace(/'/g, "''") + "' AND policyname='" + name.replace(/'/g, "''") + "'");
+      if (!exists.length) return reply(404, { error: "The selected policy no longer exists. Refresh the policy list." });
+      await runWriteSql("DROP POLICY " + quoteIdentifier(name) + " ON " + quoteIdentifier(schema) + "." + quoteIdentifier(table));
+      return reply(200, { success: true, deleted: true, schema, table, policy_name: name });
+    }
+
+    if (action === "security_role_delete") {
+      const name = String(input?.role_name || "").trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/.test(name) || String(input?.confirm_role_name || "") !== name) return reply(400, { error: "Exact custom-role confirmation is required. No role was deleted." });
+      const blocked = new Set(["anon","authenticated","service_role","postgres","supabase_admin","supabase_auth_admin","authenticator","dashboard_user","pgbouncer"]);
+      if (blocked.has(name.toLowerCase()) || name.toLowerCase().startsWith("pg_")) return reply(403, { error: "This is a protected Supabase/Postgres role." });
+      const roles = await runReadSql("SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolreplication FROM pg_catalog.pg_roles WHERE rolname='" + name.replace(/'/g, "''") + "'");
+      if (!roles.length) return reply(404, { error: "Database role not found." });
+      const role = roles[0];
+      if (role.rolsuper || role.rolbypassrls || role.rolcreaterole || role.rolcreatedb || role.rolreplication) return reply(403, { error: "Privileged roles cannot be deleted through this console." });
+      await runWriteSql("DROP ROLE " + quoteIdentifier(name));
+      return reply(200, { success: true, deleted: true, role_name: name });
+    }
+
+    const knownButUnavailable = new Set([]);
     if (knownButUnavailable.has(action)) {
       return reply(501, { success: false, error: "This Supabase Control operation is not implemented by the deployed Edge Function yet. No change was made.", action, supported: false });
     }
