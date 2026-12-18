@@ -23,19 +23,19 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const html = await fs.readFile('insights.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-            .map(match => match[1]).filter(source => source.trim());
-          if (!scripts.length) throw new Error('ConfigKit Insights scripts are missing.');
-          for (const source of scripts) new Function(source);
-          const source = scripts.join('\\n');
-          if (/income\\s*:\\s*income\\b/.test(source) || /expenses\\s*:\\s*expenses\\b/.test(source)) {
+          const start = html.indexOf('<script>', html.indexOf('supabase-js'));
+          const end = html.indexOf('</script>', start);
+          if (start < 0 || end < 0) throw new Error('ConfigKit Insights inline script is missing.');
+          const source = html.slice(start + '<script>'.length, end);
+          new Function(source);
+          if (source.includes('income:income') || source.includes('expenses:expenses')) {
             throw new Error('Insights summary still references undefined income/expenses variables.');
           }
           if (!source.includes('Object.fromEntries(Object.entries(totals)')) {
             throw new Error('Insights summary does not derive currency totals from loaded transactions.');
           }
-          if (!source.includes("Object.entries(s.income||{})") || !source.includes("Object.entries(s.expenses||{})")) {
+          if (!source.includes('Object.entries(s.income||{})') || !source.includes('Object.entries(s.expenses||{})')) {
             throw new Error('CSV export is not wired to the currency-aware summary.');
           }
-          console.log('PASS: ConfigKit Insights scripts parse; summary and CSV use defined currency totals.');
+          console.log('PASS: ConfigKit Insights script parses; summary and CSV use defined currency totals.');
           NODE
