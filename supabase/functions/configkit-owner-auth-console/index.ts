@@ -520,7 +520,7 @@ Deno.serve(async (req: Request) => {
         if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => { const parts = v.split("/"); return v.length > 120 || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9.+*-]+$/.test(part)); }))) return reply(400, { error: "One or more MIME types are invalid." });
         const { data, error } = await admin.storage.updateBucket(bucketId, { public: input?.public === true, fileSizeLimit, allowedMimeTypes });
         if (error) throw error;
-        return reply(200, { success: true, bucket: { id: data.name || bucketId } });
+        return reply(200, { success: true, bucket: { id: bucketId } });
       }
       if (action === "storage_delete_bucket") {
         if (String(input?.confirm_bucket_id || "") !== bucketId) return reply(400, { error: "Bucket confirmation did not match. No bucket was deleted." });
@@ -1000,7 +1000,7 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, deleted: true, role_name: name });
     }
 
-    const knownButUnavailable = new Set([]);
+    const knownButUnavailable = new Set<string>();
     if (knownButUnavailable.has(action)) {
       return reply(501, { success: false, error: "This Supabase Control operation is not implemented by the deployed Edge Function yet. No change was made.", action, supported: false });
     }
