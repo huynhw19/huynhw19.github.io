@@ -506,7 +506,7 @@ Deno.serve(async (req: Request) => {
         const fileSizeLimit = rawLimit === "" || rawLimit == null ? undefined : Number(rawLimit);
         if (fileSizeLimit !== undefined && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
         const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : undefined;
-        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => v.length > 120 || !/^[A-Za-z0-9.+*-]+\\/[A-Za-z0-9.+*-]+$/.test(v)))) return reply(400, { error: "One or more MIME types are invalid." });
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => { const parts = v.split("/"); return v.length > 120 || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9.+*-]+$/.test(part)); }))) return reply(400, { error: "One or more MIME types are invalid." });
         const { data, error } = await admin.storage.createBucket(bucketId, { public: publicBucket, ...(fileSizeLimit ? { fileSizeLimit } : {}), ...(allowedMimeTypes?.length ? { allowedMimeTypes } : {}) });
         if (error) throw error;
         return reply(200, { success: true, bucket: { id: data.name || bucketId, name: data.name || name } });
@@ -516,7 +516,7 @@ Deno.serve(async (req: Request) => {
         const fileSizeLimit = rawLimit === "" || rawLimit == null ? null : Number(rawLimit);
         if (fileSizeLimit !== null && (!Number.isSafeInteger(fileSizeLimit) || fileSizeLimit < 1 || fileSizeLimit > 5368709120)) return reply(400, { error: "File size limit must be between 1 byte and 5 GB." });
         const allowedMimeTypes = Array.isArray(input?.allowed_mime_types) ? input.allowed_mime_types.map((v: unknown) => String(v).trim()).filter(Boolean) : null;
-        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => v.length > 120 || !/^[A-Za-z0-9.+*-]+\\/[A-Za-z0-9.+*-]+$/.test(v)))) return reply(400, { error: "One or more MIME types are invalid." });
+        if (allowedMimeTypes && (allowedMimeTypes.length > 100 || allowedMimeTypes.some((v: string) => { const parts = v.split("/"); return v.length > 120 || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9.+*-]+$/.test(part)); }))) return reply(400, { error: "One or more MIME types are invalid." });
         const { data, error } = await admin.storage.updateBucket(bucketId, { public: input?.public === true, fileSizeLimit, allowedMimeTypes });
         if (error) throw error;
         return reply(200, { success: true, bucket: { id: data.name || bucketId } });
