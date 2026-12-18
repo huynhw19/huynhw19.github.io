@@ -12,7 +12,7 @@ header,main,footer{width:min(1160px,calc(100% - 32px));margin:auto}header{paddin
 </style>
 </head>
 <body>
-<header><a href="dashboard.html">← ConfigKit Dashboard</a><nav><a href="community.html">Community</a> · <a href="wiki.html">Wiki</a> · <a href="account-settings.html">Account</a></nav></header>
+<header><a href="dashboard.html">← ConfigKit Dashboard</a><nav><button id="themeToggle" class="secondary" type="button">Toggle theme</button> <a href="community.html">Community</a> · <a href="wiki.html">Wiki</a> · <a href="account-settings.html">Account</a></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">ConfigKit · Explore · Learn · Collect</div><h1>Virtual Museum</h1><p>Walk through curated galleries of science, art, history, technology and nature. Discover an object, learn its story and build your own private museum collection.</p><div class="actions"><a class="btn secondary" href="#galleries">Explore galleries</a><button id="randomBtn" type="button">Surprise me ↗</button></div></section>
 <div id="status" class="status" role="status" aria-live="polite">Guest exploration is ready. Checking sign-in…</div>
@@ -50,7 +50,7 @@ const items=[
 ];
 const guest=['Curated starter galleries','Five subject galleries','Exhibit search','Category filters','Featured sorting','Alphabetical sorting','Era sorting','Exhibit detail panels','Object stories','Look-closer prompts','Surprise-me discovery','Interactive knowledge quiz','Quiz feedback','Museum timeline','Visitor guide','Responsive mobile layout','Keyboard-accessible controls','Screen-reader status messages','Dark theme toggle','High-contrast colour palette','Readable exhibit cards','Emoji object illustrations','Era and date labels','Related subject browsing','Learning reflection prompts','No-login guest exploration','Public feature directory','Member feature directory','Privacy explanation','No-cost static exhibit browsing'];
 const member=['Supabase account sign-in','Private exhibit bookmarks','Personal exhibit notes','Visit history','Private collections','Exhibit reviews','Create custom exhibits','Edit personal notes','Delete personal records','Search personal records','Filter records by type','Export personal data as JSON','Cloud persistence across devices','Automatic user ownership','Row Level Security isolation','Updated-at timestamps','Unique item keys','Refresh cloud records','Private collection descriptions','Personal exhibit metadata','Review and reflection storage','Custom exhibit category','Account-aware interface','Sign-in redirect for member tools','Session persistence','Secure user-scoped database queries','No public email exposure','No service-role key in browser','Guest/member feature separation','Supabase-backed personal museum'];
-const $=id=>document.getElementById(id);let client=null,user=null,allMine=[],current=null,quizIndex=0,activeMine='bookmark';
+const $=id=>document.getElementById(id);$('themeToggle').onclick=()=>{document.body.classList.toggle('dark');$('themeToggle').textContent=document.body.classList.contains('dark')?'Use light theme':'Use dark theme';};let client=null,user=null,allMine=[],current=null,quizIndex=0,activeMine='bookmark';
 const say=(msg,bad=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',bad)};
 $('guestFeatures').innerHTML=guest.map(x=>'<li>'+x+'</li>').join('');$('memberFeatures').innerHTML=member.map(x=>'<li>'+x+'</li>').join('');
 function render(){
