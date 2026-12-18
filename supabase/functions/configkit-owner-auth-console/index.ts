@@ -924,7 +924,7 @@ Deno.serve(async (req: Request) => {
           const body = await managementRequest(pat, "functions/" + encodeURIComponent(slug) + "/body");
           const files = Array.isArray(body?.files) ? body.files : Array.isArray(body?.body?.files) ? body.body.files : [];
           const sourceText = files.map((file: any) => String(file.content || "")).join("\n");
-          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\    const knownButUnavailable = new Set(");
+          const pattern = new RegExp("(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get|process\\s*\\.\\s*env)\\s*(?:\\(\\s*['"]" + name + "['"]\\s*\\)|\\[\\s*['"]" + name + "['"]\\s*\\])");
           const pattern = new RegExp("(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get|process\\s*\\.\\s*env)\\s*(?:\\(\\s*['\"]" + escaped + "['\"]\\s*\\)|\\[\\s*['\"]" + escaped + "['\"]\\s*\\])");
           if (pattern.test(sourceText)) matches.push(slug);
         } catch { failures.push(slug); }
