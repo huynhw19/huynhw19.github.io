@@ -264,7 +264,7 @@
       const loginParams = new URLSearchParams(window.location.search);
       const requestedNext = loginParams.get('next');
       // Only allow known same-site destinations. OAuth consent keeps its authorization id.
-      const allowedDestinations = new Set(['kids-zone.html','family-dashboard.html','enroll-school.html','account-settings.html','dashboard.html','student-dashboard.html','organization-dashboard.html','builder-discussion.html','community.html','community-games.html','family.html','oauth-consent.html','connected-apps.html','connect.html','collaboration.html','configkit-os.html','configkit-os-dashboard.html','notifications.html','events.html','education-ai.html','configkit-ai.html','configkit-app-store.html','matterport-studio.html']);
+      const allowedDestinations = new Set(['kids-zone.html','family-dashboard.html','enroll-school.html','account-settings.html','dashboard.html','student-dashboard.html','organization-dashboard.html','builder-discussion.html','community.html','community-games.html','family.html','oauth-consent.html','connected-apps.html','connect.html','collaboration.html','configkit-os.html','configkit-os-dashboard.html','notifications.html','events.html','education-ai.html','configkit-ai.html','configkit-app-store.html','matterport-studio.html','qr-approve.html']);
       const isKidsMessagesDestination = typeof requestedNext === 'string' && /^kids-messages\.html\?child=[0-9a-f-]{36}$/i.test(requestedNext);
       let postLoginDestination = allowedDestinations.has(requestedNext) ? requestedNext : (isKidsMessagesDestination ? requestedNext : 'dashboard.html');
       if (requestedNext === 'oauth-consent.html') {
@@ -1008,6 +1008,8 @@
       void initializeLogin();
     })();
   </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="configkit-qr-login.js?v=1" defer></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
 </body>
 </html>

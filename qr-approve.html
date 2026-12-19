@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Approve device sign-in — ConfigKit</title><link rel="stylesheet" href="brand.css?v=1"><style>body{font:16px/1.6 system-ui,sans-serif;background:#f7f9f6;color:#17231f;margin:0}.card{max-width:34rem;margin:10vh auto;padding:2rem;background:white;border:1px solid #e4eae6;border-radius:1rem}button{padding:.8rem 1rem;border:0;border-radius:.5rem;background:#226b51;color:white;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6} .muted{color:#66736d}#message{padding:1rem;background:#e8f4ed;border-radius:.6rem}</style></head>
+<body><main class="card"><h1>Approve ConfigKit sign-in?</h1><p class="muted">Only approve if you just requested a QR sign-in on your own other device. This will sign that device into the ConfigKit account currently open here.</p><p id="message" role="status" aria-live="polite">Checking your ConfigKit session…</p><button id="approve" disabled>Approve this device</button><p><a href="login.html">Return to ConfigKit login</a></p></main>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const config=window.CONFIGKIT_AUTH,params=new URLSearchParams(location.search),requestId=params.get("request")||sessionStorage.getItem("configkit_qr_approval_request");
+ const message=document.getElementById("message"),button=document.getElementById("approve");
+ if(!requestId||!/^[0-9a-f-]{36}$/i.test(requestId)){message.textContent="This QR approval request is invalid. Scan a fresh QR code.";return;}
+ sessionStorage.setItem("configkit_qr_approval_request",requestId);
+ if(!config?.createClient||!window.supabase?.createClient){message.textContent="ConfigKit authentication could not load. Reload this page.";return;}
+ const client=config.createClient();const {data,error}=await client.auth.getSession();
+ if(error||!data?.session){message.textContent="Sign in to ConfigKit on this device first. After sign-in, return here to approve the request.";const link=document.createElement("a");link.href="login.html?next=qr-approve.html";link.textContent="Sign in to ConfigKit";message.append(" ",link);return;}
+ message.textContent="You are signed in. Check that you started this request on your own other device before approving.";
+ button.disabled=false;
+ button.addEventListener("click",async()=>{
+  button.disabled=true;message.textContent="Approving the other device…";
+  try{const {data:result,error:invokeError}=await client.functions.invoke("configkit-device-login",{body:{action:"approve",request_id:requestId}});if(invokeError||!result?.success)throw new Error(result?.error||invokeError?.message||"Approval failed.");
+   sessionStorage.removeItem("configkit_qr_approval_request");message.textContent="Approved! Your other device can now finish signing in. You can safely close this page.";
+  }catch(e){message.textContent=e.message||"Approval failed. Please scan a fresh QR code.";button.disabled=false;}
+ });
+})();
+</script></body></html>
