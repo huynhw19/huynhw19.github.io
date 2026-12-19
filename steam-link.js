@@ -13,9 +13,15 @@
   const statusNode = section.querySelector("#steam-link-status");
   const connect = section.querySelector("#steam-link-connect");
   const disconnect = section.querySelector("#steam-link-disconnect");
-  const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
+  // Reuse the exact ConfigKit auth client used by account-settings.html. A second
+  // client can use different auth storage/options and incorrectly appear signed out.
+  const client = config.getClient
+    ? config.getClient({ auth: { experimental: { passkey: true } } })
+    : config.createClient
+      ? config.createClient({ auth: { experimental: { passkey: true } } })
+      : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
   const endpoint = config.supabaseUrl.replace(/\/$/, "") + "/functions/v1/configkit-steam-link";
 
   const params = new URLSearchParams(location.search);
