@@ -8,9 +8,10 @@
 <section id="workspace" hidden>
 <div class="grid" id="summary"></div>
 <div class="cards">
-<section class="panel"><h2>🔑 Authentication posture</h2><div id="auth-checks"></div><p class="small muted">MFA status is read from the signed-in administrator's Supabase factors. This page does not enrol or remove factors.</p><div class="actions"><button class="secondary" id="refresh-auth">Refresh authentication checks</button><button class="secondary" id="signout">Sign out this device</button></div></section>
+<section class="panel"><h2>🔑 Authentication posture</h2><div id="auth-checks"></div><p class="small muted">MFA status is read from the signed-in administrator's Supabase factors. This page does not enrol or remove factors.</p><div class="actions"><button class="secondary" id="refresh-auth">Refresh authentication checks</button><button class="secondary" id="signout">Sign out this device</button><button class="secondary" id="signout-all">Sign out all devices</button></div></section>
 <section class="panel"><h2>🧱 Access & permission checks</h2><div id="access-checks"></div><p class="small muted">Every privileged action must still be authorised by the database or Edge Function. Hiding a browser control is not an access-control boundary.</p><div class="actions"><a href="admin-audit.html">Review administrator audit log →</a></div></section>
 </div>
+<section class="panel" id="password-panel" style="margin-top:14px" hidden><h2>🛡️ Password breach protection</h2><div id="password-protection-status" class="item muted">Checking Supabase Auth settings…</div><p class="small muted">Supabase checks new or changed passwords against known leaked-password records. Existing passwords are not changed. Supabase documents this feature as available on Pro plans and above.</p><div class="actions"><button id="enable-leaked-password">Enable leaked-password protection</button><button class="secondary" id="refresh-password-protection">Refresh status</button></div></section>
 <section class="panel" style="margin-top:14px"><h2>🚨 Security alerts</h2><p class="muted small">Unresolved platform security alerts. Dismissing an alert records review; it does not change an affected account.</p><div id="alerts"></div></section>
 <section class="panel" style="margin-top:14px"><h2>🛠️ System incidents</h2><p class="muted small">Open incidents from the existing operations registry. Resolve only after checking the underlying service.</p><div id="incidents"></div></section>
 <section class="panel" style="margin-top:14px"><h2>🧰 Security operations checklist</h2><div id="checklist"></div><p class="small muted">Items marked “Not verified here” require a deployment, database or provider-side inspection. The dashboard will not report them as secure without evidence.</p></section>
@@ -41,6 +42,28 @@ function renderOps(){
  $('alerts').querySelectorAll('[data-dismiss]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Mark this security alert as reviewed?'))return;b.disabled=true;try{const {error}=await db.rpc('configkit_admin_operations_action',{p_action:'dismiss_security_alert',p_id:b.dataset.dismiss,p_note:'Reviewed in Admin Security Centre'});if(error)throw error;await refresh();say('Alert review recorded.','good')}catch(e){say(e.message,'bad')}finally{b.disabled=false}}));
  $('incidents').querySelectorAll('[data-resolve]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Resolve this incident after verifying the service?'))return;b.disabled=true;try{const {error}=await db.rpc('configkit_admin_operations_action',{p_action:'resolve_incident',p_numeric_id:Number(b.dataset.resolve),p_note:'Reviewed in Admin Security Centre'});if(error)throw error;await refresh();say('Incident resolution recorded.','good')}catch(e){say(e.message,'bad')}finally{b.disabled=false}}));
 }
+async function ownerConsole(action,extra={}){
+ const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(!session?.access_token)throw new Error('Your sign-in session expired. Sign in again.');
+ const response=await fetch(cfg.supabaseUrl+'/functions/v1/configkit-owner-auth-console',{method:'POST',headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});
+ const result=await response.json().catch(()=>({error:'Supabase returned an unreadable response.'}));
+ if(!response.ok||result.error)throw new Error(result.error||'Supabase Auth settings request failed.');
+ return result;
+}
+async function loadPasswordProtection(){
+ const panel=$('password-panel');if(user?.id!==OWNER){panel.hidden=true;return}
+ panel.hidden=false;const status=$('password-protection-status'),button=$('enable-leaked-password');
+ status.textContent='Checking the live Supabase Auth configuration…';button.disabled=true;
+ try{const {settings}=await ownerConsole('project_auth_settings');const enabled=settings?.password_hibp_enabled===true;
+ status.className='item '+(enabled?'':'muted');status.textContent=enabled?'Enabled — Supabase Auth will reject passwords found in known breach records.':'Disabled — leaked-password protection is not enabled.';
+ button.hidden=enabled;button.disabled=false;
+ }catch(error){status.className='item';status.textContent='Could not verify this setting: '+error.message+' If your Supabase plan does not support it, the provider will reject the change.';button.disabled=true;}
+}
+async function enableLeakedPasswordProtection(){
+ const button=$('enable-leaked-password');button.disabled=true;
+ try{const {settings}=await ownerConsole('project_auth_settings');const result=await ownerConsole('update_project_auth_settings',{settings:{...settings,password_hibp_enabled:true}});
+ await loadPasswordProtection();say(result.success?'Leaked-password protection was enabled and verified.':'Supabase did not confirm the setting.','good');
+ }catch(error){say(error.message,'bad');await loadPasswordProtection();}finally{button.disabled=false;}
+}
 function renderAccess(){
  $('access-checks').innerHTML=[item('Administrator role','Verified',''),item('Privileged operations RPC','Available only if snapshot succeeds',''),item('Audit history','Existing audit log linked',''),item('Private data exposure','No tokens or recovery secrets displayed','')].join('');
  $('checklist').innerHTML=[['Role verification','Verified by owner ID or configkit_admin_roles'],['Server-side admin RPC','Verified by successful operations snapshot'],['MFA enrollment','Live factor status shown above'],['RLS policy review','Not verified here — inspect Supabase policies'],['Service-role secret storage','Not verified here — inspect Edge Function secrets'],['Backup restore readiness','Not verified here — run a documented restore test'],['Dependency vulnerability scan','Not verified here — inspect CI security results'],['Rate limiting and abuse controls','Not verified here — inspect Edge Function and gateway configuration'],['Security response contacts','Not verified here — maintain an offline response plan']].map(([a,b])=>'<div class="item"><strong>'+esc(a)+'</strong><p class="small muted">'+esc(b)+'</p></div>').join('');
@@ -48,7 +71,7 @@ function renderAccess(){
 async function refresh(){
  say('Refreshing administrator security checks…');
  const {data,error}=await db.rpc('configkit_admin_operations_snapshot');if(error)throw error;snapshot=data||{};
- await loadAuth();renderOps();renderAccess();say('Security centre refreshed. Checks are limited to the evidence shown on this page.','good');
+ await loadAuth();await loadPasswordProtection();renderOps();renderAccess();say('Security centre refreshed. Checks are limited to the evidence shown on this page.','good');
 }
 async function start(){
  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('ConfigKit authentication configuration is unavailable.');
@@ -63,6 +86,9 @@ async function start(){
 $('refresh-all').addEventListener('click',()=>refresh().catch(e=>say(e.message,'bad')));
 $('refresh-auth').addEventListener('click',()=>loadAuth().then(()=>say('Authentication checks refreshed.','good')).catch(e=>say(e.message,'bad')));
 $('signout').addEventListener('click',async()=>{if(!confirm('Sign out this browser session? Other devices are not affected.'))return;const {error}=await db.auth.signOut({scope:'local'});if(error){say(error.message,'bad');return}location.replace('login.html')});
+$('signout-all').addEventListener('click',async()=>{if(!confirm('Sign out every device currently signed in to this ConfigKit account? You will need to sign in again on this device too.'))return;const {error}=await db.auth.signOut({scope:'global'});if(error){say(error.message,'bad');return}location.replace('login.html')});
+$('enable-leaked-password').addEventListener('click',()=>enableLeakedPasswordProtection());
+$('refresh-password-protection').addEventListener('click',()=>loadPasswordProtection().then(()=>say('Password protection status refreshed.','good')).catch(e=>say(e.message,'bad')));
 start().catch(e=>{console.error('Admin Security Centre:',e);say(e.message||'Security checks could not be completed.','bad')});
 })();
 </script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
