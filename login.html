@@ -917,9 +917,21 @@
       zoom.addEventListener('click', () => startOAuth('zoom'));
       gitlab.addEventListener('click', () => startOAuth('gitlab'));
       linkedin.addEventListener('click', () => startOAuth('linkedin_oidc'));
-      document.getElementById('steamLogin').addEventListener('click', () => {
-        setStatus('Steam linking is available after you sign in to ConfigKit. Use email or your ConfigKit passkey first, then open Account settings to connect Steam. Steam-only login is not enabled yet.', true);
-        document.getElementById('email').focus();
+      document.getElementById('steamLogin').addEventListener('click', async () => {
+        const button = document.getElementById('steamLogin');
+        button.disabled = true;
+        setStatus('Opening Steam securely…');
+        try {
+          const {data, error} = await client.functions.invoke('configkit-steam-link', {body:{action:'start-login'}});
+          if (error) throw error;
+          if (!data?.auth_url || !/^https:\/\/steamcommunity\.com\/openid\/login\?/.test(data.auth_url)) {
+            throw new Error(data?.error || 'Steam sign-in could not be started.');
+          }
+          window.location.assign(data.auth_url);
+        } catch (error) {
+          setStatus(error.message || 'Steam sign-in could not be started. Please try again.', true);
+          button.disabled = false;
+        }
       });
 
 
@@ -958,7 +970,42 @@
         diagnostic.textContent = authCheckMessage + ' Please tell me the reference shown here; do not share passwords, recovery codes, or tokens.';
         status.insertAdjacentElement('afterend', diagnostic);
       }
-      updateAccountFields(); updateFamilyFields(); setMode('login'); void renderSession();
+      async function initializeLogin() {
+        updateAccountFields(); updateFamilyFields(); setMode('login');
+        const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const steamToken = fragment.get('steam_token');
+        const steamType = fragment.get('steam_type');
+        if (steamToken && steamType === 'magiclink') {
+          // Keep the one-time credential out of browser history before exchanging it.
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setBusy(true);
+          setStatus('Steam verified. Creating your ConfigKit session…');
+          try {
+            const {data, error} = await client.auth.verifyOtp({token_hash:steamToken, type:'magiclink'});
+            if (error) throw error;
+            if (!data?.session) throw new Error('Steam was verified, but ConfigKit did not receive a sign-in session.');
+            setStatus('Signed in with Steam. Welcome back!');
+            await renderSession();
+          } catch (error) {
+            setStatus(error.message || 'Steam sign-in could not be completed. Please try again.', true);
+          } finally { setBusy(false); }
+          return;
+        }
+        const steamStatus = new URLSearchParams(window.location.search).get('steam');
+        const steamMessages = {
+          'not-linked':'This Steam account is not linked to a ConfigKit account. Sign in with your usual method and link Steam in Account settings first.',
+          'account-unavailable':'Your linked ConfigKit account needs a confirmed email address before Steam sign-in can be used.',
+          'session-create-failed':'Steam was verified, but ConfigKit could not create a secure session. Please try again later.',
+          'state-error':'This Steam sign-in request expired or could not be verified. Please start again.',
+          'state-used':'This Steam sign-in request has already been used. Please start again.',
+          'nonce-save-failed':'ConfigKit could not complete Steam security checks. Please try again.',
+          'verification-failed':'Steam could not be reached to verify your sign-in. Please try again.',
+          'steam-rejected':'Steam did not accept the sign-in verification. Please try again.'
+        };
+        if (steamStatus && steamMessages[steamStatus]) setStatus(steamMessages[steamStatus], true);
+        await renderSession();
+      }
+      void initializeLogin();
     })();
   </script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
