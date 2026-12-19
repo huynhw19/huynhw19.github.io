@@ -328,6 +328,66 @@ jobs:
             if (!toolboxNames.some(label => label.trim() === '🎹 Sound Lab')) errors.push('Re-enabling Sound Lab did not restore its toolbox category.');
             await page.locator('#extension-search').fill('');
             console.log('Visible toolbox categories:', toolboxNames.join(' | '));
+
+            // Verify the Backdrop/Stage sidebar has real Stage blocks and supports drag-and-drop.
+            await page.locator('#open-backdrop-editor').click();
+            await page.waitForFunction(() => {
+              const host = document.querySelector('#backdrop-blockly-host');
+              return host && host.querySelector('#blocklyDiv .blocklySvg') && host.querySelector('.blocklyToolboxDiv');
+            }, null, { timeout: 10000 });
+            await page.waitForTimeout(250);
+            async function dragFirstSidebarBlock(hostSelector, categoryName) {
+              const category = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel').filter({ hasText: categoryName }).first();
+              await category.waitFor({ state: 'visible', timeout: 10000 });
+              await category.click();
+              const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
+              await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
+              const sourceBox = await flyoutBlock.boundingBox();
+              const workspaceBox = await page.locator(hostSelector + ' #blocklyDiv .blocklySvg').boundingBox();
+              if (!sourceBox || !workspaceBox) return false;
+              const before = await page.evaluate(() => window.ConfigKitWorkspace.getAllBlocks(false).length);
+              await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+              await page.mouse.down();
+              await page.mouse.move(workspaceBox.x + workspaceBox.width * 0.72, workspaceBox.y + workspaceBox.height * 0.52, { steps: 14 });
+              await page.mouse.up();
+              await page.waitForTimeout(350);
+              const after = await page.evaluate(() => window.ConfigKitWorkspace.getAllBlocks(false).length);
+              return after > before;
+            }
+            const stageSidebar = await page.evaluate(() => {
+              const labels = [...document.querySelectorAll('#backdrop-blockly-host .blocklyTreeLabel')].map(el => el.textContent.trim());
+              const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+              const flyoutBlocks = toolbox?.getFlyout?.()?.getWorkspace?.()?.getTopBlocks?.(false) || [];
+              return { labels, flyoutCount: flyoutBlocks.length, target: window.ConfigKitCodeEditor?.getTarget?.() };
+            });
+            if (stageSidebar.target !== 'backdrop') errors.push('Backdrop editor did not select the Stage/Backdrop code target.');
+            if (!stageSidebar.labels.some(label => label === 'Stage')) errors.push('Stage sidebar toolbox category is missing.');
+            if (!stageSidebar.flyoutCount) errors.push('Stage toolbox category contains no draggable blocks.');
+            const stageDrag = await dragFirstSidebarBlock('#backdrop-blockly-host', 'Stage');
+            if (!stageDrag) errors.push('Stage toolbox block could not be transferred into the Stage workspace.');
+            await page.locator('#backdrop-editor-close').click();
+
+            // Open a Sprite and verify its own toolbox, independent script target, and draggable blocks.
+            await page.locator('#sprite-list .sprite-item').first().click();
+            await page.locator('[data-sprite-tab="code"]').click();
+            await page.waitForFunction(() => {
+              const host = document.querySelector('#sprite-blockly-host');
+              return host && host.querySelector('#blocklyDiv .blocklySvg') && host.querySelector('.blocklyToolboxDiv');
+            }, null, { timeout: 10000 });
+            await page.waitForTimeout(250);
+            const spriteSidebar = await page.evaluate(() => {
+              const labels = [...document.querySelectorAll('#sprite-blockly-host .blocklyTreeLabel')].map(el => el.textContent.trim());
+              const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+              const flyoutBlocks = toolbox?.getFlyout?.()?.getWorkspace?.()?.getTopBlocks?.(false) || [];
+              return { labels, flyoutCount: flyoutBlocks.length, target: window.ConfigKitCodeEditor?.getTarget?.() };
+            });
+            if (!spriteSidebar.labels.some(label => label === 'Sprite')) errors.push('Sprite sidebar toolbox category is missing.');
+            if (!spriteSidebar.flyoutCount) errors.push('Sprite toolbox category contains no draggable blocks.');
+            if (!String(spriteSidebar.target || '').startsWith('sprite:')) errors.push('Sprite editor did not select an individual Sprite script target.');
+            const spriteDrag = await dragFirstSidebarBlock('#sprite-blockly-host', 'Sprite');
+            if (!spriteDrag) errors.push('Sprite toolbox block could not be transferred into the Sprite workspace.');
+            await page.locator('#sprite-editor-close').click();
+            if (errors.length) throw new Error(errors.join('\\n'));
             const runnerMarker = 'ConfigKit smoke test passed';
             const generatedRunnerReady = await page.evaluate(marker => {
               const workspace = window.ConfigKitWorkspace;
