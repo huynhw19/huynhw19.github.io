@@ -367,6 +367,8 @@ jobs:
             const stageDrag = await dragFirstSidebarBlock('#backdrop-blockly-host', 'Stage');
             if (!stageDrag) errors.push('Stage toolbox block could not be transferred into the Stage workspace.');
             await page.locator('#backdrop-editor-close').click();
+            await page.waitForFunction(() => document.querySelector('#backdrop-editor')?.hidden === true, null, { timeout: 5000 });
+            await page.waitForTimeout(100);
 
             // Open a Sprite and verify its own toolbox, independent script target, and draggable blocks.
             await page.locator('#sprite-list .sprite-item').first().click();
