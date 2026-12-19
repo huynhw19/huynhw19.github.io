@@ -53,5 +53,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Prepare Nova Edge Function dependencies
+        run: |
+          mkdir -p /tmp/configkit-nova-edge-check
+          cp supabase/functions/mobileconfig-ai/index.ts /tmp/configkit-nova-edge-check/index.ts
+          printf '{"type":"module","dependencies":{"@supabase/supabase-js":"2.119.2"}}' > /tmp/configkit-nova-edge-check/package.json
+          npm install --prefix /tmp/configkit-nova-edge-check --ignore-scripts --no-audit --no-fund
       - name: Type-check Nova Edge Function
-        run: deno check supabase/functions/mobileconfig-ai/index.ts
+        working-directory: /tmp/configkit-nova-edge-check
+        run: deno check index.ts
