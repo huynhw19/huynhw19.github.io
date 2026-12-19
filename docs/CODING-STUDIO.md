@@ -65,3 +65,9 @@ Enable **Blockly Custom Blocks** in the Coding Studio extension catalogue to add
 - **Timing:** wait for a random number of seconds.
 
 Every block has JavaScript and Python generator registration. JavaScript blocks use the Coding Studio stage runtime; Python output is intended for export and may require adaptation for a separate Python runtime.
+
+## Scratch Project Loader
+
+Coding Studio can load a public Scratch project URL or a local Scratch 3 `.sb3` archive. URL loading uses the public Scratch project endpoint and offers the original project in Scratch's embedded player. Local SB3 loading reads `project.json` in the browser, enforces a 50 MB file limit, and keeps the original archive available for download; users can open it in TurboWarp for playback.
+
+The loader also converts Scratch blocks (including nested inputs and next-block chains) into editable **Scratch Instruction** Blockly blocks. These preserve each source opcode and a compact summary of its fields/inputs as an editable visual inventory. This is a transparent compatibility representation, not a semantic one-to-one translation: Scratch event scheduling, extensions, costumes, sounds and unsupported block runtime behaviour remain in the original SB3 project and are not falsely represented as executable Blockly equivalents. The generated JavaScript/Python for these imported instruction blocks is descriptive comments only.
