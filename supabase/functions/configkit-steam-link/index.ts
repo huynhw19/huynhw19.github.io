@@ -89,10 +89,11 @@ async function callback(req: Request) {
   let verificationText = "";
   try {
     const response = await fetch(STEAM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: verify.toString() });
-    if (!response.ok) throw new Error("Steam verification unavailable");
+    if (!response.ok) throw new Error("Steam verification unavailable (" + response.status + ")");
     verificationText = await response.text();
-  } catch { return redirect("verification-failed"); }
-  if (!/(^|\n)is_valid:true(\r?\n|$)/.test(verificationText)) {
+  } catch (error) { console.error("[configkit-steam-link] Steam verification request failed:", error); return redirect("verification-failed"); }
+  const verificationFields = Object.fromEntries(verificationText.split(/\r?\n/).map(line => { const i = line.indexOf(":"); return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : ["", ""]; }).filter(([key]) => key));
+  if (verificationFields.is_valid !== "true") {
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
     return redirect("invalid");
   }
