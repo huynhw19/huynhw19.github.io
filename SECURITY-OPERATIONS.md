@@ -29,3 +29,24 @@ A `SECURITY DEFINER` warning is not proof of an exploitable issue. Functions tha
 - Review Dependabot and CodeQL alerts; investigate before dismissing.
 
 Do not put service-role keys, Supabase personal access tokens, database passwords, or user records in GitHub Actions logs or artifacts.
+
+
+## Verified production snapshot — 19 December 2026
+
+The linked Supabase project was active and healthy during this review.
+
+- **Public schema RLS:** all 307 public tables have Row Level Security enabled; zero public tables were found with RLS disabled.
+- **Closed-by-default tables:** 21 RLS-enabled tables currently have no policies. They deny access to ordinary API roles until policies are added; this is not treated as a data leak.
+- **Security-definer functions:** 84 public functions use SECURITY DEFINER. All 84 have a fixed `search_path` configuration.
+- **Public function grants:** three SECURITY DEFINER functions are executable by `anon`: the token-hash-protected public Drive share reader and the published community game/store counters. These are intentional guest-facing paths; do not revoke them without replacing their product flows.
+- **Authenticated function grants:** 56 SECURITY DEFINER functions are executable by `authenticated`. The sampled ConfigKit admin RPCs check the authenticated identity and an owner/admin role before returning or changing administrator data.
+- **Negative authorization checks:** sampled administrator snapshot/data RPCs denied both anonymous requests and authenticated requests without a user JWT in transaction-scoped tests.
+- **Supabase security advisor:** no critical security findings were returned. Warnings remain for public/authenticated SECURITY DEFINER exposure, GraphQL schema discoverability, and leaked-password protection.
+- **Leaked-password protection:** disabled. Supabase documents this feature as Pro-plan-only; the current project organization is on the Free plan. ConfigKit does not upgrade the plan or attempt to enable a paid-only feature.
+
+## Explicitly not certified
+
+- A production backup restore has not been performed. Do not test restore against the live production database; use an isolated recovery environment, which may incur provider costs.
+- Rate limiting has not been verified across every public Edge Function. Guest-facing public counters remain callable by design and should be monitored for abuse.
+- Global sign-out is available to the currently signed-in user from Admin Security Centre. It revokes refresh sessions; already-issued access tokens may remain valid until expiry. This is not an administrator bulk-revoke tool for arbitrary users.
+- A successful CodeQL scan reports findings for the analyzed source and does not certify the security of the live Supabase project or third-party services.

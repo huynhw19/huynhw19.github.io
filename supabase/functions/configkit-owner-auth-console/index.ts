@@ -411,7 +411,7 @@ Deno.serve(async (req: Request) => {
       const config = await managementRequest(pat, "config/auth");
       const settings: Record<string, unknown> = {};
       for (const key of authSettingKeys) settings[key] = config[key] ?? authSettingsBaseline[key];
-      return reply(200, { success: true, settings });
+      return reply(200, { success: true, settings, password_hibp_enabled: config.password_hibp_enabled === true });
     }
     if (action === "update_project_auth_settings") {
       const settings = input?.settings;
@@ -428,6 +428,10 @@ Deno.serve(async (req: Request) => {
       for (const key of ["disable_signup","mailer_autoconfirm","mailer_allow_unverified_email_sign_ins"]) {
         if (typeof settings[key] !== "boolean") return reply(400, { error: "Invalid boolean Auth setting: " + key });
         patch[key] = settings[key];
+      }
+      if (Object.prototype.hasOwnProperty.call(settings, "password_hibp_enabled")) {
+        if (typeof settings.password_hibp_enabled !== "boolean") return reply(400, { error: "Leaked-password protection must be a boolean." });
+        patch.password_hibp_enabled = settings.password_hibp_enabled;
       }
       await managementRequest(pat, "config/auth", { method: "PATCH", body: JSON.stringify(patch) });
       const verified = await managementRequest(pat, "config/auth");

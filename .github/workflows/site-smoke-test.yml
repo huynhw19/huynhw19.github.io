@@ -339,7 +339,8 @@ jobs:
             async function dragFirstSidebarBlock(hostSelector, categoryName) {
               const category = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel').filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
-              await category.click();
+              const categoryRow = category.locator("xpath=..");
+              await categoryRow.click({ force: true });
               const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
               await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
               const sourceBox = await flyoutBlock.boundingBox();
