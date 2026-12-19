@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="ConfigKit administrator security centre."><title>ConfigKit Admin · Security Centre</title><link rel="stylesheet" href="brand.css?v=1"><style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e1e9e3;--paper:#f4f7f4;--green:#226b51;--dark:#174b39;--mint:#e8f4ed;--red:#9b3030;--gold:#fff7e8}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header{background:#fff;border-bottom:1px solid var(--line)}.head,main,footer{width:min(1180px,calc(100% - 32px));margin:auto}.head{min-height:66px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.head a{font-weight:750}main{padding:28px 0 60px}.hero,.panel,.metric{background:#fff;border:1px solid var(--line);border-radius:15px}.hero{padding:24px;background:linear-gradient(130deg,#fff,#eff8f1)}.eyebrow{font-size:.75rem;letter-spacing:.12em;font-weight:850;color:var(--green)}h1{font-size:clamp(2rem,5vw,3rem);margin:5px 0}h2{font-size:1.15rem;margin:0 0 10px}.muted{color:var(--muted)}.status{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:14px 0}.status.good{background:var(--mint)}.status.warn{background:var(--gold)}.status.bad{background:#fff0f0;color:var(--red)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.metric,.panel{padding:17px}.metric strong{display:block;font-size:1.4rem}.metric span{font-size:.86rem;color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}.item{border:1px solid var(--line);border-radius:11px;padding:13px;margin:9px 0}.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--mint);font-size:.78rem;font-weight:800}.pill.warn{background:var(--gold)}.pill.bad{background:#fff0f0;color:var(--red)}button{border:1px solid var(--green);border-radius:9px;padding:9px 13px;background:var(--green);color:white;font:inherit;font-weight:750;cursor:pointer}button.secondary{background:white;color:var(--dark)}button:disabled{opacity:.55}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.small{font-size:.86rem}footer{padding:0 0 30px;color:var(--muted)}@media(max-width:600px){.hero{padding:18px}}
+</style></head><body>
+<header><div class="head"><a href="admin-portal.html">← Admin Dashboard</a><a href="admin-audit.html">Audit Log</a><a href="security-alerts.html">My Security Alerts</a><a href="owner-platform.html">Owner Console</a></div></header>
+<main><section class="hero"><div class="eyebrow">CONFIGKIT · TRUST & PROTECTION</div><h1>Admin Security Centre 🔐</h1><p class="muted">A verified view of administrator sign-in assurance, security alerts, system incidents and operational checks. This page never exposes passwords, tokens, recovery codes or private session values.</p><div id="identity" class="small muted">Verifying administrator access…</div></section>
+<div id="status" class="status" role="status" aria-live="polite">Checking your secure session…</div>
+<section id="workspace" hidden>
+<div class="grid" id="summary"></div>
+<div class="cards">
+<section class="panel"><h2>🔑 Authentication posture</h2><div id="auth-checks"></div><p class="small muted">MFA status is read from the signed-in administrator's Supabase factors. This page does not enrol or remove factors.</p><div class="actions"><button class="secondary" id="refresh-auth">Refresh authentication checks</button><button class="secondary" id="signout">Sign out this device</button></div></section>
+<section class="panel"><h2>🧱 Access & permission checks</h2><div id="access-checks"></div><p class="small muted">Every privileged action must still be authorised by the database or Edge Function. Hiding a browser control is not an access-control boundary.</p><div class="actions"><a href="admin-audit.html">Review administrator audit log →</a></div></section>
+</div>
+<section class="panel" style="margin-top:14px"><h2>🚨 Security alerts</h2><p class="muted small">Unresolved platform security alerts. Dismissing an alert records review; it does not change an affected account.</p><div id="alerts"></div></section>
+<section class="panel" style="margin-top:14px"><h2>🛠️ System incidents</h2><p class="muted small">Open incidents from the existing operations registry. Resolve only after checking the underlying service.</p><div id="incidents"></div></section>
+<section class="panel" style="margin-top:14px"><h2>🧰 Security operations checklist</h2><div id="checklist"></div><p class="small muted">Items marked “Not verified here” require a deployment, database or provider-side inspection. The dashboard will not report them as secure without evidence.</p></section>
+<div class="actions"><button id="refresh-all">↻ Refresh security centre</button><a href="admin-portal.html">Return to Admin Dashboard</a></div>
+</section></main><footer>ConfigKit Admin · Security actions are authorised server-side and recorded where the existing audit workflow supports them.</footer>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),OWNER='dc7d85d3-e40c-4002-87ea-8df7f904a3ed',cfg=window.CONFIGKIT_AUTH||{};let db,user,snapshot={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=s=>s?new Date(s).toLocaleString():'—';
+function say(message,kind=''){const e=$('status');e.textContent=message;e.className='status '+kind}
+function item(label,value,kind=''){return '<div class="item"><strong>'+esc(label)+'</strong><div><span class="pill '+kind+'">'+esc(value)+'</span></div></div>'}
+function card(value,label){return '<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>'}
+function empty(s){return '<div class="item muted">'+esc(s)+'</div>'}
+async function loadAuth(){
+ const [{data:assurance,error:assuranceError},{data:factors,error:factorError},{data:current,error:currentError}]=await Promise.all([db.auth.getAuthenticatorAssuranceLevel(),db.auth.mfa.listFactors(),db.auth.getUser()]);
+ if(assuranceError)throw assuranceError;if(factorError)throw factorError;if(currentError)throw currentError;
+ const aal=assurance?.currentLevel||'unknown',next=assurance?.nextLevel||'unknown',all=factors?.all||[],verified=all.filter(f=>f.status==='verified'),mfa=verified.length>0;
+ $('auth-checks').innerHTML=[item('Email confirmation',current.user?.email_confirmed_at?'Confirmed':'Not confirmed',current.user?.email_confirmed_at?'':'bad'),item('Multi-factor authentication',mfa?'At least one verified factor':'No verified MFA factor',mfa?'':'warn'),item('Current assurance level',aal.toUpperCase(),aal==='aal2'?'':'warn'),item('Next assurance level',next.toUpperCase(),next==='aal2'?'':'warn'),item('Verified factors',String(verified.length))].join('');
+ $('summary').innerHTML=[card(mfa?'MFA enabled':'MFA needs attention','Administrator MFA'),card(aal.toUpperCase(),'Current assurance'),card(verified.length,'Verified factors'),card((snapshot.queues?.security_alerts||[]).length,'Open security alerts')].join('');
+ $('identity').textContent='Verified session: '+(user.email||user.id)+' · '+(user.id===OWNER?'Project owner':'Administrator');
+}
+function renderOps(){
+ const queues=snapshot.queues||{},alerts=queues.security_alerts||[],incidents=queues.incidents||[];
+ $('alerts').innerHTML=alerts.length?alerts.map(x=>'<article class="item"><div><strong>'+esc(x.title)+'</strong> <span class="pill '+(x.severity==='critical'||x.severity==='high'?'bad':'warn')+'">'+esc(x.severity)+'</span></div><p>'+esc(x.message||'No details supplied.')+'</p><p class="small muted">'+esc(date(x.created_at))+'</p><button class="secondary" data-dismiss="'+esc(x.id)+'">Mark reviewed</button></article>').join(''):empty('No unresolved platform security alerts were returned.');
+ $('incidents').innerHTML=incidents.length?incidents.map(x=>'<article class="item"><div><strong>'+esc(x.title)+'</strong> <span class="pill warn">'+esc(x.severity)+'</span></div><p>'+esc(x.service_key)+' · '+esc(date(x.started_at))+'</p><p>'+esc(x.summary||'No incident summary.')+'</p><button data-resolve="'+esc(x.id)+'">Mark resolved</button></article>').join(''):empty('No open system incidents were returned.');
+ $('alerts').querySelectorAll('[data-dismiss]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Mark this security alert as reviewed?'))return;b.disabled=true;try{const {error}=await db.rpc('configkit_admin_operations_action',{p_action:'dismiss_security_alert',p_id:b.dataset.dismiss,p_note:'Reviewed in Admin Security Centre'});if(error)throw error;await refresh();say('Alert review recorded.','good')}catch(e){say(e.message,'bad')}finally{b.disabled=false}}));
+ $('incidents').querySelectorAll('[data-resolve]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Resolve this incident after verifying the service?'))return;b.disabled=true;try{const {error}=await db.rpc('configkit_admin_operations_action',{p_action:'resolve_incident',p_numeric_id:Number(b.dataset.resolve),p_note:'Reviewed in Admin Security Centre'});if(error)throw error;await refresh();say('Incident resolution recorded.','good')}catch(e){say(e.message,'bad')}finally{b.disabled=false}}));
+}
+function renderAccess(){
+ $('access-checks').innerHTML=[item('Administrator role','Verified',''),item('Privileged operations RPC','Available only if snapshot succeeds',''),item('Audit history','Existing audit log linked',''),item('Private data exposure','No tokens or recovery secrets displayed','')].join('');
+ $('checklist').innerHTML=[['Role verification','Verified by owner ID or configkit_admin_roles'],['Server-side admin RPC','Verified by successful operations snapshot'],['MFA enrollment','Live factor status shown above'],['RLS policy review','Not verified here — inspect Supabase policies'],['Service-role secret storage','Not verified here — inspect Edge Function secrets'],['Backup restore readiness','Not verified here — run a documented restore test'],['Dependency vulnerability scan','Not verified here — inspect CI security results'],['Rate limiting and abuse controls','Not verified here — inspect Edge Function and gateway configuration'],['Security response contacts','Not verified here — maintain an offline response plan']].map(([a,b])=>'<div class="item"><strong>'+esc(a)+'</strong><p class="small muted">'+esc(b)+'</p></div>').join('');
+}
+async function refresh(){
+ say('Refreshing administrator security checks…');
+ const {data,error}=await db.rpc('configkit_admin_operations_snapshot');if(error)throw error;snapshot=data||{};
+ await loadAuth();renderOps();renderAccess();say('Security centre refreshed. Checks are limited to the evidence shown on this page.','good');
+}
+async function start(){
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw new Error('ConfigKit authentication configuration is unavailable.');
+ db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(!session){location.replace('login.html?next=admin-security.html');return}
+ user=session.user;if(!user?.id)throw new Error('A valid user session is required.');
+ let allowed=user.id===OWNER;
+ if(!allowed){const {data:role,error:roleError}=await db.from('configkit_admin_roles').select('role').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;allowed=role?.role==='admin'}
+ if(!allowed){say('Administrator access is required.','bad');$('identity').textContent='Access denied.';return}
+ $('workspace').hidden=false;await refresh();
+}
+$('refresh-all').addEventListener('click',()=>refresh().catch(e=>say(e.message,'bad')));
+$('refresh-auth').addEventListener('click',()=>loadAuth().then(()=>say('Authentication checks refreshed.','good')).catch(e=>say(e.message,'bad')));
+$('signout').addEventListener('click',async()=>{if(!confirm('Sign out this browser session? Other devices are not affected.'))return;const {error}=await db.auth.signOut({scope:'local'});if(error){say(error.message,'bad');return}location.replace('login.html')});
+start().catch(e=>{console.error('Admin Security Centre:',e);say(e.message||'Security checks could not be completed.','bad')});
+})();
+</script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
