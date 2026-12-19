@@ -404,15 +404,14 @@ Deno.serve(async (req: Request) => {
 
     const authSettingsBaseline: Record<string, unknown> = {
       site_url: SITE_ORIGIN, jwt_exp: 3600, disable_signup: false,
-      mailer_autoconfirm: false, mailer_allow_unverified_email_sign_ins: false,
-      password_hibp_enabled: false
+      mailer_autoconfirm: false, mailer_allow_unverified_email_sign_ins: false
     };
     const authSettingKeys = Object.keys(authSettingsBaseline);
     if (action === "project_auth_settings") {
       const config = await managementRequest(pat, "config/auth");
       const settings: Record<string, unknown> = {};
       for (const key of authSettingKeys) settings[key] = config[key] ?? authSettingsBaseline[key];
-      return reply(200, { success: true, settings });
+      return reply(200, { success: true, settings, password_hibp_enabled: config.password_hibp_enabled === true });
     }
     if (action === "update_project_auth_settings") {
       const settings = input?.settings;
