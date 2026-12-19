@@ -1,0 +1,49 @@
+name: Stage and Sprite sidebar Blockly checks
+
+on:
+  pull_request:
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/stage-sprite-sidebar-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/stage-sprite-sidebar-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-stage-sprite-sidebar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate inline JavaScript and sidebar toolbox wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('coding-studio.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(source => source.trim());
+          if (!scripts.length) throw new Error('Coding Studio inline scripts are missing.');
+          for (const source of scripts) new Function(source);
+          for (const marker of [
+            "name:'Stage'",
+            "name:'Sprite'",
+            'function refreshToolboxForCurrentTarget()',
+            'function mountBlocklyInHost(host)',
+            'workspace.updateToolbox({kind:\'categoryToolbox\',contents})',
+            "mountBlocklyInHost($('sprite-blockly-host'))",
+            "mountBlocklyInHost(host)",
+            '#backdrop-blockly-host{',
+            'overflow:visible!important',
+            'Blockly.svgResize(workspace)'
+          ]) {
+            if (!html.includes(marker)) throw new Error('Stage/Sprite sidebar repair is missing: ' + marker);
+          }
+          console.log('PASS: Blockly scripts parse; Stage/Sprite toolbox categories, workspace mounting, backdrop flyout visibility and resize hooks are present.');
+          NODE
