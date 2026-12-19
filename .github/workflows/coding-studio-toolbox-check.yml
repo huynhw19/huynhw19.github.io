@@ -1,0 +1,48 @@
+name: Coding Studio Toolbox checks
+on:
+  pull_request:
+    paths:
+      - 'coding-studio.html'
+      - 'extensions/configkit-toolbox.js'
+      - 'docs/CODING-STUDIO.md'
+  push:
+    branches: [main]
+    paths:
+      - 'coding-studio.html'
+      - 'extensions/configkit-toolbox.js'
+      - 'docs/CODING-STUDIO.md'
+jobs:
+  toolbox-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check extension syntax
+        run: node --check extensions/configkit-toolbox.js
+      - name: Verify extension registration and safety checks
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const source = fs.readFileSync('extensions/configkit-toolbox.js', 'utf8');
+          const html = fs.readFileSync('coding-studio.html', 'utf8');
+          const blocks = {};
+          const js = {forBlock: {}};
+          const py = {forBlock: {}};
+          const window = {Blockly: {Blocks: blocks, JavaScript: js, Python: py, FieldDropdown: class { constructor(options) { this.options = options; } }, FieldTextInput: class {}, FieldNumber: class {}}};
+          const document = {addEventListener() {}};
+          const context = {window, document, console, URL, alert() {}, confirm() { return false; }};
+          vm.runInNewContext(source, context);
+          const expected = ['cktb_when_stop','cktb_when_key','cktb_prompt','cktb_alert','cktb_confirm','cktb_redirect','cktb_current_url','cktb_wait'];
+          for (const id of expected) {
+            if (!blocks[id] || typeof js.forBlock[id] !== 'function' || typeof py.forBlock[id] !== 'function') throw new Error('Missing block or generator: '+id);
+          }
+          if (!html.includes('extensions/configkit-toolbox.js')) throw new Error('Extension script is not loaded by Coding Studio');
+          if (!html.includes('id="stage-stop"') || !html.includes('ConfigKitToolboxRuntime?.stop')) throw new Error('Stop button is not wired');
+          if (!html.includes("b.type.startsWith('cktb_')")) throw new Error('Toolbox blocks are not routed to the stage runner');
+          if (!source.includes("!['http:','https:'].includes(url.protocol)")) throw new Error('Redirect protocol allowlist is missing');
+          if (!source.includes("confirm('Leave ConfigKit Coding Studio")) throw new Error('Redirect confirmation is missing');
+          console.log('ConfigKit Toolbox: 8 blocks, JavaScript/Python generators, stop wiring and redirect guards verified.');
+          NODE
