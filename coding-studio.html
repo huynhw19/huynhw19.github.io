@@ -428,6 +428,101 @@ Blockly.Python.forBlock.ckx_data_delete=b=>'globals().get("project_data", {}).po
 Blockly.Python.forBlock.ckx_data_clear=()=>'globals().get("project_data", {}).clear()\n';
 $('game-score').textContent='Score: '+window.ConfigKitGameState.score;
 window.addEventListener('keydown',e=>{spriteKeys[e.key.toLowerCase()]=true});window.addEventListener('keyup',e=>{spriteKeys[e.key.toLowerCase()]=false});
+
+// ConfigKit Blockly Custom Blocks extension — original project-ready blocks.
+const customBlockColour=195;
+const customStatement=(type,label,fields=[])=>{Blockly.Blocks[type]={init(){const row=this.appendDummyInput().appendField(label);fields.forEach(([name,field])=>row.appendField(field,name));this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(customBlockColour)}}};
+const customOutput=(type,label,check='Number',fields=[])=>{Blockly.Blocks[type]={init(){const row=this.appendDummyInput().appendField(label);fields.forEach(([name,field])=>row.appendField(field,name));this.setOutput(true,check);this.setColour(customBlockColour)}}};
+const customValue=(type,label,inputs,check='Number')=>{Blockly.Blocks[type]={init(){this.appendValueInput(inputs[0][0]).setCheck(inputs[0][1]).appendField(label);for(const [name,kind,caption] of inputs.slice(1))this.appendValueInput(name).setCheck(kind).appendField(caption);this.setOutput(true,check);this.setColour(customBlockColour)}}};
+customStatement('ckcb_set_name','set sprite name to',[['NAME',new Blockly.FieldTextInput('My sprite')]]);
+customOutput('ckcb_get_name','sprite name','String');
+customStatement('ckcb_set_speed','set movement speed to',[['VALUE',new Blockly.FieldNumber(4,1,20)]]);
+customOutput('ckcb_get_speed','movement speed');
+customStatement('ckcb_face_random','face a random direction');
+customStatement('ckcb_move_steps','move steps',[['VALUE',new Blockly.FieldNumber(10,-500,500)]]);
+customStatement('ckcb_turn_left','turn left',[['VALUE',new Blockly.FieldNumber(15,-360,360)]]);
+customStatement('ckcb_turn_right','turn right',[['VALUE',new Blockly.FieldNumber(15,-360,360)]]);
+customStatement('ckcb_go_center','go to stage centre');
+customStatement('ckcb_set_x','set x position to',[['VALUE',new Blockly.FieldNumber(200,-1000,1000)]]);
+customStatement('ckcb_set_y','set y position to',[['VALUE',new Blockly.FieldNumber(150,-1000,1000)]]);
+customOutput('ckcb_random_x','random stage x');
+customOutput('ckcb_random_y','random stage y');
+customOutput('ckcb_is_visible','sprite is visible?','Boolean');
+customStatement('ckcb_toggle_visibility','toggle sprite visibility');
+customStatement('ckcb_set_health','set health to',[['VALUE',new Blockly.FieldNumber(100,0,100)]]);
+customStatement('ckcb_add_health','change health by',[['VALUE',new Blockly.FieldNumber(10,-100,100)]]);
+customOutput('ckcb_get_health','current health');
+customOutput('ckcb_get_lives','remaining lives');
+customStatement('ckcb_set_backdrop','set backdrop to',[['VALUE',new Blockly.FieldDropdown([['plain','plain'],['sky','sky'],['sunset','sunset'],['space','space'],['grid','grid']])]]);
+customOutput('ckcb_stage_width','stage width');
+customOutput('ckcb_stage_height','stage height');
+customValue('ckcb_round_to','round',[['VALUE','Number'],['PLACES','Number','to decimal places']]);
+customValue('ckcb_clamp','clamp number',[['VALUE','Number'],['MIN','Number','between'],['MAX','Number','and']]);
+customValue('ckcb_is_even','is this number even?',[['VALUE','Number']],'Boolean');
+customValue('ckcb_reverse_text','reverse text',[['TEXT','String']],'String');
+customValue('ckcb_word_count','word count of',[['TEXT','String']]);
+customValue('ckcb_contains_text','text contains',[['TEXT','String'],['SEARCH','String','the text']],'Boolean');
+customOutput('ckcb_current_date','current date','String');
+customOutput('ckcb_current_time','current time','String');
+customStatement('ckcb_wait_random','wait random seconds from',[['MIN',new Blockly.FieldNumber(1,0,60)],['MAX',new Blockly.FieldNumber(3,0,60)]]);
+customOutput('ckcb_random_boolean','random true or false','Boolean');
+customValue('ckcb_percentage','percentage of',[['VALUE','Number'],['PERCENT','Number','at']]);
+customValue('ckcb_absolute','absolute value of',[['VALUE','Number']]);
+customValue('ckcb_is_between','is between',[['VALUE','Number'],['MIN','Number','and'],['MAX','Number','and']],'Boolean');
+customStatement('ckcb_set_direction','set direction to',[['VALUE',new Blockly.FieldNumber(90,-360,360)]]);
+customOutput('ckcb_get_direction','sprite direction');
+customStatement('ckcb_change_size','change sprite size by',[['VALUE',new Blockly.FieldNumber(10,-100,100)]]);
+customOutput('ckcb_get_size','sprite size');
+const cbjs=Blockly.JavaScript,cbpy=Blockly.Python;
+const cbstmt=(type,fn)=>{cbjs.forBlock[type]=fn;cbpy.forBlock[type]=()=>'# ConfigKit Blockly Custom Block: '+type+'\n'};
+const cbout=(type,fn,python='0')=>{cbjs.forBlock[type]=fn;cbpy.forBlock[type]=()=>python};
+cbstmt('ckcb_set_name',b=>'window.ConfigKitStage.setSpriteName('+JSON.stringify(b.getFieldValue('NAME'))+');\n');
+cbout('ckcb_get_name',()=>'window.ConfigKitStage.getSpriteName()','""');
+cbstmt('ckcb_set_speed',b=>'window.ConfigKitStage.setSpeed('+Number(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_get_speed',()=>'window.ConfigKitStage.getSpeed()');
+cbstmt('ckcb_face_random',()=>'window.ConfigKitStage.point(window.ConfigKitStage.random(0,359));\n');
+cbstmt('ckcb_move_steps',b=>'window.ConfigKitStage.move('+Number(b.getFieldValue('VALUE'))+');\n');
+cbstmt('ckcb_turn_left',b=>'window.ConfigKitStage.turn(-'+Number(b.getFieldValue('VALUE'))+');\n');
+cbstmt('ckcb_turn_right',b=>'window.ConfigKitStage.turn('+Number(b.getFieldValue('VALUE'))+');\n');
+cbstmt('ckcb_go_center',()=>'window.ConfigKitStage.goTo(200,150);\n');
+cbstmt('ckcb_set_x',b=>'window.ConfigKitStage.goTo('+Number(b.getFieldValue('VALUE'))+',window.ConfigKitStage.y());\n');
+cbstmt('ckcb_set_y',b=>'window.ConfigKitStage.goTo(window.ConfigKitStage.x(),'+Number(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_random_x',()=>'window.ConfigKitStage.random(0,400)');
+cbout('ckcb_random_y',()=>'window.ConfigKitStage.random(0,300)');
+cbout('ckcb_is_visible',()=>'window.ConfigKitStage.isVisible()','True');
+cbstmt('ckcb_toggle_visibility',()=>'window.ConfigKitStage.toggleVisibility();\n');
+cbstmt('ckcb_set_health',b=>'window.ConfigKitStage.setHealth('+Number(b.getFieldValue('VALUE'))+');\n');
+cbstmt('ckcb_add_health',b=>'window.ConfigKitStage.changeHealth('+Number(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_get_health',()=>'window.ConfigKitStage.health()');
+cbout('ckcb_get_lives',()=>'window.ConfigKitStage.lives()');
+cbstmt('ckcb_set_backdrop',b=>'window.ConfigKitStage.backdrop('+JSON.stringify(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_stage_width',()=>'window.ConfigKitStage.stageWidth()','400');
+cbout('ckcb_stage_height',()=>'window.ConfigKitStage.stageHeight()','300');
+cbout('ckcb_round_to',(b,g)=>'Number((Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+')*Math.pow(10,Math.max(0,Math.min(8,Number('+(g.valueToCode(b,'PLACES',g.ORDER_NONE)||'0')+'))))).toFixed(Math.max(0,Math.min(8,Number('+(g.valueToCode(b,'PLACES',g.ORDER_NONE)||'0')+')))))');
+cbout('ckcb_clamp',(b,g)=>'Math.min(Math.max(Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+'),Number('+(g.valueToCode(b,'MIN',g.ORDER_NONE)||'0')+')),Number('+(g.valueToCode(b,'MAX',g.ORDER_NONE)||'100')+'))');
+cbout('ckcb_is_even',(b,g)=>'(Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+')%2===0)','False');
+cbout('ckcb_reverse_text',(b,g)=>'String('+(g.valueToCode(b,'TEXT',g.ORDER_NONE)||'""')+').split("").reverse().join("")','""');
+cbout('ckcb_word_count',(b,g)=>'(String('+(g.valueToCode(b,'TEXT',g.ORDER_NONE)||'""')+').trim().match(/\\S+/g)||[]).length');
+cbout('ckcb_contains_text',(b,g)=>'String('+(g.valueToCode(b,'TEXT',g.ORDER_NONE)||'""')+').includes(String('+(g.valueToCode(b,'SEARCH',g.ORDER_NONE)||'""')+'))','False');
+cbout('ckcb_current_date',()=>'new Date().toLocaleDateString()','""');
+cbout('ckcb_current_time',()=>'new Date().toLocaleTimeString()','""');
+cbstmt('ckcb_wait_random',b=>'await window.ConfigKitStage.wait(window.ConfigKitStage.random('+Math.min(Number(b.getFieldValue('MIN')),Number(b.getFieldValue('MAX')))*1000+','+Math.max(Number(b.getFieldValue('MIN')),Number(b.getFieldValue('MAX')))*1000+'));\n');
+cbout('ckcb_random_boolean',()=>'Math.random()<0.5','False');
+cbout('ckcb_percentage',(b,g)=>'(Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+')*Number('+(g.valueToCode(b,'PERCENT',g.ORDER_NONE)||'0')+')/100)');
+cbout('ckcb_absolute',(b,g)=>'Math.abs(Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+'))');
+cbout('ckcb_is_between',(b,g)=>'(Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+')>=Number('+(g.valueToCode(b,'MIN',g.ORDER_NONE)||'0')+')&&Number('+(g.valueToCode(b,'VALUE',g.ORDER_NONE)||'0')+')<=Number('+(g.valueToCode(b,'MAX',g.ORDER_NONE)||'0')+'))','False');
+cbstmt('ckcb_set_direction',b=>'window.ConfigKitStage.point('+Number(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_get_direction',()=>'window.ConfigKitStage.direction()');
+cbstmt('ckcb_change_size',b=>'window.ConfigKitStage.changeSize('+Number(b.getFieldValue('VALUE'))+');\n');
+cbout('ckcb_get_size',()=>'window.ConfigKitStage.size()');
+
+Object.assign(window.ConfigKitStage,{
+setSpriteName:name=>{cur().name=String(name).slice(0,40);list()},
+getSpriteName:()=>String(cur().name||'Sprite'),
+setSpeed:n=>{cur().speed=Math.max(1,Math.min(20,Number(n)||1))},
+isVisible:()=>!hiddenSprites.has(cur().id),
+toggleVisibility:()=>{if(hiddenSprites.has(cur().id))hiddenSprites.delete(cur().id);else hiddenSprites.add(cur().id);draw()},
+});
 const extensions=[
 {id:'motion',name:'Motion+',icon:'🧭',description:'Go to coordinates, point and bounce.',blocks:['ck_goto','ck_point','ck_bounce']},
 {id:'looks',name:'Looks',icon:'🎭',description:'Show, hide, resize and change backdrops.',blocks:['ck_size','ck_show','ck_hide','ck_backdrop','ck_say_for']},
@@ -442,6 +537,7 @@ const extensions=[
 {id:'mouse-actions',name:'Mouse Actions',icon:'🖱️',description:'Aim at the pointer, move towards it and jump to random positions.',blocks:['ck_point_mouse','ck_move_mouse','ck_random_position']},
 {id:'flow-control',name:'Timing & Flow',icon:'⏳',description:'Pause scripts until a condition becomes true.',blocks:['ck_wait_until']}
  ];
+extensions.push({id:'blockly-custom-blocks',name:'Blockly Custom Blocks',icon:'🧩',description:'30+ original sprite, game, maths, text, time and stage blocks with JavaScript generators.',blocks:["ckcb_set_name","ckcb_get_name","ckcb_set_speed","ckcb_get_speed","ckcb_face_random","ckcb_move_steps","ckcb_turn_left","ckcb_turn_right","ckcb_go_center","ckcb_set_x","ckcb_set_y","ckcb_random_x","ckcb_random_y","ckcb_is_visible","ckcb_toggle_visibility","ckcb_set_health","ckcb_add_health","ckcb_get_health","ckcb_get_lives","ckcb_set_backdrop","ckcb_stage_width","ckcb_stage_height","ckcb_round_to","ckcb_clamp","ckcb_is_even","ckcb_reverse_text","ckcb_word_count","ckcb_contains_text","ckcb_current_date","ckcb_current_time","ckcb_wait_random","ckcb_random_boolean","ckcb_percentage","ckcb_absolute","ckcb_is_between","ckcb_set_direction","ckcb_get_direction","ckcb_change_size","ckcb_get_size"]});
 extensions.push({id:'configkit-toolbox',name:'ConfigKit Toolbox',icon:'🧰',description:'Stop and keyboard events, prompts, alerts, confirmations, safe website redirects, current URL and wait blocks.',blocks:['cktb_when_stop','cktb_when_key','cktb_prompt','cktb_alert','cktb_confirm','cktb_redirect','cktb_current_url','cktb_wait']});
 extensions.push(
  {id:'project-data',name:'Project Data',icon:'🗃️',description:'Store, update, read and clear small values; data is included in saved project snapshots.',blocks:['ckx_data_set','ckx_data_change','ckx_data_get','ckx_data_has','ckx_data_delete','ckx_data_clear']},
