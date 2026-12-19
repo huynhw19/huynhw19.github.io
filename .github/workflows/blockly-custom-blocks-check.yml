@@ -47,6 +47,17 @@ jobs:
             if (typeof Blockly.Blocks[id]?.init !== 'function') throw new Error('Missing custom block definition: '+id);
             if (typeof Blockly.JavaScript.forBlock[id] !== 'function') throw new Error('Missing JavaScript generator: '+id);
             if (typeof Blockly.Python.forBlock[id] !== 'function') throw new Error('Missing Python generator: '+id);
+            const input = {appendField(){return this}, setCheck(){return this}};
+            const fakeBlock = {output:false, appendDummyInput(){return input}, appendValueInput(){return input},
+              appendStatementInput(){return input}, setPreviousStatement(){}, setNextStatement(){},
+              setOutput(){this.output=true}, setColour(){}, setTooltip(){}, getFieldValue(name){
+                return ({NAME:'Test sprite',VALUE:5,MIN:1,MAX:3,PLACES:2,TEXT:'hello world',SEARCH:'world',PERCENT:50})[name] ?? 1;
+              }};
+            Blockly.Blocks[id].init.call(fakeBlock);
+            const code = Blockly.JavaScript.forBlock[id](fakeBlock,{ORDER_NONE:0,valueToCode(){return '2'}});
+            if (typeof code !== 'string') throw new Error('Generator returned no code: '+id);
+            if (fakeBlock.output) new Function('window','return ('+code+');');
+            else new Function('window','return (async()=>{'+code+'})();');
           }
           if (!html.includes("id:'blockly-custom-blocks'")) throw new Error('Extension pack is not registered');
           if (!html.includes("setSpriteName:name=>")) throw new Error('Sprite helper methods are missing');
