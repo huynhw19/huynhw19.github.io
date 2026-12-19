@@ -212,63 +212,7 @@ function addOutput(message){const line=document.createElement('div');line.textCo
 function run(){if(language!=='javascript'){$('run-status').textContent='Switch to JavaScript to run this project';return}const code=getCode();output.replaceChildren();const title=document.createElement('strong');title.textContent='Program output';output.append(title);$('run-status').textContent='Running…';const iframe=document.createElement('iframe');iframe.setAttribute('sandbox','allow-scripts');iframe.title='Isolated program runner';iframe.hidden=true;iframe.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; connect-src \'none\'"><script>'+ 'const send=(type,value)=>parent.postMessage({source:"configkit-runner",type,value:String(value)},"*");console.log=(...a)=>send("log",a.join(" "));console.error=(...a)=>send("error",a.join(" "));window.onerror=(m)=>send("error",m);try{'+code+';send("done","Program finished.")}catch(e){send("error",e.stack||e.message)}' + '</scr'+'ipt>';document.body.append(iframe);const cleanup=event=>{if(event.source!==iframe.contentWindow||event.data?.source!=='configkit-runner')return;if(event.data.type==='log'||event.data.type==='error')addOutput(event.data.value);if(event.data.type==='error')$('run-status').textContent='Finished with an error';if(event.data.type==='done')$('run-status').textContent=event.data.value;};window.addEventListener('message',cleanup);setTimeout(()=>{window.removeEventListener('message',cleanup);iframe.remove();if($('run-status').textContent==='Running…')$('run-status').textContent='Stopped after 5 seconds';},5000);}
 $('code-target').onchange=e=>{if(editingCode)commitCodeEdit();const target=e.target.value;if(target==='stage'){window.ConfigKitCodeEditor?.selectStage()}else if(target==='backdrop'){window.ConfigKitCodeEditor?.selectBackdrop()}else{window.ConfigKitCodeEditor?.selectTarget(Number(target.slice(7)));window.ConfigKitStage?.selectSprite(Number(target.slice(7)))}refresh();$('run-status').textContent=target==='stage'?'Editing stage / project code':target==='backdrop'?'Editing backdrop code':'Editing selected sprite code'};$('edit-code').onclick=()=>setCodeEditing(true);$('cancel-code').onclick=()=>{setCodeEditing(false);refresh();};$('apply-code').onclick=()=>{setTargetOverride(language,$('code-editor').value);setCodeEditing(false);refresh();status.textContent=language==='javascript'?'JavaScript edits applied':'Python edits applied';$('run-status').textContent='Code edits applied';};
 $('blocks-tab').type='button';$('javascript-tab').type='button';$('python-tab').type='button';$('html-tab').type='button';$('blocks-tab').onclick=()=>switchTab('blocks');$('javascript-tab').onclick=()=>switchTab('javascript');$('python-tab').onclick=()=>switchTab('python');$('html-tab').onclick=()=>switchTab('html');$('code-language').onchange=e=>switchTab(e.target.value);document.querySelector('.panels').dataset.activeTab='blocks';
-$('save-project').onclick=saveLocal;$('open-project').onclick=openSavedProject;$('new-project').onclick=()=>{if(!confirm('Start a new project? Export or save your current blocks first.'))return;workspace.clear();codeOverrides={javascript:null,python:null};htmlSource='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>My webpage</title></head><body><h1>Hello, world!</h1><script id="configkit-js-extension-loader-runtime">
-(()=> {
- const $=id=>document.getElementById(id);
- const file=$('js-extension-file'),code=$('js-extension-code'),sandbox=$('js-extension-sandbox');
- const status=$('js-extension-status'),filename=$('js-extension-filename'),output=$('js-extension-output'),preview=$('js-extension-preview');
- if(!file||file.dataset.ready)return;
- file.dataset.ready='1';
- let selectedName='';
- const report=(message,detail)=>{status.textContent=message;output.textContent=detail||message};
- file.addEventListener('change',()=>{
-  const f=file.files&&file.files[0];if(!f)return;
-  if(!/\.js$/i.test(f.name)){report('Choose a .js file.');file.value='';return}
-  if(f.size>1024*1024){report('File too large. Maximum size is 1 MB.');file.value='';return}
-  const reader=new FileReader();
-  reader.onload=()=>{code.value=String(reader.result||'');selectedName=f.name;filename.textContent=f.name;report('Loaded '+f.name+' into the editor. Review it before running.')};
-  reader.onerror=()=>report('Could not read the selected file.');
-  reader.readAsText(f);
- });
- sandbox.addEventListener('change',()=>{
-  if(!sandbox.checked){
-   const ok=confirm('WARNING: Sandbox OFF removes isolation. This JavaScript may access or change the Coding Studio page and data available to it. Continue only if you wrote and fully trust this code. Turn Sandbox OFF?');
-   if(!ok)sandbox.checked=true;
-  }
-  report(sandbox.checked?'Sandbox ON — isolated preview.':'Sandbox OFF — extra caution required.');
- });
- $('js-extension-run').addEventListener('click',()=>{
-  const source=code.value;
-  if(!source.trim()){report('Add JavaScript code or choose a .js file first.');return}
-  if(source.length>200000){report('Code is too large. Maximum size is 200 KB.');return}
-  if(!sandbox.checked&&!confirm('Final check: run this code WITHOUT sandbox isolation? It may read or change this page. Continue?')){sandbox.checked=true;report('Kept Sandbox ON.');return}
-  preview.replaceChildren();
-  if(!sandbox.checked){
-   const script=document.createElement('script');
-   script.textContent=source+'\\n//# sourceURL=configkit-user-extension.js';
-   document.head.append(script);
-   report('Loaded into the Coding Studio page WITHOUT sandbox isolation. Check the toolbox for any blocks the extension registers.',selectedName?'Source: '+selectedName:'Source: editor');
-   return;
-  }
-  const frame=document.createElement('iframe');
-  frame.title='Sandboxed JavaScript extension preview';
-  frame.style.cssText='width:100%;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff';
-  frame.setAttribute('sandbox','allow-scripts');
-  const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
-  const safeSource=source.replace(/<\\/script/gi,'<\\\\/script');
-  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>body{font:14px system-ui;padding:12px;color:#17251f}#root{min-height:40px}</style></head><body><div id="root">Sandboxed preview is ready. This mode cannot register Blockly blocks.</div><script>const send=(type,args)=>parent.postMessage({source:"configkit-js-extension",type,args}, "*");console.log=(...a)=>send("log",a.map(String));console.warn=(...a)=>send("warn",a.map(String));console.error=(...a)=>send("error",a.map(String));window.addEventListener("error",e=>send("error",[e.message]));try{'+safeSource+'}catch(e){send("error",[e.message||String(e)])}<\\/script></body></html>';
-  preview.append(frame);
-  report('Running in isolated sandbox preview. Blockly registration is disabled in this mode.',selectedName?'Source: '+selectedName:'Source: editor');
- });
- $('js-extension-clear').addEventListener('click',()=>{code.value='';file.value='';selectedName='';filename.textContent='No file selected';preview.replaceChildren();report('Cleared.');});
- window.addEventListener('message',e=>{
-  if(e.data?.source!=='configkit-js-extension')return;
-  const line=(e.data.type==='error'?'ERROR: ':e.data.type==='warn'?'WARN: ':'')+(e.data.args||[]).join(' ');
-  output.textContent=(output.textContent==='Extension output will appear here.'?'':output.textContent+'\n')+line;
-  if(e.data.type==='error')status.textContent='Extension reported an error.';
- });
-})();
-</script></body></html>';setCodeEditing(false);$('project-name').value='Untitled project';refresh();output.replaceChildren();window.ConfigKitWebStudio?.reset?.();status.textContent='New project ready';};
+$('save-project').onclick=saveLocal;$('open-project').onclick=openSavedProject;$('new-project').onclick=()=>{if(!confirm('Start a new project? Export or save your current blocks first.'))return;workspace.clear();codeOverrides={javascript:null,python:null};htmlSource='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>My webpage</title></head><body><h1>Hello, world!</h1></body></html>';setCodeEditing(false);$('project-name').value='Untitled project';refresh();output.replaceChildren();window.ConfigKitWebStudio?.reset?.();status.textContent='New project ready';};
 $('export-project').onclick=()=>download(($('project-name').value.trim()||'configkit-project').replace(/[^a-z0-9-_]+/gi,'-')+'.json',JSON.stringify(projectData(),null,2),'application/json');
 
 // Scratch loader: preserve the source archive/project and build an editable Blockly inventory.
@@ -1216,4 +1160,60 @@ $('upgrade-open-sprites').onclick=()=>$('sprite-list').scrollIntoView({behavior:
 });
 window.addEventListener('message',e=>{if(e.data?.source!=='configkit-web-preview')return;const a=e.data.args||[];term((e.data.type==='error'?'ERROR: ':e.data.type==='warn'?'WARN: ':'')+a.join(' '))});
 window.ConfigKitWebStudio={getFiles:()=>({...files}),reset:()=>{files={...starter};active='index.html';saveFiles();renderFiles()},load:value=>{if(!value||typeof value!=='object'||Array.isArray(value))return;files=Object.fromEntries(Object.entries(value).filter(([k,v])=>/^[a-zA-Z0-9._-]{1,80}$/.test(k)&&typeof v==='string'));if(!Object.keys(files).length)files={...starter};active=Object.keys(files)[0];saveFiles();renderFiles()},save:saveFiles,run:buildPreview,snapshot};
-})();</script></body></html>
+})();</script><script id="configkit-js-extension-loader-runtime">
+(()=> {
+ const $=id=>document.getElementById(id);
+ const file=$('js-extension-file'),code=$('js-extension-code'),sandbox=$('js-extension-sandbox');
+ const status=$('js-extension-status'),filename=$('js-extension-filename'),output=$('js-extension-output'),preview=$('js-extension-preview');
+ if(!file||file.dataset.ready)return;
+ file.dataset.ready='1';
+ let selectedName='';
+ const report=(message,detail)=>{status.textContent=message;output.textContent=detail||message};
+ file.addEventListener('change',()=>{
+  const f=file.files&&file.files[0];if(!f)return;
+  if(!/\.js$/i.test(f.name)){report('Choose a .js file.');file.value='';return}
+  if(f.size>1024*1024){report('File too large. Maximum size is 1 MB.');file.value='';return}
+  const reader=new FileReader();
+  reader.onload=()=>{code.value=String(reader.result||'');selectedName=f.name;filename.textContent=f.name;report('Loaded '+f.name+' into the editor. Review it before running.')};
+  reader.onerror=()=>report('Could not read the selected file.');
+  reader.readAsText(f);
+ });
+ sandbox.addEventListener('change',()=>{
+  if(!sandbox.checked){
+   const ok=confirm('WARNING: Sandbox OFF removes isolation. This JavaScript may access or change the Coding Studio page and data available to it. Continue only if you wrote and fully trust this code. Turn Sandbox OFF?');
+   if(!ok)sandbox.checked=true;
+  }
+  report(sandbox.checked?'Sandbox ON — isolated preview.':'Sandbox OFF — extra caution required.');
+ });
+ $('js-extension-run').addEventListener('click',()=>{
+  const source=code.value;
+  if(!source.trim()){report('Add JavaScript code or choose a .js file first.');return}
+  if(source.length>200000){report('Code is too large. Maximum size is 200 KB.');return}
+  if(!sandbox.checked&&!confirm('Final check: run this code WITHOUT sandbox isolation? It may read or change this page. Continue?')){sandbox.checked=true;report('Kept Sandbox ON.');return}
+  preview.replaceChildren();
+  if(!sandbox.checked){
+   const script=document.createElement('script');
+   script.textContent=source+'\\n//# sourceURL=configkit-user-extension.js';
+   document.head.append(script);
+   report('Loaded into the Coding Studio page WITHOUT sandbox isolation. Check the toolbox for any blocks the extension registers.',selectedName?'Source: '+selectedName:'Source: editor');
+   return;
+  }
+  const frame=document.createElement('iframe');
+  frame.title='Sandboxed JavaScript extension preview';
+  frame.style.cssText='width:100%;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff';
+  frame.setAttribute('sandbox','allow-scripts');
+  const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+  const safeSource=source.replace(/<\\/script/gi,'<\\\\/script');
+  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>body{font:14px system-ui;padding:12px;color:#17251f}#root{min-height:40px}</style></head><body><div id="root">Sandboxed preview is ready. This mode cannot register Blockly blocks.</div><script>const send=(type,args)=>parent.postMessage({source:"configkit-js-extension",type,args}, "*");console.log=(...a)=>send("log",a.map(String));console.warn=(...a)=>send("warn",a.map(String));console.error=(...a)=>send("error",a.map(String));window.addEventListener("error",e=>send("error",[e.message]));try{'+safeSource+'}catch(e){send("error",[e.message||String(e)])}<\\/script></body></html>';
+  preview.append(frame);
+  report('Running in isolated sandbox preview. Blockly registration is disabled in this mode.',selectedName?'Source: '+selectedName:'Source: editor');
+ });
+ $('js-extension-clear').addEventListener('click',()=>{code.value='';file.value='';selectedName='';filename.textContent='No file selected';preview.replaceChildren();report('Cleared.');});
+ window.addEventListener('message',e=>{
+  if(e.data?.source!=='configkit-js-extension')return;
+  const line=(e.data.type==='error'?'ERROR: ':e.data.type==='warn'?'WARN: ':'')+(e.data.args||[]).join(' ');
+  output.textContent=(output.textContent==='Extension output will appear here.'?'':output.textContent+'\n')+line;
+  if(e.data.type==='error')status.textContent='Extension reported an error.';
+ });
+})();
+</script></body></html>
