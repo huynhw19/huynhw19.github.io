@@ -31,7 +31,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const html = await fs.readFile('configkit-ai.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
           if (!scripts.length) throw new Error('Nova inline script is missing.');
           for (const source of scripts) new Function(source);
@@ -46,7 +46,7 @@ jobs:
           ]) {
             if (!html.includes(marker)) throw new Error('Nova tool wiring is missing: ' + marker);
           }
-          if ((html.match(/href="brand\\.css/g) || []).length !== 1) throw new Error('Nova should load brand.css only once.');
+          if ((html.match(/href="brand\.css/g) || []).length !== 1) throw new Error('Nova should load brand.css only once.');
           console.log('PASS: Nova inline JavaScript parses and all requested tools are wired.');
           NODE
       - name: Set up Deno
