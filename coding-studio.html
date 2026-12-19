@@ -243,15 +243,22 @@ $('save-project').onclick=saveLocal;$('open-project').onclick=openSavedProject;$
   if(source.length>200000){report('Code is too large. Maximum size is 200 KB.');return}
   if(!sandbox.checked&&!confirm('Final check: run this code WITHOUT sandbox isolation? It may read or change this page. Continue?')){sandbox.checked=true;report('Kept Sandbox ON.');return}
   preview.replaceChildren();
+  if(!sandbox.checked){
+   const script=document.createElement('script');
+   script.textContent=source+'\\n//# sourceURL=configkit-user-extension.js';
+   document.head.append(script);
+   report('Loaded into the Coding Studio page WITHOUT sandbox isolation. Check the toolbox for any blocks the extension registers.',selectedName?'Source: '+selectedName:'Source: editor');
+   return;
+  }
   const frame=document.createElement('iframe');
-  frame.title='JavaScript extension preview';
+  frame.title='Sandboxed JavaScript extension preview';
   frame.style.cssText='width:100%;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff';
-  if(sandbox.checked)frame.setAttribute('sandbox','allow-scripts');
+  frame.setAttribute('sandbox','allow-scripts');
   const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
-  const safeSource=source.replace(/<\/script/gi,'<\\/script');
-  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>body{font:14px system-ui;padding:12px;color:#17251f}#root{min-height:40px}</style></head><body><div id="root">Extension preview is ready.</div><script>const send=(type,args)=>parent.postMessage({source:"configkit-js-extension",type,args}, location.origin==="null"?"*":location.origin);console.log=(...a)=>send("log",a.map(String));console.warn=(...a)=>send("warn",a.map(String));console.error=(...a)=>send("error",a.map(String));window.addEventListener("error",e=>send("error",[e.message]));try{'+safeSource+'}catch(e){send("error",[e.message||String(e)])}<\/script></body></html>';
+  const safeSource=source.replace(/<\\/script/gi,'<\\\\/script');
+  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>body{font:14px system-ui;padding:12px;color:#17251f}#root{min-height:40px}</style></head><body><div id="root">Sandboxed preview is ready. This mode cannot register Blockly blocks.</div><script>const send=(type,args)=>parent.postMessage({source:"configkit-js-extension",type,args}, "*");console.log=(...a)=>send("log",a.map(String));console.warn=(...a)=>send("warn",a.map(String));console.error=(...a)=>send("error",a.map(String));window.addEventListener("error",e=>send("error",[e.message]));try{'+safeSource+'}catch(e){send("error",[e.message||String(e)])}<\\/script></body></html>';
   preview.append(frame);
-  report(sandbox.checked?'Running in isolated sandbox…':'Running WITHOUT sandbox isolation…',selectedName?'Source: '+selectedName:'Source: editor');
+  report('Running in isolated sandbox preview. Blockly registration is disabled in this mode.',selectedName?'Source: '+selectedName:'Source: editor');
  });
  $('js-extension-clear').addEventListener('click',()=>{code.value='';file.value='';selectedName='';filename.textContent='No file selected';preview.replaceChildren();report('Cleared.');});
  window.addEventListener('message',e=>{
