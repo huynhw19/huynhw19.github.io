@@ -1,0 +1,38 @@
+(()=>{'use strict';
+if(!window.Blockly)return;
+const B=window.Blockly,js=B.JavaScript,py=B.Python;
+const value=(block,g,name,fallback)=>g.valueToCode(block,name,g.ORDER_NONE)||fallback;
+const statement=(block,g)=>g.statementToCode(block,'DO');
+const keyOptions=[['any key','any'],['Delete','delete'],['Backspace','backspace'],['Shift','shift'],['Control','control'],['Alt','alt'],['Enter','enter'],['Escape','escape'],['Tab','tab'],['Space',' '],['Arrow up','arrowup'],['Arrow down','arrowdown'],['Arrow left','arrowleft'],['Arrow right','arrowright'],...['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z'].map(k=>[k.toUpperCase(),k])];
+B.Blocks.cktb_when_stop={init(){this.appendDummyInput().appendField('🛑 when stop clicked');this.appendStatementInput('DO').appendField('do');this.setNextStatement(true);this.setColour(20);this.setTooltip('Run these blocks when the Stop button is clicked.')}};
+B.Blocks.cktb_when_key={init(){this.appendDummyInput().appendField('⌨️ when').appendField(new B.FieldDropdown(keyOptions),'KEY').appendField('key pressed');this.appendStatementInput('DO').appendField('do');this.setNextStatement(true);this.setColour(20);this.setTooltip('Respond to any key or a selected keyboard key.')}};
+B.Blocks.cktb_prompt={init(){this.appendDummyInput().appendField('ask').appendField(new B.FieldTextInput('What is your name?'),'QUESTION').appendField('and wait');this.setOutput(true,'String');this.setColour(160);this.setTooltip('Ask the user a question and return their answer.')}};
+B.Blocks.cktb_alert={init(){this.appendValueInput('MESSAGE').setCheck(null).appendField('show message');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(160)}};
+B.Blocks.cktb_confirm={init(){this.appendDummyInput().appendField('confirm').appendField(new B.FieldTextInput('Are you ready?'),'QUESTION');this.setOutput(true,'Boolean');this.setColour(160)}};
+B.Blocks.cktb_redirect={init(){this.appendDummyInput().appendField('🌐 redirect to website').appendField(new B.FieldTextInput('https://huynhw19.github.io'),'URL');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(210);this.setTooltip('Only HTTP and HTTPS links are allowed. The browser asks before leaving the page.')}};
+B.Blocks.cktb_current_url={init(){this.appendDummyInput().appendField('current website URL');this.setOutput(true,'String');this.setColour(210)}};
+B.Blocks.cktb_wait={init(){this.appendDummyInput().appendField('wait').appendField(new B.FieldNumber(1,0,60,0.1),'SECONDS').appendField('seconds');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(120)}};
+const runtime=window.ConfigKitToolboxRuntime=window.ConfigKitToolboxRuntime||(()=>{
+ const listeners=new Set();
+ const emit=(type,detail={})=>{for(const item of [...listeners])if(item.type===type){try{item.handler(detail)}catch(error){console.error('ConfigKit Toolbox event:',error)}}};
+ const on=(type,handler)=>{const item={type,handler};listeners.add(item);return()=>listeners.delete(item)};
+ return {on,emit,stop:()=>emit('stop'),reset:()=>listeners.clear(),redirect(raw){let url;try{url=new URL(String(raw||''))}catch{return alert('Please enter a valid website URL.')}if(!['http:','https:'].includes(url.protocol)){alert('Only http:// and https:// website links are allowed.');return}if(confirm('Leave ConfigKit Coding Studio and open '+url.origin+'?'))window.location.assign(url.href)}};
+})();
+if(!window.__configKitToolboxKeyboardInstalled){window.__configKitToolboxKeyboardInstalled=true;document.addEventListener('keydown',event=>{const target=event.target;if(target&&(/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.isContentEditable))return;runtime.emit('key',{key:String(event.key||'').toLowerCase(),code:event.code||''})});}
+js.forBlock.cktb_when_stop=(b,g)=>'window.ConfigKitToolboxRuntime.on("stop",async()=>{\\n'+statement(b,g)+'});\\n';
+js.forBlock.cktb_when_key=(b,g)=>'window.ConfigKitToolboxRuntime.on("key",async event=>{if('+JSON.stringify(b.getFieldValue('KEY'))+'==="any"||event.key==='+JSON.stringify(b.getFieldValue('KEY'))+'||event.key===('+JSON.stringify(b.getFieldValue('KEY'))+'.replace("arrow",""))){\\n'+statement(b,g)+'}});\\n';
+js.forBlock.cktb_prompt=b=>'window.prompt('+JSON.stringify(b.getFieldValue('QUESTION'))+')||""';
+js.forBlock.cktb_alert=(b,g)=>'window.alert(String('+value(b,g,'MESSAGE','""')+'));\\n';
+js.forBlock.cktb_confirm=b=>'window.confirm('+JSON.stringify(b.getFieldValue('QUESTION'))+')';
+js.forBlock.cktb_redirect=b=>'window.ConfigKitToolboxRuntime.redirect('+JSON.stringify(b.getFieldValue('URL'))+');\\n';
+js.forBlock.cktb_current_url=()=>'window.location.href';
+js.forBlock.cktb_wait=b=>'await new Promise(resolve=>setTimeout(resolve,'+(Number(b.getFieldValue('SECONDS'))*1000)+'));\\n';
+py.forBlock.cktb_when_stop=(b,g)=>'# Runs when the Stop button is clicked\\n'+statement(b,g);
+py.forBlock.cktb_when_key=(b,g)=>'# Keyboard event: '+b.getFieldValue('KEY')+'\\n'+statement(b,g);
+py.forBlock.cktb_prompt=b=>'input('+JSON.stringify(b.getFieldValue('QUESTION'))+')';
+py.forBlock.cktb_alert=(b,g)=>'print('+value(b,g,'MESSAGE','""')+')\\n';
+py.forBlock.cktb_confirm=b=>'input('+JSON.stringify(b.getFieldValue('QUESTION')+' (yes/no) ')+').strip().lower() in ("yes","y")';
+py.forBlock.cktb_redirect=b=>'# In Python, use webbrowser.open('+JSON.stringify(b.getFieldValue('URL'))+') after importing webbrowser\\n';
+py.forBlock.cktb_current_url=()=>'""  # current page URL is browser-specific';
+py.forBlock.cktb_wait=b=>'import time; time.sleep('+(Number(b.getFieldValue('SECONDS')))+')\\n';
+})();
