@@ -9,7 +9,7 @@
   const status=document.getElementById("status");
   if(status?.parentNode)status.parentNode.insertBefore(panel,status);
   const qrBox=panel.querySelector("#configkit-qr-image"),qrStatus=panel.querySelector("#configkit-qr-status"),refresh=panel.querySelector("#configkit-qr-refresh");
-  let cancelled=false,run=0;
+  let cancelled=false,run=0;\n  panel.hidden=document.getElementById("signupTab")?.getAttribute("aria-selected")==="true";
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function start(){
     const current=++run;cancelled=false;refresh.disabled=true;qrBox.replaceChildren();qrStatus.textContent="Preparing a secure QR request…";
