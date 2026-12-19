@@ -160,7 +160,7 @@ async function callback(req: Request) {
   if (nonceError) {
     console.error("[configkit-steam-link] nonce insert failed", { code: nonceError.code || null, message: nonceError.message || null });
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    await admin.from("configkit_steam_login_states").delete().eq("state", state);
+    if (!loginState) await admin.from("configkit_steam_login_states").delete().eq("state", state);
     return loginState ? loginRedirect("nonce-save-failed") : redirect("nonce-save-failed");
   }
   if (loginState) {
