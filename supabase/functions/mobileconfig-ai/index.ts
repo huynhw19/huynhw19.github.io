@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
   }) : [];
   if (!question || question.length > 18000) return json({ error: "Your question and attached text must be no more than 18,000 characters." }, 400);
   const imageDataUrl = typeof body.imageDataUrl === "string" ? body.imageDataUrl : "";
-  if (imageDataUrl && (imageDataUrl.length > 7_000_000 || !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
+  if (imageDataUrl && (imageDataUrl.length > 7_000_000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
     return json({ error: "The photo must be a JPEG, PNG or WebP image no larger than 5 MB." }, 400);
   }
 
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
   let researchResults: { title: string; url: string; content: string }[] = [];
   if (body.deepResearch === true) {
     try {
-      const searchUrl = new URL(supabaseUrl.replace(/\\/$/, "") + "/functions/v1/configkit-tavily");
+      const searchUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/functions/v1/configkit-tavily");
       searchUrl.searchParams.set("q", question.slice(0, 180));
       searchUrl.searchParams.set("engine", "general");
       searchUrl.searchParams.set("country", "Australia");
@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
       }
       researchResults = (Array.isArray(searchData?.results) ? searchData.results : []).slice(0, 6).map((row: any) => ({
         title: typeof row?.title === "string" ? row.title.slice(0, 180) : "Search result",
-        url: typeof row?.url === "string" && /^https?:\\/\\//i.test(row.url) ? row.url.slice(0, 1000) : "",
+        url: typeof row?.url === "string" && /^https?:\/\//i.test(row.url) ? row.url.slice(0, 1000) : "",
         content: typeof (row?.content || row?.description) === "string" ? String(row.content || row.description).slice(0, 1200) : "",
       })).filter((row: any) => row.url);
       if (!researchResults.length) return json({ error: "Deep research returned no usable sources. Try a more specific question." }, 502);
