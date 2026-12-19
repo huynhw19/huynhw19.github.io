@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !userData.user) return json({ error: "Your sign-in has expired. Please sign in again." }, 401);
 
-  let body: { question?: unknown; context?: unknown; history?: unknown; includePersonalContext?: unknown; includeEducationContext?: unknown; mode?: unknown; deepResearch?: unknown; imageDataUrl?: unknown };
+  let body: { question?: unknown; context?: unknown; history?: unknown; includePersonalContext?: unknown; includeEducationContext?: unknown; mode?: unknown; deepResearch?: unknown; imageDataUrl?: unknown; thinking?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Please enter a valid question." }, 400); }
   const question = typeof body.question === "string" ? body.question.trim() : "";
   const context = typeof body.context === "string" ? body.context : "unsure";
@@ -238,6 +238,8 @@ This is general assistance, not professional legal, medical, financial, cybersec
           { role: "user", content: userMessageContent },
         ],
         max_completion_tokens: 1400,
+        include_reasoning: false,
+        ...(body.thinking === true ? { reasoning_effort: "high" } : {}),
       }),
     });
     if (!aiResponse.ok) {
