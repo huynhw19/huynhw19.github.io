@@ -28,6 +28,10 @@ jobs:
           if (start < 0 || end < 0) throw new Error('Custom block registration section not found');
           const source = html.slice(start,end);
           new vm.Script(source, {filename:'configkit-custom-blocks.js'});
+          const Blockly = {Blocks:{}, JavaScript:{forBlock:{}}, Python:{forBlock:{}},
+            FieldTextInput: class {}, FieldNumber: class {}, FieldDropdown: class {}};
+          const context = {Blockly, window:{ConfigKitStage:{}}};
+          vm.runInNewContext(source, context, {filename:'configkit-custom-blocks.js'});
           const ids = [
             'ckcb_set_name','ckcb_get_name','ckcb_set_speed','ckcb_get_speed','ckcb_face_random',
             'ckcb_move_steps','ckcb_turn_left','ckcb_turn_right','ckcb_go_center','ckcb_set_x',
@@ -40,8 +44,9 @@ jobs:
             'ckcb_change_size','ckcb_get_size'
           ];
           for (const id of ids) {
-            if (!source.includes("'"+id+"'")) throw new Error('Missing custom block definition: '+id);
-            if (!source.includes("forBlock["+JSON.stringify(id)+"]")) throw new Error('Missing generator registration: '+id);
+            if (typeof Blockly.Blocks[id]?.init !== 'function') throw new Error('Missing custom block definition: '+id);
+            if (typeof Blockly.JavaScript.forBlock[id] !== 'function') throw new Error('Missing JavaScript generator: '+id);
+            if (typeof Blockly.Python.forBlock[id] !== 'function') throw new Error('Missing Python generator: '+id);
           }
           if (!html.includes("id:'blockly-custom-blocks'")) throw new Error('Extension pack is not registered');
           if (!html.includes("setSpriteName:name=>")) throw new Error('Sprite helper methods are missing');
