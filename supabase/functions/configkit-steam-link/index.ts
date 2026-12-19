@@ -40,7 +40,7 @@ async function startLink(req: Request) {
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   const { error: insertError } = await admin.from("configkit_steam_link_states").insert({ state, user_id: user.id, expires_at: expiresAt });
   if (insertError) return json({ error: "Could not start Steam linking. Please try again." }, 500);
-  const callback = SUPABASE_URL + CALLBACK_PATH;
+  const callback = new URL(CALLBACK_PATH, SUPABASE_URL).toString();
   const returnTo = callback + "?state=" + encodeURIComponent(state);
   const params = new URLSearchParams({
     "openid.ns": "http://specs.openid.net/auth/2.0",
@@ -66,13 +66,15 @@ async function callback(req: Request) {
   // Steam may normalize URL encoding in the return_to parameter. Validate
   // its components rather than comparing the serialized URL byte-for-byte.
   let returnToMatches = false;
+  const returnToChecks = { parseOk: false, originOk: false, pathOk: false, stateOk: false, queryShapeOk: false };
   try {
     const returnedTo = new URL(get("return_to"));
-    returnToMatches =
-      returnedTo.origin === url.origin &&
-      returnedTo.pathname === url.pathname &&
-      returnedTo.searchParams.get("state") === state &&
-      [...returnedTo.searchParams.keys()].length === 1;
+    returnToChecks.parseOk = true;
+    returnToChecks.originOk = returnedTo.origin === url.origin;
+    returnToChecks.pathOk = returnedTo.pathname.replace(/\\/+$/, "") === CALLBACK_PATH;
+    returnToChecks.stateOk = returnedTo.searchParams.get("state") === state;
+    returnToChecks.queryShapeOk = [...returnedTo.searchParams.keys()].length === 1;
+    returnToMatches = Object.values(returnToChecks).every(Boolean);
   } catch {
     returnToMatches = false;
   }
@@ -90,7 +92,7 @@ async function callback(req: Request) {
       modeOk: get("mode") === "id_res",
       namespaceOk: get("ns") === "http://specs.openid.net/auth/2.0",
       endpointOk: get("op_endpoint") === STEAM_ENDPOINT,
-      returnToOk: returnToMatches,
+      returnToOk: returnToMatches,\n      returnToChecks,
       steamIdFormatOk: !!steamMatch,
       identityMatches: identity === claimedId,
       signaturePresent: !!get("sig"),
