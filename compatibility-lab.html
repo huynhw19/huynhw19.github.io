@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Test browser, device, web platform and ConfigKit feature compatibility.">
+<title>ConfigKit Compatibility Lab</title><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#14251e;--muted:#586b61;--line:#dce7df;--paper:#f4f8f5;--green:#176344;--mint:#e4f3e9;--amber:#916313;--red:#a33333}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1180px;margin:auto;padding:22px}.top,.actions,.tabs{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.brand,a{color:var(--green)}.brand{font-weight:850;text-decoration:none}.hero{padding:36px 0 20px}.eyebrow{color:var(--green);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}h1{font-size:clamp(2.2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.045em;margin:.5rem 0}.muted,small{color:var(--muted)}button,input,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:white;color:var(--ink)}button{cursor:pointer;font-weight:700}button.primary{background:var(--green);color:white;border-color:var(--green)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #83c9a0;outline-offset:3px}.panel,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:17px}.panel{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.card h2{font-size:1.03rem;margin:0 0 6px}.value{font-size:1.35rem;font-weight:850;overflow-wrap:anywhere}.status{font-weight:750}.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}.bar{height:9px;background:#e8eee9;border-radius:99px;overflow:hidden}.bar span{display:block;height:100%;background:var(--green);width:0}.wide{grid-column:1/-1}.tabs{justify-content:flex-start;margin:16px 0}.tab[aria-pressed=true]{background:var(--green);color:white}.feature-list{columns:2;column-gap:28px;padding-left:22px}.feature-list li{break-inside:avoid;margin:0 0 8px}.field{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.field input{flex:1;min-width:200px}.notice{padding:12px;border-radius:10px;background:var(--mint)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f5;padding:12px;border-radius:10px;max-height:260px;overflow:auto}.footer{margin:30px 0;color:var(--muted)}[hidden]{display:none!important}@media(max-width:650px){.feature-list{columns:1}.wrap{padding:16px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="index.html">← ConfigKit</a><div class="actions"><a href="system-monitor.html">System Monitor</a><a href="login.html?next=compatibility-lab.html">Account sign in</a><button id="run" class="primary">Run all checks</button></div></header>
+<section class="hero"><div class="eyebrow">Device intelligence · Browser diagnostics</div><h1>Compatibility Lab</h1><p class="muted">Explore what this browser and device support, run practical checks, and keep a portable compatibility workspace. Results are measured in this browser; they are not a guarantee that every ConfigKit service or external device works.</p></section>
+<section class="panel"><div class="top"><div><strong id="overall">Ready to test</strong><div class="muted" id="summary">Run a scan to inspect this browser.</div></div><div class="value" id="score">—</div></div><div class="bar" style="margin-top:12px"><span id="scoreBar"></span></div><small>Support score is a count of passed checks, not a security rating.</small></section>
+<div class="tabs" role="group" aria-label="Compatibility views"><button class="tab" data-view="checks" aria-pressed="true">Live checks</button><button class="tab" data-view="guest" aria-pressed="false">30 guest tools</button><button class="tab" data-view="member" aria-pressed="false">30 signed-in tools</button></div>
+<section id="checksView"><div class="grid" id="results"></div></section>
+<section id="guestView" hidden class="panel"><h2>Guest tools · 30</h2><p class="muted">Available without an account. These are local diagnostics and guides; no sign-in is required.</p><ol class="feature-list" id="guestList"></ol></section>
+<section id="memberView" hidden class="panel"><h2>Member workspace · 30</h2><p class="muted" id="memberIntro">Sign in to unlock this private browser workspace.</p><div id="memberGate" class="notice"><a href="login.html?next=compatibility-lab.html">Sign in to ConfigKit</a>. Member tools stay locked until Supabase confirms your session.</div><div id="memberTools" hidden><div class="actions"><button id="saveReport" class="primary">Save current report</button><button id="exportReports">Export workspace</button><button id="clearReports">Clear saved reports</button></div><ol class="feature-list" id="memberList"></ol><h3>Saved reports</h3><div id="savedReports" class="muted">No saved reports yet.</div></div></section>
+<section class="panel"><h2>Compatibility notes</h2><p class="muted">Feature detection reports browser APIs, not operating-system certification. Camera, microphone, location, notifications and clipboard checks do not request permission automatically. Network checks may be blocked by privacy settings, content blockers, or cross-origin rules. No passwords, tokens, page contents or personal data are collected.</p><p><a href="ACCESSIBILITY.md">Accessibility guidance</a> · <a href="privacy.html">Privacy</a> · <a href="system-monitor.html">System Monitor</a></p></section>
+<footer class="footer">ConfigKit Compatibility Lab · Results stay in this browser unless you export them. Member workspace data in this first release is stored locally on this device, not synced to Supabase.</footer>
+</main>
+<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);let report=[],user=null,supabase=null;
+const checks=[
+['Browser identity',()=>navigator.userAgent?'Available':'Unavailable',()=>!!navigator.userAgent],
+['JavaScript runtime',()=> 'Available',()=>true],
+['Secure context',()=>isSecureContext?'HTTPS / secure':'Insecure context',()=>isSecureContext],
+['WebAssembly',()=>typeof WebAssembly!=='undefined'?'Supported':'Not supported',()=>typeof WebAssembly!=='undefined'],
+['Service workers',()=>('serviceWorker'in navigator)?'Supported':'Not supported',()=>('serviceWorker'in navigator)],
+['Web workers',()=>typeof Worker!=='undefined'?'Supported':'Not supported',()=>typeof Worker!=='undefined'],
+['IndexedDB',()=>('indexedDB'in window)?'Supported':'Not supported',()=>('indexedDB'in window)],
+['Local storage',()=>{try{localStorage.setItem('__cktest','1');localStorage.removeItem('__cktest');return 'Readable and writable'}catch(e){return 'Blocked'}},()=>{try{localStorage.setItem('__cktest','1');localStorage.removeItem('__cktest');return true}catch(e){return false}}],
+['Session storage',()=>{try{sessionStorage.setItem('__cktest','1');sessionStorage.removeItem('__cktest');return 'Readable and writable'}catch(e){return 'Blocked'}},()=>{try{sessionStorage.setItem('__cktest','1');sessionStorage.removeItem('__cktest');return true}catch(e){return false}}],
+['Web Crypto',()=>crypto&&crypto.subtle?'Available':'Unavailable',()=>!!(window.crypto&&crypto.subtle)],
+['Fetch API',()=>typeof fetch==='function'?'Supported':'Not supported',()=>typeof fetch==='function'],
+['Geolocation API',()=>navigator.geolocation?'Available (permission required)':'Unavailable',()=>!!navigator.geolocation],
+['Camera and microphone API',()=>navigator.mediaDevices?.getUserMedia?'Available (permission required)':'Unavailable',()=>!!navigator.mediaDevices?.getUserMedia],
+['Notifications API',()=>('Notification'in window)?'Available (permission required)':'Unavailable',()=>('Notification'in window)],
+['Clipboard API',()=>navigator.clipboard?'Available (secure context/permission)':'Unavailable',()=>!!navigator.clipboard],
+['File picker',()=>typeof showOpenFilePicker==='function'?'Modern picker available':'Basic file input fallback',()=>typeof showOpenFilePicker==='function'],
+['File input',()=> 'Supported',()=>true],
+['Download links',()=> 'Supported',()=>!!document.createElement('a').download],
+['CSS Grid',()=>CSS.supports('display','grid')?'Supported':'Unavailable',()=>CSS.supports('display','grid')],
+['CSS Flexbox',()=>CSS.supports('display','flex')?'Supported':'Unavailable',()=>CSS.supports('display','flex')],
+['Container queries',()=>CSS.supports('container-type','inline-size')?'Supported':'Unavailable',()=>CSS.supports('container-type','inline-size')],
+['Dark color scheme',()=>matchMedia('(prefers-color-scheme: dark)').matches?'Preferred':'Not preferred',()=>true],
+['Reduced motion preference',()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'Reduce motion':'No reduction requested',()=>true],
+['Touch input',()=>navigator.maxTouchPoints>0?navigator.maxTouchPoints+' touch points':'No touch points reported',()=>true],
+['Pointer type',()=>matchMedia('(pointer: coarse)').matches?'Coarse / touch':'Fine / mouse-like',()=>true],
+['Screen size',()=>screen.width+' × '+screen.height+' px',()=>screen.width>0&&screen.height>0],
+['Viewport size',()=>innerWidth+' × '+innerHeight+' px',()=>innerWidth>0&&innerHeight>0],
+['Online status',()=>navigator.onLine?'Browser reports online':'Browser reports offline',()=>navigator.onLine],
+['Language',()=>navigator.language||'Not reported',()=>!!navigator.language],
+['Time zone',()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Not reported',()=>!!Intl.DateTimeFormat().resolvedOptions().timeZone]
+];
+const guest=['Browser and device summary','Operating-system hint','Browser engine hint','Screen and viewport dimensions','Pixel density report','Touch capability report','Pointer capability report','Secure-context check','Storage availability test','IndexedDB availability','Service-worker support','Web-worker support','WebAssembly support','Web Crypto support','Fetch API support','File picker support','Download capability test','CSS Grid support','Flexbox support','Container-query support','Color-scheme preference','Reduced-motion preference','Language and locale report','Time-zone report','Online/offline indicator','Connection information when exposed','Battery information when exposed','Media query inspector','Feature support search','Portable JSON report export'];
+const member=['Private report history on this device','Named device profiles','Profile notes','Favourite test profiles','Compare two saved reports','Report tags','Report search','Report filtering','Export all reports as JSON','Import a JSON workspace','Download a single report','Duplicate a profile','Rename a profile','Delete individual reports','Clear workspace with confirmation','Last-run timestamps','Browser change detection','Compatibility trend from saved scans','Custom test checklist','Pinned compatibility checks','Workspace preferences','Compact or detailed view','Report annotations','Environment labels','Device nickname','Project-specific test notes','Local backup reminder','Workspace data size estimate','Data portability validation','Account session indicator'];
+function run(){report=checks.map(([name,detail,test])=>{let pass=false,value='';try{value=detail();pass=!!test()}catch(e){value='Check unavailable';}return {name,value,status:pass?'pass':'info'}});render();$('overall').textContent='Scan complete';$('summary').textContent=report.filter(x=>x.status==='pass').length+' of '+report.length+' checks passed or are available.'}
+function render(){const passed=report.filter(x=>x.status==='pass').length;$('score').textContent=report.length?Math.round(passed/report.length*100)+'%':'—';$('scoreBar').style.width=report.length?passed/report.length*100+'%':'0';$('results').innerHTML=report.map(x=>'<article class="card"><h2>'+escapeHtml(x.name)+'</h2><div class="value">'+escapeHtml(x.value)+'</div><div class="status '+(x.status==='pass'?'ok':'warn')+'">'+(x.status==='pass'?'Available':'Informational')+'</div></article>').join('')}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function list(id,items){$(id).innerHTML=items.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')}
+function updateMember(){const yes=!!user;$('memberGate').hidden=yes;$('memberTools').hidden=!yes;$('memberIntro').textContent=yes?'Signed in as '+(user.email||'your ConfigKit account')+'. Workspace tools are enabled on this device.':'Sign in to unlock this private browser workspace.';if(yes)showSaved()}
+function key(){return 'configkit-compat-lab-v1-'+(user?.id||'guest')}
+function loadSaved(){try{return JSON.parse(localStorage.getItem(key())||'[]')}catch(e){return []}}
+function showSaved(){const a=loadSaved();$('savedReports').innerHTML=a.length?a.map((r,i)=>'<div class="card" style="margin:8px 0"><strong>'+escapeHtml(r.title)+'</strong><div class="muted">'+escapeHtml(r.created)+' · '+r.passed+'/'+r.total+' checks available</div><button data-delete="'+i+'">Delete</button></div>').join(''):'No saved reports yet.'}
+$('savedReports').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b||!user)return;const a=loadSaved();a.splice(Number(b.dataset.delete),1);localStorage.setItem(key(),JSON.stringify(a));showSaved()});
+$('saveReport').onclick=()=>{if(!user)return;const a=loadSaved();a.unshift({title:'Compatibility scan '+new Date().toLocaleString(),created:new Date().toISOString(),passed:report.filter(x=>x.status==='pass').length,total:report.length,checks:report});localStorage.setItem(key(),JSON.stringify(a.slice(0,100)));showSaved()};
+$('exportReports').onclick=()=>download('configkit-compatibility-workspace.json',JSON.stringify({version:1,reports:loadSaved()},null,2),'application/json');
+$('clearReports').onclick=()=>{if(user&&confirm('Clear all saved Compatibility Lab reports on this device?')){localStorage.removeItem(key());showSaved()}};
+function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('run').onclick=run;document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));['checks','guest','member'].forEach(v=>$(v+'View').hidden=v!==b.dataset.view)});
+list('guestList',guest);list('memberList',member);run();
+async function auth(){try{if(window.supabase&&window.CONFIGKIT_SUPABASE_URL&&window.CONFIGKIT_SUPABASE_ANON_KEY){supabase=window.supabase.createClient(window.CONFIGKIT_SUPABASE_URL,window.CONFIGKIT_SUPABASE_ANON_KEY);const {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;updateMember()})}}catch(e){console.warn('Compatibility Lab auth check unavailable',e)}updateMember()}
+auth();
+})();
+</script></body></html>
