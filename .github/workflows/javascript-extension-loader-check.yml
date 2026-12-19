@@ -1,0 +1,72 @@
+name: JavaScript extension loader check
+on:
+  pull_request:
+    paths:
+      - "coding-studio.html"
+      - "docs/CODING-STUDIO.md"
+      - ".github/workflows/javascript-extension-loader-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "coding-studio.html"
+      - "docs/CODING-STUDIO.md"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check loader controls and safety defaults
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("coding-studio.html").read_text()
+          required = [
+              'id="javascript-extension-loader"',
+              'id="js-extension-file"',
+              'id="js-extension-code"',
+              'id="js-extension-sandbox"',
+              'id="js-extension-run"',
+              'id="js-extension-warning"',
+              'checked',
+              "allow-scripts",
+              "connect-src 'none'",
+              "1024*1024",
+              "200000",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing JavaScript loader requirement(s): " + ", ".join(missing))
+          print("JavaScript loader controls, default sandbox, and size limits are present.")
+          PY
+      - name: Syntax-check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script" and not dict(attrs).get("src"):
+                      self.active = True
+                      self.parts = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      self.scripts.append("".join(self.parts))
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("coding-studio.html").read_text())
+          for index, script in enumerate(parser.scripts):
+              Path(f"/tmp/configkit-inline-{index}.js").write_text(script)
+          print(f"Extracted {len(parser.scripts)} inline script(s).")
+          PY
+          for file in /tmp/configkit-inline-*.js; do node --check "$file"; done
