@@ -8,7 +8,7 @@ const headers={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Header
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const randomHex=(n:number)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
 async function sha256(value:string){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");}
-async function signedInUser(req:Request){const match=(req.headers.get("Authorization")||"").match(/^Bearer\\s+(.+)$/i);if(!match)return null;const {data,error}=await admin.auth.getUser(match[1]);return error?null:data.user;}
+async function signedInUser(req:Request){const match=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);if(!match)return null;const {data,error}=await admin.auth.getUser(match[1]);return error?null:data.user;}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
