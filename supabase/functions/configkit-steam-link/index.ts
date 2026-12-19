@@ -70,7 +70,7 @@ async function callback(req: Request) {
   try {
     const returnedTo = new URL(get("return_to"));
     returnToChecks.parseOk = true;
-    returnToChecks.originOk = returnedTo.origin === url.origin;
+    returnToChecks.originOk = returnedTo.origin === new URL(SUPABASE_URL).origin;
     returnToChecks.pathOk = ("/" + returnedTo.pathname.split("/").filter(Boolean).join("/")) === CALLBACK_PATH;
     returnToChecks.stateOk = returnedTo.searchParams.get("state") === state;
     returnToChecks.queryShapeOk = [...returnedTo.searchParams.keys()].length === 1;
