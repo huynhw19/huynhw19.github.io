@@ -72,7 +72,7 @@ $('clearReports').onclick=()=>{if(user&&confirm('Clear all saved Compatibility L
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('run').onclick=run;document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));['checks','guest','member'].forEach(v=>$(v+'View').hidden=v!==b.dataset.view)});
 list('guestList',guest);list('memberList',member);run();
-async function auth(){try{if(window.supabase&&window.CONFIGKIT_SUPABASE_URL&&window.CONFIGKIT_SUPABASE_ANON_KEY){supabase=window.supabase.createClient(window.CONFIGKIT_SUPABASE_URL,window.CONFIGKIT_SUPABASE_ANON_KEY);const {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;updateMember()})}}catch(e){console.warn('Compatibility Lab auth check unavailable',e)}updateMember()}
+async function auth(){try{if(window.supabase&&window.CONFIGKIT_AUTH?.supabaseUrl&&window.CONFIGKIT_AUTH?.supabaseAnonKey){supabase=window.supabase.createClient(window.CONFIGKIT_AUTH.supabaseUrl,window.CONFIGKIT_AUTH.supabaseAnonKey);const {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;updateMember()})}}catch(e){console.warn('Compatibility Lab auth check unavailable',e)}updateMember()}
 auth();
 })();
 </script></body></html>
