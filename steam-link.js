@@ -2,27 +2,26 @@
   const config = window.CONFIGKIT_AUTH || {};
   const host = document.getElementById("providers");
   if (!host || !config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) return;
+  if (document.getElementById("configkit-steam-link")) return;
 
   const section = document.createElement("section");
   section.className = "notice";
   section.id = "configkit-steam-link";
   section.setAttribute("aria-labelledby", "steam-link-title");
-  section.innerHTML = '<h3 id="steam-link-title">Steam account</h3><p id="steam-link-description">Link your Steam account to your existing ConfigKit account. New ConfigKit accounts are not created through Steam.</p><p id="steam-link-status" role="status" aria-live="polite">Checking Steam connection…</p><div class="actions"><button id="steam-link-connect" type="button">Connect Steam</button><button id="steam-link-disconnect" class="danger" type="button" hidden>Disconnect Steam</button></div>';
+  section.innerHTML = '<h3 id="steam-link-title">Steam account</h3><p id="steam-link-description">Link your Steam account to your existing ConfigKit account. Steam sign-in is not available yet.</p><p id="steam-link-status" role="status" aria-live="polite">Checking your ConfigKit session…</p><div class="actions"><button id="steam-link-connect" type="button" disabled>Connect Steam</button><button id="steam-link-disconnect" class="danger" type="button" hidden>Disconnect Steam</button></div>';
   host.parentElement.appendChild(section);
 
   const statusNode = section.querySelector("#steam-link-status");
   const connect = section.querySelector("#steam-link-connect");
   const disconnect = section.querySelector("#steam-link-disconnect");
-  // Reuse the exact ConfigKit auth client used by account-settings.html. A second
-  // client can use different auth storage/options and incorrectly appear signed out.
+  // Always use the page's shared ConfigKit client. Creating a second client can
+  // contend for the same auth storage/lock and produce false signed-out checks.
   const client = config.getClient
-    ? config.getClient({ auth: { experimental: { passkey: true } } })
-    : config.createClient
-      ? config.createClient({ auth: { experimental: { passkey: true } } })
-      : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-        });
+    ? config.getClient({auth:{experimental:{passkey:true}}})
+    : config.createClient({auth:{experimental:{passkey:true}}});
   const endpoint = config.supabaseUrl.replace(/\/$/, "") + "/functions/v1/configkit-steam-link";
+  let signedIn = false;
+  let refreshInFlight = null;
 
   const params = new URLSearchParams(location.search);
   const result = params.get("steam");
@@ -42,47 +41,90 @@
     history.replaceState({}, "", location.pathname + (query ? "?" + query : "") + location.hash);
   }
 
-  async function request(action) {
-    const { data, error } = await client.auth.getSession();
-    if (error || !data.session?.access_token) throw new Error("Please sign in to ConfigKit again.");
-    const response = await fetch(endpoint, {
+  async function currentSession(forceRefresh = false) {
+    let result = forceRefresh ? await client.auth.refreshSession() : await client.auth.getSession();
+    if (result.error) throw result.error;
+    if (!result.data.session?.access_token && !forceRefresh) {
+      result = await client.auth.refreshSession();
+      if (result.error) throw result.error;
+    }
+    return result.data.session || null;
+  }
+
+  async function callWithSession(action) {
+    let session = await currentSession();
+    if (!session?.access_token) throw new Error("You are signed out. Sign in to ConfigKit to manage Steam.");
+    const send = token => fetch(endpoint, {
       method: "POST",
       headers: {
-        "Authorization": "Bearer " + data.session.access_token,
+        "Authorization": "Bearer " + token,
         "apikey": config.supabaseAnonKey,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ action })
+      body: JSON.stringify({action})
     });
+    let response = await send(session.access_token);
+    if (response.status === 401) {
+      session = await currentSession(true);
+      if (!session?.access_token) throw new Error("Your ConfigKit session expired. Sign in again, then reopen Account settings.");
+      response = await send(session.access_token);
+    }
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || "Steam connection request failed.");
     return payload;
   }
 
+  function showSignedOut(message) {
+    signedIn = false;
+    connect.disabled = true;
+    disconnect.hidden = true;
+    disconnect.disabled = true;
+    statusNode.textContent = message || "Sign in to ConfigKit before linking or managing Steam.";
+  }
+
   async function refresh() {
-    try {
-      const state = await request("status");
-      if (state.linked) {
-        statusNode.textContent = "Connected to Steam account ending in " + state.steam_id.slice(-4) + ".";
-        connect.hidden = true;
-        disconnect.hidden = false;
-      } else {
-        statusNode.textContent = "No Steam account is linked. Connect an existing Steam account below.";
-        connect.hidden = false;
-        disconnect.hidden = true;
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = (async () => {
+      try {
+        const session = await currentSession();
+        if (!session?.access_token) {
+          showSignedOut("Sign in to ConfigKit before linking or managing Steam.");
+          return;
+        }
+        signedIn = true;
+        const state = await callWithSession("status");
+        if (state.linked && state.steam_id) {
+          statusNode.textContent = "Connected to Steam account ending in " + String(state.steam_id).slice(-4) + ".";
+          connect.hidden = true;
+          disconnect.hidden = false;
+          disconnect.disabled = false;
+        } else {
+          statusNode.textContent = "No Steam account is linked. Connect your existing Steam account below.";
+          connect.hidden = false;
+          connect.disabled = false;
+          disconnect.hidden = true;
+        }
+      } catch (error) {
+        if (/signed out|session expired/i.test(error.message || "")) {
+          showSignedOut(error.message);
+        } else {
+          connect.disabled = true;
+          disconnect.disabled = true;
+          statusNode.textContent = (error.message || "Could not check Steam connection.") + " Your existing link has not been changed.";
+        }
+      } finally {
+        refreshInFlight = null;
       }
-    } catch (error) {
-      statusNode.textContent = error.message || "Could not check Steam connection.";
-      connect.disabled = true;
-      disconnect.disabled = true;
-    }
+    })();
+    return refreshInFlight;
   }
 
   connect.addEventListener("click", async () => {
+    if (!signedIn) return showSignedOut();
     connect.disabled = true;
     statusNode.textContent = "Starting secure Steam connection…";
     try {
-      const result = await request("start");
+      const result = await callWithSession("start");
       if (!result.auth_url || !result.auth_url.startsWith("https://steamcommunity.com/openid/login?")) {
         throw new Error("Steam returned an unexpected sign-in address.");
       }
@@ -94,19 +136,28 @@
   });
 
   disconnect.addEventListener("click", async () => {
+    if (!signedIn) return showSignedOut();
     if (!confirm("Disconnect Steam from this ConfigKit account? Your ConfigKit account will remain active.")) return;
     disconnect.disabled = true;
     statusNode.textContent = "Disconnecting Steam…";
     try {
-      await request("unlink");
+      await callWithSession("unlink");
       statusNode.textContent = "Steam has been disconnected.";
       await refresh();
     } catch (error) {
       statusNode.textContent = error.message || "Could not disconnect Steam.";
-    } finally {
       disconnect.disabled = false;
     }
   });
 
-  refresh();
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || !session) showSignedOut("You are signed out. Sign in to ConfigKit before managing Steam.");
+    else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") void refresh();
+  });
+  window.addEventListener("pageshow", () => void refresh());
+  window.addEventListener("focus", () => void refresh());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void refresh();
+  });
+  void refresh();
 })();
