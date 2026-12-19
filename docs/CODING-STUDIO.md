@@ -71,3 +71,13 @@ Every block has JavaScript and Python generator registration. JavaScript blocks 
 Coding Studio can load a public Scratch project URL or a local Scratch 3 `.sb3` archive. URL loading uses the public Scratch project endpoint and offers the original project in Scratch's embedded player. Local SB3 loading reads `project.json` in the browser, enforces a 50 MB file limit, and keeps the original archive available for download; users can open it in TurboWarp for playback.
 
 The loader also converts Scratch blocks (including nested inputs and next-block chains) into editable **Scratch Instruction** Blockly blocks. These preserve each source opcode and a compact summary of its fields/inputs as an editable visual inventory. This is a transparent compatibility representation, not a semantic one-to-one translation: Scratch event scheduling, extensions, costumes, sounds and unsupported block runtime behaviour remain in the original SB3 project and are not falsely represented as executable Blockly equivalents. The generated JavaScript/Python for these imported instruction blocks is descriptive comments only.
+
+
+## JavaScript Extension Loader
+
+The **Load JavaScript Extension** panel accepts a local `.js` file (up to 1 MB) or JavaScript pasted into the editor (up to 200 KB). The file is loaded as editable text and is not executed automatically.
+
+- **Sandbox ON** is the default. It runs code in a separate iframe with scripts enabled, no same-origin permission, and a restrictive Content Security Policy that blocks network connections. This mode is a safe preview and cannot register Blockly blocks in the main workspace.
+- **Sandbox OFF** runs the code directly in the Coding Studio page after two confirmation prompts. This is only for code the user wrote or fully trusts; it can access and modify the page and browser data available to it. Reload Coding Studio to clear changes made by an extension.
+
+Treat imported JavaScript as untrusted. The sandbox is a defence-in-depth preview, not a guarantee that every possible browser risk is eliminated.
