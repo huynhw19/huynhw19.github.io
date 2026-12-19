@@ -52,3 +52,16 @@ The **ConfigKit Toolbox** extension adds eight Blockly blocks for project events
 - **Wait seconds** — pause an asynchronous JavaScript script.
 
 Keyboard events are ignored while a text field, select, or editable area has focus. The redirect block does not allow other URL schemes and always asks before navigation. JavaScript blocks run in the existing Coding Studio stage runtime; Python output is provided for export only.
+
+
+## Blockly Custom Blocks extension
+
+Enable **Blockly Custom Blocks** in the Coding Studio extension catalogue to add 39 original blocks:
+
+- **Sprite identity and movement:** set/read sprite name and movement speed, face a random direction, move steps, turn left/right, go to stage centre, set X/Y, read direction and change/read size.
+- **Visibility and game state:** test/toggle visibility, set/change/read health, read lives, and change the backdrop.
+- **Stage and maths:** read stage width/height, round to decimal places, clamp a number, test evenness, calculate percentages, absolute values and range checks, and generate random X/Y values or booleans.
+- **Text and time:** reverse text, count words, test whether text contains a phrase, and read the current date/time.
+- **Timing:** wait for a random number of seconds.
+
+Every block has JavaScript and Python generator registration. JavaScript blocks use the Coding Studio stage runtime; Python output is intended for export and may require adaptation for a separate Python runtime.

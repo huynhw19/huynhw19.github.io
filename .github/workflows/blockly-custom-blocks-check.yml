@@ -1,0 +1,65 @@
+name: Blockly Custom Blocks checks
+on:
+  pull_request:
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/blockly-custom-blocks-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/blockly-custom-blocks-check.yml'
+jobs:
+  custom-blocks-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify Blockly custom blocks and JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('coding-studio.html','utf8');
+          const start = html.indexOf('// ConfigKit Blockly Custom Blocks extension — original project-ready blocks.');
+          const end = html.indexOf('const extensions=[', start);
+          if (start < 0 || end < 0) throw new Error('Custom block registration section not found');
+          const source = html.slice(start,end);
+          new vm.Script(source, {filename:'configkit-custom-blocks.js'});
+          const Blockly = {Blocks:{}, JavaScript:{forBlock:{}}, Python:{forBlock:{}},
+            FieldTextInput: class {}, FieldNumber: class {}, FieldDropdown: class {}};
+          const context = {Blockly, window:{ConfigKitStage:{}}};
+          vm.runInNewContext(source, context, {filename:'configkit-custom-blocks.js'});
+          const ids = [
+            'ckcb_set_name','ckcb_get_name','ckcb_set_speed','ckcb_get_speed','ckcb_face_random',
+            'ckcb_move_steps','ckcb_turn_left','ckcb_turn_right','ckcb_go_center','ckcb_set_x',
+            'ckcb_set_y','ckcb_random_x','ckcb_random_y','ckcb_is_visible','ckcb_toggle_visibility',
+            'ckcb_set_health','ckcb_add_health','ckcb_get_health','ckcb_get_lives','ckcb_set_backdrop',
+            'ckcb_stage_width','ckcb_stage_height','ckcb_round_to','ckcb_clamp','ckcb_is_even',
+            'ckcb_reverse_text','ckcb_word_count','ckcb_contains_text','ckcb_current_date',
+            'ckcb_current_time','ckcb_wait_random','ckcb_random_boolean','ckcb_percentage',
+            'ckcb_absolute','ckcb_is_between','ckcb_set_direction','ckcb_get_direction',
+            'ckcb_change_size','ckcb_get_size'
+          ];
+          for (const id of ids) {
+            if (typeof Blockly.Blocks[id]?.init !== 'function') throw new Error('Missing custom block definition: '+id);
+            if (typeof Blockly.JavaScript.forBlock[id] !== 'function') throw new Error('Missing JavaScript generator: '+id);
+            if (typeof Blockly.Python.forBlock[id] !== 'function') throw new Error('Missing Python generator: '+id);
+            const input = {appendField(){return this}, setCheck(){return this}};
+            const fakeBlock = {output:false, appendDummyInput(){return input}, appendValueInput(){return input},
+              appendStatementInput(){return input}, setPreviousStatement(){}, setNextStatement(){},
+              setOutput(){this.output=true}, setColour(){}, setTooltip(){}, getFieldValue(name){
+                return ({NAME:'Test sprite',VALUE:5,MIN:1,MAX:3,PLACES:2,TEXT:'hello world',SEARCH:'world',PERCENT:50})[name] ?? 1;
+              }};
+            Blockly.Blocks[id].init.call(fakeBlock);
+            const code = Blockly.JavaScript.forBlock[id](fakeBlock,{ORDER_NONE:0,valueToCode(){return '2'}});
+            if (typeof code !== 'string') throw new Error('Generator returned no code: '+id);
+            if (fakeBlock.output) new Function('window','return ('+code+');');
+            else new Function('window','return (async()=>{'+code+'})();');
+          }
+          if (!html.includes("id:'blockly-custom-blocks'")) throw new Error('Extension pack is not registered');
+          if (!html.includes("setSpriteName:name=>")) throw new Error('Sprite helper methods are missing');
+          console.log('Blockly Custom Blocks: '+ids.length+' block definitions, generators, extension pack and runtime helpers verified.');
+          NODE
