@@ -1,0 +1,142 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ALLOWED_ORIGIN = "https://huynhw19.github.io";
+const CALLBACK_PATH = "/functions/v1/configkit-steam-link";
+const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
+const STEAM_REALM = new URL(SUPABASE_URL).origin;
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Vary": "Origin"
+};
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+function redirect(status: string) {
+  const target = new URL("/account-settings.html", ALLOWED_ORIGIN);
+  target.searchParams.set("steam", status);
+  return Response.redirect(target.toString(), 303);
+}
+async function authenticatedUser(req: Request) {
+  const match = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const { data, error } = await admin.auth.getUser(match[1]);
+  if (error || !data.user) return null;
+  return data.user;
+}
+async function startLink(req: Request) {
+  const user = await authenticatedUser(req);
+  if (!user) return json({ error: "Sign in to ConfigKit before linking Steam." }, 401);
+  const { data: existing, error: existingError } = await admin.from("configkit_steam_accounts").select("steam_id").eq("user_id", user.id).maybeSingle();
+  if (existingError) return json({ error: "Could not check your linked Steam account." }, 500);
+  if (existing) return json({ error: "A Steam account is already linked. Disconnect it before linking another." }, 409);
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const state = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const { error: insertError } = await admin.from("configkit_steam_link_states").insert({ state, user_id: user.id, expires_at: expiresAt });
+  if (insertError) return json({ error: "Could not start Steam linking. Please try again." }, 500);
+  const callback = SUPABASE_URL + CALLBACK_PATH;
+  const returnTo = callback + "?state=" + encodeURIComponent(state);
+  const params = new URLSearchParams({
+    "openid.ns": "http://specs.openid.net/auth/2.0",
+    "openid.mode": "checkid_setup",
+    "openid.return_to": returnTo,
+    "openid.realm": STEAM_REALM,
+    "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select",
+    "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select"
+  });
+  return json({ auth_url: STEAM_ENDPOINT + "?" + params.toString() });
+}
+async function callback(req: Request) {
+  const url = new URL(req.url);
+  const state = url.searchParams.get("state") || "";
+  const stateMatch = await admin.from("configkit_steam_link_states").select("state,user_id,expires_at").eq("state", state).maybeSingle();
+  if (!state || state.length !== 64 || stateMatch.error || !stateMatch.data || new Date(stateMatch.data.expires_at).getTime() < Date.now()) {
+    if (state) await admin.from("configkit_steam_link_states").delete().eq("state", state);
+    return redirect("error");
+  }
+  const p = url.searchParams;
+  const get = (key: string) => p.get("openid." + key) || "";
+  const callbackUrl = url.origin + url.pathname;
+  const expectedReturnTo = callbackUrl + "?state=" + encodeURIComponent(state);
+  const claimedId = get("claimed_id");
+  const identity = get("identity");
+  const steamMatch = claimedId.match(/^https:\/\/steamcommunity\.com\/openid\/id\/([0-9]{17})$/);
+  const signed = get("signed").split(",");
+  if (get("mode") !== "id_res" ||
+      get("ns") !== "http://specs.openid.net/auth/2.0" ||
+      get("op_endpoint") !== STEAM_ENDPOINT ||
+      get("return_to") !== expectedReturnTo ||
+      !steamMatch || identity !== claimedId || !get("sig") ||
+      !signed.includes("op_endpoint") || !signed.includes("claimed_id") || !signed.includes("identity") || !signed.includes("return_to") || !signed.includes("response_nonce")) {
+    await admin.from("configkit_steam_link_states").delete().eq("state", state);
+    return redirect("invalid");
+  }
+  const nonce = get("response_nonce");
+  const nonceDate = Date.parse(nonce.slice(0, 20));
+  if (!nonce || !Number.isFinite(nonceDate) || Math.abs(Date.now() - nonceDate) > 5 * 60 * 1000) {
+    await admin.from("configkit_steam_link_states").delete().eq("state", state);
+    return redirect("expired");
+  }
+  const verify = new URLSearchParams();
+  p.forEach((value, key) => { if (key.startsWith("openid.")) verify.append(key, value); });
+  verify.set("openid.mode", "check_authentication");
+  let verificationText = "";
+  try {
+    const response = await fetch(STEAM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: verify.toString() });
+    if (!response.ok) throw new Error("Steam verification unavailable");
+    verificationText = await response.text();
+  } catch { return redirect("verification-failed"); }
+  if (!/(^|\n)is_valid:true(\r?\n|$)/.test(verificationText)) {
+    await admin.from("configkit_steam_link_states").delete().eq("state", state);
+    return redirect("invalid");
+  }
+  const steamId = steamMatch[1];
+  const { error: nonceError } = await admin.from("configkit_steam_openid_nonces").insert({ nonce });
+  if (nonceError) {
+    await admin.from("configkit_steam_link_states").delete().eq("state", state);
+    return redirect("replayed");
+  }
+  const { error: linkError } = await admin.from("configkit_steam_accounts").insert({ steam_id: steamId, user_id: stateMatch.data.user_id });
+  await admin.from("configkit_steam_link_states").delete().eq("state", state);
+  if (linkError) {
+    if (linkError.code === "23505") return redirect("already-linked");
+    return redirect("error");
+  }
+  return redirect("linked");
+}
+async function status(req: Request) {
+  const user = await authenticatedUser(req);
+  if (!user) return json({ error: "Sign in to ConfigKit." }, 401);
+  const { data, error } = await admin.from("configkit_steam_accounts").select("steam_id,created_at").eq("user_id", user.id).maybeSingle();
+  if (error) return json({ error: "Could not load Steam connection." }, 500);
+  return json({ linked: !!data, steam_id: data?.steam_id ?? null, linked_at: data?.created_at ?? null });
+}
+async function unlink(req: Request) {
+  const user = await authenticatedUser(req);
+  if (!user) return json({ error: "Sign in to ConfigKit." }, 401);
+  const { error } = await admin.from("configkit_steam_accounts").delete().eq("user_id", user.id);
+  if (error) return json({ error: "Could not disconnect Steam." }, 500);
+  return json({ success: true });
+}
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "GET") {
+    const url = new URL(req.url);
+    if (url.searchParams.has("openid.mode")) return await callback(req);
+    return json({ error: "Not found." }, 404);
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (req.headers.get("Origin") !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  let body: { action?: string };
+  try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
+  if (body.action === "start") return await startLink(req);
+  if (body.action === "status") return await status(req);
+  if (body.action === "unlink") return await unlink(req);
+  return json({ error: "Unknown action." }, 400);
+});
