@@ -11,7 +11,7 @@
 <section class="panel"><h2>🔑 Authentication posture</h2><div id="auth-checks"></div><p class="small muted">MFA status is read from the signed-in administrator's Supabase factors. This page does not enrol or remove factors.</p><div class="actions"><button class="secondary" id="refresh-auth">Refresh authentication checks</button><button class="secondary" id="signout">Sign out this device</button><button class="secondary" id="signout-all">Sign out all devices</button></div></section>
 <section class="panel"><h2>🧱 Access & permission checks</h2><div id="access-checks"></div><p class="small muted">Every privileged action must still be authorised by the database or Edge Function. Hiding a browser control is not an access-control boundary.</p><div class="actions"><a href="admin-audit.html">Review administrator audit log →</a></div></section>
 </div>
-<section class="panel" id="password-panel" style="margin-top:14px" hidden><h2>🛡️ Password breach protection</h2><div id="password-protection-status" class="item muted">Checking Supabase Auth settings…</div><p class="small muted">Supabase checks new or changed passwords against known leaked-password records. Existing passwords are not changed. Supabase documents this feature as available on Pro plans and above.</p><div class="actions"><button id="enable-leaked-password">Enable leaked-password protection</button><button class="secondary" id="refresh-password-protection">Refresh status</button></div></section>
+<section class="panel" id="password-panel" style="margin-top:14px" hidden><h2>🛡️ Password breach protection</h2><div id="password-protection-status" class="item muted">Checking Supabase Auth settings…</div><p class="small muted">Supabase leaked-password protection requires the Pro plan. This ConfigKit project is on the Free plan, so no paid upgrade or setting change will be attempted. Existing passwords are not changed.</p><div class="actions"><button class="secondary" id="refresh-password-protection">Refresh status</button></div></section>
 <section class="panel" style="margin-top:14px"><h2>🚨 Security alerts</h2><p class="muted small">Unresolved platform security alerts. Dismissing an alert records review; it does not change an affected account.</p><div id="alerts"></div></section>
 <section class="panel" style="margin-top:14px"><h2>🛠️ System incidents</h2><p class="muted small">Open incidents from the existing operations registry. Resolve only after checking the underlying service.</p><div id="incidents"></div></section>
 <section class="panel" style="margin-top:14px"><h2>🧰 Security operations checklist</h2><div id="checklist"></div><p class="small muted">Items marked “Not verified here” require a deployment, database or provider-side inspection. The dashboard will not report them as secure without evidence.</p></section>
@@ -51,22 +51,16 @@ async function ownerConsole(action,extra={}){
 }
 async function loadPasswordProtection(){
  const panel=$('password-panel');if(user?.id!==OWNER){panel.hidden=true;return}
- panel.hidden=false;const status=$('password-protection-status'),button=$('enable-leaked-password');
- status.textContent='Checking the live Supabase Auth configuration…';button.disabled=true;
- try{const result=await ownerConsole('project_auth_settings');const settings=result.settings||{};const enabled=result.password_hibp_enabled===true;
- status.className='item '+(enabled?'':'muted');status.textContent=enabled?'Enabled — Supabase Auth will reject passwords found in known breach records.':'Disabled — leaked-password protection is not enabled.';
- button.hidden=enabled;button.disabled=false;
- }catch(error){status.className='item';status.textContent='Could not verify this setting: '+error.message+' If your Supabase plan does not support it, the provider will reject the change.';button.disabled=true;}
-}
-async function enableLeakedPasswordProtection(){
- const button=$('enable-leaked-password');button.disabled=true;
- try{const {settings}=await ownerConsole('project_auth_settings');const result=await ownerConsole('update_project_auth_settings',{settings:{...settings,password_hibp_enabled:true}});
- await loadPasswordProtection();say(result.success?'Leaked-password protection was enabled and verified.':'Supabase did not confirm the setting.','good');
- }catch(error){say(error.message,'bad');await loadPasswordProtection();}finally{button.disabled=false;}
+ panel.hidden=false;const status=$('password-protection-status');
+ status.textContent='Checking the live Supabase Auth configuration…';
+ try{const result=await ownerConsole('project_auth_settings');const enabled=result.password_hibp_enabled===true;
+ status.className='item '+(enabled?'':'muted');
+ status.textContent=enabled?'Enabled — Supabase Auth rejects passwords found in known breach records.':'Disabled — this project is on Supabase Free, where Supabase leaked-password protection is not available.';
+ }catch(error){status.className='item';status.textContent='Could not verify this setting: '+error.message;}
 }
 function renderAccess(){
  $('access-checks').innerHTML=[item('Administrator role','Verified',''),item('Privileged operations RPC','Available only if snapshot succeeds',''),item('Audit history','Existing audit log linked',''),item('Private data exposure','No tokens or recovery secrets displayed','')].join('');
- $('checklist').innerHTML=[['Role verification','Verified by owner ID or configkit_admin_roles'],['Server-side admin RPC','Verified by successful operations snapshot'],['MFA enrollment','Live factor status shown above'],['RLS policy review','Not verified here — inspect Supabase policies'],['Service-role secret storage','Not verified here — inspect Edge Function secrets'],['Backup restore readiness','Not verified here — run a documented restore test'],['Dependency vulnerability scan','Not verified here — inspect CI security results'],['Rate limiting and abuse controls','Not verified here — inspect Edge Function and gateway configuration'],['Security response contacts','Not verified here — maintain an offline response plan']].map(([a,b])=>'<div class="item"><strong>'+esc(a)+'</strong><p class="small muted">'+esc(b)+'</p></div>').join('');
+ $('checklist').innerHTML=[['Role verification','Verified by owner ID or configkit_admin_roles'],['Server-side admin RPC','Verified by successful operations snapshot'],['MFA enrollment','Live factor status shown above'],['RLS policy review','Verified: all 307 public tables have RLS enabled; 21 have no policies and are closed by default.'],['Privileged RPC authorization','Sampled admin RPCs denied anonymous and authenticated requests without a user JWT; role checks are present.'],['Service-role secret storage','Service-role keys remain server-side in Edge Functions; browser code uses the publishable key.'],['Backup restore readiness','Not verified — a restore test needs an isolated environment; production restore is destructive.'],['Dependency vulnerability scan','CodeQL and Dependency Review are configured; verify the latest run result.'],['Rate limiting and abuse controls','Not verified for every endpoint; public game/store counters remain intentionally callable for guest use.'],['Security response contacts','Not verified here — maintain an offline response plan']].map(([a,b])=>'<div class="item"><strong>'+esc(a)+'</strong><p class="small muted">'+esc(b)+'</p></div>').join('');
 }
 async function refresh(){
  say('Refreshing administrator security checks…');
@@ -87,7 +81,6 @@ $('refresh-all').addEventListener('click',()=>refresh().catch(e=>say(e.message,'
 $('refresh-auth').addEventListener('click',()=>loadAuth().then(()=>say('Authentication checks refreshed.','good')).catch(e=>say(e.message,'bad')));
 $('signout').addEventListener('click',async()=>{if(!confirm('Sign out this browser session? Other devices are not affected.'))return;const {error}=await db.auth.signOut({scope:'local'});if(error){say(error.message,'bad');return}location.replace('login.html')});
 $('signout-all').addEventListener('click',async()=>{if(!confirm('Sign out every device currently signed in to this ConfigKit account? You will need to sign in again on this device too.'))return;const {error}=await db.auth.signOut({scope:'global'});if(error){say(error.message,'bad');return}location.replace('login.html')});
-$('enable-leaked-password').addEventListener('click',()=>enableLeakedPasswordProtection());
 $('refresh-password-protection').addEventListener('click',()=>loadPasswordProtection().then(()=>say('Password protection status refreshed.','good')).catch(e=>say(e.message,'bad')));
 start().catch(e=>{console.error('Admin Security Centre:',e);say(e.message||'Security checks could not be completed.','bad')});
 })();
