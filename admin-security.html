@@ -53,7 +53,7 @@ async function loadPasswordProtection(){
  const panel=$('password-panel');if(user?.id!==OWNER){panel.hidden=true;return}
  panel.hidden=false;const status=$('password-protection-status'),button=$('enable-leaked-password');
  status.textContent='Checking the live Supabase Auth configuration…';button.disabled=true;
- try{const {settings}=await ownerConsole('project_auth_settings');const enabled=settings?.password_hibp_enabled===true;
+ try{const result=await ownerConsole('project_auth_settings');const settings=result.settings||{};const enabled=result.password_hibp_enabled===true;
  status.className='item '+(enabled?'':'muted');status.textContent=enabled?'Enabled — Supabase Auth will reject passwords found in known breach records.':'Disabled — leaked-password protection is not enabled.';
  button.hidden=enabled;button.disabled=false;
  }catch(error){status.className='item';status.textContent='Could not verify this setting: '+error.message+' If your Supabase plan does not support it, the provider will reject the change.';button.disabled=true;}
