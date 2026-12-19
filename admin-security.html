@@ -28,7 +28,7 @@ function item(label,value,kind=''){return '<div class="item"><strong>'+esc(label
 function card(value,label){return '<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>'}
 function empty(s){return '<div class="item muted">'+esc(s)+'</div>'}
 async function loadAuth(){
- const [{data:assurance,error:assuranceError},{data:factors,error:factorError},{data:current,error:currentError}]=await Promise.all([db.auth.getAuthenticatorAssuranceLevel(),db.auth.mfa.listFactors(),db.auth.getUser()]);
+ const [{data:assurance,error:assuranceError},{data:factors,error:factorError},{data:current,error:currentError}]=await Promise.all([db.auth.mfa.getAuthenticatorAssuranceLevel(),db.auth.mfa.listFactors(),db.auth.getUser()]);
  if(assuranceError)throw assuranceError;if(factorError)throw factorError;if(currentError)throw currentError;
  const aal=assurance?.currentLevel||'unknown',next=assurance?.nextLevel||'unknown',all=factors?.all||[],verified=all.filter(f=>f.status==='verified'),mfa=verified.length>0;
  $('auth-checks').innerHTML=[item('Email confirmation',current.user?.email_confirmed_at?'Confirmed':'Not confirmed',current.user?.email_confirmed_at?'':'bad'),item('Multi-factor authentication',mfa?'At least one verified factor':'No verified MFA factor',mfa?'':'warn'),item('Current assurance level',aal.toUpperCase(),aal==='aal2'?'':'warn'),item('Next assurance level',next.toUpperCase(),next==='aal2'?'':'warn'),item('Verified factors',String(verified.length))].join('');
