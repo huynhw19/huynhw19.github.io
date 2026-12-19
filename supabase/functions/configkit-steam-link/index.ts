@@ -92,7 +92,8 @@ async function callback(req: Request) {
     if (!response.ok) throw new Error("Steam verification unavailable (" + response.status + ")");
     verificationText = await response.text();
   } catch (error) { console.error("[configkit-steam-link] Steam verification request failed:", error); return redirect("verification-failed"); }
-  const verificationFields = Object.fromEntries(verificationText.split(/\r?\n/).map(line => { const i = line.indexOf(":"); return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : ["", ""]; }).filter(([key]) => key));\n  if (verificationFields.is_valid !== "true") {
+  const verificationFields = Object.fromEntries(verificationText.split(/\r?\n/).map(line => { const i = line.indexOf(":"); return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : ["", ""]; }).filter(([key]) => key));
+  if (verificationFields.is_valid !== "true") {
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
     return redirect("invalid");
   }
