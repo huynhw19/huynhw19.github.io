@@ -63,8 +63,19 @@ async function callback(req: Request) {
   }
   const p = url.searchParams;
   const get = (key: string) => p.get("openid." + key) || "";
-  const callbackUrl = url.origin + url.pathname;
-  const expectedReturnTo = callbackUrl + "?state=" + encodeURIComponent(state);
+  // Steam may normalize URL encoding in the return_to parameter. Validate
+  // its components rather than comparing the serialized URL byte-for-byte.
+  let returnToMatches = false;
+  try {
+    const returnedTo = new URL(get("return_to"));
+    returnToMatches =
+      returnedTo.origin === url.origin &&
+      returnedTo.pathname === url.pathname &&
+      returnedTo.searchParams.get("state") === state &&
+      [...returnedTo.searchParams.keys()].length === 1;
+  } catch {
+    returnToMatches = false;
+  }
   const claimedId = get("claimed_id");
   const identity = get("identity");
   const steamMatch = claimedId.match(/^https:\/\/steamcommunity\.com\/openid\/id\/([0-9]{17})$/);
@@ -72,14 +83,14 @@ async function callback(req: Request) {
   if (get("mode") !== "id_res" ||
       get("ns") !== "http://specs.openid.net/auth/2.0" ||
       get("op_endpoint") !== STEAM_ENDPOINT ||
-      get("return_to") !== expectedReturnTo ||
+      !returnToMatches ||
       !steamMatch || identity !== claimedId || !get("sig") ||
       !signed.includes("op_endpoint") || !signed.includes("claimed_id") || !signed.includes("identity") || !signed.includes("return_to") || !signed.includes("response_nonce")) {
     console.error("[configkit-steam-link] callback rejected: OpenID assertion fields invalid", {
       modeOk: get("mode") === "id_res",
       namespaceOk: get("ns") === "http://specs.openid.net/auth/2.0",
       endpointOk: get("op_endpoint") === STEAM_ENDPOINT,
-      returnToOk: get("return_to") === expectedReturnTo,
+      returnToOk: returnToMatches,
       steamIdFormatOk: !!steamMatch,
       identityMatches: identity === claimedId,
       signaturePresent: !!get("sig"),
