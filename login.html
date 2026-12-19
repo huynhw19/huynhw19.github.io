@@ -149,9 +149,11 @@
           <button class="provider secondary" id="discord" type="button" disabled><span class="provider-icon discord" aria-hidden="true">◒</span>Continue with Discord</button>
           <button class="provider secondary" id="slack" type="button" disabled><span class="provider-icon slack" aria-hidden="true">✣</span>Continue with Slack</button>
           <button class="provider secondary" id="zoom" type="button" disabled><span class="provider-icon zoom" aria-hidden="true">▣</span>Continue with Zoom</button>
+          <button class="provider secondary" id="steamLogin" type="button"><span class="provider-icon" aria-hidden="true">S</span>Continue with Steam</button>
           <button class="provider coming-soon" id="chatgptComingSoon" type="button" disabled aria-describedby="chatgptComingSoonNote"><span class="provider-icon chatgpt" aria-hidden="true">✳</span>Continue with ChatGPT <span class="coming-soon-label">· COMING SOON</span></button>
         </div>
         <p class="muted fine-print" id="chatgptComingSoonNote">ChatGPT sign-in is planned. It will become available if OpenAI enables OAuth access for this app; this button is not active yet.</p>
+        <p class="muted fine-print" id="steamLoginNote">Steam is available for linking to an existing ConfigKit account in Account settings. Steam-only sign-in is not enabled yet; use email or a ConfigKit passkey to sign in.</p>
       </details>
       <div class="providers"><button class="provider" id="passkeyLogin" type="button"><span class="provider-icon passkey" aria-hidden="true">🔑</span>Sign in with your ConfigKit passkey</button></div><p class="muted fine-print">Your device or password manager stores the passkey. ConfigKit Password can save its label and account details, but not the private key.</p>
       <p class="status" id="status" role="status" aria-live="polite">Checking sign-in configuration…</p>
@@ -915,6 +917,11 @@
       zoom.addEventListener('click', () => startOAuth('zoom'));
       gitlab.addEventListener('click', () => startOAuth('gitlab'));
       linkedin.addEventListener('click', () => startOAuth('linkedin_oidc'));
+      document.getElementById('steamLogin').addEventListener('click', () => {
+        setStatus('Steam linking is available after you sign in to ConfigKit. Use email or your ConfigKit passkey first, then open Account settings to connect Steam. Steam-only login is not enabled yet.', true);
+        document.getElementById('email').focus();
+      });
+
 
       signout.addEventListener('click', async () => {
         signout.disabled = true;
