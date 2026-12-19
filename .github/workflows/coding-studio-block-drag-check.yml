@@ -1,0 +1,47 @@
+name: Coding Studio block dragging checks
+
+on:
+  pull_request:
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/coding-studio-block-drag-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'coding-studio.html'
+      - '.github/workflows/coding-studio-block-drag-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-block-drag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Blockly workspace reparenting and script syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('coding-studio.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(source => source.trim());
+          if (!scripts.length) throw new Error('Coding Studio inline scripts are missing.');
+          for (const source of scripts) new Function(source);
+          for (const marker of [
+            'function resizeSpriteBlockly()',
+            'requestAnimationFrame(()=>{resize();requestAnimationFrame(resize)})',
+            'Blockly.svgResize(workspace)',
+            'function restoreSpriteBlockly()',
+            'function showSpriteBlockly()',
+            '#sprite-blockly-host{',
+            'overflow:visible',
+            'touch-action:none'
+          ]) {
+            if (!html.includes(marker)) throw new Error('Blockly drag repair is missing: ' + marker);
+          }
+          console.log('PASS: Coding Studio scripts parse and sprite Blockly workspace resize, flyout overflow and pointer interaction safeguards are present.');
+          NODE
