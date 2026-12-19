@@ -237,9 +237,9 @@ This is general assistance, not professional legal, medical, financial, cybersec
           ...history,
           { role: "user", content: userMessageContent },
         ],
-        max_completion_tokens: 1400,
-        include_reasoning: false,
+        ...(imageDataUrl ? { reasoning_format: "hidden" } : { include_reasoning: false }),
         ...(body.thinking === true ? { reasoning_effort: "high" } : {}),
+        max_completion_tokens: body.thinking === true ? 2400 : 1400,
       }),
     });
     if (!aiResponse.ok) {
