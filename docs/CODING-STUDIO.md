@@ -37,3 +37,18 @@ The Blockly library is loaded from the unpkg CDN. An internet connection is requ
 Coding Studio is an original ConfigKit workspace powered by Blockly, not a fork of Scratch. JavaScript stage blocks control the built-in sprite stage. Ordinary JavaScript projects run in a sandboxed iframe; stage-specific scripts use the stage runtime so they can access sprites, drawing and game state. HTML/CSS/JavaScript previews run in a sandboxed iframe.
 
 Python is code-generation only and is not executed in the browser. Some stage-specific Python generators are illustrative placeholders rather than a complete Python game runtime. The workspace does not currently provide Scratch's full event scheduler, sprite costume editor, or audio engine parity.
+
+
+## ConfigKit Toolbox extension
+
+The **ConfigKit Toolbox** extension adds eight Blockly blocks for project events and browser interactions:
+
+- **When stop clicked** — run a script when the stage Stop button is pressed.
+- **When any key / selected key pressed** — respond to any key or keys such as Delete, Backspace, Shift, Control, Alt, Enter, Escape, Tab, Space and the arrow keys.
+- **Ask … and wait** — show a question prompt and return the entered text.
+- **Show message** and **Confirm** — display a message or return a yes/no confirmation.
+- **Redirect to website** — validate the address and allow only HTTP or HTTPS; ask for confirmation before leaving Coding Studio.
+- **Current website URL** — read the current page address.
+- **Wait seconds** — pause an asynchronous JavaScript script.
+
+Keyboard events are ignored while a text field, select, or editable area has focus. The redirect block does not allow other URL schemes and always asks before navigation. JavaScript blocks run in the existing Coding Studio stage runtime; Python output is provided for export only.
