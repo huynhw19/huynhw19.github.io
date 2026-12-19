@@ -16,6 +16,7 @@ Deno.serve(async req=>{
  let body:{action?:string;request_id?:string;poll_secret?:string};
  try{body=await req.json();}catch{return json({error:"Invalid request."},400);}
  if(body.action==="create"){
+  await admin.from("configkit_device_login_requests").delete().lt("expires_at",new Date().toISOString());
   const id=crypto.randomUUID(),pollSecret=randomHex(32),expiresAt=new Date(Date.now()+120000).toISOString();
   const {error}=await admin.from("configkit_device_login_requests").insert({id,poll_secret_hash:await sha256(pollSecret),expires_at:expiresAt});
   if(error)return json({error:"Could not create a device login request."},500);
