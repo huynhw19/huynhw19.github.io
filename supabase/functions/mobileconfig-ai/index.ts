@@ -213,6 +213,7 @@ Capabilities and boundaries:
 
 The user selected device context: ${context}. If it is managed, note that organization policies may apply.
 ${personalContextNote}
+${researchContextNote}
 ${educationInstructions}
 This is general assistance, not professional legal, medical, financial, cybersecurity audit, or school assessment advice.`;
 
