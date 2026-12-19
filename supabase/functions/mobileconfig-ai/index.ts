@@ -60,8 +60,8 @@ Deno.serve(async (req: Request) => {
   }) : [];
   if (!question || question.length > 18000) return json({ error: "Your question and attached text must be no more than 18,000 characters." }, 400);
   const imageDataUrl = typeof body.imageDataUrl === "string" ? body.imageDataUrl : "";
-  if (imageDataUrl && (imageDataUrl.length > 7_000_000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
-    return json({ error: "The photo must be a JPEG, PNG or WebP image no larger than 5 MB." }, 400);
+  if (imageDataUrl && (imageDataUrl.length > 5_000_000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
+    return json({ error: "The photo must be a JPEG, PNG or WebP image no larger than 3.5 MB." }, 400);
   }
 
   if (!["iphone", "mac", "managed", "unsure"].includes(context)) return json({ error: "Choose a valid device context." }, 400);
