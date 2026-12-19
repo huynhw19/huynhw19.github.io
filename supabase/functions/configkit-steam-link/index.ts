@@ -57,8 +57,9 @@ async function callback(req: Request) {
   const state = url.searchParams.get("state") || "";
   const stateMatch = await admin.from("configkit_steam_link_states").select("state,user_id,expires_at").eq("state", state).maybeSingle();
   if (!state || state.length !== 64 || stateMatch.error || !stateMatch.data || new Date(stateMatch.data.expires_at).getTime() < Date.now()) {
+    console.error("[configkit-steam-link] callback rejected: state lookup failed", { hasState: !!state, stateLength: state.length, dbCode: stateMatch.error?.code || null, found: !!stateMatch.data });
     if (state) await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    return redirect("error");
+    return redirect("state-error");
   }
   const p = url.searchParams;
   const get = (key: string) => p.get("openid." + key) || "";
@@ -74,14 +75,25 @@ async function callback(req: Request) {
       get("return_to") !== expectedReturnTo ||
       !steamMatch || identity !== claimedId || !get("sig") ||
       !signed.includes("op_endpoint") || !signed.includes("claimed_id") || !signed.includes("identity") || !signed.includes("return_to") || !signed.includes("response_nonce")) {
+    console.error("[configkit-steam-link] callback rejected: OpenID assertion fields invalid", {
+      modeOk: get("mode") === "id_res",
+      namespaceOk: get("ns") === "http://specs.openid.net/auth/2.0",
+      endpointOk: get("op_endpoint") === STEAM_ENDPOINT,
+      returnToOk: get("return_to") === expectedReturnTo,
+      steamIdFormatOk: !!steamMatch,
+      identityMatches: identity === claimedId,
+      signaturePresent: !!get("sig"),
+      signedFieldsPresent: ["op_endpoint", "claimed_id", "identity", "return_to", "response_nonce"].every(field => signed.includes(field))
+    });
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    return redirect("invalid");
+    return redirect("assertion-invalid");
   }
   const nonce = get("response_nonce");
   const nonceDate = Date.parse(nonce.slice(0, 20));
   if (!nonce || !Number.isFinite(nonceDate) || Math.abs(Date.now() - nonceDate) > 5 * 60 * 1000) {
+    console.error("[configkit-steam-link] callback rejected: response nonce expired or malformed", { noncePresent: !!nonce, nonceDateValid: Number.isFinite(nonceDate) });
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    return redirect("expired");
+    return redirect("nonce-expired");
   }
   const verify = new URLSearchParams();
   p.forEach((value, key) => { if (key.startsWith("openid.")) verify.append(key, value); });
@@ -89,24 +101,28 @@ async function callback(req: Request) {
   let verificationText = "";
   try {
     const response = await fetch(STEAM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: verify.toString() });
-    if (!response.ok) throw new Error("Steam verification unavailable");
+    if (!response.ok) throw new Error("Steam verification unavailable (" + response.status + ")");
     verificationText = await response.text();
-  } catch { return redirect("verification-failed"); }
-  if (!/(^|\n)is_valid:true(\r?\n|$)/.test(verificationText)) {
+  } catch (error) { console.error("[configkit-steam-link] Steam verification request failed:", error); return redirect("verification-failed"); }
+  const verificationFields = Object.fromEntries(verificationText.split(/\r?\n/).map(line => { const i = line.indexOf(":"); return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : ["", ""]; }).filter(([key]) => key));
+  if (verificationFields.is_valid !== "true") {
+    console.error("[configkit-steam-link] Steam rejected OpenID assertion", { httpResponseReceived: true, isValid: verificationFields.is_valid || "missing" });
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    return redirect("invalid");
+    return redirect("steam-rejected");
   }
   const steamId = steamMatch[1];
   const { error: nonceError } = await admin.from("configkit_steam_openid_nonces").insert({ nonce });
   if (nonceError) {
+    console.error("[configkit-steam-link] nonce insert failed", { code: nonceError.code || null, message: nonceError.message || null });
     await admin.from("configkit_steam_link_states").delete().eq("state", state);
-    return redirect("replayed");
+    return redirect("nonce-save-failed");
   }
   const { error: linkError } = await admin.from("configkit_steam_accounts").insert({ steam_id: steamId, user_id: stateMatch.data.user_id });
   await admin.from("configkit_steam_link_states").delete().eq("state", state);
   if (linkError) {
+    console.error("[configkit-steam-link] Steam account insert failed", { code: linkError.code || null, message: linkError.message || null });
     if (linkError.code === "23505") return redirect("already-linked");
-    return redirect("error");
+    return redirect("account-save-failed");
   }
   return redirect("linked");
 }
