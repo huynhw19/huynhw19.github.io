@@ -15,9 +15,7 @@ begin
     raise exception 'An active sign-in session is required' using errcode = '28000';
   end if;
   v_verified := (select auth.jwt() ->> 'aal') = 'aal2'
-    or exists(select 1 from public.email_2fa_verified_sessions e
-      where e.user_id=v_user_id and e.session_id=v_session_id and e.expires_at > pg_catalog.now())
-    or exists(select 1 from private.recovery_verified_sessions r
+        or exists(select 1 from private.recovery_verified_sessions r
       where r.user_id=v_user_id and r.session_id=v_session_id and r.expires_at > pg_catalog.now());
   if not v_verified then
     raise exception 'Complete identity verification before trusting this device' using errcode = '42501';
