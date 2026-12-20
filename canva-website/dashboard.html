@@ -19,10 +19,23 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
 <article class="metric"><small>YOUR PROJECTS</small><strong id="project-count">—</strong><span class="muted">Saved creative projects</span></article>
 <article class="metric"><small>RECENT ACTIVITY</small><strong id="activity-count">—</strong><span class="muted">Events in your log</span></article>
 <article class="metric"><small>ACCOUNT STATUS</small><strong id="account-status" style="font-size:1.25rem">Checking…</strong><span class="muted">ConfigKit connection</span></article>
+
+<section class="panel" id="users-section" style="margin:18px 0 28px">
+ <div class="toolbar"><div><div class="eyebrow" style="color:var(--purple)">ACCOUNT DIRECTORY</div><h2 style="margin-top:4px">Users</h2><p class="muted">Review account names, email addresses, IDs, roles, join dates and account status. Only administrators can access this directory.</p></div><div class="builder-actions"><button type="button" id="users-refresh">Refresh Users ↻</button><button type="button" id="users-details" class="btn light" disabled>View User Details</button></div></div>
+ <div class="metrics" style="margin:14px 0"><article class="metric"><small>TOTAL USERS</small><strong id="users-total">—</strong></article><article class="metric"><small>ACTIVE ACCOUNTS</small><strong id="users-active">—</strong></article><article class="metric"><small>OTHER STATUSES</small><strong id="users-other">—</strong></article></div>
+ <p id="users-status" class="status" role="status" aria-live="polite">Checking administrator access…</p>
+ <div id="users-list" class="log"><div class="empty">Loading user directory…</div></div>
+ <section id="user-details-panel" class="builder-subpanel" hidden style="margin-top:14px" aria-live="polite">
+  <div class="toolbar"><h3 style="margin:0">User details</h3><span id="user-detail-status" class="builder-count"></span></div>
+  <dl id="user-detail-fields" class="advanced-grid" style="margin-top:12px"></dl>
+ </section>
+ <p class="builder-count" style="margin-top:10px">Private account information is fetched through a protected Supabase Edge Function. The browser never receives an admin key. The directory displays up to 200 accounts per refresh.</p>
+</section>
 </section>
 
 <style>
-.builder{margin:18px 0 28px}.builder-intro{color:var(--muted);margin:4px 0 16px}.design-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:14px 0}.design-type{background:#fff;color:var(--ink);border:1px solid var(--line);padding:13px 10px;text-align:left;border-radius:14px;display:flex;gap:9px;align-items:center;min-height:58px}.design-type[aria-pressed=true]{border:2px solid var(--purple);background:#f2efff;color:#40358b}.design-type .type-icon{font-size:1.35rem}.builder-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:14px}.builder-subpanel{border:1px solid var(--line);border-radius:15px;padding:16px;background:#fff;min-width:0}.feature-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.feature-tools input,.builder textarea,.builder input[type=search]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px;max-height:440px;overflow:auto;padding:2px}.feature-choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid #efedf4;border-radius:9px;font-size:.9rem}.feature-choice input{margin-top:5px;accent-color:var(--purple)}.template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px}.template-card{border:1px solid var(--line);border-radius:12px;padding:11px;background:#faf9fd}.template-card strong{display:block}.template-card p{font-size:.82rem;color:var(--muted);margin:4px 0 9px}.template-card button{padding:7px 9px;font-size:.82rem}.builder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.builder textarea{min-height:110px;resize:vertical}.builder-count{font-size:.85rem;color:var(--muted)}.ai-tip{padding:12px;border-radius:12px;background:#f2efff;color:#40358b;font-size:.9rem;margin:10px 0}.builder .secondary-action{background:#fff;color:var(--ink);border:1px solid var(--line)}.advanced-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.advanced-grid label{display:grid;gap:5px;font-size:.88rem;font-weight:700}.advanced-grid input:not([type=color]),.advanced-grid select{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:white;font:inherit}.advanced-grid input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:white;padding:4px}@media(max-width:720px){.builder-grid{grid-template-columns:1fr}.feature-list{grid-template-columns:1fr}}
+.builder{margin:18px 0 28px}
+#users-list .entry{cursor:pointer}#users-list .entry[aria-selected="true"]{border-color:var(--purple);background:#f7f5ff}#user-detail-fields{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}#user-detail-fields div{padding:10px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}#user-detail-fields dt{font-size:.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}#user-detail-fields dd{margin:4px 0 0;font-weight:650}.builder-intro{color:var(--muted);margin:4px 0 16px}.design-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:14px 0}.design-type{background:#fff;color:var(--ink);border:1px solid var(--line);padding:13px 10px;text-align:left;border-radius:14px;display:flex;gap:9px;align-items:center;min-height:58px}.design-type[aria-pressed=true]{border:2px solid var(--purple);background:#f2efff;color:#40358b}.design-type .type-icon{font-size:1.35rem}.builder-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:14px}.builder-subpanel{border:1px solid var(--line);border-radius:15px;padding:16px;background:#fff;min-width:0}.feature-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.feature-tools input,.builder textarea,.builder input[type=search]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px;max-height:440px;overflow:auto;padding:2px}.feature-choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid #efedf4;border-radius:9px;font-size:.9rem}.feature-choice input{margin-top:5px;accent-color:var(--purple)}.template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px}.template-card{border:1px solid var(--line);border-radius:12px;padding:11px;background:#faf9fd}.template-card strong{display:block}.template-card p{font-size:.82rem;color:var(--muted);margin:4px 0 9px}.template-card button{padding:7px 9px;font-size:.82rem}.builder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.builder textarea{min-height:110px;resize:vertical}.builder-count{font-size:.85rem;color:var(--muted)}.ai-tip{padding:12px;border-radius:12px;background:#f2efff;color:#40358b;font-size:.9rem;margin:10px 0}.builder .secondary-action{background:#fff;color:var(--ink);border:1px solid var(--line)}.advanced-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.advanced-grid label{display:grid;gap:5px;font-size:.88rem;font-weight:700}.advanced-grid input:not([type=color]),.advanced-grid select{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:white;font:inherit}.advanced-grid input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:white;padding:4px}@media(max-width:720px){.builder-grid{grid-template-columns:1fr}.feature-list{grid-template-columns:1fr}}
 </style>
 <section class="panel builder" id="design-builder">
  <div class="eyebrow" style="color:var(--purple)">YOUR CREATIVE STARTING POINT</div>
@@ -114,7 +127,57 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  if(!session){location.replace("./login.html");return}
  const userResult=await client.auth.getUser();
  if(userResult.error||!userResult.data.user){await client.auth.signOut();location.replace("./login.html");return}
+
  const user=userResult.data.user;
+
+ // Admin-only user directory. The Edge Function checks app_metadata.role server-side.
+ let directoryUsers=[],selectedDirectoryUserId=null;
+ const usersStatus=document.getElementById("users-status");
+ const usersList=document.getElementById("users-list");
+ const usersDetailsPanel=document.getElementById("user-details-panel");
+ const usersDetailsButton=document.getElementById("users-details");
+ const setUsersStatus=(message,bad=false)=>{usersStatus.textContent=message;usersStatus.classList.toggle("error",bad);};
+ function renderUserDetails(){
+  const selected=directoryUsers.find(item=>item.id===selectedDirectoryUserId);
+  if(!selected){usersDetailsPanel.hidden=true;usersDetailsButton.disabled=true;return;}
+  usersDetailsButton.disabled=false;
+  const fields=[["Name",selected.name],["Email address",selected.email],["Account ID",selected.id],["Account role",selected.role],["Join date",selected.joined_at?new Date(selected.joined_at).toLocaleString():"Not available"],["Account status",selected.status],["Email confirmed",selected.email_confirmed?"Yes":"No"],["Last sign-in",selected.last_sign_in_at?new Date(selected.last_sign_in_at).toLocaleString():"No sign-in recorded"]];
+  document.getElementById("user-detail-fields").innerHTML=fields.map(([label,value])=>"<div><dt>"+esc(label)+"</dt><dd>"+esc(value??"Not available")+"</dd></div>").join("");
+  document.getElementById("user-detail-status").textContent=selected.status;
+  usersDetailsPanel.hidden=false;
+ }
+ function renderUsers(){
+  document.getElementById("users-total").textContent=directoryUsers.length;
+  document.getElementById("users-active").textContent=directoryUsers.filter(item=>item.status==="Active").length;
+  document.getElementById("users-other").textContent=directoryUsers.filter(item=>item.status!=="Active").length;
+  if(!directoryUsers.length){usersList.innerHTML='<div class="empty">No user accounts were returned.</div>';usersDetailsButton.disabled=true;return;}
+  if(!directoryUsers.some(item=>item.id===selectedDirectoryUserId))selectedDirectoryUserId=directoryUsers[0].id;
+  usersList.innerHTML=directoryUsers.map(item=>'<article class="entry" role="button" tabindex="0" data-user-row="'+esc(item.id)+'" aria-selected="'+(item.id===selectedDirectoryUserId)+'"><span class="dot '+(item.status==="Active"?"":"warning")+'"></span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.email)+' · '+esc(item.role)+' · '+esc(item.id.slice(0,8))+'…</small></div><time>'+esc(item.status)+'</time></article>').join("");
+  usersList.querySelectorAll("[data-user-row]").forEach(row=>{
+   const choose=()=>{selectedDirectoryUserId=row.dataset.userRow;usersList.querySelectorAll("[data-user-row]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.userRow===selectedDirectoryUserId)));renderUserDetails();};
+   row.addEventListener("click",choose);
+   row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose();}});
+  });
+  renderUserDetails();
+ }
+ async function loadUsers(){
+  const button=document.getElementById("users-refresh");
+  button.disabled=true;button.textContent="Refreshing…";setUsersStatus("Loading protected user information…");
+  try{
+   const {data,error}=await client.functions.invoke("canva-website-users",{body:{}});
+   if(error)throw error;
+   if(data?.error)throw new Error(data.error);
+   directoryUsers=Array.isArray(data?.users)?data.users:[];
+   renderUsers();setUsersStatus("Loaded "+directoryUsers.length+" user account(s).");
+  }catch(error){
+   directoryUsers=[];usersList.innerHTML='<div class="empty">The user directory could not be loaded. '+esc(error.message||"Please try again.")+'</div>';
+   document.getElementById("users-total").textContent="—";document.getElementById("users-active").textContent="—";document.getElementById("users-other").textContent="—";
+   usersDetailsButton.disabled=true;usersDetailsPanel.hidden=true;setUsersStatus(error.message||"Administrator access is required to view users.",true);
+  }finally{button.disabled=false;button.textContent="Refresh Users ↻";}
+ }
+ document.getElementById("users-refresh").addEventListener("click",loadUsers);
+ usersDetailsButton.addEventListener("click",()=>{if(!selectedDirectoryUserId)return;usersDetailsPanel.hidden=!usersDetailsPanel.hidden;if(!usersDetailsPanel.hidden)renderUserDetails();});
+
 
  const designCategories=[["Social media post","📱"],["Presentation","📊"],["Poster","🖼️"],["Flyer","📄"],["Logo concept","✦"],["Business card","💼"],["Resume / CV","🧑‍💼"],["Invitation","💌"],["Infographic","📈"],["Video storyboard","🎬"],["YouTube thumbnail","▶️"],["Website mockup","🌐"],["Book cover","📚"],["Newsletter","✉️"],["Menu","🍽️"],["Product catalogue","🛍️"],["Calendar / planner","🗓️"],["Certificate","🏅"],["Photo collage","📸"],["Brand kit","🎨"]];
  const designFeatures=["Custom canvas size","Portrait layout","Landscape layout","Square layout","Mobile-first layout","Print-ready layout","Multi-page support","Page numbering","Reusable sections","Grid layout","Alignment guides","Smart spacing","Safe margins","Bleed guides","Column layouts","Flexible panels","Layer ordering","Group elements","Lock elements","Duplicate elements","Custom colour palette","Gradient backgrounds","Solid backgrounds","Pattern backgrounds","Dark theme","Light theme","Brand colours","Colour contrast check","Colour harmony suggestions","Custom typography","Heading styles","Body text styles","Text hierarchy","Text alignment","Line spacing","Letter spacing","Text effects","Outline text","Curved text","Editable text blocks","Image uploads","Image cropping","Image masking","Background removal","Photo filters","Image frames","Photo collage","Image overlays","Illustration support","Icon library","Shape library","Decorative elements","Stickers","Borders","Dividers","Shadows","Glow effects","Transparency controls","Rounded corners","Texture overlays","Charts","Tables","Infographics","Timelines","Process diagrams","Flowcharts","Data callouts","Statistics cards","Comparison layouts","Checklists","Video placeholders","Animation presets","Page transitions","Motion elements","Audio placeholders","QR code area","Clickable links","Button styles","Call-to-action area","Social handles","Logo placement","Watermark option","Brand kit area","Reusable components","Template variations","Content suggestions","Writing prompts","Headline ideas","Caption ideas","Accessibility labels","Alt text reminders","Readable font check","Contrast reminders","Spellcheck reminder","Export PDF","Export PNG","Export JPG","Export MP4 plan","Share link area","Version notes"];
