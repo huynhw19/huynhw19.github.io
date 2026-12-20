@@ -132,3 +132,10 @@ Privacy and maintenance:
 - Do not add private search phrases, student data, credentials or personal information to analytics or logs.
 - Do not add a database search branch just to make a static page discoverable; a curated catalogue entry is sufficient for page discovery.
 - Update the catalogue, this guide and the user-facing README/Help Centre when a destination, provider boundary or search capability changes.
+
+
+## Catalogue maintenance — 20 December 2026
+
+Keep the searchable ConfigKit directory aligned with the homepage and dashboard. Current destinations to include and maintain are Accessibility Center, Template Safety Scanner, Compatibility Lab, Dream Home, Network Center, Download Manager and Release Center, alongside existing studios, account tools, learning resources and documentation.
+
+Universal Search is an internal discovery surface. It should not imply that it performs open-web, image or news searches; those belong to [ConfigKit Search](https://huynhw19.github.io/configkit-search.html). Guests can discover public tools and guides. Private or account-scoped results must continue to use the authenticated Supabase RPC and existing RLS permissions. Avoid collecting raw search terms in analytics or logs.
