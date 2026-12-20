@@ -106,7 +106,8 @@
   document.getElementById('discoverable').checked=own.data.is_discoverable;
   const ownGender=await client.from('community_profile_details').select('gender,gender_custom,gender_public').eq('user_id',currentUser.id).maybeSingle();
   if(ownGender.error)throw ownGender.error;
-  document.getElementById('profile-gender-choice').value=ownGender.data?.gender||'';
+  const privateGender=(currentUser.user_metadata||{}).gender;
+  document.getElementById('profile-gender-choice').value=ownGender.data?.gender||(['female','male','non_binary'].includes(privateGender)?privateGender:'');
   document.getElementById('profile-gender-custom').value=ownGender.data?.gender_custom||'';
   document.getElementById('profile-gender-public').checked=ownGender.data?.gender_public===true;
   document.getElementById('profile-gender-custom-wrap').hidden=document.getElementById('profile-gender-choice').value!=='self_described';
