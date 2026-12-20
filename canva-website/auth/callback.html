@@ -68,11 +68,26 @@
 
         session.expires_at = Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
         localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        await fetch(SUPABASE_URL + "/rest/v1/canva_website_activity_log", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + session.access_token,
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            user_id: session.user.id,
+            event_type: "sign_in",
+            status: "success",
+            message: "Signed in successfully with ConfigKit"
+          })
+        }).catch(() => {});
         history.replaceState({}, document.title, location.pathname);
         heading.textContent = "You're signed in!";
         message.textContent = "Your ConfigKit account is now connected to Canva Website.";
         status.textContent = "Opening your creative space…";
-        setTimeout(() => location.replace("../"), 900);
+        setTimeout(() => location.replace("../dashboard.html"), 900);
       } catch (error) {
         fail(error && error.message ? error.message : "Please try again.");
       }
