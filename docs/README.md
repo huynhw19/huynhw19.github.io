@@ -191,3 +191,16 @@ Added the Offline Studio guide, clarified free-first and local-first principles,
 - [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) — verified shipped updates and future proposals.
 
 The external email sender page is retired. Do not describe external email delivery as an available integration. Internal ConfigKit Mail is a separate mailbox feature. The README and Official Help Centre should be updated when these service boundaries change.
+
+
+## Latest feature references — 20 December 2026
+
+- [Accessibility Center](https://huynhw19.github.io/accessibility-center.html) — accessibility settings and assistance.
+- [Template Safety Scanner](https://huynhw19.github.io/template-safety-scanner.html) — template review and safety guidance.
+- [Compatibility Lab](https://huynhw19.github.io/compatibility-lab.html) — compatibility information and checks.
+- [Dream Home](https://huynhw19.github.io/dream-home.html) — home-design tools.
+- [Network Center](https://huynhw19.github.io/network-center.html) — network diagnostics and connection information.
+- [Download Manager](https://huynhw19.github.io/downloads.html) — download information and published package availability.
+- [Release Center](https://huynhw19.github.io/release-center.html) — release notes and upgrade information.
+
+Use [Universal Search](https://huynhw19.github.io/universal-search.html) for ConfigKit destinations and permitted in-app content. Use [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) for external web, image and news discovery. They are separate services with different data sources and privacy boundaries.
