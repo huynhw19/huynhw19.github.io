@@ -1688,7 +1688,7 @@ if (!response.ok || result.success !== true) {
       displayNameInput.value = metadata.display_name || metadata.full_name || metadata.name || metadata.preferred_username || '';
       const profileDobInput = document.getElementById('profile-date-of-birth');
       const profileGenderInput = document.getElementById('profile-gender');
-      profileDobInput.value = /^\\d{4}-\\d{2}-\\d{2}$/.test(metadata.date_of_birth || '') ? metadata.date_of_birth : '';
+      profileDobInput.value = /^\d{4}-\d{2}-\d{2}$/.test(metadata.date_of_birth || '') ? metadata.date_of_birth : '';
       profileGenderInput.value = ['female','male','non_binary','self_described'].includes(metadata.gender) ? metadata.gender : '';
       const recoveryLink = document.getElementById('password-recovery-link');
       if (recoveryLink && user.email) recoveryLink.href = 'login.html?reset=1&email=' + encodeURIComponent(user.email);
@@ -1988,7 +1988,7 @@ if (!response.ok || result.success !== true) {
         button.disabled = true;
         const updatedMetadata = {...user.user_metadata, display_name:displayNameInput.value.trim(), account_type:accountTypeInput.value};
         const dobValue = profileDobInput.value;
-        if (dobValue && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dobValue) || dobValue > new Date().toISOString().slice(0,10))) { setStatus('Enter a valid date of birth that is not in the future.',true); button.disabled=false; return; }
+        if (dobValue && (!/^\d{4}-\d{2}-\d{2}$/.test(dobValue) || dobValue > new Date().toISOString().slice(0,10))) { setStatus('Enter a valid date of birth that is not in the future.',true); button.disabled=false; return; }
         if (dobValue) updatedMetadata.date_of_birth = dobValue; else delete updatedMetadata.date_of_birth;
         if (profileGenderInput.value) updatedMetadata.gender = profileGenderInput.value; else delete updatedMetadata.gender;
         if (accountTypeInput.value === 'work') {
