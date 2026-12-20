@@ -45,7 +45,17 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
    <div class="builder-actions">
     <button type="button" id="design-ai">Ask ConfigKit Nova ✨</button>
     <button type="button" id="design-save" class="secondary-action">Save project brief</button>
+    <button type="button" id="design-save-device" class="secondary-action">Save to device</button>
+    <button type="button" id="design-load-device" class="secondary-action">Load from device</button>
+    <button type="button" id="design-save-drive" class="secondary-action">Save to ConfigKit Drive</button>
+    <button type="button" id="design-list-drive" class="secondary-action">Load from Drive</button>
+    <select id="design-drive-file" aria-label="Choose a saved ConfigKit Drive project" hidden style="max-width:100%"><option value="">Choose a Drive project…</option></select>
+    <button type="button" id="design-load-drive" class="secondary-action" hidden>Load selected</button>
+    <button type="button" id="design-publish" class="secondary-action">Publish</button>
+    <button type="button" id="design-collaborate" class="secondary-action">Collaborate</button>
+    <input id="design-device-file" type="file" accept=".json,application/json" hidden>
    </div>
+   <p class="builder-count" id="design-action-status" role="status" aria-live="polite">Device files stay on your device. ConfigKit Drive and publishing require your account.</p>
    <p class="builder-count" id="design-save-status" role="status" aria-live="polite">Your choices are not saved until you select Save project brief.</p>
    <div class="builder-actions"><a class="btn" href="https://www.canva.com/" target="_blank" rel="noopener">Open Canva editor ↗</a></div>
   </div>
@@ -94,7 +104,61 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  document.getElementById("feature-clear").addEventListener("click",()=>{selectedFeatures.clear();renderFeatures()});
  templateBox.addEventListener("click",e=>{const b=e.target.closest("[data-template]");if(!b)return;const t=templatePresets.find(x=>x.name===b.dataset.template);if(!t)return;selectedTemplate=t.name;selectedFeatures=new Set(t.features);renderFeatures();templateBox.querySelectorAll("button").forEach(x=>x.textContent=x.dataset.template===selectedTemplate?"Selected ✓":"Use template");});
  document.getElementById("design-ai").addEventListener("click",()=>{const url="../configkit-ai.html?designPrompt="+encodeURIComponent(makeBrief());window.open(url,"_blank","noopener");});
- document.getElementById("design-save").addEventListener("click",async()=>{const out=document.getElementById("design-save-status");out.textContent="Saving your project brief…";const title=designCategories[selectedDesign][0]+" — "+selectedTemplate;const description=makeBrief();const {error}=await client.from("canva_website_projects").insert({user_id:user.id,title,description,editor_url:"https://www.canva.com/"});if(error){out.textContent="Could not save this brief: "+error.message;out.style.color="#963c42";return;}out.textContent="Saved to your Canva Website projects. Open Canva to build the design.";out.style.color="#26734e";await load();});
+ document.getElementById("design-save").addEventListener("click",async()=>{const out=document.getElementById("design-save-status");out.textContent="Saving your project brief…";const title=designCategories[selectedDesign][0]+" — "+selectedTemplate;const description=makeBrief();const {data,error}=await client.from("canva_website_projects").insert({user_id:user.id,title,description,editor_url:"https://www.canva.com/"}).select("id").single();if(error){out.textContent="Could not save this brief: "+error.message;out.style.color="#963c42";return;}lastSavedProjectId=data.id;out.textContent="Saved to your Canva Website projects. Open Canva to build the design.";out.style.color="#26734e";await load();});
+
+ let lastSavedProjectId=null;
+ const actionStatus=document.getElementById("design-action-status");
+ const deviceInput=document.getElementById("design-device-file");
+ const driveSelect=document.getElementById("design-drive-file");
+ function sayDesign(message,bad=false){actionStatus.textContent=message;actionStatus.style.color=bad?"#963c42":"";}
+ function makeProjectData(){return {format:"canva-website-design-project",schemaVersion:1,savedAt:new Date().toISOString(),designTypeIndex:selectedDesign,designType:designCategories[selectedDesign][0],selectedFeatures:[...selectedFeatures].sort((a,b)=>a-b),template:selectedTemplate,notes:document.getElementById("design-notes").value};}
+ function applyProjectData(data){
+  if(!data||data.format!=="canva-website-design-project"||data.schemaVersion!==1)throw new Error("That file is not a supported Canva Website project.");
+  const index=Number(data.designTypeIndex);if(!Number.isInteger(index)||index<0||index>=designCategories.length)throw new Error("The design category in this file is invalid.");
+  selectedDesign=index;selectedFeatures=new Set((Array.isArray(data.selectedFeatures)?data.selectedFeatures:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<designFeatures.length));
+  selectedTemplate=templatePresets.some(x=>x.name===data.template)?data.template:templatePresets[0].name;
+  document.getElementById("design-notes").value=String(data.notes||"").slice(0,1200);
+  renderTypes();renderFeatures();renderTemplates();
+  templateBox.querySelectorAll("button").forEach(x=>x.textContent=x.dataset.template===selectedTemplate?"Selected ✓":"Use template");
+ }
+ function downloadProjectFile(){const data=makeProjectData(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(designCategories[selectedDesign][0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"canva-design")+".canva-design.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);sayDesign("Your project file was downloaded to this device.");}
+ function callDriveBridge(action,payload={}){
+  const origin=location.origin,popup=window.open(origin+"/canva-drive-bridge.html","ConfigKitDriveBridge","width=560,height=680");
+  if(!popup) return Promise.reject(new Error("Your browser blocked the Drive connection window. Allow pop-ups for this website and try again."));
+  return new Promise((resolve,reject)=>{
+   let finished=false;const timer=setTimeout(()=>finish(new Error("ConfigKit Drive did not respond. Check that you are signed in to ConfigKit and try again.")),120000);
+   function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);window.removeEventListener("message",onMessage);if(error)reject(error);else resolve(result);}
+   function onMessage(event){
+    if(event.origin!==origin||event.source!==popup||!event.data)return;
+    if(event.data.type==="configkit-drive-bridge-ready"){popup.postMessage({type:"configkit-canva-drive-request",action,payload},origin);return;}
+    if(event.data.type==="configkit-drive-bridge-result"){if(event.data.ok)finish(null,event.data);else finish(new Error(event.data.error||"ConfigKit Drive request failed."));}
+   }
+   window.addEventListener("message",onMessage);
+  });
+ }
+ function driveDocumentPayload(){const data=makeProjectData();return {title:designCategories[selectedDesign][0]+" — "+selectedTemplate,projectData:data,content:JSON.stringify(data,null,2)};}
+ document.getElementById("design-save-device").addEventListener("click",downloadProjectFile);
+ document.getElementById("design-load-device").addEventListener("click",()=>deviceInput.click());
+ deviceInput.addEventListener("change",async()=>{const file=deviceInput.files?.[0];if(!file)return;try{if(file.size>1024*1024)throw new Error("Choose a project file smaller than 1 MB.");const data=JSON.parse(await file.text());applyProjectData(data);sayDesign("Loaded "+file.name+" from this device.");}catch(e){sayDesign(e.message||"Could not load that file.",true);}finally{deviceInput.value="";}});
+ document.getElementById("design-save-drive").addEventListener("click",async()=>{try{sayDesign("Connecting to your ConfigKit account…");const result=await callDriveBridge("save",driveDocumentPayload());sayDesign("Saved to your private ConfigKit Drive: "+result.name);}catch(e){sayDesign(e.message,true);}});
+ document.getElementById("design-list-drive").addEventListener("click",async()=>{try{sayDesign("Loading your private ConfigKit Drive files…");const result=await callDriveBridge("list");driveSelect.replaceChildren(new Option(result.files.length?"Choose a Canva project from Drive…":"No Canva project briefs found in Drive",""));for(const file of result.files)driveSelect.add(new Option(file.name,file.id));driveSelect.hidden=false;document.getElementById("design-load-drive").hidden=false;sayDesign(result.files.length+" project file(s) found in your ConfigKit Drive.");}catch(e){sayDesign(e.message,true);}});
+ document.getElementById("design-load-drive").addEventListener("click",async()=>{try{if(!driveSelect.value)throw new Error("Choose a Drive project first.");sayDesign("Loading your project from ConfigKit Drive…");const result=await callDriveBridge("load",{id:driveSelect.value});const data=typeof result.content==="string"?JSON.parse(result.content):result.projectData;applyProjectData(data);sayDesign("Loaded "+result.name+" from ConfigKit Drive.");}catch(e){sayDesign(e.message,true);}});
+ async function ensureProjectRecord(){
+  const data=makeProjectData(),title=designCategories[selectedDesign][0]+" — "+selectedTemplate,description=makeBrief();
+  if(lastSavedProjectId){const {data:row,error}=await client.from("canva_website_projects").update({title,description,updated_at:new Date().toISOString()}).eq("id",lastSavedProjectId).eq("user_id",user.id).select("id").single();if(error)throw error;return row.id;}
+  const {data:row,error}=await client.from("canva_website_projects").insert({user_id:user.id,title,description,editor_url:"https://www.canva.com/"}).select("id").single();if(error)throw error;lastSavedProjectId=row.id;return row.id;
+ }
+ document.getElementById("design-publish").addEventListener("click",async()=>{
+  if(!confirm("Publish this project brief? Anyone with its public link can view the brief and selected features. Do not include personal or private information."))return;
+  try{sayDesign("Preparing your public project page…");const projectId=await ensureProjectRecord(),data=makeProjectData(),title=designCategories[selectedDesign][0]+" — "+selectedTemplate;
+   const {data:published,error}=await client.from("canva_website_publications").upsert({project_id:projectId,owner_id:user.id,title,project_data:data,is_published:true,published_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"project_id"}).select("public_id").single();if(error)throw error;
+   const url=new URL("published.html",location.href);url.searchParams.set("id",published.public_id);sayDesign("Your project brief is published: "+url.href);const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.textContent=" Open published page";actionStatus.append(link);await load();
+  }catch(e){sayDesign(e.message||"Could not publish this project brief.",true);}
+ });
+ document.getElementById("design-collaborate").addEventListener("click",async()=>{
+  try{sayDesign("Saving a copy to ConfigKit Drive before opening Collaboration Studio…");const result=await callDriveBridge("save-and-collaborate",driveDocumentPayload());sayDesign("Your Drive copy is ready. Collaboration Studio is opening.");}catch(e){sayDesign(e.message,true);}
+ });
+
  renderTypes();renderFeatures();renderTemplates();
 
  document.getElementById("greeting").textContent="Welcome back"+(user.email?"!":"!");
