@@ -93,7 +93,7 @@
           </select>
           <small class="muted">These profile details are optional. You can leave either field blank.</small>
         </div>
-        <button class="text-button" id="resetPassword" type="button">Forgot password?</button>
+        <button class="text-button" id="resetPassword" type="button">Forgot your ConfigKit password? Send a recovery code</button>
         <section id="familySetup" class="education-note" hidden aria-labelledby="family-setup-title">
           <h2 id="family-setup-title">Family ID</h2>
           <p class="muted">Create a new family and get a shareable Family ID, or join an existing family with its ID.</p>
@@ -875,6 +875,13 @@
         recoveryForm.hidden = false;
         document.getElementById('new-password').focus();
         setStatus('Email code verified. Enter and confirm your new password.');
+      }
+      const recoveryParams = new URLSearchParams(window.location.search);
+      const recoveryEmailHint = recoveryParams.get('email');
+      if (recoveryEmailHint && recoveryEmailHint.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recoveryEmailHint)) {
+        email.value = recoveryEmailHint;
+        setStatus('Your account email is filled in. Choose “Forgot your ConfigKit password?” to request a secure recovery code.');
+        if (recoveryParams.get('reset') === '1') resetPassword.focus();
       }
       resetPassword.addEventListener('click', async () => {
         if (!email.value.trim() || !email.checkValidity()) {
