@@ -51,6 +51,28 @@
         <p class="muted">A quick view of your signed-in account.</p>
         <div id="account-overview" aria-live="polite" class="provider"></div>
       </section>
+      <section class="card" aria-labelledby="account-jobs-title">
+        <h2 id="account-jobs-title">My job listings</h2>
+        <p class="muted">Create and manage job listings you own.</p>
+        <form id="account-job-form">
+          <div class="field"><label for="account-job-company">Company</label><input id="account-job-company" maxlength="120" required></div>
+          <div class="field"><label for="account-job-title">Job title</label><input id="account-job-title" maxlength="120" required></div>
+          <div class="field"><label for="account-job-location">Location</label><input id="account-job-location" maxlength="160"></div>
+          <div class="field"><label for="account-job-type">Employment type</label><input id="account-job-type" maxlength="60"></div>
+          <div class="field"><label for="account-job-description">Description</label><textarea id="account-job-description" rows="4" maxlength="8000" required></textarea></div>
+          <div class="field"><label for="account-job-url">Application URL</label><input id="account-job-url" type="url" maxlength="2000"></div>
+          <button type="submit" id="account-job-submit">Publish listing</button>
+        </form>
+        <p id="account-jobs-status" class="muted" role="status" aria-live="polite"></p>
+        <div id="account-jobs-list" aria-live="polite">Loading your listings...</div>
+      </section>
+      <section class="card" aria-labelledby="account-newsletter-title">
+        <h2 id="account-newsletter-title">Newsletter subscription</h2>
+        <p class="muted">Manage the ConfigKit newsletter subscription associated with your signed-in email address.</p>
+        <p id="account-newsletter-email" class="muted"></p>
+        <div class="actions"><button type="button" id="account-newsletter-enable">Subscribe</button><button type="button" class="secondary" id="account-newsletter-disable">Unsubscribe</button></div>
+        <p id="account-newsletter-status" class="muted" role="status" aria-live="polite">Checking subscription...</p>
+      </section>
       <section class="card" aria-labelledby="login-username-title">
         <h2 id="login-username-title">Login username</h2>
         <p class="muted">Choose a unique username you can use with “Find my email” on the login page. Your username is private to your account.</p>
@@ -551,8 +573,15 @@ if (!response.ok || result.success !== true) {
   <footer><a href="index.html">Home</a> · <a href="builder-discussion.html">Builder discussion</a> · <a href="privacy.html">Privacy</a></footer>
   <script src="auth-config.js?v=auth-activity-20261205"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+  <script src="identity-verification.js?v=20261220"></script>
   <script>
     (async () => {
+      const identityGate = window.CONFIGKIT_IDENTITY_GATE;
+      if (!identityGate || typeof identityGate.then !== 'function') {
+        document.body.innerHTML = '<main style="font:16px system-ui;padding:32px"><h1>Identity verification unavailable</h1><p>The security check did not load. Protected account information remains locked.</p><a href="dashboard.html">Return to dashboard</a></main>';
+        return;
+      }
+      try { await identityGate; } catch (_) { return; }
       const status = document.getElementById('status');
       const settings = document.getElementById('settings');
       const providers = document.getElementById('providers');
@@ -602,6 +631,86 @@ if (!response.ok || result.success !== true) {
         return;
       }
       const user = userData.user;
+      // All account management requests are constrained by user-owned RLS policies.
+      const jobsList=document.getElementById('account-jobs-list');
+      const jobsStatus=document.getElementById('account-jobs-status');
+      const jobForm=document.getElementById('account-job-form');
+      const jobFields={company_name:document.getElementById('account-job-company'),title:document.getElementById('account-job-title'),location:document.getElementById('account-job-location'),employment_type:document.getElementById('account-job-type'),description:document.getElementById('account-job-description'),application_url:document.getElementById('account-job-url')};
+      const setJobsStatus=(message,isError=false)=>{jobsStatus.textContent=message;jobsStatus.classList.toggle('error',isError);};
+      const renderOwnJobs=async()=>{
+        jobsList.textContent='Loading your listings...';
+        const {data,error}=await client.from('enterprise_jobs').select('id,company_name,title,location,employment_type,description,application_url,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+        if(error){jobsList.textContent='Your listings could not be loaded.';setJobsStatus(error.message,true);return;}
+        jobsList.replaceChildren();
+        if(!data?.length){jobsList.textContent='You have not created any job listings yet.';return;}
+        for(const job of data){
+          const item=document.createElement('article');item.className='provider';item.style.alignItems='flex-start';
+          const details=document.createElement('div');details.style.flex='1';
+          const heading=document.createElement('h3');heading.textContent=job.title;details.append(heading);
+          const company=document.createElement('p');company.textContent=job.company_name+' | '+(job.location||'Location not specified')+' | '+(job.employment_type||'Employment type not specified');details.append(company);
+          const description=document.createElement('p');description.textContent=job.description;details.append(description);
+          if(job.application_url){try{const target=new URL(job.application_url);if(target.protocol==='https:'||target.protocol==='http:'){const link=document.createElement('a');link.href=target.href;link.textContent='Application link';link.target='_blank';link.rel='noopener noreferrer';details.append(link);}}catch(_){}}
+          const actions=document.createElement('div');actions.className='actions';
+          const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';
+          edit.addEventListener('click',async()=>{
+            const title=window.prompt('Update job title:',job.title);if(title===null)return;
+            const description=window.prompt('Update job description:',job.description);if(description===null)return;
+            if(!title.trim()||!description.trim()){setJobsStatus('Title and description cannot be empty.',true);return;}
+            edit.disabled=true;
+            const {error:updateError}=await client.from('enterprise_jobs').update({title:title.trim().slice(0,120),description:description.trim().slice(0,8000)}).eq('id',job.id).eq('user_id',user.id);
+            edit.disabled=false;if(updateError){setJobsStatus(updateError.message,true);return;}
+            setJobsStatus('Listing updated.');await renderOwnJobs();
+          });
+          const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Delete';
+          remove.addEventListener('click',async()=>{
+            if(!window.confirm('Delete this job listing?'))return;
+            remove.disabled=true;
+            const {error:deleteError}=await client.from('enterprise_jobs').delete().eq('id',job.id).eq('user_id',user.id);
+            if(deleteError){remove.disabled=false;setJobsStatus(deleteError.message,true);return;}
+            setJobsStatus('Listing deleted.');await renderOwnJobs();
+          });
+          actions.append(edit,remove);item.append(details,actions);jobsList.append(item);
+        }
+      };
+      jobForm.addEventListener('submit',async event=>{
+        event.preventDefault();if(!jobForm.reportValidity())return;
+        const button=document.getElementById('account-job-submit');button.disabled=true;
+        const payload={user_id:user.id};for(const [key,input] of Object.entries(jobFields))payload[key]=input.value.trim();if(payload.application_url){try{const target=new URL(payload.application_url);if(target.protocol!=='https:'&&target.protocol!=='http:')throw new Error('Use an HTTP or HTTPS application link.');payload.application_url=target.href;}catch(error){setJobsStatus(error.message||'Enter a valid application URL.',true);button.disabled=false;return;}}
+        try{const {error}=await client.from('enterprise_jobs').insert(payload);if(error)throw error;jobForm.reset();setJobsStatus('Job listing created.');await renderOwnJobs();}
+        catch(error){setJobsStatus(error.message||'Could not create the listing.',true);}
+        finally{button.disabled=false;}
+      });
+      renderOwnJobs();
+
+      const newsletterStatus=document.getElementById('account-newsletter-status');
+      const newsletterEmail=document.getElementById('account-newsletter-email');
+      const newsletterEnable=document.getElementById('account-newsletter-enable');
+      const newsletterDisable=document.getElementById('account-newsletter-disable');
+      newsletterEmail.textContent=user.email||'No email address is available.';
+      let ownNewsletterRow=null;
+      const loadNewsletter=async()=>{
+        if(!user.email){newsletterStatus.textContent='Add and verify an email address before subscribing.';newsletterEnable.disabled=true;newsletterDisable.disabled=true;return;}
+        const {data,error}=await client.from('configkit_newsletter_subscribers').select('id,status').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1);
+        if(error){newsletterStatus.textContent='Subscription status could not be loaded.';newsletterStatus.classList.add('error');return;}
+        ownNewsletterRow=data?.[0]||null;
+        newsletterStatus.textContent=ownNewsletterRow?.status==='active'?'You are subscribed.':'You are not currently subscribed.';
+        newsletterEnable.disabled=ownNewsletterRow?.status==='active';newsletterDisable.disabled=!ownNewsletterRow||ownNewsletterRow.status!=='active';
+      };
+      newsletterEnable.addEventListener('click',async()=>{
+        newsletterEnable.disabled=true;
+        try{
+          if(ownNewsletterRow){const {error}=await client.from('configkit_newsletter_subscribers').update({status:'active'}).eq('id',ownNewsletterRow.id).eq('user_id',user.id);if(error)throw error;}
+          else{const {data,error}=await client.from('configkit_newsletter_subscribers').insert({user_id:user.id,email:user.email,status:'active',source:'account-settings'}).select('id,status').single();if(error)throw error;ownNewsletterRow=data;}
+          newsletterStatus.textContent='You are subscribed.';newsletterDisable.disabled=false;
+        }catch(error){newsletterStatus.textContent=error.message||'Could not subscribe.';newsletterStatus.classList.add('error');newsletterEnable.disabled=false;}
+      });
+      newsletterDisable.addEventListener('click',async()=>{
+        if(!ownNewsletterRow)return;newsletterDisable.disabled=true;
+        const {error}=await client.from('configkit_newsletter_subscribers').update({status:'inactive'}).eq('id',ownNewsletterRow.id).eq('user_id',user.id);
+        if(error){newsletterStatus.textContent=error.message||'Could not unsubscribe.';newsletterStatus.classList.add('error');newsletterDisable.disabled=false;return;}
+        ownNewsletterRow.status='inactive';newsletterStatus.textContent='You are unsubscribed.';newsletterEnable.disabled=false;
+      });
+      await loadNewsletter();
 
       // Record successful account-setting changes in the signed-in user's private in-app inbox.
       async function notifyAccountSettingChange(setting) {
