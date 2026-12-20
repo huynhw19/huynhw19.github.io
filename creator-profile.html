@@ -19,7 +19,7 @@
 <main>
 <div id="status" class="status" role="status" aria-live="polite">Loading creator profile…</div>
 <section id="profile" class="hero hidden">
-<div class="profile-head"><img id="avatar" class="avatar" alt="Creator profile photo"><div><span class="eyebrow">ConfigKit Creator</span><h1 id="name">Creator</h1><p id="bio" class="muted"></p><p id="current-work" class="muted"></p></div></div>
+<div class="profile-head"><img id="avatar" class="avatar" alt="Creator profile photo"><div><span class="eyebrow">ConfigKit Creator</span><h1 id="name">Creator</h1><p id="bio" class="muted"></p><p id="public-gender" class="muted" hidden></p><p id="current-work" class="muted"></p></div></div>
 <div id="stats" class="stats"></div><div id="socials" class="socials"></div>
 <div class="actions" style="margin-top:1rem"><button id="follow" type="button">Follow</button><button id="share" class="secondary" type="button">Copy profile link</button><a id="edit" class="button secondary hidden" href="account-settings.html">Edit creator profile</a><a class="button secondary" href="community.html">Community profile & comments</a></div>
 </section>
@@ -61,6 +61,7 @@
   if(p.error)throw p.error;profile=p.data;
   if(!profile||(!profile.is_discoverable&&id!==user?.id)){$('profile').classList.add('hidden');$('privacy-note').classList.remove('hidden');$('status').hidden=true;return;}
   $('name').textContent=profile.display_name||'ConfigKit member';$('bio').textContent=profile.bio||'This creator has not added an introduction yet.';$('current-work').textContent=profile.current_work||'';
+  const genderResult=await db.from('community_profile_details').select('gender,gender_custom').eq('user_id',id).eq('gender_public',true).maybeSingle();if(genderResult.error)throw genderResult.error;const publicGender=genderResult.data;if(publicGender?.gender&&publicGender.gender!=='prefer_not_to_say'){const label=publicGender.gender==='self_described'?(publicGender.gender_custom||''):({female:'Female',male:'Male',non_binary:'Non-binary'}[publicGender.gender]||'');if(label){$('public-gender').textContent='Gender: '+label;$('public-gender').hidden=false;}}
   const avatarUrl=safeUrl(profile.avatar_url);if(avatarUrl){$('avatar').src=avatarUrl;$('avatar').alt=(profile.display_name||'Creator')+' profile photo';$('avatar').onerror=()=>{const fallback=node('div','avatar',(profile.display_name||'C').trim().charAt(0).toUpperCase());fallback.id='avatar';$('avatar').replaceWith(fallback);};}else{const fallback=node('div','avatar',(profile.display_name||'C').trim().charAt(0).toUpperCase());fallback.id='avatar';$('avatar').replaceWith(fallback);}
   if(user&&id===user.id)$('edit').classList.remove('hidden');
   const social=[['Website',profile.website_url],['GitHub',profile.github_url],['LinkedIn',profile.linkedin_url],['X',profile.x_url],['Instagram',profile.instagram_url],['YouTube',profile.youtube_url],['Facebook',profile.facebook_url]];
