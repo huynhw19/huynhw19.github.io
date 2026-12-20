@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11152d">
+  <title>Signing you in — Canva Website</title>
+  <style>
+    :root{color-scheme:light;--ink:#17172d;--muted:#686981;--line:#e9e6f1;--cream:#fbf9f4}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 80% 10%,#e9e4ff,transparent 38%),var(--cream);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+    main{width:min(100%,470px);padding:clamp(28px,6vw,48px);background:#fff;border:1px solid var(--line);border-radius:25px;box-shadow:0 22px 70px #211b4918;text-align:center}
+    .mark{width:54px;height:54px;margin:0 auto 18px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(140deg,#8e7bff,#5b49c8);color:white;font-size:1.7rem}
+    h1{font-size:1.8rem;line-height:1.1;letter-spacing:-.05em;margin:0 0 12px}p{color:var(--muted);margin:0}.status{margin-top:18px;min-height:24px;font-size:.93rem}
+    a{color:#5b49c8}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">✦</div>
+    <h1 id="heading">Finishing your sign-in…</h1>
+    <p id="message">We're securely connecting your ConfigKit account to Canva Website.</p>
+    <div class="status" id="status" role="status" aria-live="polite">Please keep this page open.</div>
+  </main>
+  <script>
+    (async () => {
+      const SUPABASE_URL = "https://xzeecgybkjkynhopgakq.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_CYR-3Arap7PCMk4bfH8LkQ_5HZK_Xo2";
+      const FUNCTION_URL = SUPABASE_URL + "/functions/v1/configkit-login";
+      const SESSION_KEY = "sb-xzeecgybkjkynhopgakq-auth-token";
+      const heading = document.getElementById("heading");
+      const message = document.getElementById("message");
+      const status = document.getElementById("status");
+      const fail = (text) => {
+        heading.textContent = "Sign-in couldn't finish";
+        message.textContent = text;
+        status.innerHTML = '<a href="../login.html">Try ConfigKit sign-in again</a>';
+      };
+      try {
+        const params = new URLSearchParams(location.search);
+        if (params.has("error")) throw new Error(params.get("error_description") || params.get("error"));
+        const code = params.get("code") || "";
+        const state = params.get("state") || "";
+        const expectedState = sessionStorage.getItem("canva_configkit_oauth_state") || "";
+        const verifier = sessionStorage.getItem("canva_configkit_pkce_verifier") || "";
+        sessionStorage.removeItem("canva_configkit_oauth_state");
+        sessionStorage.removeItem("canva_configkit_pkce_verifier");
+        if (!code || !state || !expectedState || state !== expectedState || !verifier) {
+          throw new Error("The sign-in check expired or didn't match. Please start again.");
+        }
+
+        const bridgeResponse = await fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ code, code_verifier: verifier })
+        });
+        const bridge = await bridgeResponse.json().catch(() => ({}));
+        if (!bridgeResponse.ok || !bridge.token_hash) throw new Error(bridge.error || "ConfigKit couldn't verify this sign-in.");
+
+        const verifyResponse = await fetch(SUPABASE_URL + "/auth/v1/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ token_hash: bridge.token_hash, type: "magiclink" })
+        });
+        const session = await verifyResponse.json().catch(() => ({}));
+        if (!verifyResponse.ok || !session.access_token || !session.refresh_token || !session.user) {
+          throw new Error(session.msg || session.message || "Canva Website couldn't create your session.");
+        }
+
+        session.expires_at = Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        history.replaceState({}, document.title, location.pathname);
+        heading.textContent = "You're signed in!";
+        message.textContent = "Your ConfigKit account is now connected to Canva Website.";
+        status.textContent = "Opening your creative space…";
+        setTimeout(() => location.replace("../"), 900);
+      } catch (error) {
+        fail(error && error.message ? error.message : "Please try again.");
+      }
+    })();
+  </script>
+</body>
+</html>
