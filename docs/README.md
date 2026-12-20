@@ -154,7 +154,7 @@ Updated `package.json` to desktop package version 1.0.4 and aligned the download
 
 ## ConfigKit v1.0.3 — December 14, 2026
 
-The current desktop package metadata is v1.0.3. This update records the documentation and discovery refresh across the README, Downloader, Official Wiki, Universal Search, ConfigKit Search, privacy and terms pages, and the upgrade roadmap.
+At the time of this December 14 update, the desktop package metadata was v1.0.3. This historical note records the documentation and discovery refresh across the README, Downloader, Official Wiki, Universal Search, ConfigKit Search, privacy and terms pages, and the upgrade roadmap. See the current README and Downloads page for later package and installer status.
 
 The latest published desktop installer remains v1.0.0 until a matching v1.0.3 installer asset is built and attached to the official GitHub Release. Package metadata changes do not publish binaries.
 
