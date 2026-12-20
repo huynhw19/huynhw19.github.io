@@ -581,7 +581,59 @@
         // leaving the user stuck on a permanent connecting message.
         const redirectWatchdog = window.setTimeout(() => {
           setBusy(false);
-          setStatus(`${providerName} sign-in hasn't redirected yet. Check whether the provider sign-in window was blocked, then try again. If it keeps happening, ConfigKit's OAuth provider settings need checking.`, true);
+          setStatus(`${providerName} sign-in is taking longer than expected.`, true);
+          const overlay = document.createElement('div');
+          overlay.id = 'configkit-vip-redirect-assistant';
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-modal', 'true');
+          overlay.setAttribute('aria-labelledby', 'configkit-vip-redirect-title');
+          overlay.innerHTML = `
+            <style>
+              #configkit-vip-redirect-assistant{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:1rem;background:rgba(15,24,20,.72);backdrop-filter:blur(5px)}
+              #configkit-vip-redirect-assistant .vip-card{width:min(100%,30rem);padding:2rem;border:1px solid #e4bd55;border-radius:1.25rem;background:linear-gradient(145deg,#fffdf5,#fff4d7);color:#30230a;box-shadow:0 24px 70px #0006;text-align:center}
+              #configkit-vip-redirect-assistant h2{margin:.25rem 0 .65rem;font-size:1.55rem}
+              #configkit-vip-redirect-assistant p{color:#62502b}
+              #configkit-vip-redirect-assistant .vip-actions{display:grid;gap:.8rem;margin-top:1.4rem}
+              #configkit-vip-redirect-assistant button{width:100%;min-height:3.2rem;color:#513600;background:linear-gradient(135deg,#fff4b0,#ffd95a 35%,#f4b928 65%,#ffe78a);border:1px solid #d79a12;box-shadow:0 5px 0 #a96d08,0 10px 24px #be840f45,inset 0 1px #fff;font-weight:850}
+              #configkit-vip-redirect-assistant button:focus-visible{outline:3px solid #174b39;outline-offset:3px}
+              #configkit-vip-redirect-assistant .vip-note{font-size:.88rem;margin-bottom:0}
+            </style>
+            <section class="vip-card">
+              <div aria-hidden="true" style="font-size:2rem">✦ 👑 ✦</div>
+              <h2 id="configkit-vip-redirect-title">Your VIP redirect is taking a little longer</h2>
+              <p>ConfigKit hasn’t moved to the next page yet. You can safely choose what to do next.</p>
+              <div class="vip-actions">
+                <button type="button" id="configkit-vip-redirect-now">✦ Redirect now</button>
+                <button type="button" id="configkit-vip-close-page">✦ Close this page</button>
+              </div>
+              <p class="vip-note" id="configkit-vip-redirect-note" aria-live="polite">If your browser blocks closing this tab, you may need to close it yourself.</p>
+            </section>`;
+          document.body.appendChild(overlay);
+          overlay.querySelector('#configkit-vip-redirect-now').addEventListener('click', async () => {
+            const retry = overlay.querySelector('#configkit-vip-redirect-now');
+            retry.disabled = true;
+            retry.textContent = 'Redirecting…';
+            overlay.querySelector('#configkit-vip-redirect-note').textContent = 'Retrying your secure sign-in redirect…';
+            try {
+              const retryOptions = {provider, options:{redirectTo:callbackUrl}};
+              if (provider === 'azure') retryOptions.options.scopes = 'openid email profile';
+              const {error} = await client.auth.signInWithOAuth(retryOptions);
+              if (error) throw error;
+            } catch (error) {
+              retry.disabled = false;
+              retry.textContent = '✦ Redirect now';
+              overlay.querySelector('#configkit-vip-redirect-note').textContent = error.message || 'The redirect could not start. Please try again.';
+            }
+          });
+          overlay.querySelector('#configkit-vip-close-page').addEventListener('click', () => {
+            window.close();
+            window.setTimeout(() => {
+              if (document.getElementById('configkit-vip-redirect-assistant')) {
+                overlay.querySelector('#configkit-vip-redirect-note').textContent = 'Your browser did not allow this page to close automatically. Please close this tab using your browser controls.';
+              }
+            }, 250);
+          });
+          overlay.querySelector('#configkit-vip-redirect-now').focus();
         }, 20000);
         window.addEventListener('pagehide', () => window.clearTimeout(redirectWatchdog), {once:true});
         try {
