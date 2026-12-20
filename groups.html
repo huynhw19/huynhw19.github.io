@@ -58,11 +58,38 @@
  const setStatus=(m,error=false)=>{status.hidden=false;status.textContent=m;status.classList.toggle('error',error)};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){setStatus('Groups are not configured. Check auth-config.js?v=auth-activity-20261205 and the Supabase setup.',true);return}
  const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let user=null, activeGroup=null, activeRole='member', groups=[];
+ let user=null, activeGroup=null, activeRole='member', groups=[], memberRows=[], feedPosts=[], reportRows=[], showOnlyBookmarks=false;\n const groupPins=new Set(JSON.parse(localStorage.getItem('ck-group-pins')||'[]'));\n const profileBookmarks=new Set(JSON.parse(localStorage.getItem('ck-group-bookmarks')||'[]'));\n const saveSet=(key,set)=>localStorage.setItem(key,JSON.stringify([...set]));
  const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const niceError=e=>{const m=e?.message||'Something went wrong.';if(/sign in|jwt|not authenticated/i.test(m))return 'Your sign-in has expired. Please sign in again.';if(/row-level security|permission denied/i.test(m))return 'You do not have permission to do that in this group.';return m};
  const fail=e=>setStatus(niceError(e),true);
  const isMod=()=>['owner','moderator'].includes(activeRole);
+ function renderGroups(){
+  const q=($('group-search')?.value||'').trim().toLowerCase(),mode=$('group-sort')?.value||'recent';
+  const visible=groups.filter(g=>g.name.toLowerCase().includes(q));
+  visible.sort((a,b)=>mode==='name'?a.name.localeCompare(b.name):mode==='oldest'?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
+  $('group-list').replaceChildren();
+  $('group-summary').textContent=visible.length+' of '+groups.length+' groups · '+groupPins.size+' pinned on this device';
+  for(const g of visible){
+   const li=document.createElement('li');li.className='group'+(groupPins.has(g.id)?' pinned':'');
+   const h=document.createElement('h3');h.textContent=g.name;
+   const meta=document.createElement('p');meta.className='muted small';meta.textContent='Created '+new Date(g.created_at).toLocaleDateString();
+   const actions=document.createElement('div');actions.className='group-actions';
+   const open=document.createElement('button');open.textContent='Open community';open.addEventListener('click',()=>openGroup(g,memberRows.find(x=>x.group_id===g.id)?.role||'member'));
+   const pin=document.createElement('button');pin.className='secondary';pin.textContent=groupPins.has(g.id)?'Unpin':'Pin group';pin.addEventListener('click',()=>{groupPins.has(g.id)?groupPins.delete(g.id):groupPins.add(g.id);saveSet('ck-group-pins',groupPins);renderGroups()});
+   const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copy group name';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(g.name);setStatus('Group name copied.')}catch{setStatus('Clipboard unavailable.')}});
+   actions.append(open,pin,copy);
+   if(g.created_by===user.id){
+    const edit=document.createElement('button');edit.className='secondary';edit.textContent='Rename';edit.addEventListener('click',async()=>{const name=prompt('New group name',g.name)?.trim();if(!name||name===g.name)return;const {error}=await db.rpc('update_configkit_group',{group_id:g.id,group_name:name});if(error)fail(error);else{setStatus('Group renamed.');await loadGroups();if(activeGroup?.id===g.id){activeGroup.name=name;$('workspace-title').textContent=name}}});
+    const del=document.createElement('button');del.className='danger';del.textContent='Delete';del.addEventListener('click',async()=>{if(!confirm('Permanently delete this group and its shared content? This cannot be undone.'))return;const {data:files,error:fileError}=await db.from('configkit_group_profiles').select('storage_path').eq('group_id',g.id);if(fileError){fail(fileError);return}const paths=(files||[]).map(x=>x.storage_path);if(paths.length){const {error:storageError}=await db.storage.from('configkit-group-profiles').remove(paths);if(storageError){fail(storageError);return}}const {error}=await db.rpc('delete_configkit_group',{group_id:g.id});if(error)fail(error);else{setStatus('Group and its shared files were deleted.');if(activeGroup?.id===g.id)$('workspace').hidden=true;await loadGroups()}});
+    actions.append(edit,del);
+   }else{
+    const leave=document.createElement('button');leave.className='secondary';leave.textContent='Leave';leave.addEventListener('click',async()=>{if(!confirm('Leave this group?'))return;const {error}=await db.from('configkit_group_members').delete().eq('group_id',g.id).eq('user_id',user.id);if(error)fail(error);else{if(activeGroup?.id===g.id)$('workspace').hidden=true;setStatus('You left the group.');await loadGroups()}});
+    actions.append(leave);
+   }
+   li.append(h,meta,actions);$('group-list').append(li);
+  }
+  if(!visible.length)$('group-list').innerHTML='<li class="muted">No groups match your search.</li>';
+ }
  async function loadGroups(){
   const {data:ms,error}=await db.from('configkit_group_members').select('group_id,role,joined_at').eq('user_id',user.id);
   if(error){fail(error);return}memberRows=ms||[];
@@ -198,10 +225,13 @@
  ['report-search','report-status-filter'].forEach(id=>$(id).addEventListener(id==='report-search'?'input':'change',renderReports));
  $('report-refresh').addEventListener('click',()=>void loadReports());
  $('report-export').addEventListener('click',()=>downloadCsv('configkit-group-reports.csv',[['Reason','Status','Details','Created','Moderator note'],...reportRows.map(r=>[r.reason,r.status,r.details,r.created_at,r.moderator_note])])); 
+ $('group-search').addEventListener('input',renderGroups);$('group-sort').addEventListener('change',renderGroups);
+ $('groups-font-size').addEventListener('change',()=>{localStorage.setItem('ck-groups-font-size',$('groups-font-size').value);document.body.style.fontSize=$('groups-font-size').value+'px'});
+ $('groups-contrast').addEventListener('change',()=>{localStorage.setItem('ck-groups-contrast',$('groups-contrast').value);document.body.style.filter=$('groups-contrast').value==='high'?'contrast(1.22)':'none'});
  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
  $('create-form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('create-button');btn.disabled=true;const {data,error}=await db.rpc('create_configkit_group',{group_name:$('group-name').value.trim()});btn.disabled=false;if(error){fail(error);return}const row=Array.isArray(data)?data[0]:data;const panel=$('created-code');panel.hidden=false;panel.innerHTML='<strong>Copy this invite code now. It is shown only once:</strong><p class="code"></p>';panel.querySelector('p').textContent=row.invite_code;const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(row.invite_code);copy.textContent='Copied'}catch{setStatus('Select and copy the invite code manually.')}});panel.append(copy);$('create-form').reset();setStatus('Group created. Share the invite code privately.');await loadGroups()});
  $('join-form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('join-button');btn.disabled=true;const {data,error}=await db.rpc('join_configkit_group',{invite_code:$('invite-code').value.replace(/\s+/g,'').toLowerCase()});btn.disabled=false;if(error){fail(error);return}const row=Array.isArray(data)?data[0]:data;$('join-form').reset();setStatus('You joined '+row.group_name+'.');await loadGroups()});
- async function start(){const {data,error}=await db.auth.getSession();if(error){setStatus('Could not check your sign-in.',true);return}if(!data.session){setStatus('Please sign in to use private groups. ');const a=document.createElement('a');a.href='login.html';a.textContent='Go to sign in';status.append(a);return}user=data.session.user;app.hidden=false;status.hidden=true;await loadGroups()}
+ async function start(){document.body.style.fontSize=(localStorage.getItem('ck-groups-font-size')||'15')+'px';document.body.style.filter=localStorage.getItem('ck-groups-contrast')==='high'?'contrast(1.22)':'none';$('groups-font-size').value=localStorage.getItem('ck-groups-font-size')||'15';$('groups-contrast').value=localStorage.getItem('ck-groups-contrast')||'normal';const {data,error}=await db.auth.getSession();if(error){setStatus('Could not check your sign-in.',true);return}if(!data.session){setStatus('Please sign in to use private groups. ');const a=document.createElement('a');a.href='login.html';a.textContent='Go to sign in';status.append(a);return}user=data.session.user;app.hidden=false;status.hidden=true;await loadGroups()}
  db.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace('login.html')});void start();
 })();
 </script>
