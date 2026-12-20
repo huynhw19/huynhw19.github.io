@@ -587,3 +587,17 @@ The current documentation and discovery pages now describe ConfigKit's free-firs
 - **Planning:** the [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) distinguishes verified shipped work from building, planned and exploring ideas.
 
 This documentation update does not publish a new desktop installer or change any third-party provider's pricing. Check the [Downloads page](https://huynhw19.github.io/downloads.html) and [Integrations Directory](https://huynhw19.github.io/integrations.html) for current details.
+
+
+## December 20, 2026 — latest workspace additions
+
+The current homepage and dashboard surface the latest ConfigKit areas, including **Accessibility Center**, **Template Safety Scanner**, **Compatibility Lab**, **Dream Home**, **Network Center**, **Download Manager**, and **Release Center**. These tools have dedicated pages; open them from the [homepage](https://huynhw19.github.io/) or [dashboard](https://huynhw19.github.io/dashboard.html).
+
+- [Accessibility Center](https://huynhw19.github.io/accessibility-center.html) — accessibility preferences and support options.
+- [Template Safety Scanner](https://huynhw19.github.io/template-safety-scanner.html) — review templates for suspicious content before use.
+- [Compatibility Lab](https://huynhw19.github.io/compatibility-lab.html) — compatibility guidance and environment checks.
+- [Dream Home](https://huynhw19.github.io/dream-home.html) — home-design workspace.
+- [Universal Search](https://huynhw19.github.io/universal-search.html) — discover ConfigKit pages, guides and permitted in-app content.
+- [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) — separate external web, image and news search; provider limits may apply.
+
+The feature directory is a navigation guide, not a guarantee that every optional backend, provider or platform capability is enabled for every account.
