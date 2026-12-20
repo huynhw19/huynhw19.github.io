@@ -66,6 +66,13 @@
  const niceError=e=>{const m=e?.message||'Something went wrong.';if(/sign in|jwt|not authenticated/i.test(m))return 'Your sign-in has expired. Please sign in again.';if(/row-level security|permission denied/i.test(m))return 'You do not have permission to do that in this group.';return m};
  const fail=e=>setStatus(niceError(e),true);
  const isMod=()=>['owner','moderator'].includes(activeRole);
+ const safeDate=v=>v?new Date(v).toLocaleString():'—';
+ const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ function downloadCsv(name,rows){
+  if(!rows.length){setStatus('Nothing to export yet.');return}
+  const blob=new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  function renderGroups(){
   const q=($('group-search')?.value||'').trim().toLowerCase(),mode=$('group-sort')?.value||'recent';
   const visible=groups.filter(g=>g.name.toLowerCase().includes(q));
