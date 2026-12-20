@@ -179,3 +179,15 @@ Added the Offline Studio guide, clarified free-first and local-first principles,
 - [Privacy Policy](https://huynhw19.github.io/privacy.html) — information handling and privacy choices.
 - [Cookie Choices](https://huynhw19.github.io/cookies.html) — essential storage, optional preferences, external media and opt-in analytics.
 - [Terms of Service](https://huynhw19.github.io/terms.html) — service use, limitations and acceptable use.
+
+
+## Documentation and integrations refresh — 20 December 2026
+
+- [Integrations Directory](https://huynhw19.github.io/integrations.html) — distinguishes core platform services, configured service integrations, setup-required connectors and direct external links.
+- [Official Help Centre](https://huynhw19.github.io/wiki.html#integrations-and-services) — user-facing explanation of integrations, external email delivery status and the free-first policy.
+- [Community Wiki rules](../COMMUNITY-WIKI.md) — member publishing, moderation, privacy and content boundaries.
+- [Universal Search implementation](UNIVERSAL-SEARCH.md) — curated destination catalogue, signed-in indexed search, permissions and privacy.
+- [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) — external web, image and news discovery through Tavily; provider credits and quotas may apply.
+- [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) — verified shipped updates and future proposals.
+
+The external email sender page is retired. Do not describe external email delivery as an available integration. Internal ConfigKit Mail is a separate mailbox feature. The README and Official Help Centre should be updated when these service boundaries change.
