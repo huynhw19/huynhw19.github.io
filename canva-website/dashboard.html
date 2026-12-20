@@ -82,6 +82,20 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  </div>
 </section>
 
+
+<section class="panel" id="creative-plugins" style="margin:18px 0">
+ <div class="eyebrow" style="color:var(--purple)">BUILT-IN CREATIVE PLUGINS</div>
+ <h2 style="margin-top:5px">Learn, improve and publish</h2>
+ <p class="muted">Five built-in helpers explain the creative tools and guide you through each stage. No installation or paid subscription required.</p>
+ <div class="template-grid">
+  <article class="template-card"><strong>🎓 Design Tutor</strong><p>Learn the design process, from choosing a format to checking the finished brief.</p><details><summary>How it works</summary><ol><li>Choose a design type.</li><li>Pick a template starter.</li><li>Select useful features.</li><li>Write your notes and preview the brief.</li></ol><p><b>Example:</b> Create a school event poster by choosing Poster, selecting a bold template and adding the event date and venue.</p></details><button type="button" data-plugin-action="tutor">Start lesson</button></article>
+  <article class="template-card"><strong>🧭 AI Design Coach</strong><p>Get practical design suggestions based on the category and options you have selected.</p><details><summary>How it works</summary><p>The coach checks your current design type, selected features and notes, then creates a guidance checklist. It does not pretend to generate a finished Canva design.</p></details><button type="button" data-plugin-action="coach">Get design tips</button></article>
+  <article class="template-card"><strong>🔎 Feature Explorer</strong><p>Find and understand the shared and category-specific design features.</p><details><summary>How it works</summary><p>Search the feature list, select the options that fit your goal and review your selection count. Choose only the features that help your project.</p></details><button type="button" data-plugin-action="explorer">Explore features</button></article>
+  <article class="template-card"><strong>🧩 Template Assistant</strong><p>Understand template styles and choose a useful starting point.</p><details><summary>How it works</summary><p>Compare the available starter styles, select one, then customise its features, colours, typography and notes. A template is a starting brief, not a finished Canva file.</p></details><button type="button" data-plugin-action="template">Explain my template</button></article>
+  <article class="template-card"><strong>📤 Export & Publishing Guide</strong><p>Learn how to save, download, publish and collaborate safely.</p><details><summary>How it works</summary><ul><li><b>Save project brief:</b> saves the brief to your account.</li><li><b>Save to device:</b> downloads a project JSON file.</li><li><b>Save to Drive:</b> stores a private project copy in ConfigKit Drive.</li><li><b>Publish:</b> creates a public link to the project brief.</li><li><b>Collaborate:</b> opens the ConfigKit collaboration workspace.</li></ul><p>Check for private information before publishing. A published brief may be viewed by anyone with its link.</p></details><button type="button" data-plugin-action="publishing">Open guide</button></article>
+ </div>
+ <p id="plugin-status" class="status" role="status" aria-live="polite">Choose a plugin to get started.</p>
+</section>
 <section class="panel"><div class="toolbar"><div><h2>Creative log</h2><p class="muted">A private timeline of your sign-ins and creative workspace activity.</p></div><button id="refresh" type="button">Refresh log ↻</button></div><div id="log" class="log"><div class="empty">Loading your activity…</div></div></section>
 <section class="panel" style="margin-top:16px"><h2>Quick actions</h2><p class="muted">Continue exploring your creative workspace.</p><p><a class="btn" href="./#templates">Explore templates →</a> <a class="btn light" href="./">Back to homepage</a></p></section>
 </main>
@@ -169,7 +183,34 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
   selectedDesign=index;selectedFeatures=new Set((Array.isArray(data.selectedFeatures)?data.selectedFeatures:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<designFeatures.length));
   selectedTemplate=templatePresets.some(x=>x.name===data.template)?data.template:templatePresets[0].name;
   document.getElementById("design-notes").value=String(data.notes||"").slice(0,1200);applyAdvancedSettings(data.advancedSettings||{});
-  renderTypes();renderFeatures();renderTemplates();
+ 
+ // Built-in Creative Dashboard plugin actions.
+ document.querySelectorAll("[data-plugin-action]").forEach(button=>button.addEventListener("click",()=>{
+  const status=document.getElementById("plugin-status"),action=button.dataset.pluginAction;
+  if(action==="tutor"){
+   document.querySelector("#creative-plugins article:nth-child(1) details").open=true;
+   document.getElementById("design-builder").scrollIntoView({behavior:"smooth",block:"start"});
+   status.textContent="Design Tutor: follow the four lesson steps above, then use Preview to review your project brief.";
+  }else if(action==="coach"){
+   const type=designCategories[selectedDesign][0],count=selectedFeatures.size,notes=document.getElementById("design-notes").value.trim();
+   const tips=["Start with one clear message and a readable title.","Use a small, consistent colour palette and clear text hierarchy.","Check contrast, readable text and useful alt-text reminders.","Preview your brief and remove features that do not support your goal."];
+   status.textContent="Design Coach for "+type+": "+tips.join(" ")+" You currently have "+count+" feature(s) selected. "+(notes?"Your notes are included in your brief.":"Add a short description in Design Notes to make your brief more specific.");
+   document.getElementById("design-builder").scrollIntoView({behavior:"smooth",block:"start"});
+  }else if(action==="explorer"){
+   document.getElementById("feature-search").focus();
+   document.getElementById("feature-search").scrollIntoView({behavior:"smooth",block:"center"});
+   status.textContent="Feature Explorer: search the feature list by keyword, then tick the options you want.";
+  }else if(action==="template"){
+   const detail=button.closest("article").querySelector("details");detail.open=true;
+   status.textContent="Template Assistant: your current starter is "+selectedTemplate+". Open Template starters to compare and choose another style.";
+   document.getElementById("template-grid").scrollIntoView({behavior:"smooth",block:"center"});
+  }else if(action==="publishing"){
+   button.closest("article").querySelector("details").open=true;
+   status.textContent="Publishing Guide: review the instructions above. Check your brief for private information before using Publish.";
+  }
+ }));
+
+ renderTypes();renderFeatures();renderTemplates();
   templateBox.querySelectorAll("button").forEach(x=>x.textContent=x.dataset.template===selectedTemplate?"Selected ✓":"Use template");
  }
  function downloadProjectFile(){const data=makeProjectData(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(designCategories[selectedDesign][0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"canva-design")+".canva-design.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);sayDesign("Your project file was downloaded to this device.");}
