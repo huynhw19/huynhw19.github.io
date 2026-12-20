@@ -340,9 +340,16 @@ jobs:
               const category = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel').filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
               const categoryRow = category.locator("xpath=..");
-              await categoryRow.click({ force: true });
-              // Blockly renders the active flyout in a shared SVG layer; when the editor workspace is moved into the Sprite modal, the flyout is not guaranteed to remain a descendant of the host element.
+              // Blockly toggles the flyout closed when its already-selected category is clicked.
+              // Check the actual selected row rather than blindly clicking and closing it.
+              const selected = await categoryRow.evaluate(el =>
+                el.classList.contains('blocklyTreeSelected') || el.getAttribute('aria-selected') === 'true'
+              );
               const flyoutBlock = page.locator('.blocklyFlyout .blocklyDraggable:visible').first();
+              if (!selected) {
+                await category.scrollIntoViewIfNeeded();
+                await category.click({ force: true });
+              }
               await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
               const sourceBox = await flyoutBlock.boundingBox();
               const workspaceBox = await page.locator(hostSelector + ' #blocklyDiv .blocklySvg').boundingBox();
