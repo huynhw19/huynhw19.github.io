@@ -18,7 +18,7 @@
  const user=auth.user;
  const send=(data)=>{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:'configkit-drive-bridge-result',...data},CANVA_ORIGIN);};
  async function save(payload){
-  const title=String(payload.title||'Canva design project').replace(/[\\/:*?"<>|]/g,' ').trim().slice(0,150)||'Canva design project';
+  const title=String(payload.title||'Canva design project').replace(/[^a-zA-Z0-9 _.-]/g,' ').trim().slice(0,150)||'Canva design project';
   const content=String(payload.content||'');if(!content||content.length>250000)throw new Error('The project file is empty or too large.');
   const id=crypto.randomUUID(),name=title+'.ckdoc.json',path=user.id+'/'+id;
   const document={format:'configkit-doc',title,content,description:'Canva Website design project brief'};
