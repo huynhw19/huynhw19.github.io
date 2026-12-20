@@ -539,7 +539,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     const storage=$( "auth-client-storage" ).value==="sessionStorage"?"sessionStorage":"localStorage";
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))throw new Error("The configured project URL is missing or invalid.");
     if(!key||/^service[_-]?role/i.test(key)||/^sb_secret_/i.test(key))throw new Error("A publishable or legacy anon key is required. Secret keys are blocked.");
-    const code='import { createClient } from "@supabase/supabase-js";\\n\\nconst supabaseUrl = '+JSON.stringify(url)+';\\nconst supabaseKey = '+JSON.stringify(key)+';\\n\\nexport const '+name+' = createClient(supabaseUrl, supabaseKey, {\\n  auth: {\\n    persistSession: true,\\n    autoRefreshToken: true,\\n    detectSessionInUrl: true,\\n    storage: window.'+storage+'\\n  }\\n});';
+    const code='import { createClient } from "@supabase/supabase-js";\n\nconst supabaseUrl = '+JSON.stringify(url)+';\nconst supabaseKey = '+JSON.stringify(key)+';\n\nexport const '+name+' = createClient(supabaseUrl, supabaseKey, {\n  auth: {\n    persistSession: true,\n    autoRefreshToken: true,\n    detectSessionInUrl: true,\n    storage: window.'+storage+'\n  }\n});';
     $( "auth-client-output" ).value=code;
     $( "auth-client-copy" ).disabled=false;
     $( "auth-client-status" ).textContent="Auth client starter generated. Copy it into your app and install @supabase/supabase-js.";
@@ -1622,7 +1622,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     root.textContent="Refresh finished: "+(results.length-failed)+" of "+results.length+" diagnostic groups updated"+(failed?"; "+failed+" need attention.":"." );
     button.disabled=false;
   });
-  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;initAuthClientBuilder();if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
+  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}initAuthClientBuilder();renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
 })();
 </script>
 </body>
