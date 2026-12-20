@@ -20,6 +20,38 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
 <article class="metric"><small>RECENT ACTIVITY</small><strong id="activity-count">—</strong><span class="muted">Events in your log</span></article>
 <article class="metric"><small>ACCOUNT STATUS</small><strong id="account-status" style="font-size:1.25rem">Checking…</strong><span class="muted">ConfigKit connection</span></article>
 </section>
+
+<style>
+.builder{margin:18px 0 28px}.builder-intro{color:var(--muted);margin:4px 0 16px}.design-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:14px 0}.design-type{background:#fff;color:var(--ink);border:1px solid var(--line);padding:13px 10px;text-align:left;border-radius:14px;display:flex;gap:9px;align-items:center;min-height:58px}.design-type[aria-pressed=true]{border:2px solid var(--purple);background:#f2efff;color:#40358b}.design-type .type-icon{font-size:1.35rem}.builder-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:14px}.builder-subpanel{border:1px solid var(--line);border-radius:15px;padding:16px;background:#fff;min-width:0}.feature-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.feature-tools input,.builder textarea,.builder input[type=search]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px;max-height:440px;overflow:auto;padding:2px}.feature-choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid #efedf4;border-radius:9px;font-size:.9rem}.feature-choice input{margin-top:5px;accent-color:var(--purple)}.template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px}.template-card{border:1px solid var(--line);border-radius:12px;padding:11px;background:#faf9fd}.template-card strong{display:block}.template-card p{font-size:.82rem;color:var(--muted);margin:4px 0 9px}.template-card button{padding:7px 9px;font-size:.82rem}.builder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.builder textarea{min-height:110px;resize:vertical}.builder-count{font-size:.85rem;color:var(--muted)}.ai-tip{padding:12px;border-radius:12px;background:#f2efff;color:#40358b;font-size:.9rem;margin:10px 0}.builder .secondary-action{background:#fff;color:var(--ink);border:1px solid var(--line)}@media(max-width:720px){.builder-grid{grid-template-columns:1fr}.feature-list{grid-template-columns:1fr}}
+</style>
+<section class="panel builder" id="design-builder">
+ <div class="eyebrow" style="color:var(--purple)">YOUR CREATIVE STARTING POINT</div>
+ <h2 style="font-size:1.7rem;margin-top:5px">What are you going to design today?</h2>
+ <p class="builder-intro">Choose one of 20 design types. Every type has 100 optional features, ready-made template starters and a hand-off to ConfigKit Nova for AI guidance.</p>
+ <div id="design-types" class="design-types" aria-label="Choose what to design"></div>
+ <div class="builder-grid">
+  <div class="builder-subpanel">
+   <div class="toolbar"><div><h3 id="feature-heading" style="margin:0">Choose your features</h3><p class="builder-count" id="feature-count">0 of 100 selected</p></div><button type="button" id="feature-clear" class="secondary-action">Clear</button></div>
+   <div class="feature-tools"><input id="feature-search" type="search" placeholder="Search the 100 features…" aria-label="Search features"></div>
+   <div id="feature-list" class="feature-list"></div>
+  </div>
+  <div class="builder-subpanel">
+   <h3 style="margin:0">Template starters</h3>
+   <p class="builder-count">Choose a starting style. You can customise it later.</p>
+   <div id="template-grid" class="template-grid"></div>
+   <div class="ai-tip"><strong>✨ ConfigKit AI helper</strong><br>Build a design brief and ask Nova for ideas, wording, layout suggestions and a step-by-step plan.</div>
+   <label for="design-notes"><strong>What should your design include?</strong></label>
+   <textarea id="design-notes" maxlength="1200" placeholder="Example: Make a bright school science fair poster with a title, date and colourful illustrations."></textarea>
+   <div class="builder-actions">
+    <button type="button" id="design-ai">Ask ConfigKit Nova ✨</button>
+    <button type="button" id="design-save" class="secondary-action">Save project brief</button>
+   </div>
+   <p class="builder-count" id="design-save-status" role="status" aria-live="polite">Your choices are not saved until you select Save project brief.</p>
+   <div class="builder-actions"><a class="btn" href="https://www.canva.com/" target="_blank" rel="noopener">Open Canva editor ↗</a></div>
+  </div>
+ </div>
+</section>
+
 <section class="panel"><div class="toolbar"><div><h2>Creative log</h2><p class="muted">A private timeline of your sign-ins and creative workspace activity.</p></div><button id="refresh" type="button">Refresh log ↻</button></div><div id="log" class="log"><div class="empty">Loading your activity…</div></div></section>
 <section class="panel" style="margin-top:16px"><h2>Quick actions</h2><p class="muted">Continue exploring your creative workspace.</p><p><a class="btn" href="./#templates">Explore templates →</a> <a class="btn light" href="./">Back to homepage</a></p></section>
 </main>
@@ -39,6 +71,32 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  const userResult=await client.auth.getUser();
  if(userResult.error||!userResult.data.user){await client.auth.signOut();location.replace("./login.html");return}
  const user=userResult.data.user;
+
+ const designCategories=[["Social media post","📱"],["Presentation","📊"],["Poster","🖼️"],["Flyer","📄"],["Logo concept","✦"],["Business card","💼"],["Resume / CV","🧑‍💼"],["Invitation","💌"],["Infographic","📈"],["Video storyboard","🎬"],["YouTube thumbnail","▶️"],["Website mockup","🌐"],["Book cover","📚"],["Newsletter","✉️"],["Menu","🍽️"],["Product catalogue","🛍️"],["Calendar / planner","🗓️"],["Certificate","🏅"],["Photo collage","📸"],["Brand kit","🎨"]];
+ const designFeatures=["Custom canvas size","Portrait layout","Landscape layout","Square layout","Mobile-first layout","Print-ready layout","Multi-page support","Page numbering","Reusable sections","Grid layout","Alignment guides","Smart spacing","Safe margins","Bleed guides","Column layouts","Flexible panels","Layer ordering","Group elements","Lock elements","Duplicate elements","Custom colour palette","Gradient backgrounds","Solid backgrounds","Pattern backgrounds","Dark theme","Light theme","Brand colours","Colour contrast check","Colour harmony suggestions","Custom typography","Heading styles","Body text styles","Text hierarchy","Text alignment","Line spacing","Letter spacing","Text effects","Outline text","Curved text","Editable text blocks","Image uploads","Image cropping","Image masking","Background removal","Photo filters","Image frames","Photo collage","Image overlays","Illustration support","Icon library","Shape library","Decorative elements","Stickers","Borders","Dividers","Shadows","Glow effects","Transparency controls","Rounded corners","Texture overlays","Charts","Tables","Infographics","Timelines","Process diagrams","Flowcharts","Data callouts","Statistics cards","Comparison layouts","Checklists","Video placeholders","Animation presets","Page transitions","Motion elements","Audio placeholders","QR code area","Clickable links","Button styles","Call-to-action area","Social handles","Logo placement","Watermark option","Brand kit area","Reusable components","Template variations","Content suggestions","Writing prompts","Headline ideas","Caption ideas","Accessibility labels","Alt text reminders","Readable font check","Contrast reminders","Spellcheck reminder","Export PDF","Export PNG","Export JPG","Export MP4 plan","Share link area","Version notes"];
+ const templatePresets=[
+  {name:"Clean & minimal",emoji:"◻️",description:"Simple spacing and clear hierarchy.",features:[0,10,20,29,30,31,32,91]},
+  {name:"Bold gradient",emoji:"🌈",description:"Bright colours and strong headings.",features:[0,1,21,22,23,24,25,26,35,41,55,56]},
+  {name:"Editorial style",emoji:"📰",description:"Magazine-inspired typography and columns.",features:[2,3,10,13,14,15,29,30,31,34,35,62]},
+  {name:"Photo story",emoji:"📸",description:"Image-led layouts and captions.",features:[4,5,6,7,8,9,40,41,42,43,44,45,46,47]},
+  {name:"Business professional",emoji:"💼",description:"Polished, accessible and brand-ready.",features:[0,10,11,12,20,26,29,30,31,32,33,61,64,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90]},
+  {name:"Playful & colourful",emoji:"🎉",description:"Friendly shapes, stickers and fun accents.",features:[1,2,21,22,23,24,25,26,36,37,40,49,50,51,52,53,54,55,56,57,58]}
+ ];
+ let selectedDesign=0,selectedFeatures=new Set(),selectedTemplate=templatePresets[0].name;
+ const typeBox=document.getElementById("design-types"),featureBox=document.getElementById("feature-list"),templateBox=document.getElementById("template-grid"),featureSearch=document.getElementById("feature-search");
+ function renderTypes(){typeBox.innerHTML=designCategories.map((item,i)=>'<button type="button" class="design-type" data-type="'+i+'" aria-pressed="'+(i===selectedDesign)+'"><span class="type-icon">'+item[1]+'</span><strong>'+item[0]+'</strong></button>').join("");}
+ function renderFeatures(){const q=featureSearch.value.trim().toLowerCase();const rows=designFeatures.map((name,i)=>({name,i})).filter(x=>x.name.toLowerCase().includes(q));featureBox.innerHTML=rows.map(x=>'<label class="feature-choice"><input type="checkbox" data-feature="'+x.i+'" '+(selectedFeatures.has(x.i)?'checked':'')+'><span>'+String(x.i+1).padStart(2,"0")+'. '+x.name+'</span></label>').join("");document.getElementById("feature-count").textContent=selectedFeatures.size+" of 100 selected";document.getElementById("feature-heading").textContent=designCategories[selectedDesign][0]+" features";}
+ function renderTemplates(){templateBox.innerHTML=templatePresets.map(t=>'<article class="template-card"><strong>'+t.emoji+' '+t.name+'</strong><p>'+t.description+'</p><button type="button" data-template="'+t.name+'">Use template</button></article>').join("");}
+ function makeBrief(){const chosen=[...selectedFeatures].sort((a,b)=>a-b).map(i=>designFeatures[i]);const notes=document.getElementById("design-notes").value.trim();return "Help me plan a "+designCategories[selectedDesign][0]+". Template style: "+selectedTemplate+". Selected features ("+chosen.length+"/100): "+(chosen.join(", ")||"Suggest a useful starter set")+". My brief: "+(notes||"Please suggest a creative direction and ask me for any important missing details.")+" Give me a beginner-friendly design plan, suggested layout, colour palette, text ideas and an ordered checklist. Do not claim to create or publish a Canva design unless a real design tool is connected.";}
+ typeBox.addEventListener("click",e=>{const b=e.target.closest("[data-type]");if(!b)return;selectedDesign=Number(b.dataset.type);selectedFeatures.clear();renderTypes();renderFeatures();});
+ featureBox.addEventListener("change",e=>{const input=e.target.closest("[data-feature]");if(!input)return;const i=Number(input.dataset.feature);if(input.checked)selectedFeatures.add(i);else selectedFeatures.delete(i);document.getElementById("feature-count").textContent=selectedFeatures.size+" of 100 selected";});
+ featureSearch.addEventListener("input",renderFeatures);
+ document.getElementById("feature-clear").addEventListener("click",()=>{selectedFeatures.clear();renderFeatures()});
+ templateBox.addEventListener("click",e=>{const b=e.target.closest("[data-template]");if(!b)return;const t=templatePresets.find(x=>x.name===b.dataset.template);if(!t)return;selectedTemplate=t.name;selectedFeatures=new Set(t.features);renderFeatures();templateBox.querySelectorAll("button").forEach(x=>x.textContent=x.dataset.template===selectedTemplate?"Selected ✓":"Use template");});
+ document.getElementById("design-ai").addEventListener("click",()=>{const url="../configkit-ai.html?designPrompt="+encodeURIComponent(makeBrief());window.open(url,"_blank","noopener");});
+ document.getElementById("design-save").addEventListener("click",async()=>{const out=document.getElementById("design-save-status");out.textContent="Saving your project brief…";const title=designCategories[selectedDesign][0]+" — "+selectedTemplate;const description=makeBrief();const {error}=await client.from("canva_website_projects").insert({user_id:user.id,title,description,editor_url:"https://www.canva.com/"});if(error){out.textContent="Could not save this brief: "+error.message;out.style.color="#963c42";return;}out.textContent="Saved to your Canva Website projects. Open Canva to build the design.";out.style.color="#26734e";await load();});
+ renderTypes();renderFeatures();renderTemplates();
+
  document.getElementById("greeting").textContent="Welcome back"+(user.email?"!":"!");
  document.getElementById("account-status").textContent="Connected";
  async function load(){
