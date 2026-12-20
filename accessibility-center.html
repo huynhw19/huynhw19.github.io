@@ -16,7 +16,7 @@ a{color:var(--accent)}header,main{width:min(100% - 32px,1000px);margin:auto}head
 <header><a href="dashboard.html">← Dashboard</a> · <a href="account-settings.html">Account settings</a></header>
 <main>
 <div class="muted">CONFIGKIT · PERSONAL ACCESSIBILITY</div><h1>Accessibility Center</h1>
-<p class="muted">40 adjustable options for a more comfortable and accessible ConfigKit experience. Your selections are saved in this browser under your signed-in account; they are not sent to ConfigKit servers.</p>
+<p class="muted">40 adjustable options for a more comfortable and accessible ConfigKit experience. Your preferences sync securely to your ConfigKit account through Supabase. Only your signed-in account can read or change them.</p>
 <div id="auth-status" class="status" role="status" aria-live="polite">Checking your sign-in…</div>
 <div id="center" hidden>
 <section class="panel"><h2>Quick controls</h2><div class="toolbar"><button class="primary" id="reset">Reset all settings</button><button id="enable">Enable all available options</button><button id="disable">Turn off all options</button></div><p id="save-status" class="muted" role="status" aria-live="polite">Changes save automatically on this device.</p></section>
@@ -26,21 +26,99 @@ a{color:var(--accent)}header,main{width:min(100% - 32px,1000px);margin:auto}head
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script><script src="auth-config.js?v=accessibility-center-20261220"></script>
 <script>
-(()=>{const status=document.getElementById('auth-status'),center=document.getElementById('center');let client,userId,settings={};
+(()=>{
+const status=document.getElementById('auth-status'),center=document.getElementById('center');
+let client,userId,settings={},saveTimer=null,saveQueue=Promise.resolve();
 const groups=[
-['Text & reading',[['text-large','Large text','Increase the base text size.'],['text-xlarge','Extra-large text','Use a larger base text size.'],['readable-font','Readable font','Use a clear system-friendly font stack.'],['dyslexia-font','Dyslexia-friendly spacing','Increase letter and word spacing.'],['line-relaxed','Relaxed line spacing','Add space between lines.'],['line-double','Extra line spacing','Use generous line spacing.'],['wide-reading','Wider reading area','Expand the content reading width.'],['narrow-reading','Narrow reading area','Keep lines shorter for easier tracking.'],['left-align','Left-align text','Prefer left alignment in the page content.'],['no-justify','Avoid justified text','Prevent stretched word spacing.'],['reading-ruler','Reading guide','Show a visual reading guide in the preview.'],['paragraph-spacing','Extra paragraph spacing','Separate paragraphs more clearly.']]],
-['Contrast & colour',[['high-contrast','Higher contrast','Increase visual contrast.'],['dark-mode','Dark appearance','Use a dark page theme.'],['blue-accent','Blue accent','Use a blue accent colour.'],['purple-accent','Purple accent','Use a purple accent colour.'],['orange-accent','Orange accent','Use an orange accent colour.'],['rose-accent','Rose accent','Use a rose accent colour.'],['colour-independent','Stronger status borders','Use thicker borders around status messages.'],['no-transparency','Avoid transparency','Reduce translucent visual treatments.'],['grayscale','Grayscale preview','Preview the page without colour.']]],
-['Navigation & focus',[['underline-links','Underline links','Make links easier to distinguish.'],['large-links','Larger links','Increase link text size.'],['strong-focus','Strong focus indicator','Use a high-visibility keyboard focus outline.'],['outline-controls','Outline controls','Add a clear outline to form controls and buttons.'],['large-cursor','Simplified pointer','Use a standard pointer instead of custom cursor effects.'],['wide-focus','Extra focus spacing','Keep focused elements clear of nearby content.'],['keyboard-hints','Keyboard help hints','Show a keyboard navigation hint below the controls.'],['skip-links','Show skip navigation link','Provide a skip link to the main content.'],['focus-spacing','Focus spacing','Add extra spacing around focused controls.']]],
-['Motion & display',[['reduce-motion','Reduce motion','Disable non-essential animations and transitions.'],['hide-decorative','Hide decorative graphics','Hide images with empty alt text and decorative SVGs.'],['no-autoplay','Discourage media autoplay','Pause automatic media playback where supported.'],['compact-spacing','Compact spacing','Reduce vertical line spacing.'],['no-flashing','Avoid flashing effects','Disable animated visual effects.'],['simple-layout','Simplify layout','Reduce decorative shadows and transforms.'],['larger-targets','Larger controls','Increase the size of interactive controls.'],['status-icons','Clearer status boundaries','Use stronger borders for status messages.'],['no-shadows','Reduce shadows','Remove decorative drop shadows.'],['no-zoom-block','Allow browser zoom','Keep browser zoom gestures available.']]]
+['Text & reading',[
+['text-large','Large text','Increase the base text size.'],['text-xlarge','Extra-large text','Use a larger base text size.'],['readable-font','Readable font','Use a clear system-friendly font stack.'],['dyslexia-font','Dyslexia-friendly spacing','Increase letter and word spacing.'],['line-relaxed','Relaxed line spacing','Add space between lines.'],['line-double','Extra line spacing','Use generous line spacing.'],['wide-reading','Wider reading area','Expand the content reading width.'],['narrow-reading','Narrow reading area','Keep lines shorter for easier tracking.'],['left-align','Left-align text','Prefer left alignment in page content.'],['no-justify','Avoid justified text','Prevent stretched word spacing.'],['reading-ruler','Reading guide','Show a visual reading guide in the preview.'],['paragraph-spacing','Extra paragraph spacing','Separate paragraphs more clearly.']]],
+['Contrast & colour',[
+['high-contrast','Higher contrast','Increase visual contrast.'],['dark-mode','Dark appearance','Use a dark page theme.'],['blue-accent','Blue accent','Use a blue accent colour.'],['purple-accent','Purple accent','Use a purple accent colour.'],['orange-accent','Orange accent','Use an orange accent colour.'],['rose-accent','Rose accent','Use a rose accent colour.'],['colour-independent','Stronger status borders','Use thicker borders around status messages.'],['no-transparency','Avoid transparency','Reduce translucent visual treatments.'],['grayscale','Grayscale preview','Preview the page without colour.']]],
+['Navigation & focus',[
+['underline-links','Underline links','Make links easier to distinguish.'],['large-links','Larger links','Increase link text size.'],['strong-focus','Strong focus indicator','Use a high-visibility keyboard focus outline.'],['outline-controls','Outline controls','Add a clear outline to form controls and buttons.'],['large-cursor','Simplified pointer','Use a standard pointer instead of custom cursor effects.'],['wide-focus','Extra focus spacing','Keep focused elements clear of nearby content.'],['keyboard-hints','Keyboard help hints','Show a keyboard navigation hint below the controls.'],['skip-links','Show skip navigation link','Provide a skip link to the main content.'],['focus-spacing','Focus spacing','Add extra spacing around focused controls.']]],
+['Motion & display',[
+['reduce-motion','Reduce motion','Disable non-essential animations and transitions.'],['hide-decorative','Hide decorative graphics','Hide images with empty alt text and decorative SVGs.'],['no-autoplay','Discourage media autoplay','Pause automatic media playback where supported.'],['compact-spacing','Compact spacing','Reduce vertical line spacing.'],['no-flashing','Avoid flashing effects','Disable animated visual effects.'],['simple-layout','Simplify layout','Reduce decorative shadows and transforms.'],['larger-targets','Larger controls','Increase the size of interactive controls.'],['status-icons','Clearer status boundaries','Use stronger borders for status messages.'],['no-shadows','Reduce shadows','Remove decorative drop shadows.'],['no-zoom-block','Allow browser zoom','Keep browser zoom gestures available.']]]
 ];
 const all=groups.flatMap(g=>g[1]);
-const classMap={'text-large':'large-text','text-xlarge':'extra-large-text','readable-font':'readable-font','dyslexia-font':'dyslexia-font','line-relaxed':'line-relaxed','line-double':'line-double','high-contrast':'high-contrast','dark-mode':'dark','underline-links':'underline-links','strong-focus':'focus-strong','large-cursor':'cursor-large','wide-reading':'reading-width','left-align':'left-align','no-justify':'no-justified','large-links':'links-large','no-transparency':'no-transparency','colour-independent':'status-icons','grayscale':'grayscale','no-shadows':'no-shadows','reading-ruler':'reading-ruler','paragraph-spacing':'paragraph-spacing','focus-spacing':'focus-spacing','compact-spacing':'compact-spacing','no-flashing':'no-flashing','simple-layout':'simple-layout','larger-targets':'larger-targets','outline-controls':'outline-controls','wide-focus':'wide-focus','no-autoplay':'no-autoplay','no-flashing':'no-flashing','simple-layout':'simple-layout','larger-targets':'larger-targets'};
+const classMap={'text-large':'large-text','text-xlarge':'extra-large-text','readable-font':'readable-font','line-relaxed':'line-relaxed','line-double':'line-double','high-contrast':'high-contrast','dark-mode':'dark','underline-links':'underline-links','strong-focus':'focus-strong','large-cursor':'cursor-large','wide-reading':'reading-width','left-align':'left-align','no-justify':'no-justified','large-links':'links-large','no-transparency':'no-transparency','colour-independent':'status-icons','grayscale':'grayscale','no-shadows':'no-shadows','reading-ruler':'reading-ruler','paragraph-spacing':'paragraph-spacing','focus-spacing':'focus-spacing','compact-spacing':'compact-spacing','no-flashing':'no-flashing','simple-layout':'simple-layout','larger-targets':'larger-targets','outline-controls':'outline-controls','wide-focus':'wide-focus','no-autoplay':'no-autoplay','hide-decorative':'hide-decorative'};
 const root=document.body;
-function apply(){root.classList.remove(...Object.values(classMap));Object.entries(classMap).forEach(([k,c])=>{if(settings[k])root.classList.add(c)});root.dataset.size=settings['text-xlarge']?'xlarge':settings['text-large']?'large':'normal';root.dataset.line=settings['line-double']?'double':settings['line-relaxed']?'relaxed':'normal';const colors=['blue','purple','orange','rose'];const chosen=colors.find(c=>settings[c+'-accent']);root.dataset.color=chosen||'green';root.style.maxWidth=settings['narrow-reading']?'760px':settings['wide-reading']?'none':'';document.querySelectorAll('[data-setting]').forEach(el=>el.checked=!!settings[el.dataset.setting]);if(settings['no-autoplay'])document.querySelectorAll('video[autoplay],audio[autoplay]').forEach(media=>{media.pause();media.autoplay=false});document.getElementById('keyboard-hint')?.toggleAttribute('hidden',!settings['keyboard-hints']);document.getElementById('skip-main')?.toggleAttribute('hidden',!settings['skip-links']);}
-function save(){try{localStorage.setItem('configkit-accessibility-v1-'+userId,JSON.stringify(settings));document.getElementById('save-status').textContent='Saved on this device for your signed-in account.'}catch(e){document.getElementById('save-status').textContent='Could not save in this browser. Check storage permissions.'}}
-function render(){const host=document.getElementById('groups');groups.forEach(([name,items],i)=>{const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=name+' ('+items.length+')';section.append(h);const grid=document.createElement('div');grid.className='grid';items.forEach(([key,label,desc])=>{const item=document.createElement('label');item.className='setting';const copy=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),input=document.createElement('input');strong.textContent=label;small.textContent=desc;copy.append(strong,small);input.type='checkbox';input.dataset.setting=key;input.addEventListener('change',()=>{settings[key]=input.checked;apply();save()});item.append(copy,input);grid.append(item)});section.append(grid);host.append(section)});const hint=document.createElement('p');hint.id='keyboard-hint';hint.hidden=true;hint.className='muted';hint.textContent='Keyboard tip: use Tab and Shift + Tab to move between controls, and Enter or Space to activate a focused control.';host.prepend(hint);const skip=document.createElement('a');skip.id='skip-main';skip.href='#preview';skip.hidden=true;skip.textContent='Skip to accessibility preview';document.querySelector('header').append(' · ',skip)}
-async function start(){try{if(!window.CONFIGKIT_AUTH?.getClient)throw Error('Authentication is unavailable.');client=window.CONFIGKIT_AUTH.getClient();const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user){status.textContent='Please sign in to use the Accessibility Center.';status.classList.add('error');setTimeout(()=>location.replace('login.html?next=accessibility-center.html'),900);return}userId=data.session.user.id;try{settings=JSON.parse(localStorage.getItem('configkit-accessibility-v1-'+userId)||'{}')||{}}catch(_){settings={}}render();apply();center.hidden=false;status.textContent='Signed in · accessibility preferences are ready.'}catch(e){status.textContent='Could not verify your sign-in. Please open the login page and try again.';status.classList.add('error');console.error('Accessibility Center auth check failed',e)}}
-document.getElementById('reset').addEventListener('click',()=>{settings={};apply();save()});document.getElementById('enable').addEventListener('click',()=>{all.forEach(([k])=>settings[k]=true);apply();save()});document.getElementById('disable').addEventListener('click',()=>{settings={};apply();save()});start();
+function apply(){
+root.classList.remove(...Object.values(classMap));
+Object.entries(classMap).forEach(([key,cls])=>{if(settings[key])root.classList.add(cls)});
+root.dataset.size=settings['text-xlarge']?'xlarge':settings['text-large']?'large':'normal';
+root.dataset.line=settings['line-double']?'double':settings['line-relaxed']?'relaxed':'normal';
+root.dataset.dyslexia=settings['dyslexia-font']?'on':'off';
+const accent=['blue','purple','orange','rose'].find(c=>settings[c+'-accent']);
+root.dataset.color=accent||'green';
+root.style.maxWidth=settings['narrow-reading']?'760px':settings['wide-reading']?'none':'';
+document.querySelectorAll('[data-setting]').forEach(el=>el.checked=!!settings[el.dataset.setting]);
+document.getElementById('keyboard-hint')?.toggleAttribute('hidden',!settings['keyboard-hints']);
+document.getElementById('skip-main')?.toggleAttribute('hidden',!settings['skip-links']);
+if(settings['no-autoplay'])document.querySelectorAll('video[autoplay],audio[autoplay]').forEach(media=>{media.pause();media.autoplay=false});
+}
+function announce(message,isError=false){const el=document.getElementById('save-status');el.textContent=message;el.classList.toggle('error',isError)}
+function queueSave(){
+clearTimeout(saveTimer);
+announce('Saving your preferences to Supabase…');
+saveTimer=setTimeout(()=>{
+const snapshot={...settings};
+saveQueue=saveQueue.then(async()=>{
+const {data:{session},error:sessionError}=await client.auth.getSession();
+if(sessionError)throw sessionError;
+if(!session?.user?.id||session.user.id!==userId)throw new Error('Your sign-in session changed. Please sign in again.');
+const {error}=await client.from('disability_accessibility_preferences').upsert(
+{user_id:userId,settings:snapshot,updated_at:new Date().toISOString()},
+{onConflict:'user_id'}
+);
+if(error)throw error;
+announce('Saved securely to your ConfigKit account. Your settings will follow you across devices.');
+}).catch(error=>{console.error('Accessibility preferences save failed:',error);announce('Supabase could not save these changes. Please check your connection or sign-in security and try again.',true)});
+},250);
+}
+function render(){
+const host=document.getElementById('groups');
+groups.forEach(([name,items])=>{
+const section=document.createElement('section');section.className='panel';
+const h=document.createElement('h2');h.textContent=name+' ('+items.length+')';section.append(h);
+const grid=document.createElement('div');grid.className='grid';
+items.forEach(([key,label,desc])=>{
+const item=document.createElement('label');item.className='setting';
+const copy=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),input=document.createElement('input');
+strong.textContent=label;small.textContent=desc;copy.append(strong,small);
+input.type='checkbox';input.dataset.setting=key;input.addEventListener('change',()=>{settings[key]=input.checked;apply();queueSave()});
+item.append(copy,input);grid.append(item);
+});
+section.append(grid);host.append(section);
+});
+const hint=document.createElement('p');hint.id='keyboard-hint';hint.hidden=true;hint.className='muted';
+hint.textContent='Keyboard tip: use Tab and Shift + Tab to move between controls, and Enter or Space to activate a focused control.';
+host.prepend(hint);
+const skip=document.createElement('a');skip.id='skip-main';skip.href='#preview';skip.hidden=true;skip.textContent='Skip to accessibility preview';
+document.querySelector('header').append(' · ',skip);
+}
+async function start(){
+try{
+if(!window.CONFIGKIT_AUTH?.getClient)throw new Error('ConfigKit authentication is unavailable.');
+client=window.CONFIGKIT_AUTH.getClient();
+const {data,error}=await client.auth.getSession();if(error)throw error;
+if(!data.session?.user){status.textContent='Please sign in to use the Accessibility Center.';status.classList.add('error');setTimeout(()=>location.replace('login.html?next=accessibility-center.html'),900);return}
+userId=data.session.user.id;
+const {data:row,error:loadError}=await client.from('disability_accessibility_preferences').select('settings,updated_at').eq('user_id',userId).maybeSingle();
+if(loadError)throw loadError;
+settings=row?.settings&&typeof row.settings==='object'&&!Array.isArray(row.settings)?row.settings:{};
+render();apply();center.hidden=false;
+status.textContent='Signed in · preferences loaded from your ConfigKit Supabase account.';
+announce(row?.updated_at?'Your latest saved preferences have been loaded.':'No saved preferences yet. Your first change will be saved to Supabase.');
+}catch(error){
+console.error('Accessibility Center initialization failed:',error);
+status.textContent='Could not load your preferences from Supabase. Please sign in again or try refreshing.';
+status.classList.add('error');
+}
+}
+document.getElementById('reset').addEventListener('click',()=>{settings={};apply();queueSave()});
+document.getElementById('enable').addEventListener('click',()=>{all.forEach(([key])=>settings[key]=true);apply();queueSave()});
+document.getElementById('disable').addEventListener('click',()=>{settings={};apply();queueSave()});
+start();
 })();
-</script>
+</script>>
 </body></html>
