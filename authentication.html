@@ -47,7 +47,12 @@
 <script src="identity-verification.js?v=20261220"></script>
 <script>
 (async()=>{
- await window.CONFIGKIT_IDENTITY_GATE;
+ const identityGate=window.CONFIGKIT_IDENTITY_GATE;
+ if(!identityGate||typeof identityGate.then!=='function'){
+  document.body.innerHTML='<main style="font:16px system-ui;padding:32px"><h1>Identity verification unavailable</h1><p>The security check did not load. Protected account information remains locked.</p><a href="dashboard.html">Return to dashboard</a></main>';
+  return;
+ }
+ try{await identityGate}catch(_){return}
  const $=id=>document.getElementById(id),status=$('status');
  const say=(id,message,isError=false)=>{const el=$(id);el.textContent=message;el.classList.toggle('error',isError)};
  try{
