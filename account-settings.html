@@ -649,7 +649,7 @@ if (!response.ok || result.success !== true) {
           const heading=document.createElement('h3');heading.textContent=job.title;details.append(heading);
           const company=document.createElement('p');company.textContent=job.company_name+' | '+(job.location||'Location not specified')+' | '+(job.employment_type||'Employment type not specified');details.append(company);
           const description=document.createElement('p');description.textContent=job.description;details.append(description);
-          if(job.application_url){const link=document.createElement('a');link.href=job.application_url;link.textContent='Application link';link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
+          if(job.application_url){try{const target=new URL(job.application_url);if(target.protocol==='https:'||target.protocol==='http:'){const link=document.createElement('a');link.href=target.href;link.textContent='Application link';link.target='_blank';link.rel='noopener noreferrer';details.append(link);}}catch(_){}}
           const actions=document.createElement('div');actions.className='actions';
           const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';
           edit.addEventListener('click',async()=>{
@@ -675,7 +675,7 @@ if (!response.ok || result.success !== true) {
       jobForm.addEventListener('submit',async event=>{
         event.preventDefault();if(!jobForm.reportValidity())return;
         const button=document.getElementById('account-job-submit');button.disabled=true;
-        const payload={user_id:user.id};for(const [key,input] of Object.entries(jobFields))payload[key]=input.value.trim();
+        const payload={user_id:user.id};for(const [key,input] of Object.entries(jobFields))payload[key]=input.value.trim();if(payload.application_url){try{const target=new URL(payload.application_url);if(target.protocol!=='https:'&&target.protocol!=='http:')throw new Error('Use an HTTP or HTTPS application link.');payload.application_url=target.href;}catch(error){setJobsStatus(error.message||'Enter a valid application URL.',true);button.disabled=false;return;}}
         try{const {error}=await client.from('enterprise_jobs').insert(payload);if(error)throw error;jobForm.reset();setJobsStatus('Job listing created.');await renderOwnJobs();}
         catch(error){setJobsStatus(error.message||'Could not create the listing.',true);}
         finally{button.disabled=false;}
