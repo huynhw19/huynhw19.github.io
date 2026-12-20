@@ -68,3 +68,10 @@ Use it for friendly, playful messages. Do not use it to hide passwords, personal
 ## Offline Studio discovery
 
 Offline Studio is a separate local-first workspace. Its local drafts are not Community Wiki articles and are not automatically published or uploaded. Publishing an article requires the online Community Wiki workflow and sign-in.
+
+
+## Discovery and the official Help Centre
+
+The [Official Help Centre](https://huynhw19.github.io/wiki.html) is maintained separately and contains the site's user-facing instructions, safety notes and troubleshooting guidance. Community Wiki articles are written by members and are not automatically official ConfigKit documentation.
+
+The Community Wiki can be discovered from the Help Centre and ConfigKit's search/navigation pages. Do not publish passwords, recovery codes, private keys, personal secrets, student records or confidential information. Use original writing and media you have permission to share, and cite sources where appropriate.
