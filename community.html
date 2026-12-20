@@ -23,7 +23,7 @@
 </section>
 <section id="profile-view" class="panel" hidden>
 <a href="community.html">← Back to all members</a>
-<div class="profile-top" style="margin-top:18px"><div id="profile-avatar" class="avatar"></div><div><h2 id="profile-name"></h2><p id="profile-bio" class="muted"></p></div></div>
+<div class="profile-top" style="margin-top:18px"><div id="profile-avatar" class="avatar"></div><div><h2 id="profile-name"></h2><p id="profile-bio" class="muted"></p><p id="profile-gender" class="muted" hidden></p></div></div>
 <div class="stats"><span><strong id="followers-count">0</strong> followers</span><span><strong id="following-count">0</strong> following</span></div>
 <div id="profile-actions" class="actions"></div>
 <section class="panel" aria-labelledby="shared-heading" style="margin-top:22px">
@@ -44,6 +44,10 @@
 <form id="profile-form">
 <label for="display-name">Display name</label><input id="display-name" maxlength="80" required>
 <label for="bio">About you (optional)</label><textarea id="bio" rows="3" maxlength="500" placeholder="A short introduction…"></textarea>
+<label for="profile-gender-choice">Gender (optional)</label><select id="profile-gender-choice"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="self_described">I use another term</option></select>
+<div id="profile-gender-custom-wrap" hidden><label for="profile-gender-custom">Your description</label><input id="profile-gender-custom" maxlength="60" autocomplete="off" placeholder="Enter your description"></div>
+<label class="checkline"><input id="profile-gender-public" type="checkbox"> Show my gender on my public profile</label>
+<p class="muted">Gender is private by default. It appears only when you turn this on. You can hide it or change it at any time.</p>
 <label for="avatar-file">Profile photo (PNG, JPEG or WebP; max 2 MB)</label><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
 <p class="muted" id="avatar-help">Your photo uses a public image link. Anyone with that link may view it; only you can upload or replace your photo.</p>
 <label class="checkline"><input id="discoverable" type="checkbox"> Make my creator profile publicly discoverable</label>
@@ -59,7 +63,7 @@
  const config=window.CONFIGKIT_AUTH||{};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){status.textContent='Authentication is not configured.';status.classList.add('error');return;}
  const client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let currentUser=null,profiles=[],follows=[];
+ let currentUser=null,profiles=[],follows=[],genderDetails=new Map();
  const message=(s,error=false)=>{status.hidden=false;status.textContent=s;status.classList.toggle('error',error);};
  const displayName=(p)=>p.display_name||'ConfigKit member';
  function avatar(node,p){node.replaceChildren();if(p.avatar_url&&/^https:\/\//i.test(p.avatar_url)){const img=document.createElement('img');img.src=p.avatar_url;img.alt='';img.className='avatar';img.referrerPolicy='no-referrer';node.append(img);}else{node.textContent=displayName(p).trim().charAt(0).toUpperCase()||'C';}}
@@ -100,12 +104,20 @@
   document.getElementById('display-name').value=own.data.display_name;
   document.getElementById('bio').value=own.data.bio||'';
   document.getElementById('discoverable').checked=own.data.is_discoverable;
+  const ownGender=await client.from('community_profile_details').select('gender,gender_custom,gender_public').eq('user_id',currentUser.id).maybeSingle();
+  if(ownGender.error)throw ownGender.error;
+  document.getElementById('profile-gender-choice').value=ownGender.data?.gender||'';
+  document.getElementById('profile-gender-custom').value=ownGender.data?.gender_custom||'';
+  document.getElementById('profile-gender-public').checked=ownGender.data?.gender_public===true;
+  document.getElementById('profile-gender-custom-wrap').hidden=document.getElementById('profile-gender-choice').value!=='self_described';
   const [people,relations]=await Promise.all([
    client.from('community_profiles').select('user_id,display_name,avatar_url,bio,current_work,is_discoverable').eq('is_discoverable',true).order('display_name').limit(200),
    client.from('user_follows').select('follower_id,following_id')
   ]);
   if(people.error)throw people.error;if(relations.error)throw relations.error;
   profiles=people.data||[];follows=relations.data||[];
+  genderDetails=new Map();const profileIds=profiles.map(x=>x.user_id);
+  if(profileIds.length){const details=await client.from('community_profile_details').select('user_id,gender,gender_custom,gender_public').in('user_id',profileIds);if(details.error)throw details.error;for(const row of details.data||[])genderDetails.set(row.user_id,row);}
   directory.hidden=false;status.hidden=true;await renderRoute();
  }
  function renderCard(p){
@@ -113,7 +125,7 @@
   const row=document.createElement('div');row.className='person';
   const av=document.createElement('div');av.className='avatar';avatar(av,p);
   const title=document.createElement('h2');title.textContent=displayName(p);row.append(av,title);article.append(row);
-  if(p.bio){const bio=document.createElement('p');bio.className='muted';bio.textContent=p.bio;article.append(bio);}if(p.current_work){const work=document.createElement('p');work.className='muted';work.textContent='Working on: '+p.current_work;article.append(work);}
+  if(p.bio){const bio=document.createElement('p');bio.className='muted';bio.textContent=p.bio;article.append(bio);}const gender=genderDetails.get(p.user_id);if(gender?.gender_public&&gender.gender&&gender.gender!=='prefer_not_to_say'){const label=gender.gender==='self_described'?(gender.gender_custom||''):({female:'Female',male:'Male',non_binary:'Non-binary'}[gender.gender]||'');if(label){const line=document.createElement('p');line.className='muted';line.textContent='Gender: '+label;article.append(line);}}if(p.current_work){const work=document.createElement('p');work.className='muted';work.textContent='Working on: '+p.current_work;article.append(work);}
   const count=follows.filter(x=>x.following_id===p.user_id).length;
   const stats=document.createElement('p');stats.className='muted';stats.textContent=count+' follower'+(count===1?'':'s');article.append(stats);
   const actions=document.createElement('div');actions.className='actions';
@@ -183,6 +195,7 @@
   if(!p){const result=await client.from('community_profiles').select('user_id,display_name,avatar_url,bio,is_discoverable').eq('user_id',id).maybeSingle();if(result.error||!result.data){message('This profile is unavailable or is not discoverable.',true);return;}p=result.data;}
   if(!p.is_discoverable&&id!==currentUser.id){message('This profile is not available for discovery.',true);return;}
   avatar(document.getElementById('profile-avatar'),p);document.getElementById('profile-name').textContent=displayName(p);document.getElementById('profile-bio').textContent=p.bio||'No introduction added yet.';
+  const genderLine=document.getElementById('profile-gender');genderLine.hidden=true;genderLine.textContent='';const genderResult=await client.from('community_profile_details').select('gender,gender_custom,gender_public').eq('user_id',id).maybeSingle();if(genderResult.error)throw genderResult.error;const gd=genderResult.data;if(gd?.gender_public&&gd.gender&&gd.gender!=='prefer_not_to_say'){const label=gd.gender==='self_described'?(gd.gender_custom||''):({female:'Female',male:'Male',non_binary:'Non-binary'}[gd.gender]||'');if(label){genderLine.textContent='Gender: '+label;genderLine.hidden=false;}}
   document.getElementById('followers-count').textContent=follows.filter(x=>x.following_id===id).length;
   document.getElementById('following-count').textContent=follows.filter(x=>x.follower_id===id).length;
   const actions=document.getElementById('profile-actions');actions.replaceChildren();
@@ -241,9 +254,10 @@
   const result=await client.from('community_profile_comments').insert({profile_user_id:profileId,author_user_id:currentUser.id,body});
   button.disabled=false;if(result.error){message(result.error.message,true);return;}input.value='';message('Your comment has been posted.');await loadProfileActivity(profileId);
  });
+ document.getElementById('profile-gender-choice').addEventListener('change',()=>{document.getElementById('profile-gender-custom-wrap').hidden=document.getElementById('profile-gender-choice').value!=='self_described';});
  document.getElementById('search').addEventListener('input',()=>{if(!new URLSearchParams(location.search).has('user'))renderRoute();});
  document.getElementById('show-my-profile').addEventListener('click',()=>goProfile(currentUser.id));
- document.getElementById('profile-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),file=document.getElementById('avatar-file').files[0];const record={display_name:document.getElementById('display-name').value.trim(),bio:document.getElementById('bio').value.trim(),is_discoverable:document.getElementById('discoverable').checked,updated_at:new Date().toISOString()};if(!record.display_name){message('Enter a display name.',true);return;}if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)){message('Choose a PNG, JPEG or WebP image smaller than 2 MB.',true);return;}button.disabled=true;try{const own=await client.from('community_profiles').select('avatar_url').eq('user_id',currentUser.id).single();if(own.error)throw own.error;const oldAvatar=own.data.avatar_url; if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=currentUser.id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36))+'.'+ext;const upload=await client.storage.from('community-avatars').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});if(upload.error)throw upload.error;record.avatar_url=client.storage.from('community-avatars').getPublicUrl(path).data.publicUrl;}const result=await client.from('community_profiles').update(record).eq('user_id',currentUser.id);if(result.error)throw result.error;if(file&&oldAvatar&&oldAvatar.includes('/storage/v1/object/public/community-avatars/')){const previousPath=oldAvatar.split('/storage/v1/object/public/community-avatars/')[1].split('?')[0];if(previousPath&&previousPath.startsWith(currentUser.id+'/'))await client.storage.from('community-avatars').remove([decodeURIComponent(previousPath)]);}document.getElementById('avatar-file').value='';const refreshed=await client.from('community_profiles').select('user_id,display_name,avatar_url,bio,is_discoverable').eq('user_id',currentUser.id).single();if(refreshed.error)throw refreshed.error;profiles=profiles.filter(x=>x.user_id!==currentUser.id);if(refreshed.data.is_discoverable)profiles.push(refreshed.data);message('Your community profile has been saved.');await renderRoute();}catch(error){message(error.message||'Could not save your profile.',true);}finally{button.disabled=false;}});
+ document.getElementById('profile-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),file=document.getElementById('avatar-file').files[0];const record={display_name:document.getElementById('display-name').value.trim(),bio:document.getElementById('bio').value.trim(),is_discoverable:document.getElementById('discoverable').checked,updated_at:new Date().toISOString()};const selectedGender=document.getElementById('profile-gender-choice').value||null;const customGender=document.getElementById('profile-gender-custom').value.trim();const genderPublic=document.getElementById('profile-gender-public').checked;if(selectedGender==='self_described'&&!customGender){message('Add your gender description or choose another option.',true);return;}if(!record.display_name){message('Enter a display name.',true);return;}if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)){message('Choose a PNG, JPEG or WebP image smaller than 2 MB.',true);return;}button.disabled=true;try{const own=await client.from('community_profiles').select('avatar_url').eq('user_id',currentUser.id).single();if(own.error)throw own.error;const oldAvatar=own.data.avatar_url; if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=currentUser.id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36))+'.'+ext;const upload=await client.storage.from('community-avatars').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});if(upload.error)throw upload.error;record.avatar_url=client.storage.from('community-avatars').getPublicUrl(path).data.publicUrl;}const result=await client.from('community_profiles').update(record).eq('user_id',currentUser.id);if(result.error)throw result.error;const genderRecord={user_id:currentUser.id,gender:selectedGender==='prefer_not_to_say'?null:selectedGender,gender_custom:selectedGender==='self_described'?customGender:null,gender_public:genderPublic&&!!selectedGender&&selectedGender!=='prefer_not_to_say',updated_at:new Date().toISOString()};const genderSave=await client.from('community_profile_details').upsert(genderRecord,{onConflict:'user_id'});if(genderSave.error)throw genderSave.error;if(file&&oldAvatar&&oldAvatar.includes('/storage/v1/object/public/community-avatars/')){const previousPath=oldAvatar.split('/storage/v1/object/public/community-avatars/')[1].split('?')[0];if(previousPath&&previousPath.startsWith(currentUser.id+'/'))await client.storage.from('community-avatars').remove([decodeURIComponent(previousPath)]);}document.getElementById('avatar-file').value='';const refreshed=await client.from('community_profiles').select('user_id,display_name,avatar_url,bio,is_discoverable').eq('user_id',currentUser.id).single();if(refreshed.error)throw refreshed.error;profiles=profiles.filter(x=>x.user_id!==currentUser.id);if(refreshed.data.is_discoverable)profiles.push(refreshed.data);message('Your community profile has been saved.');await renderRoute();}catch(error){message(error.message||'Could not save your profile.',true);}finally{button.disabled=false;}});
  window.addEventListener('popstate',()=>renderRoute());
  client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&!session)window.location.replace('login.html');});
  load().catch(e=>message(e.message||'Could not load the community.',true));
