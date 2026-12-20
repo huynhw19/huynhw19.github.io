@@ -18,7 +18,7 @@ create policy "Users can subscribe for their own account"
     (select auth.uid()) = user_id
     and status = 'active'
     and source = 'account-settings'
-    and lower(email) = lower(coalesce((select email from auth.users where id = (select auth.uid())), ''))
+    and lower(email) = lower(coalesce((select auth.jwt() ->> 'email'), ''))
   );
 
 drop policy if exists "Users can update their own newsletter subscription" on public.configkit_newsletter_subscribers;
