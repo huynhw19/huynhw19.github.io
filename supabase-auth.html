@@ -404,19 +404,38 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 </section>
 
 <section class="panel section" id="section-create-auth-client">
-<h2>🧩 Create Auth Client</h2>
-<p class="muted">Generate a ready-to-use Supabase Auth client starter for a web app. This uses only the project URL and a publishable (or legacy anon) key. It never uses or displays a service-role key.</p>
+<h2>🧩 Auth Client Manager</h2>
+<p class="muted">Read, create, edit and delete saved Supabase browser Auth client configurations. Configurations are stored in Supabase and are accessible only through the owner-verified control function. Only publishable or legacy anon keys are accepted.</p>
+<div class="toolbar"><button type="button" id="auth-client-refresh">Refresh saved clients</button><button type="button" id="auth-client-new">New configuration</button></div>
+<div id="auth-client-list" class="item-card"><div class="empty">Loading saved Auth client configurations…</div></div>
+<div class="item-card" style="margin-top:.8rem">
+<h3 id="auth-client-editor-title">Create a configuration</h3>
 <div class="editor-grid">
-<div class="field"><label for="auth-client-url">Supabase project URL</label><input id="auth-client-url" type="url" readonly autocomplete="off"></div>
-<div class="field"><label for="auth-client-key">Publishable / anon key</label><div class="secret-line"><input id="auth-client-key" type="password" readonly autocomplete="off"><button type="button" id="auth-client-toggle-key">Show</button></div></div>
+<div class="field"><label for="auth-client-config-name">Configuration name</label><input id="auth-client-config-name" maxlength="80" placeholder="e.g. ConfigKit Web"></div>
+<div class="field"><label for="auth-client-description">Description</label><input id="auth-client-description" maxlength="240" placeholder="Optional purpose or environment"></div>
+<div class="field"><label for="auth-client-url">Supabase project URL</label><input id="auth-client-url" type="url" autocomplete="url" placeholder="https://your-project.supabase.co"></div>
+<div class="field"><label for="auth-client-key">Publishable / anon key</label><div class="secret-line"><input id="auth-client-key" type="password" autocomplete="off" placeholder="sb_publishable_…"><button type="button" id="auth-client-toggle-key">Show</button></div></div>
 <div class="field"><label for="auth-client-name">Client variable name</label><input id="auth-client-name" value="supabase" maxlength="40" spellcheck="false"></div>
 <div class="field"><label for="auth-client-storage">Session storage</label><select id="auth-client-storage"><option value="localStorage">Persistent browser session (localStorage)</option><option value="sessionStorage">Session-only storage (sessionStorage)</option></select></div>
+<div class="field"><label for="auth-client-flow">OAuth flow</label><select id="auth-client-flow"><option value="pkce">PKCE (recommended)</option><option value="implicit">Implicit (legacy compatibility)</option></select></div>
 </div>
-<div class="toolbar"><button type="button" class="primary" id="auth-client-create">Create Auth Client</button><button type="button" id="auth-client-copy" disabled>Copy code</button></div>
-<div id="auth-client-status" class="status" role="status" aria-live="polite">Verify owner access to load the safe project connection details.</div>
+<div class="toolbar">
+<label class="small"><input id="auth-client-persist" type="checkbox" checked style="width:auto"> Persist session</label>
+<label class="small"><input id="auth-client-refresh-token" type="checkbox" checked style="width:auto"> Auto-refresh token</label>
+<label class="small"><input id="auth-client-detect-url" type="checkbox" checked style="width:auto"> Detect auth callback in URL</label>
+</div>
+<div class="toolbar">
+<button type="button" class="primary" id="auth-client-save">Save configuration</button>
+<button type="button" id="auth-client-update" disabled>Update selected</button>
+<button type="button" id="auth-client-delete" class="danger" disabled>Delete selected</button>
+<button type="button" id="auth-client-generate">Generate code</button>
+<button type="button" id="auth-client-copy" disabled>Copy code</button>
+</div>
+<div id="auth-client-status" class="status" role="status" aria-live="polite">Verify owner access to manage saved client configurations.</div>
 <label for="auth-client-output"><strong>Generated JavaScript</strong></label>
-<textarea id="auth-client-output" readonly spellcheck="false" placeholder="Your Auth client starter code will appear here." style="min-height:240px"></textarea>
-<p class="small muted">Security: publishable/anon keys are designed for client-side use only when your database tables and Storage buckets have correct Row Level Security policies. Never put service_role or secret keys in browser code. Review your RLS policies before using this client in production.</p>
+<textarea id="auth-client-output" readonly spellcheck="false" placeholder="Generate code to preview the client setup." style="min-height:240px"></textarea>
+<p class="small muted">Security: publishable/anon keys are intended for browser clients, but they do not replace Row Level Security. Never put service_role or sb_secret keys in browser code. Keep RLS enabled and review policies before using this client with real user data.</p>
+</div>
 </section>
 
 <section class="panel section" id="section-connection">
@@ -526,25 +545,100 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     });
     if(!q)setSection("overview");
   });
+  let selectedAuthClientConfigId="";
+  let authClientConfigs=[];
   function initAuthClientBuilder(){
-    const url=$( "auth-client-url" ),key=$( "auth-client-key" );
-    if(url)url.value=config.supabaseUrl||"";
-    if(key)key.value=config.supabaseAnonKey||"";
+    if(!$("auth-client-url").value)$("auth-client-url").value=config.supabaseUrl||"";
+    if(!$("auth-client-key").value)$("auth-client-key").value=config.supabaseAnonKey||"";
+    renderAuthClientConfigs();
+  }
+  function readAuthClientForm(){
+    return {
+      name:$("auth-client-config-name").value.trim(),
+      description:$("auth-client-description").value.trim(),
+      project_url:$("auth-client-url").value.trim(),
+      publishable_key:$("auth-client-key").value.trim(),
+      client_variable:$("auth-client-name").value.trim()||"supabase",
+      auth_options:{
+        persistSession:$("auth-client-persist").checked,
+        autoRefreshToken:$("auth-client-refresh-token").checked,
+        detectSessionInUrl:$("auth-client-detect-url").checked,
+        storage:$("auth-client-storage").value,
+        flowType:$("auth-client-flow").value
+      }
+    };
+  }
+  function fillAuthClientForm(item){
+    selectedAuthClientConfigId=item?.id||"";
+    $("auth-client-config-name").value=item?.name||"";
+    $("auth-client-description").value=item?.description||"";
+    $("auth-client-url").value=item?.project_url||config.supabaseUrl||"";
+    $("auth-client-key").value=item?.publishable_key||config.supabaseAnonKey||"";
+    $("auth-client-name").value=item?.client_variable||"supabase";
+    const options=item?.auth_options||{};
+    $("auth-client-storage").value=options.storage==="sessionStorage"?"sessionStorage":"localStorage";
+    $("auth-client-flow").value=options.flowType==="implicit"?"implicit":"pkce";
+    $("auth-client-persist").checked=options.persistSession!==false;
+    $("auth-client-refresh-token").checked=options.autoRefreshToken!==false;
+    $("auth-client-detect-url").checked=options.detectSessionInUrl!==false;
+    $("auth-client-editor-title").textContent=item?"Edit: "+item.name:"Create a configuration";
+    $("auth-client-update").disabled=!item;
+    $("auth-client-delete").disabled=!item;
+    $("auth-client-save").disabled=!!item;
+    $("auth-client-output").value="";
+    $("auth-client-copy").disabled=true;
+  }
+  function renderAuthClientConfigs(){
+    const root=$("auth-client-list");if(!root)return;root.replaceChildren();
+    if(!authClientConfigs.length){root.append(node("div","No saved Auth client configurations yet. Create one below.","empty"));return;}
+    const table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+    ["Configuration","Project URL","Updated","Actions"].forEach(label=>hr.append(node("th",label)));
+    head.append(hr);table.append(head);const body=node("tbody");
+    authClientConfigs.forEach(item=>{
+      const tr=node("tr"),name=node("td",item.name),project=node("td",item.project_url,"mono");
+      const updated=node("td",item.updated_at?new Date(item.updated_at).toLocaleString():"—");
+      const actions=node("td"),edit=node("button","Edit");
+      edit.addEventListener("click",()=>{fillAuthClientForm(item);$("auth-client-status").textContent="Editing "+item.name+". Make changes and select Update selected.";});
+      const view=node("button","View code");view.addEventListener("click",()=>{fillAuthClientForm(item);createAuthClientSnippet();});
+      actions.append(edit,view);tr.append(name,project,updated,actions);body.append(tr);
+    });
+    table.append(body);root.append(table);
+  }
+  async function loadAuthClientConfigs(){
+    $("auth-client-list").replaceChildren(node("div","Loading saved Auth client configurations…","empty"));
+    const result=await call("auth_client_configs");
+    authClientConfigs=Array.isArray(result.configs)?result.configs:[];
+    renderAuthClientConfigs();
   }
   function createAuthClientSnippet(){
-    const url=$( "auth-client-url" ).value.trim();
-    const key=$( "auth-client-key" ).value.trim();
-    const rawName=$( "auth-client-name" ).value.trim()||"supabase";
-    const name=/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(rawName)?rawName:"supabase";
-    const storage=$( "auth-client-storage" ).value==="sessionStorage"?"sessionStorage":"localStorage";
-    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))throw new Error("The configured project URL is missing or invalid.");
-    if(!key||/^service[_-]?role/i.test(key)||/^sb_secret_/i.test(key))throw new Error("A publishable or legacy anon key is required. Secret keys are blocked.");
-    const code='import { createClient } from "@supabase/supabase-js";\n\nconst supabaseUrl = '+JSON.stringify(url)+';\nconst supabaseKey = '+JSON.stringify(key)+';\n\nexport const '+name+' = createClient(supabaseUrl, supabaseKey, {\n  auth: {\n    persistSession: true,\n    autoRefreshToken: true,\n    detectSessionInUrl: true,\n    storage: window.'+storage+'\n  }\n});';
-    $( "auth-client-output" ).value=code;
-    $( "auth-client-copy" ).disabled=false;
-    $( "auth-client-status" ).textContent="Auth client starter generated. Copy it into your app and install @supabase/supabase-js.";
+    const form=readAuthClientForm(),url=form.project_url,key=form.publishable_key,name=form.client_variable;
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))throw new Error("Enter a valid Supabase project URL.");
+    if(!key||key.length>500||/^service[_-]?role/i.test(key)||/^sb_secret_/i.test(key))throw new Error("A publishable or legacy anon key is required. Secret keys are blocked.");
+    if(!/^[A-Za-z_$][A-Za-z0-9_$]{0,39}$/.test(name))throw new Error("Enter a valid JavaScript client variable name.");
+    const o=form.auth_options;
+    const code='import { createClient } from "@supabase/supabase-js";\\n\\nconst supabaseUrl = '+JSON.stringify(url)+';\\nconst supabaseKey = '+JSON.stringify(key)+';\\n\\nexport const '+name+' = createClient(supabaseUrl, supabaseKey, {\\n  auth: {\\n    persistSession: '+o.persistSession+',\\n    autoRefreshToken: '+o.autoRefreshToken+',\\n    detectSessionInUrl: '+o.detectSessionInUrl+',\\n    flowType: '+JSON.stringify(o.flowType)+',\\n    storage: window.'+o.storage+'\\n  }\\n});';
+    $("auth-client-output").value=code;$("auth-client-copy").disabled=false;
+    $("auth-client-status").textContent="Client code generated. Review the configuration and copy it into your app.";
   }
-  $("auth-client-create").addEventListener("click",()=>{try{createAuthClientSnippet();}catch(e){$("auth-client-status").textContent=e.message;}});
+  async function saveAuthClientConfig(update){
+    const form=readAuthClientForm();
+    if(!form.name||!form.project_url||!form.publishable_key)throw new Error("Enter a configuration name, project URL and publishable/anon key.");
+    const result=await call(update?"auth_client_config_update":"auth_client_config_create",{...form,...(update?{id:selectedAuthClientConfigId}:{})});
+    await loadAuthClientConfigs();fillAuthClientForm(result.config);
+    $("auth-client-status").textContent=update?"Configuration updated.":"Configuration created and saved.";
+  }
+  $("auth-client-refresh").addEventListener("click",()=>loadAuthClientConfigs().then(()=>$("auth-client-status").textContent="Saved configurations refreshed.").catch(e=>$("auth-client-status").textContent=e.message));
+  $("auth-client-new").addEventListener("click",()=>{fillAuthClientForm(null);$("auth-client-status").textContent="Ready to create a new Auth client configuration.";});
+  $("auth-client-save").addEventListener("click",async()=>{try{await saveAuthClientConfig(false);}catch(e){$("auth-client-status").textContent=e.message;}});
+  $("auth-client-update").addEventListener("click",async()=>{if(!selectedAuthClientConfigId)return;try{await saveAuthClientConfig(true);}catch(e){$("auth-client-status").textContent=e.message;}});
+  $("auth-client-delete").addEventListener("click",async()=>{
+    const item=authClientConfigs.find(x=>x.id===selectedAuthClientConfigId);if(!item)return;
+    const typed=prompt("Type the exact configuration name to permanently delete it:\\n"+item.name);
+    if(typed!==item.name)return;
+    try{await call("auth_client_config_delete",{id:item.id,confirm_name:typed});selectedAuthClientConfigId="";await loadAuthClientConfigs();fillAuthClientForm(null);$("auth-client-status").textContent="Configuration deleted.";}
+    catch(e){$("auth-client-status").textContent=e.message;}
+  });
+  $("auth-client-generate").addEventListener("click",()=>{try{createAuthClientSnippet();}catch(e){$("auth-client-status").textContent=e.message;}});
   $("auth-client-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("auth-client-output").value);$("auth-client-status").textContent="Generated client code copied.";}catch{$("auth-client-status").textContent="Clipboard access is unavailable in this browser.";}});
   $("auth-client-toggle-key").addEventListener("click",()=>{const input=$("auth-client-key");input.type=input.type==="password"?"text":"password";$("auth-client-toggle-key").textContent=input.type==="password"?"Show":"Hide";});
   async function loadStatus(){
@@ -1622,7 +1716,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     root.textContent="Refresh finished: "+(results.length-failed)+" of "+results.length+" diagnostic groups updated"+(failed?"; "+failed+" need attention.":"." );
     button.disabled=false;
   });
-  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}initAuthClientBuilder();renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
+  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}initAuthClientBuilder();await loadAuthClientConfigs();renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
 })();
 </script>
 </body>
