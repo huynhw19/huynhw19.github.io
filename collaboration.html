@@ -347,7 +347,7 @@ else{
   await openWorkspace(row.document_id);
  }
  async function start(){
-  const initialParams=new URLSearchParams(location.search),incomingInvite=initialParams.get('invite'),requestedWorkspaceId=initialParams.get('id'),requestedImport=initialParams.get('import');
+  const initialParams=new URLSearchParams(location.search),incomingInvite=initialParams.get('invite'),requestedWorkspaceId=initialParams.get('id'),requestedImport=initialParams.get('import'),requestedDriveItem=initialParams.get('driveItem');
   if(incomingInvite){sessionStorage.setItem('configkit_collab_pending_invite',incomingInvite);history.replaceState({},'',location.pathname);}
   const {data,error}=await db.auth.getUser();if(error||!data.user){if(requestedWorkspaceId)sessionStorage.setItem('configkit_collab_pending_workspace',requestedWorkspaceId);if(requestedImport==='doc'||requestedImport==='slides')sessionStorage.setItem('configkit_collab_pending_import',requestedImport);location.href='login.html?next='+encodeURIComponent('collaboration.html');return;}
   user=data.user;
@@ -362,6 +362,11 @@ else{
   if(pendingInvite){sessionStorage.removeItem('configkit_collab_pending_invite');sessionStorage.removeItem('configkit_collab_pending_workspace');sessionStorage.removeItem('configkit_collab_pending_import');await acceptInvite(pendingInvite);}
   else if(pendingWorkspace){sessionStorage.removeItem('configkit_collab_pending_workspace');sessionStorage.removeItem('configkit_collab_pending_import');await openWorkspace(pendingWorkspace);}
   else if(id){sessionStorage.removeItem('configkit_collab_pending_import');await openWorkspace(id);}
+  else if(requestedDriveItem){
+   const files=JSON.parse($('drive-file').dataset.files||'[]'),file=files.find(x=>x.id===requestedDriveItem);
+   if(!file)throw new Error('The Canva project file was not found in your ConfigKit Drive. Save it again from the Canva Dashboard and retry.');
+   $('drive-file').value=file.id;await importDrive();
+  }
   else if(importKind==='doc'||importKind==='slides'){
    sessionStorage.removeItem('configkit_collab_pending_import');history.replaceState({},'',location.pathname);
    const files=JSON.parse($('drive-file').dataset.files||'[]'),suffix=importKind==='doc'?'.ckdoc.json':'.ckslides.json',file=files.find(x=>x.name.endsWith(suffix));
