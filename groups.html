@@ -58,7 +58,10 @@
  const setStatus=(m,error=false)=>{status.hidden=false;status.textContent=m;status.classList.toggle('error',error)};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){setStatus('Groups are not configured. Check auth-config.js?v=auth-activity-20261205 and the Supabase setup.',true);return}
  const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let user=null, activeGroup=null, activeRole='member', groups=[], myMemberships=[], memberRows=[], feedPosts=[], reportRows=[], showOnlyBookmarks=false;\n const groupPins=new Set(JSON.parse(localStorage.getItem('ck-group-pins')||'[]'));\n const profileBookmarks=new Set(JSON.parse(localStorage.getItem('ck-group-bookmarks')||'[]'));\n const saveSet=(key,set)=>localStorage.setItem(key,JSON.stringify([...set]));
+ let user=null, activeGroup=null, activeRole='member', groups=[], myMemberships=[], memberRows=[], feedPosts=[], reportRows=[], showOnlyBookmarks=false;
+ const groupPins=new Set(JSON.parse(localStorage.getItem('ck-group-pins')||'[]'));
+ const profileBookmarks=new Set(JSON.parse(localStorage.getItem('ck-group-bookmarks')||'[]'));
+ const saveSet=(key,set)=>localStorage.setItem(key,JSON.stringify([...set]));
  const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const niceError=e=>{const m=e?.message||'Something went wrong.';if(/sign in|jwt|not authenticated/i.test(m))return 'Your sign-in has expired. Please sign in again.';if(/row-level security|permission denied/i.test(m))return 'You do not have permission to do that in this group.';return m};
  const fail=e=>setStatus(niceError(e),true);
