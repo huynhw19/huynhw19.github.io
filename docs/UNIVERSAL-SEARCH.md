@@ -117,3 +117,18 @@ The curated directory now includes Offline Studio and its ten studio destination
 Keep descriptions honest about tool depth. Some Offline Studio entries are local planning/text workspaces; selected tools provide drawing, colour selection, number analysis, safe HTML preview or encrypted export. Do not describe all entries as full desktop-grade editors. The learning catalogue consists of generated challenge variations, not hundreds of thousands of separately authored game apps.
 
 Privacy: public page-directory searches run locally in the browser. Signed-in database searches use the configured configkit_universal_search RPC and must remain subject to the current user's RLS permissions. Do not store search phrases in analytics or add sensitive query content to logs. External web search is a separate ConfigKit Search experience.
+
+
+## Integrations and search refresh — December 20, 2026
+
+The curated catalogue includes the Integrations Directory and ConfigKit Search. Keep the two search surfaces distinct:
+
+- **Universal Search** discovers ConfigKit pages and permitted in-app records. The public curated catalogue is available to guests; indexed database results are returned only through the configured Supabase RPC and current access policies.
+- **ConfigKit Search** is a separate external search experience for web pages, images and news through the server-side Tavily Edge Function. Provider credits, quotas and availability depend on the configured Tavily account. Never describe this as a free unlimited search service.
+- **Integrations Directory** is a discovery page. Clearly distinguish configured integrations from setup-required connectors and plain links to external services. A service link must not be represented as an OAuth/API connection.
+- External email delivery is retired from the public integrations directory. Internal ConfigKit Mail is a separate feature and must not be conflated with outbound email delivery.
+
+Privacy and maintenance:
+- Do not add private search phrases, student data, credentials or personal information to analytics or logs.
+- Do not add a database search branch just to make a static page discoverable; a curated catalogue entry is sufficient for page discovery.
+- Update the catalogue, this guide and the user-facing README/Help Centre when a destination, provider boundary or search capability changes.
