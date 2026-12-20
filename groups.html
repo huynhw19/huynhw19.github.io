@@ -16,7 +16,7 @@
 <main>
 <h1>ConfigKit Groups</h1>
 <p class="lead">A private space for your team to share mobileconfig profiles, exchange feedback, and keep device setup work organized.</p>
-<div class="notice"><strong>Private by default.</strong> Only current group members can see group profiles, comments, and downloads. Mobileconfig files can contain Wi-Fi passwords, VPN credentials, certificates, and other sensitive settings. Share only profiles you are authorized to disclose. Uploads are limited to 10 MB and stored in a private bucket.</div>
+<section class="panel"><h2>Group display preferences</h2><div class="two-col"><div class="field"><label for="groups-font-size">Text size</label><select id="groups-font-size"><option value="15">Standard</option><option value="17">Large</option><option value="19">Extra large</option></select></div><div class="field"><label for="groups-contrast">Colour contrast</label><select id="groups-contrast"><option value="normal">Standard contrast</option><option value="high">High contrast</option></select></div></div><p class="small muted">Preferences are saved on this device.</p></section><div class="notice"><strong>Private by default.</strong> Only current group members can see group profiles, comments, and downloads. Mobileconfig files can contain Wi-Fi passwords, VPN credentials, certificates, and other sensitive settings. Share only profiles you are authorized to disclose. Uploads are limited to 10 MB and stored in a private bucket.</div>
 <p id="status" class="status" role="status" aria-live="polite">Checking your sign-in…</p>
 <div id="app" hidden>
 <div class="grid">
@@ -58,7 +58,7 @@
  const setStatus=(m,error=false)=>{status.hidden=false;status.textContent=m;status.classList.toggle('error',error)};
  if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){setStatus('Groups are not configured. Check auth-config.js?v=auth-activity-20261205 and the Supabase setup.',true);return}
  const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let user=null, activeGroup=null, activeRole='member', groups=[], memberRows=[], feedPosts=[], reportRows=[], showOnlyBookmarks=false;\n const groupPins=new Set(JSON.parse(localStorage.getItem('ck-group-pins')||'[]'));\n const profileBookmarks=new Set(JSON.parse(localStorage.getItem('ck-group-bookmarks')||'[]'));\n const saveSet=(key,set)=>localStorage.setItem(key,JSON.stringify([...set]));
+ let user=null, activeGroup=null, activeRole='member', groups=[], myMemberships=[], memberRows=[], feedPosts=[], reportRows=[], showOnlyBookmarks=false;\n const groupPins=new Set(JSON.parse(localStorage.getItem('ck-group-pins')||'[]'));\n const profileBookmarks=new Set(JSON.parse(localStorage.getItem('ck-group-bookmarks')||'[]'));\n const saveSet=(key,set)=>localStorage.setItem(key,JSON.stringify([...set]));
  const esc=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const niceError=e=>{const m=e?.message||'Something went wrong.';if(/sign in|jwt|not authenticated/i.test(m))return 'Your sign-in has expired. Please sign in again.';if(/row-level security|permission denied/i.test(m))return 'You do not have permission to do that in this group.';return m};
  const fail=e=>setStatus(niceError(e),true);
@@ -74,7 +74,7 @@
    const h=document.createElement('h3');h.textContent=g.name;
    const meta=document.createElement('p');meta.className='muted small';meta.textContent='Created '+new Date(g.created_at).toLocaleDateString();
    const actions=document.createElement('div');actions.className='group-actions';
-   const open=document.createElement('button');open.textContent='Open community';open.addEventListener('click',()=>openGroup(g,memberRows.find(x=>x.group_id===g.id)?.role||'member'));
+   const open=document.createElement('button');open.textContent='Open community';open.addEventListener('click',()=>openGroup(g,myMemberships.find(x=>x.group_id===g.id)?.role||'member'));
    const pin=document.createElement('button');pin.className='secondary';pin.textContent=groupPins.has(g.id)?'Unpin':'Pin group';pin.addEventListener('click',()=>{groupPins.has(g.id)?groupPins.delete(g.id):groupPins.add(g.id);saveSet('ck-group-pins',groupPins);renderGroups()});
    const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copy group name';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(g.name);setStatus('Group name copied.')}catch{setStatus('Clipboard unavailable.')}});
    actions.append(open,pin,copy);
