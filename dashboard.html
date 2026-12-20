@@ -178,6 +178,13 @@
       .ck-christmas-banner .ck-xmas-sparkle{animation:ck-xmas-twinkle 2.4s ease-in-out infinite alternate}
       @keyframes ck-xmas-twinkle{from{opacity:.65}to{opacity:1}}
     }
+
+    .vip-command-launch{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.1rem 0 1.4rem;padding:clamp(1.2rem,3vw,2rem);border:2px solid #e7c66c;border-radius:1.25rem;background:linear-gradient(115deg,#182b55 0%,#49318b 48%,#9b6a18 100%);color:#fff;text-decoration:none;box-shadow:0 14px 34px rgba(62,43,113,.25);transition:transform .18s,box-shadow .18s}
+    .vip-command-launch::before{content:"";position:absolute;inset:-60% auto -60% -35%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:vip-command-shine 4s ease-in-out infinite;pointer-events:none;z-index:-1}
+    .vip-command-launch:hover{transform:translateY(-3px);box-shadow:0 19px 42px rgba(62,43,113,.32)}
+    .vip-command-copy{display:grid;gap:.25rem;min-width:0}.vip-command-label{font-size:.78rem;font-weight:900;letter-spacing:.16em;color:#ffe8a6}.vip-command-title{font-size:clamp(1.35rem,3vw,2rem);font-weight:900;line-height:1.15}.vip-command-description{color:#f2edff}.vip-command-action{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.15rem;border:1px solid #ffe7a0;border-radius:999px;background:linear-gradient(110deg,#ffe9a6,#e8bd55);color:#35234f;font-weight:900;box-shadow:0 5px 16px #120d2d55;white-space:nowrap}.vip-command-launch:focus-visible{outline:4px solid #2563eb;outline-offset:4px}
+    @keyframes vip-command-shine{0%,35%{left:-40%}75%,100%{left:130%}}
+    @media(prefers-reduced-motion:reduce){.vip-command-launch,.vip-command-launch::before{animation:none;transition:none}.vip-command-launch:hover{transform:none}}
 </style>
   <link rel="stylesheet" href="brand.css?v=2">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -258,6 +265,11 @@
         <p id="account-label" class="muted"></p>
         <div id="workspace-details" class="workspace" hidden><strong>Work account workspace</strong><div id="workplace-label" class="muted"></div><small class="muted">This is a local profile label and does not provide employer-managed access.</small></div>
       </section>
+
+      <a class="vip-command-launch" href="command-center.html" aria-label="VIP launch ConfigKit Command Center">
+        <span class="vip-command-copy"><span class="vip-command-label">✦ VIP ACCESS ✦</span><span class="vip-command-title">⚡ Launch Command Center</span><span class="vip-command-description">Your powerful command station — AI, file tools, inspection, embeds and more.</span></span>
+        <span class="vip-command-action">Launch now <span aria-hidden="true">➜</span></span>
+      </a>
 
       <section class="card" id="github-control-panel-card" hidden aria-labelledby="github-control-panel-title" style="padding:1.25rem;margin:1rem 0;border:2px solid var(--green)">
         <span class="eyebrow">Private owner tools · GitHub</span>
