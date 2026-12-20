@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>ConfigKit Drive connection</title>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f6f9f6;color:#17231f;font:15px/1.6 system-ui}main{width:min(520px,100%);padding:25px;background:#fff;border:1px solid #e1e9e3;border-radius:18px;box-shadow:0 12px 32px #17231f12}h1{margin:0 0 8px;font-size:1.6rem}.muted{color:#66736d}.status{padding:12px;border-radius:10px;background:#e8f4ed;margin-top:16px;overflow-wrap:anywhere}.status.error{background:#fff0f0;color:#9b3030}a{color:#226b51}
+</style></head><body><main><h1>⌘ ConfigKit Drive</h1><p class="muted">Securely transferring your Canva project using your signed-in ConfigKit account. Your files remain private.</p><div id="status" class="status" role="status" aria-live="polite">Checking your ConfigKit sign-in…</div><p class="muted" id="fallback" hidden><a href="drive.html">Open ConfigKit Drive</a></p></main>
+<script>
+(async()=>{
+ 'use strict';
+ const CANVA_ORIGIN='https://huynhw19.github.io',BUCKET='configkit-drive-files';
+ const status=document.getElementById('status'),fallback=document.getElementById('fallback');
+ const say=(message,bad=false)=>{status.textContent=message;status.classList.toggle('error',bad)};
+ const config=window.CONFIGKIT_AUTH||{};
+ if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase?.createClient){say('ConfigKit sign-in is not configured on this page.',true);fallback.hidden=false;return;}
+ const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:auth,error:authError}=await db.auth.getUser();
+ if(authError||!auth?.user){location.replace('login.html?next='+encodeURIComponent('canva-drive-bridge.html'));return;}
+ const user=auth.user;
+ const send=(data)=>{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:'configkit-drive-bridge-result',...data},CANVA_ORIGIN);};
+ async function save(payload){
+  const title=String(payload.title||'Canva design project').replace(/[\\/:*?"<>|]/g,' ').trim().slice(0,150)||'Canva design project';
+  const content=String(payload.content||'');if(!content||content.length>250000)throw new Error('The project file is empty or too large.');
+  const id=crypto.randomUUID(),name=title+'.ckdoc.json',path=user.id+'/'+id;
+  const document={format:'configkit-doc',title,content,description:'Canva Website design project brief'};
+  const blob=new Blob([JSON.stringify(document,null,2)],{type:'application/json'});
+  const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await db.from('drive_items').insert({id,user_id:user.id,parent_id:null,item_type:'file',name,mime_type:'application/json',size_bytes:blob.size,storage_path:path,description:'Saved from Canva Website Creative Dashboard'});
+  if(insertError){await db.storage.from(BUCKET).remove([path]);throw insertError;}
+  return {id,name};
+ }
+ async function list(){
+  const {data,error}=await db.from('drive_items').select('id,name,updated_at').eq('user_id',user.id).eq('item_type','file').is('deleted_at',null).order('updated_at',{ascending:false}).limit(500);
+  if(error)throw error;
+  return (data||[]).filter(x=>String(x.name||'').endsWith('.ckdoc.json')).map(x=>({id:x.id,name:x.name,updated_at:x.updated_at}));
+ }
+ async function load(id){
+  if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))throw new Error('Choose a valid Drive file.');
+  const {data:row,error}=await db.from('drive_items').select('id,name,storage_path,storage_bucket').eq('id',id).eq('user_id',user.id).eq('item_type','file').is('deleted_at',null).single();
+  if(error)throw error;
+  const {data:blob,error:downloadError}=await db.storage.from(row.storage_bucket||BUCKET).download(row.storage_path);
+  if(downloadError)throw downloadError;
+  const parsed=JSON.parse(await blob.text());
+  if(parsed.format!=='configkit-doc'||typeof parsed.content!=='string')throw new Error('That Drive file is not a Canva project brief.');
+  return {id:row.id,name:row.name,content:parsed.content};
+ }
+ if(!window.opener||window.opener.closed){say('This page must be opened from the Canva Creative Dashboard. You can close this tab.',true);fallback.hidden=false;return;}
+ window.addEventListener('message',async event=>{
+  if(event.origin!==CANVA_ORIGIN||event.source!==window.opener||event.data?.type!=='configkit-canva-drive-request')return;
+  const {action,payload={}}=event.data;
+  try{
+   if(action==='save'||action==='save-and-collaborate'){
+    say('Saving your project to your private ConfigKit Drive…');
+    const saved=await save(payload);
+    send({ok:true,...saved});
+    if(action==='save-and-collaborate'){
+     say('Drive copy saved. Opening Collaboration Studio…');
+     location.assign('collaboration.html?driveItem='+encodeURIComponent(saved.id));
+    }else{say('Saved successfully. This window will close.');setTimeout(()=>window.close(),350);}
+   }else if(action==='list'){
+    say('Loading your Canva project files…');const files=await list();send({ok:true,files});say('Drive list sent. This window will close.');setTimeout(()=>window.close(),350);
+   }else if(action==='load'){
+    say('Loading the selected project…');const file=await load(payload.id);send({ok:true,...file});say('Project loaded. This window will close.');setTimeout(()=>window.close(),350);
+   }else throw new Error('Unsupported Drive action.');
+  }catch(error){send({ok:false,error:error.message||'ConfigKit Drive request failed.'});say(error.message||'ConfigKit Drive request failed.',true);fallback.hidden=false;}
+ });
+ say('Connected. Waiting for the Canva Dashboard request…');
+ window.opener.postMessage({type:'configkit-drive-bridge-ready'},CANVA_ORIGIN);
+})().catch(error=>{const s=document.getElementById('status');s.textContent=error.message||'Could not connect to ConfigKit Drive.';s.classList.add('error');});
+</script></body></html>
