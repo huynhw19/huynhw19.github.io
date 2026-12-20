@@ -38,7 +38,7 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
   <div class="builder-subpanel">
    <h3 style="margin:0">Template starters</h3>
    <p class="builder-count">Choose a starting style. You can customise it later.</p>
-   <div id="template-grid" class="template-grid"></div>
+   <input id="template-search" type="search" placeholder="Search 106 templates…" aria-label="Search templates" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin:8px 0"><p class="builder-count" id="template-count">106 template starters</p><div id="template-grid" class="template-grid"></div>
    <div class="ai-tip"><strong>✨ ConfigKit AI helper</strong><br>Build a design brief and ask Nova for ideas, wording, layout suggestions and a step-by-step plan.</div>
    <details class="builder-subpanel" id="advanced-design-controls" style="margin-top:12px"><summary style="font-weight:800;cursor:pointer">⚙️ Advanced design controls</summary><p class="builder-count">Set the creative direction before you build.</p><div class="advanced-grid">
 <label>Project / brand name<input id="advanced-brand" maxlength="80" placeholder="e.g. Bright Ideas"></label><label>Target audience<input id="advanced-audience" maxlength="100" placeholder="e.g. students and families"></label>
@@ -130,11 +130,41 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
   {name:"Business professional",emoji:"💼",description:"Polished, accessible and brand-ready.",features:[0,10,11,12,20,26,29,30,31,32,33,61,64,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90]},
   {name:"Playful & colourful",emoji:"🎉",description:"Friendly shapes, stickers and fun accents.",features:[1,2,21,22,23,24,25,26,36,37,40,49,50,51,52,53,54,55,56,57,58]}
  ];
+ const templateStyles=[
+  {name:"Modern minimal",emoji:"◻️",desc:"Calm spacing, simple typography and a focused message.",features:[0,10,11,20,29,30,31,32]},
+  {name:"Vibrant pop",emoji:"🌈",desc:"Energetic colour, expressive shapes and bold headings.",features:[1,2,21,22,23,24,25,26,35,49,50,55]},
+  {name:"Luxury editorial",emoji:"✨",desc:"Refined typography, generous space and elegant details.",features:[2,10,13,14,29,30,31,34,35,55,56]},
+  {name:"Nature inspired",emoji:"🌿",desc:"Organic colour direction and gentle visual elements.",features:[20,21,22,23,26,40,49,50,53,54]},
+  {name:"Corporate clean",emoji:"💼",desc:"Structured information and polished brand presentation.",features:[0,10,11,12,20,26,29,30,31,32,33,61,64,68]},
+  {name:"Retro creative",emoji:"🪩",desc:"Playful throwback styling with expressive graphic accents.",features:[1,2,21,22,23,24,35,36,37,49,50,55,56]},
+  {name:"Tech future",emoji:"🚀",desc:"Crisp digital layouts with clear data and interface cues.",features:[0,4,10,11,20,26,29,30,40,61,62,63,64,65]},
+  {name:"Soft pastel",emoji:"🫧",desc:"Gentle colour combinations and friendly visual rhythm.",features:[1,20,21,22,23,26,35,40,49,50,53]},
+  {name:"Bold monochrome",emoji:"⚫",desc:"High contrast, strong alignment and confident typography.",features:[0,10,11,12,20,26,29,30,31,32,55,56]},
+  {name:"Playful illustration",emoji:"🎨",desc:"Friendly shapes, icons and expressive visual storytelling.",features:[1,2,21,22,23,35,36,37,40,49,50,51,52]}
+ ];
+ const templateLayouts=[
+  {name:"Hero focus",desc:"A strong opening focal point.",features:[0,10,29,30,31,40,41]},
+  {name:"Split screen",desc:"Two balanced content zones.",features:[2,10,11,14,15,20,30]},
+  {name:"Grid gallery",desc:"Organised cards and image tiles.",features:[9,10,11,40,41,45,46]},
+  {name:"Big typography",desc:"A headline-led composition.",features:[29,30,31,32,34,35,36]},
+  {name:"Story sequence",desc:"A clear beginning, middle and end.",features:[5,6,7,8,9,62,63]},
+  {name:"Data spotlight",desc:"Key figures and evidence take focus.",features:[61,62,63,64,65,66,67]},
+  {name:"Timeline flow",desc:"Events or steps in a visual sequence.",features:[61,62,63,64,65,66]},
+  {name:"Photo first",desc:"Large imagery with supporting captions.",features:[40,41,42,43,44,45,46,47]},
+  {name:"Card collection",desc:"Reusable content cards and callouts.",features:[9,10,11,12,20,64,65]},
+  {name:"Call to action",desc:"A clear next step and contact area.",features:[29,30,31,32,73,74,75,76,77,78]}
+ ];
+ const generatedTemplates=templateStyles.flatMap(style=>templateLayouts.map(layout=>({
+  name:style.name+" · "+layout.name,emoji:style.emoji,
+  description:style.desc+" "+layout.desc,
+  features:[...new Set([...style.features,...layout.features])]
+ })));
+ templatePresets.push(...generatedTemplates);
  let selectedDesign=0,selectedFeatures=new Set(),selectedTemplate=templatePresets[0].name;
  const typeBox=document.getElementById("design-types"),featureBox=document.getElementById("feature-list"),templateBox=document.getElementById("template-grid"),featureSearch=document.getElementById("feature-search");
  function renderTypes(){typeBox.innerHTML=designCategories.map((item,i)=>'<button type="button" class="design-type" data-type="'+i+'" aria-pressed="'+(i===selectedDesign)+'"><span class="type-icon">'+item[1]+'</span><strong>'+item[0]+'</strong></button>').join("");}
  function renderFeatures(){const q=featureSearch.value.trim().toLowerCase();const start=categoryFeatureStart+selectedDesign*50;const allowed=designFeatures.map((name,i)=>({name,i})).filter(x=>x.i<categoryFeatureStart||(x.i>=start&&x.i<start+50));const rows=allowed.filter(x=>x.name.toLowerCase().includes(q));featureBox.innerHTML=rows.map(x=>'<label class="feature-choice"><input type="checkbox" data-feature="'+x.i+'" '+(selectedFeatures.has(x.i)?'checked':'')+'><span>'+String(x.i+1).padStart(3,"0")+'. '+x.name+'</span></label>').join("");document.getElementById("feature-count").textContent=selectedFeatures.size+" of 150 selected";document.getElementById("feature-heading").textContent=designCategories[selectedDesign][0]+" features (100 shared + 50 specialised)";}
- function renderTemplates(){templateBox.innerHTML=templatePresets.map(t=>'<article class="template-card"><strong>'+t.emoji+' '+t.name+'</strong><p>'+t.description+'</p><button type="button" data-template="'+t.name+'">Use template</button></article>').join("");}
+ function renderTemplates(){const q=(document.getElementById("template-search")?.value||"").trim().toLowerCase();const rows=templatePresets.filter(t=>(t.name+" "+t.description).toLowerCase().includes(q));templateBox.innerHTML=rows.map(t=>'<article class="template-card"><strong>'+t.emoji+' '+t.name+'</strong><p>'+t.description+'</p><button type="button" data-template="'+t.name+'">Use template</button></article>').join("");document.getElementById("template-count").textContent=rows.length+" of "+templatePresets.length+" templates shown";}
  const advancedIds=["advanced-brand","advanced-audience","advanced-goal","advanced-tone","advanced-size","advanced-primary","advanced-secondary","advanced-font"];
  function readAdvancedSettings(){return Object.fromEntries(advancedIds.map(id=>[id,document.getElementById(id).value]));}
  function applyAdvancedSettings(s={}){advancedIds.forEach(id=>{if(s[id]!==undefined)document.getElementById(id).value=String(s[id]);});}
@@ -151,6 +181,7 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  typeBox.addEventListener("click",e=>{const b=e.target.closest("[data-type]");if(!b)return;selectedDesign=Number(b.dataset.type);selectedFeatures.clear();renderTypes();renderFeatures();});
  featureBox.addEventListener("change",e=>{const input=e.target.closest("[data-feature]");if(!input)return;const i=Number(input.dataset.feature);if(input.checked)selectedFeatures.add(i);else selectedFeatures.delete(i);document.getElementById("feature-count").textContent=selectedFeatures.size+" of 150 selected";});
  featureSearch.addEventListener("input",renderFeatures);
+ document.getElementById("template-search").addEventListener("input",renderTemplates);
  document.getElementById("feature-clear").addEventListener("click",()=>{selectedFeatures.clear();renderFeatures()});
  templateBox.addEventListener("click",e=>{const b=e.target.closest("[data-template]");if(!b)return;const t=templatePresets.find(x=>x.name===b.dataset.template);if(!t)return;selectedTemplate=t.name;selectedFeatures=new Set(t.features);renderFeatures();templateBox.querySelectorAll("button").forEach(x=>x.textContent=x.dataset.template===selectedTemplate?"Selected ✓":"Use template");});
  document.getElementById("design-ai").addEventListener("click",()=>{const url="../configkit-ai.html?designPrompt="+encodeURIComponent(makeBrief());window.open(url,"_blank","noopener");});
