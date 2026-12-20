@@ -43,6 +43,7 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
    <label for="design-notes"><strong>What should your design include?</strong></label>
    <textarea id="design-notes" maxlength="1200" placeholder="Example: Make a bright school science fair poster with a title, date and colourful illustrations."></textarea>
    <div class="builder-actions">
+    <button type="button" id="design-preview" class="secondary-action">Preview</button>
     <button type="button" id="design-ai">Ask ConfigKit Nova ✨</button>
     <button type="button" id="design-save" class="secondary-action">Save project brief</button>
     <button type="button" id="design-save-device" class="secondary-action">Save to device</button>
@@ -55,6 +56,17 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
     <button type="button" id="design-collaborate" class="secondary-action">Collaborate</button>
     <input id="design-device-file" type="file" accept=".json,application/json" hidden>
    </div>
+   <section id="design-preview-panel" class="builder-subpanel" hidden aria-label="Design preview" style="margin-top:14px">
+    <div class="toolbar"><div><h3 style="margin:0">Design preview</h3><p class="builder-count">A live concept preview of your selected brief and options.</p></div><button type="button" id="design-preview-close" class="secondary-action">Close preview</button></div>
+    <div id="design-preview-art" style="margin-top:12px;padding:clamp(20px,5vw,42px);border-radius:16px;background:linear-gradient(135deg,#eeeaff,#fff7ed);color:#24203e;min-height:220px;border:1px solid #e7e1f2">
+     <div id="preview-kicker" style="font-size:.75rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase">CREATIVE PREVIEW</div>
+     <h2 id="preview-title" style="font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.1;margin:14px 0 8px">Your design</h2>
+     <p id="preview-type" style="font-weight:700;margin:0 0 14px"></p>
+     <p id="preview-notes" style="white-space:pre-wrap;max-width:680px"></p>
+     <div id="preview-feature-chips" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:18px"></div>
+    </div>
+    <p class="builder-count" style="margin-top:9px">This is a concept preview of your project brief, not a rendered Canva document.</p>
+   </section>
    <p class="builder-count" id="design-action-status" role="status" aria-live="polite">Device files stay on your device. ConfigKit Drive and publishing require your account.</p>
    <p class="builder-count" id="design-save-status" role="status" aria-live="polite">Your choices are not saved until you select Save project brief.</p>
    <div class="builder-actions"><a class="btn" href="https://www.canva.com/" target="_blank" rel="noopener">Open Canva editor ↗</a></div>
@@ -111,6 +123,21 @@ main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear
  const deviceInput=document.getElementById("design-device-file");
  const driveSelect=document.getElementById("design-drive-file");
  function sayDesign(message,bad=false){actionStatus.textContent=message;actionStatus.style.color=bad?"#963c42":"";}
+
+ function renderDesignPreview(){
+  const panel=document.getElementById("design-preview-panel"),art=document.getElementById("design-preview-art");
+  const title=designCategories[selectedDesign][0]+" — "+selectedTemplate;
+  document.getElementById("preview-title").textContent=title;
+  document.getElementById("preview-type").textContent=designCategories[selectedDesign][0]+" · "+selectedTemplate;
+  document.getElementById("preview-notes").textContent=document.getElementById("design-notes").value.trim()||"Your design notes will appear here. Add a description to personalise this concept.";
+  const chips=document.getElementById("preview-feature-chips");chips.replaceChildren();
+  [...selectedFeatures].sort((a,b)=>a-b).slice(0,18).forEach(i=>{const chip=document.createElement("span");chip.textContent=designFeatures[i];chip.style.cssText="display:inline-block;padding:6px 10px;border-radius:999px;background:#ffffffd9;border:1px solid #ddd6ee;font-size:.78rem";chips.append(chip);});
+  if(!chips.children.length){const chip=document.createElement("span");chip.textContent="No optional features selected yet";chip.style.cssText="display:inline-block;padding:6px 10px;border-radius:999px;background:#ffffffd9;border:1px solid #ddd6ee;font-size:.78rem";chips.append(chip);}
+  const styles={"Clean & minimal":["#f4f5f8","#202333"],"Bold gradient":["linear-gradient(135deg,#f7d7ff,#dce4ff)","#35224f"],"Editorial style":["#f8f1e6","#30251f"],"Photo story":["linear-gradient(135deg,#dceeff,#f8e7ed)","#20334b"],"Business professional":["#eaf1f0","#173b36"],"Playful & colourful":["linear-gradient(135deg,#fff0c7,#f9d8e9)","#482b54"]};
+  const style=styles[selectedTemplate]||styles["Clean & minimal"];art.style.background=style[0];art.style.color=style[1];panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ document.getElementById("design-preview").addEventListener("click",renderDesignPreview);
+ document.getElementById("design-preview-close").addEventListener("click",()=>{document.getElementById("design-preview-panel").hidden=true;});
  function makeProjectData(){return {format:"canva-website-design-project",schemaVersion:1,savedAt:new Date().toISOString(),designTypeIndex:selectedDesign,designType:designCategories[selectedDesign][0],selectedFeatures:[...selectedFeatures].sort((a,b)=>a-b),template:selectedTemplate,notes:document.getElementById("design-notes").value};}
  function applyProjectData(data){
   if(!data||data.format!=="canva-website-design-project"||data.schemaVersion!==1)throw new Error("That file is not a supported Canva Website project.");
