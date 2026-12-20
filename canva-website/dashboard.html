@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#11152d">
+<title>Creative Dashboard — Canva Website</title>
+<style>
+:root{color-scheme:light;--ink:#19182f;--muted:#727188;--navy:#11152d;--purple:#6958d9;--cream:#faf8f3;--line:#e9e5f0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#eae5ff,transparent 34%),var(--cream);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid var(--line);background:#fff9;backdrop-filter:blur(14px)}.nav{min-height:72px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-weight:850;font-size:1.1rem}.brand span{color:var(--purple)}nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}button,.btn{border:0;border-radius:12px;padding:10px 15px;background:var(--navy);color:white;font:700 .95rem inherit;cursor:pointer}.btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+main{padding:34px 0 60px}.hero{padding:30px;border-radius:24px;background:linear-gradient(120deg,#171a39,#453c83);color:white;box-shadow:0 20px 50px #25205220}.eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.12em;color:#d6ceff;font-weight:800}.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;letter-spacing:-.05em;margin:8px 0}.hero p{color:#e1def5;margin:0}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0 28px}.metric,.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px #24204408}.metric small{color:var(--muted);font-weight:700}.metric strong{display:block;font-size:2rem;letter-spacing:-.04em;margin-top:3px}.panel h2{margin:0 0 5px;letter-spacing:-.03em}.muted{color:var(--muted)}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.log{display:grid;gap:10px;margin-top:16px}.entry{border:1px solid var(--line);border-radius:13px;padding:13px 15px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;background:#29966b}.dot.warning{background:#d69b32}.dot.error{background:#c34b56}.entry strong{display:block}.entry small{color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted);background:#faf9fd;border-radius:12px}.status{margin:14px 0;padding:12px 14px;border-radius:12px;background:#eeebff;color:#433a89}.status.error{background:#fff0ef;color:#963c42}footer{padding:22px 0;color:var(--muted);font-size:.88rem}@media(max-width:600px){.hero{padding:23px}.entry{grid-template-columns:auto 1fr}.entry time{grid-column:2}.nav{padding:12px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="./">✦ <span>Canva Website</span></a><nav><a href="./">Home</a><a href="./#templates">Explore</a><button id="signout" class="btn light" type="button">Sign out</button></nav></div></header>
+<main class="wrap">
+<div id="status" class="status" role="status" aria-live="polite">Connecting to your creative space…</div>
+<section class="hero"><span class="eyebrow">Your creative home</span><h1 id="greeting">Creative Dashboard</h1><p>Your projects, account activity and recent sign-in history in one place.</p></section>
+<section class="metrics" aria-label="Account overview">
+<article class="metric"><small>YOUR PROJECTS</small><strong id="project-count">—</strong><span class="muted">Saved creative projects</span></article>
+<article class="metric"><small>RECENT ACTIVITY</small><strong id="activity-count">—</strong><span class="muted">Events in your log</span></article>
+<article class="metric"><small>ACCOUNT STATUS</small><strong id="account-status" style="font-size:1.25rem">Checking…</strong><span class="muted">ConfigKit connection</span></article>
+</section>
+<section class="panel"><div class="toolbar"><div><h2>Creative log</h2><p class="muted">A private timeline of your sign-ins and creative workspace activity.</p></div><button id="refresh" type="button">Refresh log ↻</button></div><div id="log" class="log"><div class="empty">Loading your activity…</div></div></section>
+<section class="panel" style="margin-top:16px"><h2>Quick actions</h2><p class="muted">Continue exploring your creative workspace.</p><p><a class="btn" href="./#templates">Explore templates →</a> <a class="btn light" href="./">Back to homepage</a></p></section>
+</main>
+<footer class="wrap">Your activity is private to your signed-in Canva Website account.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const URL="https://xzeecgybkjkynhopgakq.supabase.co";
+ const KEY="sb_publishable_CYR-3Arap7PCMk4bfH8LkQ_5HZK_Xo2";
+ const client=window.supabase.createClient(URL,KEY);
+ const status=document.getElementById("status"),log=document.getElementById("log");
+ const say=(msg,bad=false)=>{status.textContent=msg;status.classList.toggle("error",bad)};
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const sessionResult=await client.auth.getSession();
+ let session=sessionResult.data.session;
+ if(!session){location.replace("./login.html");return}
+ const userResult=await client.auth.getUser();
+ if(userResult.error||!userResult.data.user){await client.auth.signOut();location.replace("./login.html");return}
+ const user=userResult.data.user;
+ document.getElementById("greeting").textContent="Welcome back"+(user.email?"!":"!");
+ document.getElementById("account-status").textContent="Connected";
+ async function load(){
+  const [projects,events]=await Promise.all([
+   client.from("canva_website_projects").select("id",{count:"exact",head:true}).eq("user_id",user.id),
+   client.from("canva_website_activity_log").select("id,event_type,status,message,created_at").order("created_at",{ascending:false}).limit(30)
+  ]);
+  if(projects.error) document.getElementById("project-count").textContent="—"; else document.getElementById("project-count").textContent=projects.count??0;
+  if(events.error){say("Your dashboard loaded, but the activity log couldn't be read: "+events.error.message,true);log.innerHTML='<div class="empty">Activity log is temporarily unavailable. Please refresh in a moment.</div>';return}
+  const rows=events.data||[];document.getElementById("activity-count").textContent=rows.length;
+  if(!rows.length){log.innerHTML='<div class="empty">No activity yet. Your next successful sign-in will appear here.</div>';return}
+  log.innerHTML=rows.map(row=>'<article class="entry"><span class="dot '+esc(row.status)+'"></span><div><strong>'+esc((row.event_type||"activity").replaceAll("_"," "))+'</strong><small>'+esc(row.message||"Account activity recorded")+'</small></div><time>'+new Date(row.created_at).toLocaleString()+'</time></article>').join("");
+  say("Your dashboard is up to date.");
+ }
+ document.getElementById("refresh").addEventListener("click",load);
+ document.getElementById("signout").addEventListener("click",async()=>{
+  await client.from("canva_website_activity_log").insert({user_id:user.id,event_type:"sign_out",status:"success",message:"Signed out of Canva Website"});
+  await client.auth.signOut();location.replace("./");
+ });
+ await load();
+ client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")location.replace("./")});
+})().catch(err=>{const s=document.getElementById("status");s.textContent="Dashboard error: "+(err.message||"Please try again.");s.classList.add("error")});
+</script>
+</body></html>
