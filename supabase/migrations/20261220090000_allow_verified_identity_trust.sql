@@ -1,4 +1,4 @@
--- Permit a device to be trusted only after fresh AAL2, email reauthentication, or recovery-code proof.
+-- Permit a device to be trusted only after fresh AAL2 or recovery-code proof.
 create or replace function public.trust_current_device()
 returns boolean
 language plpgsql
