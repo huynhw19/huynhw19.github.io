@@ -7,10 +7,6 @@
   const sessionId = session => {
     try { const p=session.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); return JSON.parse(atob(p+"=".repeat((4-p.length%4)%4))).session_id; } catch { return null; }
   };
-  const request = async (action, body={}) => {
-    const {data,error}=await client.functions.invoke("configkit-identity-verification",{body:{action,...body}});
-    if(error) throw error; if(data?.error) throw new Error(data.error); return data;
-  };
   const gate = async () => {
     const {data:{session},error}=await client.auth.getSession();
     if(error) throw error;
@@ -21,7 +17,6 @@
     if(trusted.data===true) return;
     const assurance=await client.auth.mfa.getAuthenticatorAssuranceLevel();
     if(!assurance.error && assurance.data?.currentLevel==="aal2") return;
-    try { const email=await request("status"); if(email.verified) return; } catch(e) { console.warn("Email verification status unavailable",e); }
     try { const recovery=await client.functions.invoke("recovery-codes",{body:{action:"status"}}); if(!recovery.error && recovery.data?.verified) return; } catch(e) {}
     return await new Promise((resolve,reject)=>{
       const overlay=document.createElement("div"); overlay.id="ck-identity-verification-gate";
@@ -37,7 +32,7 @@
       </style><section class="panel" role="dialog" aria-modal="true" aria-labelledby="ckiv-title">
       <h1 id="ckiv-title">Verify your identity</h1><p>Confirm it's you before opening this protected ConfigKit area.</p>
       <label><input id="ckiv-consent" type="checkbox"> <span>I agree to the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>.</span></label>
-      <div id="ckiv-actions"><button id="ckiv-email">Send email verification code</button><button id="ckiv-totp" class="secondary">Use authenticator app</button><button id="ckiv-recovery" class="secondary">Use recovery code</button></div>
+      <div id="ckiv-actions"><button id="ckiv-email" class="secondary" disabled title="Supabase reauthentication OTPs are for sensitive account changes, not standalone page access.">Email code is not available for this gate</button><button id="ckiv-totp" class="secondary">Use authenticator app</button><button id="ckiv-recovery" class="secondary">Use recovery code</button></div>
       <div id="ckiv-code-area" hidden><p id="ckiv-instructions">Enter the verification code.</p><input id="ckiv-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="40" aria-label="Verification code"><button id="ckiv-submit">Verify and continue</button></div>
       <label id="ckiv-trust-wrap" hidden><input id="ckiv-trust" type="checkbox"> <span>Trust this device on this account.</span></label>
       <p id="ckiv-status" class="status" role="status" aria-live="polite"></p>
@@ -45,16 +40,13 @@
       </section>`;
       document.body.append(overlay);
       const $=id=>overlay.querySelector("#"+id), say=m=>$("ckiv-status").textContent=m;
-      let method="email", factorId=null, challengeId=null, verified=false;
+      let method="totp", factorId=null, challengeId=null;
       const requireConsent=()=>{if(!$("ckiv-consent").checked){say("Please agree to the Privacy Policy and Terms of Service first.");return false;}return true;};
-      $("ckiv-email").onclick=async()=>{if(!requireConsent())return;try{const r=await client.auth.reauthenticate();if(r.error)throw r.error;method="email";$("ckiv-code-area").hidden=false;$("ckiv-instructions").textContent="Enter the code sent to your verified email address.";say("Check your inbox for the Supabase reauthentication code.");}catch(e){say(e.message||"Could not send the email code.");}};
       $("ckiv-totp").onclick=async()=>{if(!requireConsent())return;try{const r=await client.auth.mfa.listFactors();if(r.error)throw r.error;const f=(r.data.totp||[]).find(x=>x.status==="verified");if(!f)throw new Error("No verified authenticator app is registered. Use email or a recovery code.");const c=await client.auth.mfa.challenge({factorId:f.id});if(c.error)throw c.error;factorId=f.id;challengeId=c.data.id;method="totp";$("ckiv-code-area").hidden=false;$("ckiv-instructions").textContent="Enter the current six-digit code from your authenticator app.";say("Authenticator challenge ready.");}catch(e){say(e.message||"Could not start authenticator verification.");}};
       $("ckiv-recovery").onclick=()=>{if(!requireConsent())return;method="recovery";$("ckiv-code-area").hidden=false;$("ckiv-instructions").textContent="Enter one unused ConfigKit recovery code.";say("Your recovery code can be used once.");};
       $("ckiv-submit").onclick=async()=>{if(!requireConsent())return;const code=$("ckiv-code").value.trim();if(!code){say("Enter your verification code.");return;}$("ckiv-submit").disabled=true;try{
-        if(method==="email"){await request("verify-email",{code});}
-        else if(method==="totp"){const r=await client.auth.mfa.verify({factorId,challengeId,code});if(r.error)throw r.error;}
+        if(method==="totp"){const r=await client.auth.mfa.verify({factorId,challengeId,code});if(r.error)throw r.error;}
         else {const r=await client.functions.invoke("recovery-codes",{body:{action:"verify",code}});if(r.error)throw r.error;if(r.data?.error)throw new Error(r.data.error);}
-        verified=true;
         if($("ckiv-trust").checked){const t=await client.rpc("trust_current_device");if(t.error)throw t.error;}
         overlay.remove();resolve(true);
       }catch(e){say(e.message||"Verification failed. Please try again.");}finally{$("ckiv-submit").disabled=false;}};
