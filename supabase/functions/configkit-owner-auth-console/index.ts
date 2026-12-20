@@ -327,6 +327,88 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, user_id: userId, banned_until: updated.user?.banned_until || null });
     }
 
+    if (action === "auth_client_configs") {
+      const { data, error } = await admin.from("configkit_auth_client_configs")
+        .select("id,name,description,project_url,publishable_key,client_variable,auth_options,created_at,updated_at")
+        .eq("owner_id", OWNER_ID).order("updated_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return reply(200, { success: true, configs: data || [] });
+    }
+
+    if (action === "auth_client_config_create" || action === "auth_client_config_update") {
+      const id = String(input?.id || "").trim();
+      const name = String(input?.name || "").trim();
+      const description = String(input?.description || "").trim().slice(0, 240);
+      const projectUrl = String(input?.project_url || "").trim();
+      const publishableKey = String(input?.publishable_key || "").trim();
+      const clientVariable = String(input?.client_variable || "supabase").trim();
+      const options = input?.auth_options;
+      if (!name || name.length > 80) return reply(400, { error: "Configuration name must be 1–80 characters." });
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(projectUrl)) return reply(400, { error: "Enter a valid Supabase project URL." });
+      if (!publishableKey || publishableKey.length > 500 || /^service[_-]?role/i.test(publishableKey) || /^sb_secret_/i.test(publishableKey)) return reply(400, { error: "Only a publishable or legacy anon key is allowed. Secret keys are blocked." });
+      if (!/^[A-Za-z_$][A-Za-z0-9_$]{0,39}$/.test(clientVariable)) return reply(400, { error: "Client variable must be a valid JavaScript identifier." });
+      if (!options || typeof options !== "object" || Array.isArray(options)) return reply(400, { error: "Auth options must be a JSON object." });
+      const safeOptions = {
+        persistSession: options.persistSession !== false,
+        autoRefreshToken: options.autoRefreshToken !== false,
+        detectSessionInUrl: options.detectSessionInUrl !== false,
+        storage: options.storage === "sessionStorage" ? "sessionStorage" : "localStorage",
+        flowType: options.flowType === "implicit" ? "implicit" : "pkce"
+      };
+      const record = {
+        owner_id: OWNER_ID, name, description, project_url: projectUrl,
+        publishable_key: publishableKey, client_variable: clientVariable, auth_options: safeOptions,
+        updated_at: new Date().toISOString()
+      };
+      let saved: any;
+      if (action === "auth_client_config_create") {
+        const { data, error } = await admin.from("configkit_auth_client_configs")
+          .insert(record).select("id,name,description,project_url,publishable_key,client_variable,auth_options,created_at,updated_at").single();
+        if (error) throw error;
+        saved = data;
+      } else {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid configuration ID." });
+        const { data, error } = await admin.from("configkit_auth_client_configs")
+          .update({ name, description, project_url: projectUrl, publishable_key: publishableKey, client_variable: clientVariable, auth_options: safeOptions, updated_at: new Date().toISOString() })
+          .eq("id", id).eq("owner_id", OWNER_ID)
+          .select("id,name,description,project_url,publishable_key,client_variable,auth_options,created_at,updated_at").maybeSingle();
+        if (error) throw error;
+        if (!data) return reply(404, { error: "Configuration not found. Refresh the list and try again." });
+        saved = data;
+      }
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID,
+        action: action === "auth_client_config_create" ? "owner_create_auth_client_config" : "owner_update_auth_client_config",
+        entity_type: "auth_client_config",
+        entity_id: saved.id,
+        note: "Owner saved a Supabase Auth client configuration in ConfigKit Supabase Control",
+        after_data: { name: saved.name, project_url: saved.project_url, client_variable: saved.client_variable, auth_options: saved.auth_options }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, config: saved });
+    }
+
+    if (action === "auth_client_config_delete") {
+      const id = String(input?.id || "").trim();
+      const confirmName = String(input?.confirm_name || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid configuration ID." });
+      const { data: existing, error: readError } = await admin.from("configkit_auth_client_configs")
+        .select("id,name,project_url").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+      if (readError) throw readError;
+      if (!existing) return reply(404, { error: "Configuration not found." });
+      if (confirmName !== existing.name) return reply(400, { error: "Type the exact configuration name to confirm deletion. Nothing was deleted." });
+      const { error } = await admin.from("configkit_auth_client_configs").delete().eq("id", id).eq("owner_id", OWNER_ID);
+      if (error) throw error;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID, action: "owner_delete_auth_client_config",
+        entity_type: "auth_client_config", entity_id: id,
+        note: "Owner deleted a Supabase Auth client configuration from ConfigKit Supabase Control",
+        before_data: { name: existing.name, project_url: existing.project_url }
+      });
+      if (auditError) throw auditError;
+      return reply(200, { success: true, deleted: true, id });
+    }
+
     if (action === "oauth_apps") {
       const { data, error } = await admin.from("configkit_oauth_apps")
         .select("id,name,description,client_id,provider_client_id,client_type,status,redirect_uris,scopes,provider_secret_vault_id,created_at,updated_at")
