@@ -19,10 +19,10 @@
 <label>Priority<select id="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label>
 <label>Status<select id="item-status"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
 <label>Category<input id="category" maxlength="60" value="Personal"></label>
-<label>Start date & time<input id="start-at" type="datetime-local"></label>
-<label>End date & time<input id="end-at" type="datetime-local"></label>
-<label>Due date & time<input id="due-at" type="datetime-local"></label>
-<label>Reminder date & time<input id="reminder-at" type="datetime-local"></label>
+<label>Start date & time<input id="start-at" type="datetime-local" step="1"></label>
+<label>End date & time<input id="end-at" type="datetime-local" step="1"></label>
+<label>Due date & time<input id="due-at" type="datetime-local" step="1"></label>
+<label>Reminder date & time<input id="reminder-at" type="datetime-local" step="1"></label>
 <label class="full">Location<input id="location" maxlength="240" placeholder="Optional location"></label>
 <label class="full">Description<textarea id="description" rows="3" maxlength="4000" placeholder="Notes or details"></textarea></label>
 </div><div class="form-actions"><button id="save-item" type="submit">Save item</button><button class="secondary" type="button" id="reset-form">Clear</button></div></form><div class="status" id="form-status" role="status" aria-live="polite" hidden></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h2>Find items</h2><input id="search" placeholder="Search titles and notes"><div class="filters"><select id="type-filter"><option value="">All types</option><option value="task">Tasks</option><option value="event">Events</option><option value="reminder">Reminders</option></select><select id="status-filter"><option value="">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><p class="meta">Your planner items are private to your signed-in account.</p></aside></div></section></main><footer>ConfigKit Daily Planner · Dates and times use your device's local timezone.</footer>
@@ -32,10 +32,10 @@ const $=id=>document.getElementById(id),status=$('status'),formStatus=$('form-st
 const config=window.CONFIGKIT_AUTH;if(!config?.supabaseUrl||!config?.supabaseAnonKey){status.textContent='ConfigKit sign-in is not configured.';status.classList.add('error');return}
 const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let user=null,rows=[],educationAssignments=[],month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=null;
-const localInput=d=>{if(!d)return'';const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+const localInput=d=>{if(!d)return'';const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,19)};
 const toIso=id=>$(id).value?new Date($(id).value).toISOString():null;
 const dateKey=d=>{const x=new Date(d);return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-')};
-const fmt=d=>d?new Date(d).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'';
+const fmt=d=>d?new Date(d).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'}):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayOf=r=>r.start_at||r.due_at||r.reminder_at;
 function setStatus(msg,error=false){status.hidden=false;status.textContent=msg;status.classList.toggle('error',error)}
