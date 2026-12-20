@@ -25,7 +25,7 @@ function authFail(msg){$('auth-status').textContent=msg;$('auth-status').classLi
 if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){authFail('Sign-in service is unavailable. Please return to the dashboard and try again.');return;}
 db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 async function check(){const {data,error}=await db.auth.getSession();if(error||!data?.session?.user){authFail('Sign in is required. Redirecting to ConfigKit login…');location.replace('login.html?next='+encodeURIComponent('template-safety-scanner.html'));return;}user=data.session.user;$('auth-status').textContent='Signed in. Scanner access granted.';$('scanner').hidden=false;}
-db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session){authFail('Your session ended. Sign in again to use the scanner.');location.replace('login.html?next='+encodeURIComponent('template-safety-scanner.html'));}});
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){authFail('Your session ended. Sign in again to use the scanner.');location.replace('login.html?next='+encodeURIComponent('template-safety-scanner.html'));}else if(session?.user){user=session.user;$('auth-status').textContent='Signed in. Scanner access granted.';$('scanner').hidden=false;}});
 check();
 const rules=[
 ['high','Credential exposure',/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:sk_live_[A-Za-z0-9]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/g,'Possible secret or private key. Revoke exposed credentials and remove them from the template.'],
@@ -59,7 +59,22 @@ const rules=[
 ['low','Permission language',/disable\s+(?:security|protection|firewall)|bypass\s+(?:security|authentication|verification)/gi,'Text mentions bypassing or disabling protections. Context may be benign; review carefully.'],
 ['low','Destructive profile terms',/allow.*(?:erase|wipe)|(?:erase|wipe).*device|force.*passcode/gi,'Potentially disruptive device-management wording. Verify profile payload semantics.'],
 ['low','Obfuscated names',/\b_[A-Fa-f0-9]{8,}\b|\x[0-9a-f]{2}/g,'Obfuscated-looking identifier or escaped bytes.'],
-['low','External destination',/https?:\/\//gi,'External URL present. Verify each destination independently.']
+['low','External destination',/https?:\/\//gi,'External URL present. Verify each destination independently.'],
+['high','Remote code download and execution',/(?:fetch|https?:\/\/)[^\n]{0,180}(?:writeFile|createObjectURL|eval|exec)/gi,'A remote source appears near a code-writing or execution operation. Review the complete flow.'],
+['high','Meta refresh redirect',/<meta[^>]+http-equiv\s*=\s*["']?refresh/gi,'Automatic page redirect detected. Verify the destination and user intent.'],
+['high','Service worker registration',/navigator\.serviceWorker\.register\s*\(/gi,'Service worker registration can persist site behavior. Verify the script source.'],
+['medium','WebSocket connection',/new\s+WebSocket\s*\(/gi,'Persistent network connection detected. Verify the host and data exchanged.'],
+['medium','Cross-window messaging',/(?:window|parent|top)\.postMessage\s*\(/gi,'Cross-window messaging detected. Check origin validation.'],
+['medium','Dynamic import',/\bimport\s*\(/gi,'Dynamic module loading detected. Review the module path and trust boundary.'],
+['medium','Data URL content',/data:(?:text\/html|application\/javascript|image\/svg\+xml)/gi,'Active or HTML-like data URL detected. Review embedded content.'],
+['medium','External form action',/<form[^>]+action\s*=\s*["']https?:/gi,'Form submits to an external destination. Confirm this is expected.'],
+['medium','Credential query parameter',/[?&](?:token|key|secret|password|auth)=/gi,'URL contains a credential-like query parameter. Avoid sharing secrets in URLs.'],
+['medium','Prototype mutation',/(?:__proto__|prototype)\s*(?:\[|\.)[^=]{0,50}=/gi,'Prototype mutation pattern detected. Review for unsafe object handling.'],
+['medium','Deserialization API',/\b(?:unserialize|deserialize|yaml\.load)\s*\(/gi,'Deserialization API detected. Ensure untrusted input is handled safely.'],
+['low','Wildcard message origin',/postMessage\s*\([^;]{0,180},\s*["']\*["']/gi,'Message sent to any origin. Restrict target origins where possible.'],
+['low','External stylesheet',/<link[^>]+rel\s*=\s*["']?stylesheet[^>]+href\s*=\s*["']https?:/gi,'External stylesheet can affect page presentation and load remote resources.'],
+['low','Permission request API',/navigator\.permissions\.query|Notification\.requestPermission|navigator\.(?:geolocation|mediaDevices)/gi,'Browser permission-related API detected. Confirm the feature is necessary.'],
+['low','Potentially risky regex',/\/(?:\\.|\[[^\]]+\]|\([^)]*\))[*+][^\/]{0,30}[*+]/g,'Complex repeated regular-expression quantifiers may cause performance issues.']
 ];
 function scan(source,profile){const found=[];for(const [level,name,re,detail] of rules){re.lastIndex=0;let m,count=0;while((m=re.exec(source))&&count<12){found.push({level,name,detail,match:m[0].slice(0,180),index:m.index});count++;if(!re.global)break;}}if(profile==='strict'&&source.length>250000)found.push({level:'medium',name:'Large content',detail:'Strict profile: large content deserves manual review.',match:source.length+' characters',index:0});if(profile==='privacy'&&source.length>0){const privacy=/email|phone|address|student|grade|birth|date of birth/gi;let m,n=0;while((m=privacy.exec(source))&&n++<12)found.push({level:'low',name:'Privacy-related field name',detail:'A privacy-related field name appears. Ensure the template does not contain real personal data.',match:m[0],index:m.index});}
 const seen=new Set();return found.filter(x=>{const k=x.name+'|'+x.index;if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>(({high:0,medium:1,low:2}[a.level])-({high:0,medium:1,low:2}[b.level]))||a.index-b.index);}
