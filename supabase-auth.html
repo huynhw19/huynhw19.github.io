@@ -25,6 +25,7 @@
 <nav class="side-nav" aria-label="Supabase console sections">
 <button type="button" data-section="overview" aria-current="true">🏠 Overview</button><button type="button" data-section="power-tools">🚀 20 Power Tools</button><button type="button" data-section="health">💚 Project Health</button><button type="button" data-section="vault">🔐 Secrets Vault</button><button type="button" data-section="users">👤 Users</button>
 <button type="button" data-section="email">✉️ Email</button><button type="button" data-section="auth-hooks">🪝 Auth Hooks &amp; Settings</button>
+<button type="button" data-section="create-auth-client">🧩 Create Auth Client</button>
 <button type="button" data-section="oauth">🔐 OAuth</button>
 <button type="button" data-section="functions">⚡ Edge Functions</button>
 <button type="button" data-section="secrets">🗝️ Function Secrets</button>
@@ -402,6 +403,22 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 <div id="urls-list" class="url-list"><div class="empty">Connect the Management API to load Auth URL settings.</div></div>
 </section>
 
+<section class="panel section" id="section-create-auth-client">
+<h2>🧩 Create Auth Client</h2>
+<p class="muted">Generate a ready-to-use Supabase Auth client starter for a web app. This uses only the project URL and a publishable (or legacy anon) key. It never uses or displays a service-role key.</p>
+<div class="editor-grid">
+<div class="field"><label for="auth-client-url">Supabase project URL</label><input id="auth-client-url" type="url" readonly autocomplete="off"></div>
+<div class="field"><label for="auth-client-key">Publishable / anon key</label><div class="secret-line"><input id="auth-client-key" type="password" readonly autocomplete="off"><button type="button" id="auth-client-toggle-key">Show</button></div></div>
+<div class="field"><label for="auth-client-name">Client variable name</label><input id="auth-client-name" value="supabase" maxlength="40" spellcheck="false"></div>
+<div class="field"><label for="auth-client-storage">Session storage</label><select id="auth-client-storage"><option value="localStorage">Persistent browser session (localStorage)</option><option value="sessionStorage">Session-only storage (sessionStorage)</option></select></div>
+</div>
+<div class="toolbar"><button type="button" class="primary" id="auth-client-create">Create Auth Client</button><button type="button" id="auth-client-copy" disabled>Copy code</button></div>
+<div id="auth-client-status" class="status" role="status" aria-live="polite">Verify owner access to load the safe project connection details.</div>
+<label for="auth-client-output"><strong>Generated JavaScript</strong></label>
+<textarea id="auth-client-output" readonly spellcheck="false" placeholder="Your Auth client starter code will appear here." style="min-height:240px"></textarea>
+<p class="small muted">Security: publishable/anon keys are designed for client-side use only when your database tables and Storage buckets have correct Row Level Security policies. Never put service_role or secret keys in browser code. Review your RLS policies before using this client in production.</p>
+</section>
+
 <section class="panel section" id="section-connection">
 <h2>Connection &amp; security</h2>
 <div id="connection-details" class="empty">Checking Management API connection…</div>
@@ -509,6 +526,27 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     });
     if(!q)setSection("overview");
   });
+  function initAuthClientBuilder(){
+    const url=$( "auth-client-url" ),key=$( "auth-client-key" );
+    if(url)url.value=config.supabaseUrl||"";
+    if(key)key.value=config.supabaseAnonKey||"";
+  }
+  function createAuthClientSnippet(){
+    const url=$( "auth-client-url" ).value.trim();
+    const key=$( "auth-client-key" ).value.trim();
+    const rawName=$( "auth-client-name" ).value.trim()||"supabase";
+    const name=/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(rawName)?rawName:"supabase";
+    const storage=$( "auth-client-storage" ).value==="sessionStorage"?"sessionStorage":"localStorage";
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))throw new Error("The configured project URL is missing or invalid.");
+    if(!key||/^service[_-]?role/i.test(key)||/^sb_secret_/i.test(key))throw new Error("A publishable or legacy anon key is required. Secret keys are blocked.");
+    const code='import { createClient } from "@supabase/supabase-js";\\n\\nconst supabaseUrl = '+JSON.stringify(url)+';\\nconst supabaseKey = '+JSON.stringify(key)+';\\n\\nexport const '+name+' = createClient(supabaseUrl, supabaseKey, {\\n  auth: {\\n    persistSession: true,\\n    autoRefreshToken: true,\\n    detectSessionInUrl: true,\\n    storage: window.'+storage+'\\n  }\\n});';
+    $( "auth-client-output" ).value=code;
+    $( "auth-client-copy" ).disabled=false;
+    $( "auth-client-status" ).textContent="Auth client starter generated. Copy it into your app and install @supabase/supabase-js.";
+  }
+  $("auth-client-create").addEventListener("click",()=>{try{createAuthClientSnippet();}catch(e){$("auth-client-status").textContent=e.message;}});
+  $("auth-client-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("auth-client-output").value);$("auth-client-status").textContent="Generated client code copied.";}catch{$("auth-client-status").textContent="Clipboard access is unavailable in this browser.";}});
+  $("auth-client-toggle-key").addEventListener("click",()=>{const input=$("auth-client-key");input.type=input.type==="password"?"text":"password";$("auth-client-toggle-key").textContent=input.type==="password"?"Show":"Hide";});
   async function loadStatus(){
     const r=await call("status");connected=!!r.connected;
     $("connect-panel").hidden=connected;
@@ -1584,7 +1622,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
     root.textContent="Refresh finished: "+(results.length-failed)+" of "+results.length+" diagnostic groups updated"+(failed?"; "+failed+" need attention.":"." );
     button.disabled=false;
   });
-  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
+  (async()=>{try{if(!db)throw new Error("Supabase client is not configured.");const {data,error}=await db.auth.getUser();if(error)throw error;initAuthClientBuilder();if(data.user?.id!==OWNER){$("owner-state").textContent="Access denied";status("This page is restricted to the ConfigKit owner.","error");document.querySelector(".shell").hidden=true;return;}renderUrls();await loadStatus();}catch(e){$("owner-state").textContent="Not verified";status(e.message||"Could not verify owner access.","error");document.querySelector(".shell").hidden=true;}})();
 })();
 </script>
 </body>
