@@ -249,6 +249,8 @@ if (!response.ok || result.success !== true) {
         <div id="organization-account-summary" class="notice" hidden><strong>Organization workspace</strong><p>Your organization details are self-declared. ConfigKit provides a self-managed workspace; it does not verify legal status or grant paid enterprise entitlements.</p></div>
         <form id="profile-form">
           <div class="field"><label for="display-name">Display name</label><input id="display-name" name="displayName" maxlength="80" autocomplete="name"></div>
+          <div class="field"><label for="profile-date-of-birth">Date of birth <span class="muted">(optional)</span></label><input id="profile-date-of-birth" type="date" autocomplete="bday"><p class="muted">Private account information. ConfigKit does not show this on your public profile.</p></div>
+          <div class="field"><label for="profile-gender">Gender <span class="muted">(optional)</span></label><select id="profile-gender"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="self_described">I use another term</option></select><p class="muted">Optional and private. You can leave this blank or change it later.</p></div>
           <div class="field"><label for="about-you">Tell about you</label><textarea id="about-you" maxlength="1000" rows="4" placeholder="A little about who you are…" style="width:100%;padding:11px 12px;border:1px solid #cbd6d0;border-radius:9px;font:inherit"></textarea><p class="muted">Up to 1,000 characters. Shown on your ConfigKit community profile.</p></div>
           <div class="field"><label for="current-work">What are you working on?</label><textarea id="current-work" maxlength="1000" rows="4" placeholder="Projects, interests, or what you're building…" style="width:100%;padding:11px 12px;border:1px solid #cbd6d0;border-radius:9px;font:inherit"></textarea></div>
           <div class="field"><label for="website-url">Main website</label><input id="website-url" type="url" maxlength="2048" placeholder="https://yourwebsite.com"></div>
@@ -349,6 +351,7 @@ if (!response.ok || result.success !== true) {
             <button class="secondary" type="button" data-toggle-password="confirm-password" style="margin-top:8px">Show password</button>
           </div>
           <button id="change-password-button" type="submit">Update password</button>
+          <p class="muted">Forgot your password or master password? <a id="password-recovery-link" href="login.html?reset=1">Reset it using your verified email.</a></p>
         </form>
       </section>
       <section class="card" aria-labelledby="mfa-settings-title">
@@ -1683,6 +1686,12 @@ if (!response.ok || result.success !== true) {
       const institutionInput = document.getElementById('institution');
       const organizationNameInput = document.getElementById('organization-name');
       displayNameInput.value = metadata.display_name || metadata.full_name || metadata.name || metadata.preferred_username || '';
+      const profileDobInput = document.getElementById('profile-date-of-birth');
+      const profileGenderInput = document.getElementById('profile-gender');
+      profileDobInput.value = /^\\d{4}-\\d{2}-\\d{2}$/.test(metadata.date_of_birth || '') ? metadata.date_of_birth : '';
+      profileGenderInput.value = ['female','male','non_binary','self_described'].includes(metadata.gender) ? metadata.gender : '';
+      const recoveryLink = document.getElementById('password-recovery-link');
+      if (recoveryLink && user.email) recoveryLink.href = 'login.html?reset=1&email=' + encodeURIComponent(user.email);
       const profileFields = {
         bio:document.getElementById('about-you'),
         current_work:document.getElementById('current-work'),
@@ -1978,6 +1987,10 @@ if (!response.ok || result.success !== true) {
         const button = document.getElementById('save-profile');
         button.disabled = true;
         const updatedMetadata = {...user.user_metadata, display_name:displayNameInput.value.trim(), account_type:accountTypeInput.value};
+        const dobValue = profileDobInput.value;
+        if (dobValue && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dobValue) || dobValue > new Date().toISOString().slice(0,10))) { setStatus('Enter a valid date of birth that is not in the future.',true); button.disabled=false; return; }
+        if (dobValue) updatedMetadata.date_of_birth = dobValue; else delete updatedMetadata.date_of_birth;
+        if (profileGenderInput.value) updatedMetadata.gender = profileGenderInput.value; else delete updatedMetadata.gender;
         if (accountTypeInput.value === 'work') {
           updatedMetadata.workplace = workplaceInput.value.trim();
           delete updatedMetadata.institution;
