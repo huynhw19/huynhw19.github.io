@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11152d">
+  <title>Continue with ConfigKit — Canva Website</title>
+  <style>
+    :root{color-scheme:light;--ink:#17172d;--muted:#686981;--navy:#11152d;--purple:#6958d9;--line:#e9e6f1;--cream:#fbf9f4}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 80% 10%,#e9e4ff,transparent 38%),var(--cream);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+    main{width:min(100%,470px);padding:clamp(28px,6vw,48px);background:#fff;border:1px solid var(--line);border-radius:25px;box-shadow:0 22px 70px #211b4918;text-align:center}
+    .mark{width:54px;height:54px;margin:0 auto 18px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(140deg,#8e7bff,#5b49c8);color:white;font-size:1.7rem}
+    h1{font-size:clamp(1.8rem,5vw,2.35rem);line-height:1.1;letter-spacing:-.05em;margin:0 0 12px}
+    p{color:var(--muted);margin:0 0 22px}.button{width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(120deg,#6756d5,#8270ed);color:#fff;font:700 1rem inherit;cursor:pointer;padding:13px 18px}.button:disabled{opacity:.65;cursor:wait}
+    .note{font-size:.82rem;margin-top:16px}.status{min-height:24px;margin-top:14px;color:#9b3434;font-size:.9rem}
+    a{color:#5b49c8}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">✦</div>
+    <h1>Welcome back.</h1>
+    <p>Use your ConfigKit account to securely continue to Canva Website. No separate Canva Website password is needed.</p>
+    <button class="button" id="continue" type="button">Continue with ConfigKit →</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <p class="note">You'll be redirected to ConfigKit to approve the sign-in. Canva Website only requests your verified email and basic profile.</p>
+    <p class="note"><a href="./">Back to Canva Website</a></p>
+  </main>
+  <script>
+    (() => {
+      const CLIENT_ID = "81c5a35e-1230-47d9-8f28-d1f140ab3c04";
+      const REDIRECT_URI = "https://huynhw19.github.io/canva-website/auth/callback.html";
+      const AUTHORIZE_URL = "https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth/authorize";
+      const button = document.getElementById("continue");
+      const status = document.getElementById("status");
+      const random = (length) => {
+        const bytes = new Uint8Array(length);
+        crypto.getRandomValues(bytes);
+        return bytes;
+      };
+      const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        status.textContent = "Preparing a secure sign-in…";
+        try {
+          const verifier = base64url(random(32));
+          const state = base64url(random(24));
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+          const challenge = base64url(new Uint8Array(digest));
+          sessionStorage.setItem("canva_configkit_pkce_verifier", verifier);
+          sessionStorage.setItem("canva_configkit_oauth_state", state);
+          const url = new URL(AUTHORIZE_URL);
+          url.search = new URLSearchParams({
+            response_type: "code",
+            client_id: CLIENT_ID,
+            redirect_uri: REDIRECT_URI,
+            scope: "openid email profile",
+            state,
+            code_challenge: challenge,
+            code_challenge_method: "S256"
+          }).toString();
+          location.assign(url.toString());
+        } catch {
+          button.disabled = false;
+          status.textContent = "Secure sign-in could not start. Please try again.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
