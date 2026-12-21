@@ -5,7 +5,7 @@
  if(!panel)return;
  const $=id=>document.getElementById(id);
  const say=(message,error=false)=>{$('wi-status').textContent=message;$('wi-status').classList.toggle('error',error);};
- let client=null,user=null,lastReport=null,frame=null;
+ let client=null,user=null,lastReport=null,frame=null,activeDoc=null;
  const escapeUrl=value=>{const u=new URL(value,location.href);if(u.origin!==location.origin)throw new Error('For safety, inspect pages hosted on this ConfigKit website only.');if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error('Enter a valid same-site HTTP or HTTPS page.');u.search='';u.hash='';return u;};
  const addIssue=(issues,severity,code,message)=>issues.push({severity,code,message});
  function inspectDocument(doc,href){
@@ -31,15 +31,21 @@
   const brokenAnchors=links.filter(a=>{try{const u=new URL(a.href,href);return u.origin===location.origin&&u.pathname===location.pathname&&u.hash&&!doc.getElementById(decodeURIComponent(u.hash.slice(1)));}catch(_){return false;}});
   if(brokenAnchors.length)addIssue(issues,'warning','broken-anchor',brokenAnchors.length+' same-page anchor link(s) do not match an element ID.');
   if(!issues.length)addIssue(issues,'success','baseline-pass','No issues were found by the selected checks.');
-  const counts={elements:all.length,images:images.length,links:links.length,buttons:buttons.length,forms:forms.length,headings:headings.length,issues:issues.filter(x=>x.severity==='error').length,warnings:issues.filter(x=>x.severity==='warning').length};
-  return {url:href,title,description,checkedAt:new Date().toISOString(),counts,issues};
+  const resources=[...doc.defaultView.performance.getEntriesByType('resource')].slice(0,80).map(entry=>({name:entry.name.split('?')[0].split('/').pop()||entry.name,type:entry.initiatorType||'other',duration:Math.round(entry.duration)}));
+  const outline=[];const walk=(node,depth)=>{if(outline.length>=80||depth>4)return;[...node.children].slice(0,30).forEach(child=>{const tag=child.tagName.toLowerCase(),id=child.id?'#'+child.id:'',cls=typeof child.className==='string'&&child.className.trim()?'.'+child.className.trim().split(/\\s+/).slice(0,2).join('.'):'';outline.push({depth,label:tag+id+cls});walk(child,depth+1);});};walk(doc.body,0);
+  const counts={elements:all.length,images:images.length,links:links.length,buttons:buttons.length,forms:forms.length,headings:headings.length,resources:resources.length,issues:issues.filter(x=>x.severity==='error').length,warnings:issues.filter(x=>x.severity==='warning').length};
+  return {url:href,title,description,checkedAt:new Date().toISOString(),counts,issues,outline,resources};
  }
  function renderReport(report){
   lastReport=report;$('wi-report').hidden=false;
   const counts=report.counts;
   $('wi-metrics').replaceChildren();
-  [['Elements',counts.elements],['Images',counts.images],['Links',counts.links],['Forms',counts.forms],['Errors',counts.issues],['Warnings',counts.warnings]].forEach(([label,value])=>{const box=document.createElement('div');box.className='wi-metric';const strong=document.createElement('strong');strong.textContent=value;const span=document.createElement('span');span.textContent=label;box.append(strong,span);$('wi-metrics').append(box);});
+  [['Elements',counts.elements],['Images',counts.images],['Links',counts.links],['Forms',counts.forms],['Resources',counts.resources],['Errors',counts.issues],['Warnings',counts.warnings]].forEach(([label,value])=>{const box=document.createElement('div');box.className='wi-metric';const strong=document.createElement('strong');strong.textContent=value;const span=document.createElement('span');span.textContent=label;box.append(strong,span);$('wi-metrics').append(box);});
   $('wi-issues').replaceChildren();
+  $('wi-dom-outline').replaceChildren();
+  report.outline.forEach(node=>{const li=document.createElement('li');li.className='wi-dom-node';li.style.paddingLeft=(node.depth*14)+'px';li.textContent=node.label;$('wi-dom-outline').append(li);});
+  $('wi-resources').replaceChildren();
+  report.resources.forEach(resource=>{const li=document.createElement('li');li.textContent=resource.type+' · '+resource.name+' · '+resource.duration+' ms';$('wi-resources').append(li);});
   report.issues.forEach(issue=>{const li=document.createElement('li');li.className='wi-'+issue.severity;const b=document.createElement('strong');b.textContent=issue.severity.toUpperCase()+' · '+issue.code+' — ';li.append(b,document.createTextNode(issue.message));$('wi-issues').append(li);});
   $('wi-save').disabled=!client||!user;
  }
@@ -57,9 +63,9 @@
  }
  async function run(){
   $('wi-run').disabled=true;say('Loading page in isolated inspection mode…');
-  try{const url=escapeUrl($('wi-url').value||location.href);$('wi-url').value=url.href;const doc=await setFrame(url);const report=inspectDocument(doc,url.href);renderReport(report);say('Inspection complete. Page scripts were disabled in the inspection frame.');}
+  try{const url=escapeUrl($('wi-url').value||location.href);$('wi-url').value=url.href;const doc=await setFrame(url);activeDoc=doc;const report=inspectDocument(doc,url.href);renderReport(report);say('Inspection complete. Page scripts were disabled in the inspection frame.');}
   catch(error){say(error.message||'Inspection failed.',true);}
-  finally{$('wi-run').disabled=false;if(frame){frame.remove();frame=null;}}
+  finally{$('wi-run').disabled=false;}
  }
  async function loadHistory(){
   if(!client||!user)return;
@@ -70,6 +76,15 @@
   data.forEach(row=>{const li=document.createElement('li');const label=document.createElement('span');label.textContent=(row.page_title||row.page_url)+' · '+new Date(row.inspected_at).toLocaleString();const del=document.createElement('button');del.type='button';del.textContent='Delete';del.addEventListener('click',async()=>{del.disabled=true;const {error}=await client.from('configkit_website_inspections').delete().eq('id',row.id).eq('user_id',user.id);if(error){say('Could not delete this saved report.',true);del.disabled=false;return;}loadHistory();});li.append(label,del);$('wi-history').append(li);});
  }
  $('wi-run').addEventListener('click',run);
+ $('wi-query-run').addEventListener('click',()=>{
+  const selector=$('wi-selector').value.trim(),list=$('wi-query-results');list.replaceChildren();
+  if(!activeDoc){say('Run an inspection first.',true);return;}
+  if(!selector){say('Enter a CSS selector to search the Elements panel.',true);return;}
+  try{const matches=[...activeDoc.querySelectorAll(selector)].slice(0,100);if(!matches.length){const li=document.createElement('li');li.textContent='No elements matched that selector.';list.append(li);}
+   matches.forEach((el,index)=>{const li=document.createElement('li');li.textContent=(index+1)+'. <'+el.tagName.toLowerCase()+'>'+(el.id?' #'+el.id:'')+(typeof el.className==='string'&&el.className.trim()?' .'+el.className.trim().split(/\\s+/).join('.'):'')+' · '+el.children.length+' child element(s)';list.append(li);});
+   say(matches.length+' matching element(s) shown'+(matches.length===100?' (limit 100)':'')+'.');
+  }catch(error){say('Invalid CSS selector: '+error.message,true);}
+ });
  $('wi-url').value=location.origin+'/';
  $('wi-save').addEventListener('click',async()=>{
   if(!lastReport||!client||!user)return;
