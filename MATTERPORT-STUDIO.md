@@ -1,5 +1,10 @@
 # ConfigKit Matterport Studio
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> This guide is maintained with the project. Some details may change as pages, permissions, and connected services evolve.
+
+
 Matterport Studio is a public-facing tour viewer and a signed-in cloud project workspace.
 
 ## Guest access
@@ -39,3 +44,33 @@ All six tables have RLS enabled. Guests receive only the public-project SELECT p
 - Matterport Discover pages are supported as direct links, not as a searchable Discover catalogue or an authenticated Discover API integration.
 - Matterport Cloud sign-in, Matterport API/OAuth, automatic model discovery, and email invitations are not implemented.
 - Saved browser shortcuts are device-local; cloud project records are synced via Supabase.
+
+
+---
+
+## 🌟 Explore with confidence
+
+Use this guide to understand the topic, plan your next step, and find the right place to verify the result. Read prerequisite notes before changing settings. If you are following an example, adapt it to the current project rather than copying values that belong to another environment.
+
+### A simple success checklist
+
+- [ ] I have identified the correct page, repository file, or service.
+- [ ] I checked whether the feature already exists.
+- [ ] I understand which account or permission level is required.
+- [ ] I have avoided including secrets or unnecessary personal information.
+- [ ] I tested the relevant workflow with safe sample data.
+- [ ] I can explain what is complete and what remains unverified.
+
+### 🔐 Keep accounts and information safe
+
+Do not place passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes in public files. Prefer least-privilege access, server-side authorization, and clear user consent. Review logs and screenshots before sharing them, and remove personal details that are not needed to explain the issue.
+
+### 🧭 Troubleshooting without guesswork
+
+Check the exact URL, account, and environment first. Confirm that the latest change is deployed, then inspect the full error message and identify the component that produced it. Test one change at a time. If the issue remains, report the steps to reproduce it and include only redacted diagnostic details.
+
+### 📝 Documentation care
+
+Keep this guide aligned with the current implementation. Use accessible headings, descriptive links, plain language, and complete examples. Clearly label optional settings and known limitations, and remove outdated steps when a workflow changes.
+
+**Thanks for helping keep ConfigKit useful, friendly, and trustworthy.** 💛
