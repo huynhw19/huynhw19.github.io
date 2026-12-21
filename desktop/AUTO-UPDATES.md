@@ -1,5 +1,10 @@
 # ConfigKit Desktop Auto-Updates
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Use this reference alongside the current source and deployed experience. Confirm time-sensitive details before relying on them.
+
+
 ConfigKit Desktop uses `electron-updater` with GitHub Releases as its update provider.
 
 ## Supported desktop targets
@@ -40,3 +45,32 @@ The GitHub repository must be public for this configuration, or private-reposito
 ## Release safety
 
 Do not publish a release tag until all platform builds and metadata checks pass. A successful build is not a substitute for installation and upgrade testing on real devices. Test user-data preservation before broad rollout.
+
+
+---
+
+## 🌟 A friendly guide to using this reference
+
+Start with the section that matches your goal and check the prerequisites before making changes. If the current interface or source differs from an example, pause and confirm the latest implementation. Examples explain a pattern; environment-specific values should always be verified.
+
+### Recommended workflow
+
+1. Confirm the correct page, file, account, and environment.
+2. Check whether the feature or fix already exists before creating a duplicate.
+3. Keep changes focused and preserve existing safeguards.
+4. Test with safe sample data and verify the relevant success and failure paths.
+5. Record what changed, what was tested, and what remains unverified.
+
+### 🔐 Privacy and security
+
+Never publish passwords, private keys, service-role keys, OAuth secrets, access tokens, or recovery codes. Use least-privilege permissions and trusted server-side checks for sensitive actions. Redact personal information from logs, screenshots, and public reports. Treat external content and unknown files as untrusted until reviewed.
+
+### 🧭 Troubleshooting
+
+Confirm the exact URL and account, check whether the latest version is deployed, and read the complete error message. Identify whether the issue belongs to the browser, application, database, or an external service. Reproduce it with safe test data and change one thing at a time.
+
+### 📝 Keep this guide current
+
+Update links, examples, and limitations when the implementation changes. Use plain language, accessible headings, and descriptive links. Clearly distinguish completed work from planned work and unverified deployment or testing.
+
+**Thanks for helping keep ConfigKit clear, friendly, and dependable.** 💛
