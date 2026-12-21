@@ -15,7 +15,7 @@ If **Create group** shows `function gen_random_bytes(integer) does not exist`, o
 
 1. Open the deployed site and sign in at `login.html`.
 2. Open `groups.html` and refresh the page.
-3. Note the exact status or error shown on the page. If it says groups are not configured, check `auth-config.js` and complete `GROUPS-SETUP.md` first.
+3. Note the exact status or error shown on the page. If it says groups are not configured, confirm `auth-config.js` points to the intended Supabase project and check that the required groups schema and RPC functions exist in that project.
 
 ## 2. Repair groups missing their creator membership
 
@@ -27,7 +27,7 @@ The repair inserts membership rows for existing group creators that are missing 
 
 ## 3. If creating or joining still fails
 
-- **Check the setup:** Confirm the schema and functions in [`GROUPS-SETUP.md`](GROUPS-SETUP.md) were run in the correct Supabase project. The required RPCs are `create_configkit_group` and `join_configkit_group`.
+- **Check the database objects:** Confirm the groups schema and the `create_configkit_group` and `join_configkit_group` RPCs exist in the correct Supabase project. Review the relevant SQL migrations before applying any database change.
 - **Check browser configuration:** In `auth-config.js`, verify `supabaseUrl` and `supabaseAnonKey` point to that same project. The anon/publishable key is intended for browser use; never put a service-role key in the site.
 - **Check sign-in:** Sign out and back in, then retry. Groups actions require an authenticated Supabase session.
 - **Check the database error:** In Supabase SQL Editor, verify both tables exist (`configkit_groups` and `configkit_group_members`) and that RLS is enabled. Reapply the relevant setup only after reviewing the SQL and any existing policies; policy creation statements may need adjustment if they already exist.
