@@ -1,5 +1,10 @@
 # Scratch Project Studio
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Check the latest source and deployed website for current behaviour, availability, and account requirements.
+
+
 Live workspace: https://huynhw19.github.io/scratch-studio.html  
 Compatible player: https://huynhw19.github.io/scratch-project.html
 
@@ -61,3 +66,32 @@ Migration `scratch_studio_public_showcase_storage` adds the public-copy path and
 ## Operational checks
 
 After changes, validate page JavaScript, ensure both deep-link modes work, verify the existing private Drive path and upload/download flow, test publish/unpublish against the separate bucket, review RLS policies and check the GitHub Pages deployment workflow.
+
+
+---
+
+## 🌟 A friendly way to use this guide
+
+Start with the overview and choose the section that matches your task. Read prerequisites before making changes, and check the current implementation when examples may have become outdated. If a feature depends on a role, account, device, or connected service, confirm that requirement first.
+
+### Recommended workflow
+
+1. Identify the goal and the relevant page or feature.
+2. Check the current project for an existing implementation.
+3. Keep changes focused and preserve existing safety and privacy controls.
+4. Test with safe sample data on the relevant device or browser.
+5. Record the result, including limitations and anything still awaiting verification.
+
+### 🔐 Safety and privacy
+
+Never put passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes in public source files. Use trusted authorization checks for account data. Avoid unnecessary personal information and redact private details from logs, screenshots, and issue reports. Review user-provided files and external content before using them.
+
+### 🧭 Troubleshooting
+
+Confirm the correct URL, account, device, and deployment. Read the complete error message and determine whether it comes from the browser, application, database, or external provider. Reproduce it with safe sample data and avoid repeating actions that may already have succeeded.
+
+### 📝 Documentation quality
+
+Keep the steps, links, examples, and known limitations aligned with the current feature. Use accessible headings, descriptive links, and plain language. Clearly label plans and assumptions so readers can distinguish them from verified behaviour.
+
+**Thanks for helping make ConfigKit easier for everyone to explore.** 💛
