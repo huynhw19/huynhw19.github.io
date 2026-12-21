@@ -13,6 +13,7 @@
     .editor-card{padding:1.2rem;margin:1rem 0}.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}.toolbar .spacer{flex:1}.toolbar label{font-weight:600;font-size:.9rem}
     .editor{display:flex;border-radius:.8rem;overflow:hidden;background:var(--code);border:1px solid var(--code);height:min(60vh,520px)}.gutter{margin:0;padding:.9rem .6rem .9rem .9rem;min-width:3.2rem;text-align:right;color:var(--code-muted);background:#0b1411;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;user-select:none;white-space:pre}textarea{flex:1;margin:0;border:0;resize:none;padding:.9rem;background:var(--code);color:var(--code-ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;caret-color:#7fe0b0}textarea::placeholder{color:var(--code-muted)}
     .wi-toolbar{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin:.8rem 0}.wi-toolbar label{font-weight:650}.wi-toolbar input{flex:1;min-width:min(100%,280px);font:inherit;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.7rem}.wi-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin:.8rem 0}.wi-metric{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#f8faf8;display:grid}.wi-metric strong{font-size:1.45rem}.wi-metric span{font-size:.85rem;color:var(--muted)}.wi-issues,.wi-history ul{padding-left:1.2rem}.wi-issues li{padding:.55rem .7rem;margin:.35rem 0;border-radius:.6rem;background:#f5f7f5}.wi-issues .wi-error{background:#fff0ef;color:#922f2f}.wi-issues .wi-warning{background:#fff6df;color:#805400}.wi-issues .wi-success{background:var(--mint);color:var(--green-dark)}.wi-history{border-top:1px solid var(--line);margin-top:1rem;padding-top:.7rem}.wi-history li{display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap}.wi-history button{font-size:.85rem;padding:.3rem .55rem}
+    .connect-panel{border:1px solid var(--line);border-radius:.8rem;padding:1rem;margin:.9rem 0;background:#fbfcfb}.connect-panel h3{margin:.1rem 0}.connect-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}.connect-identities{display:grid;gap:.45rem;margin:.8rem 0}.connect-identity-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:white}.connect-identity-row strong,.connect-identity-row small{display:block}.connect-identity-row small{color:var(--muted)}.connect-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.65rem;margin-top:.7rem}.connect-card{border:1px solid var(--line);border-radius:.7rem;padding:.8rem;background:white}.connect-card p{font-size:.9rem;color:var(--muted);margin:.35rem 0 .6rem}.connect-card a{font-weight:650;color:var(--green)}
     .cs-toolbar,.cs-cloud{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}.cs-toolbar input:not([type=file]),.cs-cloud select{font:inherit;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.7rem;min-width:130px}.cs-toolbar label,.cs-cloud label{font-weight:650}.cs-cloud{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#f8faf8}.cs-editor{display:flex;height:min(58vh,520px);min-height:260px;border:1px solid #25372f;border-radius:.8rem;overflow:hidden;background:var(--code)}.cs-editor pre{margin:0;padding:.9rem .55rem;text-align:right;min-width:3.2rem;overflow:hidden;white-space:pre;color:var(--code-muted);background:#0b1411;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none}.cs-editor textarea{display:block;flex:1;min-width:0;width:100%;height:100%;margin:0;padding:.9rem;resize:none;border:0;border-radius:0;background:var(--code);color:var(--code-ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre-wrap;overflow:auto}.cs-editor textarea:focus{outline:2px solid #9fd1b9;outline-offset:-2px}.cs-feature-details{margin-top:1rem;border-top:1px solid var(--line);padding-top:.7rem}.cs-feature-details summary{cursor:pointer;font-weight:700}.cs-feature-list{columns:2;column-gap:2rem}.cs-feature-list li{break-inside:avoid;padding:.15rem 0;font-size:.9rem}@media(max-width:650px){.cs-feature-list{columns:1}.cs-editor pre{min-width:2.2rem}.cs-toolbar button{font-size:.88rem}}
     .meta{display:flex;flex-wrap:wrap;gap:1rem;font-size:.85rem;color:var(--muted);margin-top:.5rem}
     .results{margin-top:1rem}.results ul{list-style:none;padding:0;margin:.5rem 0}.results li{padding:.55rem .8rem;border-radius:.6rem;margin:.35rem 0;font-size:.95rem}.results li.ok{background:var(--mint);color:var(--green-dark)}.results li.warn{background:var(--gold);color:var(--amber)}.results li.error{background:var(--rose);color:var(--red)}
@@ -44,6 +45,32 @@
         <span id="account-type-badge" class="badge" hidden></span>
         <p id="account-label" class="muted"></p>
         <p class="muted">Write and edit raw profile XML, check it for mistakes, tidy it up, and download it as a <code>.mobileconfig</code> file. Everything stays in your browser.</p>
+      </section>
+
+      <section id="connect-hub" class="editor-card" aria-labelledby="connect-title">
+        <h2 id="connect-title">Connect</h2>
+        <p class="muted">Link supported OAuth identities to your ConfigKit account and open compatible plugins and integrations. Connections are optional.</p>
+        <div class="connect-panel">
+          <h3>OAuth account connections</h3>
+          <p class="muted">Link another identity to your existing account. This is account linking, not a new sign-in or account creation.</p>
+          <div class="connect-actions"><button id="connect-linkedin" type="button" class="primary">Connect LinkedIn</button><button id="connect-refresh" type="button">Refresh connections</button></div>
+          <div id="connect-identities" class="connect-identities" aria-live="polite"><p class="muted">Loading linked identities…</p></div>
+          <p class="muted"><small>LinkedIn linking uses Supabase OAuth identity linking. It works only when LinkedIn OIDC is enabled and configured in this Supabase project. Never enter an OAuth client secret on this page. Keep at least one working sign-in method before disconnecting an identity.</small></p>
+        </div>
+        <div class="connect-panel">
+          <h3>Plugins and integrations</h3>
+          <p class="muted">Open the setup page for each supported connector. A listing does not mean it is already authorized.</p>
+          <div class="connect-grid">
+            <article class="connect-card"><strong>Slack</strong><p>Workspace OAuth, channel selection and messaging. Requires the Slack app and server-side secrets.</p><a href="slack.html">Configure Slack →</a></article>
+            <article class="connect-card"><strong>ConfigKit AI Connector</strong><p>Manage personal connector access tokens for compatible AI clients.</p><a href="configkit-ai-connector.html">Manage connector →</a></article>
+            <article class="connect-card"><strong>OAuth Apps</strong><p>Register apps that want to use ConfigKit as their identity provider.</p><a href="oauth-apps.html">Manage OAuth apps →</a></article>
+            <article class="connect-card"><strong>Connected Apps</strong><p>Review and revoke third-party apps that have access to your ConfigKit account.</p><a href="connected-apps.html">Review app access →</a></article>
+            <article class="connect-card"><strong>Integrations directory</strong><p>Browse the available services and external tools.</p><a href="integrations.html">Open integrations →</a></article>
+            <article class="connect-card"><strong>GitHub</strong><p>Open the ConfigKit source repository. Repository authorization is managed by GitHub.</p><a href="https://github.com/Huynhw19/Huynhw19.github.io" target="_blank" rel="noopener noreferrer">Open ConfigKit repository ↗</a></article>
+            <article class="connect-card"><strong>Canva</strong><p>Open Canva to work on designs. This link does not grant ConfigKit access to your Canva account.</p><a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer">Open Canva ↗</a></article>
+          </div>
+        </div>
+        <div id="connect-status" class="status" role="status" aria-live="polite">Waiting for account details…</div>
       </section>
 
       <section id="website-inspection" class="editor-card" aria-labelledby="website-inspection-title">
@@ -516,7 +543,7 @@
       refresh();
     })();
   </script>
-  <script src="website-inspection.js?v=20261221-1"></script>\n  <script src="coding-studio.js?v=20261221-1"></script>
+  <script src="website-inspection.js?v=20261221-1"></script>\n  <script src="coding-studio.js?v=20261221-1"></script>\n  <script src="connect-hub.js?v=20261221-1"></script>
   <script src="developer-studio.js"></script>
   <script src="saved-profiles.js"></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
