@@ -86,7 +86,7 @@
         status.classList.toggle('error', error);
       };
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) {
-        setStatus('Discussion is not configured. The site owner must set up Supabase and apply the SQL in BUILDER-DISCUSSION-SETUP.md.', true);
+        setStatus('Discussion is not configured. The site owner must verify that the required Supabase tables and row-level security policies are configured.', true);
         return;
       }
 
@@ -182,7 +182,7 @@
         if (!canPostJobs) return;
         jobs.replaceChildren();
         const {data:listings,error:jobsError}=await client.from('enterprise_jobs').select('id,user_id,company_name,title,location,employment_type,description,application_url,created_at').order('created_at',{ascending:false}).limit(50);
-        if(jobsError){const message=document.getElementById('job-status');message.textContent='Could not load jobs. Confirm the enterprise_jobs table and row-level security policies are configured using ENTERPRISE-JOBS-SETUP.md.';message.classList.add('error');message.hidden=false;return;}
+        if(jobsError){const message=document.getElementById('job-status');message.textContent='Could not load jobs. Confirm the enterprise_jobs table and its row-level security policies are configured in the intended Supabase project.';message.classList.add('error');message.hidden=false;return;}
         if(!listings?.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='No job listings yet.';jobs.append(empty);return;}
         for(const listing of listings){const card=document.createElement('article');card.className='job-card';const heading=document.createElement('h3');heading.textContent=listing.title;const company=document.createElement('p');company.className='meta';company.textContent=[listing.company_name,listing.location,listing.employment_type].filter(Boolean).join(' · ');const description=document.createElement('p');description.className='job-description';description.textContent=listing.description;const posted=document.createElement('p');posted.className='meta';posted.textContent=`Posted ${escapeDate(listing.created_at)}`;card.append(heading,company,description,posted);
           if(listing.application_url){const apply=document.createElement('a');apply.href=listing.application_url;apply.target='_blank';apply.rel='noopener noreferrer';apply.textContent='View application details';card.append(apply);}
@@ -239,8 +239,8 @@
           const xml=text.slice(text.indexOf('<'));
           const {error:uploadError}=await client.storage.from(SHARE_BUCKET).upload(path,new Blob([xml],{type:mime}),{contentType:mime,upsert:false});
           if(uploadError){
-            if(/bucket not found/i.test(uploadError.message||''))throw new Error('Profile sharing isn’t switched on yet: the site owner needs to create the “mobileconfig-shares” storage bucket (see BUILDER-DISCUSSION-SETUP.md).');
-            if(/row-level security|policy|unauthorized/i.test(uploadError.message||''))throw new Error('Uploads aren’t allowed yet: the site owner needs to add the storage upload policy (see BUILDER-DISCUSSION-SETUP.md).');
+            if(/bucket not found/i.test(uploadError.message||''))throw new Error('Profile sharing isn’t switched on yet: the site owner needs to create the “mobileconfig-shares” storage bucket (check the Supabase Storage configuration).');
+            if(/row-level security|policy|unauthorized/i.test(uploadError.message||''))throw new Error('Uploads aren’t allowed yet: the site owner needs to add the storage upload policy .');
             throw uploadError;
           }
           const {error:insertError}=await client.from('mobileconfig_posts').insert({user_id:user.id,title,description,filename:safeName,storage_path:path,mime_type:mime,file_size:new Blob([xml]).size});
