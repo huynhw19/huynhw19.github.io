@@ -262,7 +262,7 @@ const result=expr();if(pos!==tokens.length||!Number.isFinite(result))throw new E
 }catch(error){terminalWrite('Calculator: '+error.message,'terminal-error')}return}
 if(shell==='json'){
 const m=arg.match(/^(pretty|minify|validate)\s+([\s\S]+)$/i);if(!m){terminalWrite('Usage: ck json <pretty|minify|validate> "<JSON>"','terminal-error');return}
-try{const value=JSON.parse(unquote(m[2]));const formatted=m[1].toLowerCase()==='minify'?JSON.stringify(value):JSON.stringify(value,null,2);terminalWrite(m[1].toLowerCase()==='validate'?'Valid JSON.':formatted);if(m[1].toLowerCase()!=='validate'){$('result').textContent=formatted;$('result-meta').textContent='Terminal JSON output'} }catch(error){terminalWrite('JSON error: '+error.message,'terminal-error')}return}
+try{const value=JSON.parse(unquote(m[2]));const formatted=m[1].toLowerCase()==='minify'?JSON.stringify(value):JSON.stringify(value,null,2);terminalWrite(m[1].toLowerCase()==='validate'?'Valid JSON.':formatted);if(m[1].toLowerCase()!=='validate'){$('result').textContent=formatted} }catch(error){terminalWrite('JSON error: '+error.message,'terminal-error')}return}
 if(shell==='text'){
 const m=arg.match(/^(upper|lower|count|reverse)\s+([\s\S]*)$/i);if(!m){terminalWrite('Usage: ck text <upper|lower|count|reverse> "<text>"','terminal-error');return}
 const value=unquote(m[2]),op=m[1].toLowerCase();const out=op==='upper'?value.toLocaleUpperCase():op==='lower'?value.toLocaleLowerCase():op==='reverse'?Array.from(value).reverse().join(''):'Characters: '+Array.from(value).length+' | Words: '+(value.trim()?value.trim().split(/\s+/).length:0)+' | Lines: '+(value?value.split(/\r\n|\n|\r/).length:0);terminalWrite(out);return}
