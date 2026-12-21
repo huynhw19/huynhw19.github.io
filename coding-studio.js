@@ -3,7 +3,7 @@
  'use strict';
  const root=document.getElementById('coding-studio');if(!root)return;
  const $=id=>document.getElementById(id);
- const editor=$('cs-code'),status=$('cs-status'),preview=$('cs-preview');
+ const editor=$('cs-code'),status=$('cs-status'),preview=$('cs-preview-frame');
  const KEY='configkit-coding-studio-v1';
  const templates={
   html:'<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My project</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>Hello, ConfigKit!</h1>\n    <p>Start building something.</p>\n  </main>\n  <script src="script.js"><\\/script>\n</body>\n</html>',
@@ -34,7 +34,7 @@
  function runPreview(){
   if(lang()!=='html'){say('Switch to HTML to preview a page, or use the Preview HTML button with HTML source.',true);return;}
   const source=editor.value;
-  preview.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\';"><div>'+source+'</div>';
+  preview.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\';"><body>'+source+'</body>';
   $('cs-preview-wrap').hidden=false;say('Preview refreshed in a sandboxed frame. Scripts cannot access ConfigKit or your account.');
  }
  function checkCode(){
@@ -99,7 +99,7 @@
  $('cs-goto').addEventListener('click',()=>{const line=Number(prompt('Go to line number:','1'));if(!Number.isInteger(line)||line<1)return;const lines=editor.value.split('\n');const offset=lines.slice(0,Math.min(line-1,lines.length)).reduce((n,s)=>n+s.length+1,0);editor.focus();editor.setSelectionRange(offset,offset);});
  $('cs-find').addEventListener('click',()=>{const term=prompt('Find text:');if(!term)return;const index=editor.value.indexOf(term,editor.selectionEnd);const found=index>=0?index:editor.value.indexOf(term);if(found<0){say('Text not found.');return;}editor.focus();editor.setSelectionRange(found,found+term.length);});
  $('cs-replace').addEventListener('click',()=>{const from=prompt('Find:');if(from===null||!from)return;const to=prompt('Replace with:');if(to===null)return;const count=editor.value.split(from).length-1;setCode(editor.value.split(from).join(to));say(count+' replacement(s) made.');});
- $('cs-check').addEventListener('click',checkCode);$('cs-preview').addEventListener('click',runPreview);
+ $('cs-check').addEventListener('click',checkCode);$('cs-run-preview').addEventListener('click',runPreview);
  $('cs-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(editor.value);say('Code copied.');}catch(_){say('Clipboard access unavailable. Select the code and copy it.');}});
  $('cs-download').addEventListener('click',()=>download(currentFile(),editor.value));
  $('cs-upload').addEventListener('change',async()=>{const file=$('cs-upload').files[0];$('cs-upload').value='';if(!file)return;if(file.size>200000) {say('Files must be 200 KB or smaller.',true);return;}setCode(await file.text());projectName=safeName(file.name.replace(/\.[^.]+$/,''));$('cs-project-name').value=projectName;say('Imported '+file.name+'.');});
