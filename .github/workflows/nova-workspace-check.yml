@@ -32,7 +32,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const html = await fs.readFile('nova.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
           if (scripts.length !== 1) throw new Error('Expected one Nova application script.');
           for (const source of scripts) new Function(source);
@@ -46,7 +46,7 @@ jobs:
           for (const marker of required) {
             if (!html.includes(marker)) throw new Error('Missing Nova feature marker: ' + marker);
           }
-          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
           if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
           if (/service_role|SUPABASE_SERVICE_ROLE_KEY/i.test(html)) throw new Error('Server secret found in public Nova page.');
