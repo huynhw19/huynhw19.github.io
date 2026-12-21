@@ -1,5 +1,10 @@
 # ConfigKit File Creator
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Check the current project source and deployed version when following time-sensitive instructions.
+
+
 The homepage links to `file-creator.html`. Guest tools run locally in the browser; signing in unlocks private account storage.
 
 ## Guest mode — 20 features
@@ -65,3 +70,32 @@ The creator uses the existing public Supabase URL and publishable key from `auth
 - Imported files are inspected locally. They are uploaded only after the user explicitly chooses the account save action.
 - A profile may contain a Wi-Fi password. Saving it uploads the complete profile file to the user's private bucket; the database stores metadata, notes, checksum and a local safety summary, not the raw XML in a table.
 - Automated validation checks XML/plist structure and selected input constraints. It is not a security certification and does not prove that a profile is safe or compatible with every device.
+
+
+---
+
+## 🌟 Use this guide with confidence
+
+Choose the section that matches your goal, review prerequisites, and confirm the current feature state before changing anything. If a workflow depends on a signed-in account, permissions, or an external provider, check those requirements first. Keep examples aligned with the environment you are actually using.
+
+### A dependable workflow
+
+1. Identify the page, feature, account, and environment involved.
+2. Review existing functionality before creating a duplicate.
+3. Make one focused change at a time and preserve established safeguards.
+4. Test with safe sample data and verify the expected and error paths.
+5. Record what changed and what remains pending or unverified.
+
+### 🔐 Protect information
+
+Do not commit passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes. Use least-privilege permissions and trusted server/database authorization. Avoid unnecessary personal data and redact private details from screenshots, logs, and public reports. Treat imported files and external content as untrusted.
+
+### 🧭 Troubleshooting
+
+Confirm the URL, account, and deployment. Read the complete error and identify whether it comes from the browser, application, database, or external service. Reproduce it with safe test data, and avoid repeated submissions if an earlier attempt may already have changed data.
+
+### 📝 Keep it current
+
+Update steps, links, examples, and limitations whenever the feature changes. Prefer plain language, accessible headings, and descriptive links. Clearly distinguish tested capabilities from plans and assumptions.
+
+**Clear documentation makes ConfigKit easier and safer to use.** 💛
