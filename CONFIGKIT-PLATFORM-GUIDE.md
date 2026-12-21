@@ -108,7 +108,7 @@ See [Universal Search implementation notes](docs/UNIVERSAL-SEARCH.md) for catego
 - [README](README.md)
 - [Universal Search documentation](docs/UNIVERSAL-SEARCH.md)
 - [OAuth provider setup](OAUTH-PROVIDER.md)
-- [Authentication setup](AUTH-SETUP.md)
+- [Authentication and OAuth provider notes](OAUTH-PROVIDER.md)
 - [Collaboration setup](COLLABORATION.md)
 
 
