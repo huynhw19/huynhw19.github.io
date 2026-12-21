@@ -14,7 +14,7 @@
 
 </div>
 
-**Current desktop package version: `1.0.4`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
+**Current desktop package version: `1.0.5`** · Check the [Downloads page](https://huynhw19.github.io/downloads.html) for published installer availability.
 
 Build and review Apple configuration profiles, organise your work, explore learning tools and share knowledge — all from a browser.
 
@@ -84,8 +84,14 @@ The project is designed to work as a static website with browser-side JavaScript
 
 ## 📥 Download ConfigKit
 
-Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.4`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
+Get the right package from the [ConfigKit Downloads page](https://huynhw19.github.io/downloads.html). The desktop package configuration is version `1.0.5`; the page distinguishes that project version from the latest published installer release. Windows, macOS, Linux and Android packages are downloadable only when their release assets have been published; iPhone and iPad users can download the supplied removable Web Clip profile. Check the release status before assuming a package is available. See [platform installation instructions](PLATFORM-INSTALL.md).
 
+
+## 🚀 ConfigKit Release Planner
+
+The signed-in **[ConfigKit Release Planner](https://huynhw19.github.io/release-planner.html)** helps members organise software releases from draft to launch. It includes version and channel tracking, release notes, target dates, environment selection, QA checklists, milestones, blocker and rollback notes, progress indicators, search and filters, release templates, activity history, JSON backup/import and CSV export.
+
+Release plans and activity records are stored in Supabase tables `configkit_release_plans` and `configkit_release_events`. Row Level Security is enabled and policies restrict records to their owning signed-in account. Guests cannot directly read or write these tables. This workspace does not require a separate paid service or user-supplied API key.
 
 ## ✦ ConfigKit Offline Studio — free local-first workspace
 
@@ -108,6 +114,7 @@ The ten areas are Offline Super Dashboard, Creative Studio Pro, Video Studio, Sp
 | [Web Clip Builder](https://huynhw19.github.io/webclip-builder.html) | Create a Home Screen web shortcut profile. |
 | [ConfigKit Drive](https://huynhw19.github.io/drive.html) | Store and organise private files and folders, with secure one-hour share links for files and folder contents. |
 | [Daily Planner](https://huynhw19.github.io/planner.html) | Plan tasks, events and reminders; the current workspace expansion adds goals, habits, daily notes, focus sessions, templates, weekly summaries and exports (deployment pending verification). |
+| [Release Planner](https://huynhw19.github.io/release-planner.html) | Signed-in release planning with versions, channels, QA checklists, milestones, blockers, rollback notes, activity history and JSON/CSV exports. |
 | [Notes & Ideas](https://huynhw19.github.io/notes.html) | Keep personal notes and ideas. |
 | [Document Vault](https://huynhw19.github.io/document-vault.html) | Organise private documents and share files or folder contents with expiring links. |
 | [Habit Tracker](https://huynhw19.github.io/habits.html) | Record habits and review consistency. |
