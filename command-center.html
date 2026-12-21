@@ -285,13 +285,14 @@ if(shell==='hash'){
 const m=arg.match(/^sha256\s+([\s\S]+)$/i);if(!m){terminalWrite('Usage: ck hash sha256 "<text>"','terminal-error');return}
 try{const bytes=new TextEncoder().encode(unquote(m[1]));const digest=await crypto.subtle.digest('SHA-256',bytes);terminalWrite(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''))}catch(error){terminalWrite('Hash unavailable: '+error.message,'terminal-error')}return}
 if(shell==='site'){
-const m=arg.match(/^(\\S+)\\s+([\\s\\S]+)$/);
-if(!m){terminalWrite('Usage: ck site <tool> https://example.com\\nType ck help to see all 50 website tools.','terminal-error');return}
-const operation=m[1].toLowerCase();
+const split=arg.indexOf(' ');
+if(split<1){terminalWrite('Usage: ck site <tool> https://example.com\\nType ck help to see all 50 website tools.','terminal-error');return}
+const operation=arg.slice(0,split).toLowerCase();
 const allowed=new Set('status fetch headers title description keywords canonical language charset robots sitemap favicon manifest og twitter headings h1 h2 links external-links internal-links images image-alt scripts styles forms form-fields word-count text html-size content-type last-modified cache compression security csp hsts frame-policy referrer-policy permissions-policy redirects final-url response-time json json-keys rss feed robots-rules sitemap-urls contact-links'.split(' '));
 if(!allowed.has(operation)){terminalWrite('Unknown website tool: '+operation+'. Type ck help to list the 50 supported tools.','terminal-error');return}
-let target=unquote(m[2]);
-if(!/^https?:\\/\\//i.test(target)){if(/^[a-z0-9.-]+\\.[a-z]{2,}([\\/:?#].*)?$/i.test(target))target='https://'+target;else{terminalWrite('Enter a public website URL, for example https://example.com.','terminal-error');return}}
+let target=unquote(arg.slice(split+1));
+if(!target.startsWith('https://')&&!target.startsWith('http://'))target='https://'+target;
+try{const parsed=new URL(target);if(!parsed.hostname||!parsed.hostname.includes('.'))throw new Error('Enter a public website domain.');target=parsed.href}catch(error){terminalWrite('Invalid website URL: '+(error.message||'Check the URL.'),'terminal-error');return}
 try{
 if(!db||!user){terminalWrite('Please sign in to ConfigKit before using Supabase website tools.','terminal-error');return}
 terminalWrite('Connecting to Supabase Web Tools…','terminal-dim');
