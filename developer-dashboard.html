@@ -13,6 +13,7 @@
     .editor-card{padding:1.2rem;margin:1rem 0}.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}.toolbar .spacer{flex:1}.toolbar label{font-weight:600;font-size:.9rem}
     .editor{display:flex;border-radius:.8rem;overflow:hidden;background:var(--code);border:1px solid var(--code);height:min(60vh,520px)}.gutter{margin:0;padding:.9rem .6rem .9rem .9rem;min-width:3.2rem;text-align:right;color:var(--code-muted);background:#0b1411;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;user-select:none;white-space:pre}textarea{flex:1;margin:0;border:0;resize:none;padding:.9rem;background:var(--code);color:var(--code-ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;caret-color:#7fe0b0}textarea::placeholder{color:var(--code-muted)}
     .wi-toolbar{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin:.8rem 0}.wi-toolbar label{font-weight:650}.wi-toolbar input{flex:1;min-width:min(100%,280px);font:inherit;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.7rem}.wi-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin:.8rem 0}.wi-metric{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#f8faf8;display:grid}.wi-metric strong{font-size:1.45rem}.wi-metric span{font-size:.85rem;color:var(--muted)}.wi-issues,.wi-history ul{padding-left:1.2rem}.wi-issues li{padding:.55rem .7rem;margin:.35rem 0;border-radius:.6rem;background:#f5f7f5}.wi-issues .wi-error{background:#fff0ef;color:#922f2f}.wi-issues .wi-warning{background:#fff6df;color:#805400}.wi-issues .wi-success{background:var(--mint);color:var(--green-dark)}.wi-history{border-top:1px solid var(--line);margin-top:1rem;padding-top:.7rem}.wi-history li{display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap}.wi-history button{font-size:.85rem;padding:.3rem .55rem}
+    .cs-toolbar,.cs-cloud{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}.cs-toolbar input:not([type=file]),.cs-cloud select{font:inherit;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.7rem;min-width:130px}.cs-toolbar label,.cs-cloud label{font-weight:650}.cs-cloud{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#f8faf8}.cs-editor{display:flex;height:min(58vh,520px);min-height:260px;border:1px solid #25372f;border-radius:.8rem;overflow:hidden;background:var(--code)}.cs-editor pre{margin:0;padding:.9rem .55rem;text-align:right;min-width:3.2rem;overflow:hidden;white-space:pre;color:var(--code-muted);background:#0b1411;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none}.cs-editor textarea{display:block;flex:1;min-width:0;width:100%;height:100%;margin:0;padding:.9rem;resize:none;border:0;border-radius:0;background:var(--code);color:var(--code-ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre-wrap;overflow:auto}.cs-editor textarea:focus{outline:2px solid #9fd1b9;outline-offset:-2px}.cs-feature-details{margin-top:1rem;border-top:1px solid var(--line);padding-top:.7rem}.cs-feature-details summary{cursor:pointer;font-weight:700}.cs-feature-list{columns:2;column-gap:2rem}.cs-feature-list li{break-inside:avoid;padding:.15rem 0;font-size:.9rem}@media(max-width:650px){.cs-feature-list{columns:1}.cs-editor pre{min-width:2.2rem}.cs-toolbar button{font-size:.88rem}}
     .meta{display:flex;flex-wrap:wrap;gap:1rem;font-size:.85rem;color:var(--muted);margin-top:.5rem}
     .results{margin-top:1rem}.results ul{list-style:none;padding:0;margin:.5rem 0}.results li{padding:.55rem .8rem;border-radius:.6rem;margin:.35rem 0;font-size:.95rem}.results li.ok{background:var(--mint);color:var(--green-dark)}.results li.warn{background:var(--gold);color:var(--amber)}.results li.error{background:var(--rose);color:var(--red)}
     table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}td code{font-size:.85rem;word-break:break-all}
@@ -66,6 +67,48 @@
           <h3>Accessibility &amp; SEO findings</h3><ul id="wi-issues" class="wi-issues"></ul>
         </div>
         <div class="wi-history"><h3>My saved inspection reports</h3><ul id="wi-history"><li>Sign in to load saved reports.</li></ul><p class="muted"><small>Only a report summary is saved: page path, title, issue codes and counts. Page text, source code, query strings and form data are never stored.</small></p></div>
+      </section>
+      <section id="coding-studio" class="editor-card" aria-labelledby="coding-title">
+        <h2 id="coding-title">Coding Studio</h2>
+        <p class="muted">A local-first coding workspace with 40 developer features. Save projects in this browser or privately to your ConfigKit Supabase account.</p>
+        <div class="cs-toolbar">
+          <label for="cs-project-name">Project name</label><input id="cs-project-name" value="Untitled project" maxlength="120">
+          <label for="cs-language">Language</label><select id="cs-language"><option value="html">HTML</option><option value="css">CSS</option><option value="javascript" selected>JavaScript</option><option value="json">JSON</option><option value="markdown">Markdown</option><option value="python">Python</option><option value="sql">SQL</option></select>
+          <button id="cs-new" type="button">New project</button><button id="cs-template" type="button">Load starter</button>
+        </div>
+        <div class="cs-toolbar">
+          <button id="cs-check" type="button" class="primary">Check code</button><button id="cs-run-preview" type="button">Preview HTML</button>
+          <button id="cs-copy" type="button">Copy</button><button id="cs-download" type="button">Download</button>
+          <label for="cs-upload" class="button-link">Import file</label><input id="cs-upload" type="file" accept=".html,.htm,.css,.js,.mjs,.json,.md,.py,.sql,.txt" hidden>
+          <button id="cs-save-local" type="button">Save locally</button><button id="cs-save-cloud" type="button" class="primary">Save to Supabase</button>
+        </div>
+        <div class="cs-cloud">
+          <label for="cs-cloud-projects">Your private cloud projects</label><select id="cs-cloud-projects"><option value="">Sign in to load cloud projects</option></select>
+          <button id="cs-load-cloud" type="button">Load</button><button id="cs-delete-cloud" type="button">Delete</button>
+        </div>
+        <div class="cs-toolbar">
+          <button id="cs-wrap" type="button">Word wrap: On</button><button id="cs-theme" type="button">Dark editor</button>
+          <button id="cs-font-down" type="button" aria-label="Decrease editor font size">A−</button><button id="cs-font-up" type="button" aria-label="Increase editor font size">A+</button>
+          <button id="cs-indent" type="button">Indent</button><button id="cs-outdent" type="button">Outdent</button><button id="cs-comment" type="button">Comment selection</button>
+          <button id="cs-duplicate" type="button">Duplicate line</button><button id="cs-delete-line" type="button">Delete line</button><button id="cs-goto" type="button">Go to line</button>
+          <button id="cs-find" type="button">Find</button><button id="cs-replace" type="button">Replace all</button>
+        </div>
+        <div class="cs-editor">
+          <pre id="cs-gutter" aria-hidden="true">1</pre><textarea id="cs-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Coding Studio source code" placeholder="Start writing code here…"></textarea>
+        </div>
+        <div class="cs-toolbar">
+          <button id="cs-format-json" type="button">Format JSON</button><button id="cs-minify-json" type="button">Minify JSON</button>
+          <button id="cs-escape" type="button">Escape HTML</button><button id="cs-unescape" type="button">Unescape HTML</button>
+          <button id="cs-base64" type="button">Base64 encode</button><button id="cs-unbase64" type="button">Base64 decode</button>
+          <button id="cs-hash" type="button">SHA-256</button><button id="cs-uuid" type="button">Insert UUID</button>
+          <button id="cs-sort" type="button">Sort lines</button><button id="cs-dedupe" type="button">Remove duplicate lines</button>
+          <button id="cs-trim" type="button">Trim whitespace</button><button id="cs-snippet" type="button">Insert snippet</button>
+        </div>
+        <p id="cs-stats" class="muted" aria-live="polite">1 line · 0 characters · 0 bytes</p>
+        <div id="cs-status" class="status" role="status" aria-live="polite">Ready. Your code autosaves locally as you type.</div>
+        <div id="cs-preview-wrap" hidden><h3>Sandboxed HTML preview</h3><p class="muted"><small>Preview runs inside an isolated sandbox. It cannot access your ConfigKit account or the parent page.</small></p><iframe id="cs-preview-frame" title="Sandboxed code preview" sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;min-height:320px;border:1px solid var(--line);border-radius:.7rem;background:white"></iframe></div>
+        <details class="cs-feature-details"><summary>All 40 Coding Studio features</summary><ol id="cs-feature-list" class="cs-feature-list"></ol></details>
+        <p class="muted"><small>Supabase stores your project name, language and source code in a private row protected by four ownership policies. No service-role key is exposed. Browser preview is isolated; Python and SQL are editor/checking modes only, not connected execution environments.</small></p>
       </section>
       <section class="editor-card" aria-labelledby="editor-title">
         <h2 id="editor-title">XML editor</h2>
@@ -473,7 +516,7 @@
       refresh();
     })();
   </script>
-  <script src="website-inspection.js?v=20261221-1"></script>
+  <script src="website-inspection.js?v=20261221-1"></script>\n  <script src="coding-studio.js?v=20261221-1"></script>
   <script src="developer-studio.js"></script>
   <script src="saved-profiles.js"></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
