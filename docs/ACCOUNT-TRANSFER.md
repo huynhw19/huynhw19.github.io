@@ -1,5 +1,10 @@
 # ConfigKit Account and Device Transfer
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Pair this reference with the latest project source and deployed experience. Check current availability and prerequisites before making changes.
+
+
 This guide explains how to move supported ConfigKit account data from one signed-in account to another using a short-lived pairing code and a source-device confirmation.
 
 - **User interface:** [Account Settings](https://huynhw19.github.io/account-settings.html)
@@ -151,3 +156,32 @@ Do not test by deleting an account that contains the only copy of important data
 The Account Settings page deployment associated with commit `a385f7bf4d041535001fbf58310ae3efb377114d` completed successfully on GitHub Pages. The corresponding website smoke-test workflow completed with a failure in the separate `coding-studio` job; the `admin-dashboard`, `drive-studio` and `scratch-studio` jobs succeeded. That workflow did not constitute an end-to-end test of a transfer between two authenticated accounts.
 
 The Edge Function was deployed as version 6 with JWT verification enabled. A full live move using two real signed-in test accounts has not yet been verified. Treat the checklist above as outstanding manual validation, not as completed test results.
+
+
+---
+
+## 🌟 Get the most from this guide
+
+Begin with the overview, then follow the relevant steps and prerequisites. If a feature depends on a signed-in account, permission, database object, or external service, confirm that dependency before troubleshooting. Keep changes focused and verify the current implementation rather than assuming an older example is still exact.
+
+### A reliable workflow
+
+1. Identify the goal and the exact page or service involved.
+2. Review existing features and project patterns before adding anything new.
+3. Make one small, reviewable change at a time.
+4. Test with safe sample data and check both expected and error paths.
+5. Record the outcome, including anything that remains pending or unverified.
+
+### 🔐 Privacy and security essentials
+
+Never commit passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes. Enforce permissions in trusted server/database logic, not only in the interface. Minimise personal data, redact logs and screenshots, and treat external files and content as untrusted input.
+
+### 🧭 Troubleshooting
+
+Confirm the account, URL, and deployment first. Read the complete error and identify whether it comes from the browser, application, database, or provider. Reproduce it with safe test data and avoid repeating actions that may already have changed records. Share only redacted details when requesting help.
+
+### 📝 Keep the documentation useful
+
+Update instructions and links when the feature changes. Prefer accessible headings, clear language, descriptive links, and accurate examples. Keep known limitations visible and separate verified functionality from planned work.
+
+**Clear documentation helps everyone use and improve ConfigKit.** 💛
