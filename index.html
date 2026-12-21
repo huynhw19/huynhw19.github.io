@@ -604,6 +604,25 @@
 .home-list a{overflow-wrap:anywhere}
 .home-muted{color:var(--muted);font-size:.88rem}
 .home-module[hidden]{display:none!important}
+/* Restore the colourful homepage cards and apply the selected theme site-wide. */
+.home-module:nth-child(6n+1){background:linear-gradient(145deg,#fff0e8,#fffaf6);border-color:#f2c9b6}
+.home-module:nth-child(6n+2){background:linear-gradient(145deg,#eaf3ff,#f8fbff);border-color:#c5d9f4}
+.home-module:nth-child(6n+3){background:linear-gradient(145deg,#f4edff,#fcf9ff);border-color:#d9c8f3}
+.home-module:nth-child(6n+4){background:linear-gradient(145deg,#e9f8f0,#f8fdf9);border-color:#c3e6d1}
+.home-module:nth-child(6n+5){background:linear-gradient(145deg,#fff6df,#fffdf6);border-color:#f0dfaa}
+.home-module:nth-child(6n){background:linear-gradient(145deg,#ffeef4,#fff9fb);border-color:#f0c7d7}
+html[data-configkit-theme="night"] body{background:#101b2b;color:#eaf1ff}
+html[data-configkit-theme="night"] .topbar{background:rgba(16,27,43,.96);border-color:#30415e}
+html[data-configkit-theme="night"] .topbar a,html[data-configkit-theme="night"] nav a{color:#cfe0ff}
+html[data-configkit-theme="night"] .home-control{background:linear-gradient(145deg,#172a43,#202744);border-color:#40577b;color:#eaf1ff}
+html[data-configkit-theme="night"] .home-module{background:#202c43;border-color:#40516f;color:#eaf1ff}
+html[data-configkit-theme="night"] .home-module p,html[data-configkit-theme="night"] .home-small,html[data-configkit-theme="night"] .home-muted{color:#c1cee4}
+html[data-configkit-theme="night"] .home-module a{color:#a9d1ff}
+html[data-configkit-theme="night"] .home-action-list a,html[data-configkit-theme="night"] .home-chip,html[data-configkit-theme="night"] .home-control-tools select{background:#293b59;color:#f0f5ff;border-color:#52688c}
+html[data-configkit-theme="night"] .home-module button,html[data-configkit-theme="night"] .home-search button{background:#477fd0;border-color:#77a9f1;color:#fff}
+html[data-configkit-theme="night"] .home-personalize{background:#1d2a40;border-color:#52688c}
+html[data-configkit-theme="night"] .footer{background:#17243a;color:#dce8ff}
+
 .home-control[data-theme="night"]{--ink:#e8f2ec;--muted:#b5c8bd;--line:#355247;--paper:#15251e;--white:#20372c;--green:#70c394;--green-dark:#a9e2bd;--mint:#254b37;background:#172c21;color:var(--ink)}
 .home-control[data-theme="night"] .home-module,.home-control[data-theme="night"] .home-action-list a,.home-control[data-theme="night"] .home-chip,.home-control[data-theme="night"] input,.home-control[data-theme="night"] select{background:#20372c;color:#e8f2ec;border-color:#355247}
 .home-control[data-theme="night"] .home-module .home-big{color:#a9e2bd}
@@ -1652,7 +1671,7 @@
     const favorites=read(keys.favorites,['learning-games.html','website-studio.html','coding-studio.html']);
     favorites.forEach(href=>{const a=document.createElement('a');a.href=href;a.textContent='⭐ '+pageName(href);el.append(a)});
   }
-  function setTheme(theme){root.dataset.theme=theme;$('home-theme').value=theme;write(keys.theme,theme)}
+  function setTheme(theme){root.dataset.theme=theme;document.documentElement.dataset.configkitTheme=theme;$('home-theme').value=theme;write(keys.theme,theme)}
   function renderToggles(){
     const hidden=read(keys.hidden,[]),wrap=$('home-toggle-list');wrap.replaceChildren();
     Object.entries(labels).forEach(([key,label])=>{const lab=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!hidden.includes(key);input.dataset.homeToggle=key;lab.append(input,document.createTextNode(label));wrap.append(lab);const card=root.querySelector('[data-home-module="'+key+'"]');if(card)card.hidden=hidden.includes(key)});
