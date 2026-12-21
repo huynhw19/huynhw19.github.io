@@ -1,5 +1,10 @@
 # ConfigKit Authentication
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Pair this reference with the latest project source and deployed experience. Check current availability and prerequisites before making changes.
+
+
 ConfigKit Authentication is the shared identity and browser-session layer for ConfigKit applications.
 
 ## Architecture
@@ -86,3 +91,32 @@ const client = config.createClient({
 Do not override the shared `storageKey` in an app.
 
 Security alert delivery note: newly received alerts are dispatched automatically while the Security Alerts page is open and email notifications are enabled. There are no manual test-email, queue-dispatch, or failed-email retry buttons.
+
+
+---
+
+## 🌟 Get the most from this guide
+
+Begin with the overview, then follow the relevant steps and prerequisites. If a feature depends on a signed-in account, permission, database object, or external service, confirm that dependency before troubleshooting. Keep changes focused and verify the current implementation rather than assuming an older example is still exact.
+
+### A reliable workflow
+
+1. Identify the goal and the exact page or service involved.
+2. Review existing features and project patterns before adding anything new.
+3. Make one small, reviewable change at a time.
+4. Test with safe sample data and check both expected and error paths.
+5. Record the outcome, including anything that remains pending or unverified.
+
+### 🔐 Privacy and security essentials
+
+Never commit passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes. Enforce permissions in trusted server/database logic, not only in the interface. Minimise personal data, redact logs and screenshots, and treat external files and content as untrusted input.
+
+### 🧭 Troubleshooting
+
+Confirm the account, URL, and deployment first. Read the complete error and identify whether it comes from the browser, application, database, or provider. Reproduce it with safe test data and avoid repeating actions that may already have changed records. Share only redacted details when requesting help.
+
+### 📝 Keep the documentation useful
+
+Update instructions and links when the feature changes. Prefer accessible headings, clear language, descriptive links, and accurate examples. Keep known limitations visible and separate verified functionality from planned work.
+
+**Clear documentation helps everyone use and improve ConfigKit.** 💛
