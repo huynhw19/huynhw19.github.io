@@ -257,8 +257,7 @@
     $('role-note').textContent=role==='owner'?'You are the workspace owner. You can change roles for existing members.':canAdmin()?'Admins can manage workspace projects and announcements. Only the owner can change member roles.':role==='viewer'?'Your viewer role is read-only.':'Your workspace role is '+role+'.';
     $('project-form').hidden=!canManageProjects();
     $('workspace-settings-form').hidden=!canAdmin();
-    $('jobs-panel').hidden=!isEnterpriseFamily;
-    $('job-form').hidden=!canManageJobs();
+    if(isEnterpriseFamily){$('jobs-panel').hidden=false;$('job-form').hidden=!canManageJobs();}
     $('audit-panel').hidden=false;
   }
   async function boot() {
@@ -328,7 +327,7 @@
     button.disabled=false;
   });
 
-  $('job-form').addEventListener('submit',async event=>{
+  if(isEnterpriseFamily)$('job-form').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!isEnterpriseFamily||!canManageJobs()){say('Only workspace owners, admins and managers can manage job listings.',true);return;}
     const title=$('job-title').value.trim(),description=$('job-description').value.trim(),url=$('job-application-url').value.trim();
