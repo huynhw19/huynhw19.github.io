@@ -335,16 +335,15 @@ Because this is a static site, individual pages can be previewed in a browser. F
 
 Before setting up or changing backend features, read the matching guide:
 
-- [Authentication setup](AUTH-SETUP.md)
+- [Authentication architecture and provider notes](OAUTH-PROVIDER.md)
 - [OAuth provider setup](OAUTH-PROVIDER.md)
-- [Groups setup](GROUPS-SETUP.md) and [Groups community notes](GROUPS-COMMUNITY.md)
+- [Groups community notes](GROUPS-COMMUNITY.md) and [Groups feature overview](GROUPS-67-FEATURES.md)
 - [Community Book](COMMUNITY-BOOK.md)
 - [Community Wiki](COMMUNITY-WIKI.md)
 - [Kids Messages](KIDS-MESSAGES.md)
 - [Education tests](EDUCATION-TESTS.md)
-- [Enterprise jobs setup](ENTERPRISE-JOBS-SETUP.md)
-- [Builder discussion setup](BUILDER-DISCUSSION-SETUP.md)
-- [CAPTCHA setup](CAPTCHA-SETUP.md)
+- [Collaboration guide](COLLABORATION.md)
+- [Turnstile troubleshooting](TURNSTILE-TROUBLESHOOTING.md)
 
 Database changes live under `supabase/migrations/`. Review a migration and its access policies before applying it. Deploy Edge Functions only after checking their configuration and required secrets in the Supabase project. **Never commit service-role keys, private API keys, passwords or other secrets to this repository.**
 
@@ -384,7 +383,6 @@ A code review or syntax check is not the same as a full live-device or multi-acc
 | Guide | Topic |
 |---|---|
 | [Account Docs](account-docs.html) | End-user account help |
-| [AUTH-SETUP.md](AUTH-SETUP.md) | Authentication configuration |
 | [OAUTH-PROVIDER.md](OAUTH-PROVIDER.md) | Connected sign-in providers |
 | [COMMUNITY-BOOK.md](COMMUNITY-BOOK.md) | Community Book permissions and workflows |
 | [COMMUNITY-WIKI.md](COMMUNITY-WIKI.md) | Community Wiki publishing and moderation |
@@ -395,11 +393,10 @@ A code review or syntax check is not the same as a full live-device or multi-acc
 | [docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md](docs/CONFIGKIT-UNIFIED-WORKSPACE-ROADMAP.md) | Unified workspace direction |
 | [docs/KIDS-REWARDS.md](docs/KIDS-REWARDS.md) | Family rewards, points and child redemption |
 | [docs/EDUCATION-BOOKS.md](docs/EDUCATION-BOOKS.md) | Education book features |
-| [GROUPS-SETUP.md](GROUPS-SETUP.md) | Groups configuration |
 | [COLLABORATION.md](COLLABORATION.md) | Real-time collaboration setup, roles, invitations and security |
 | [EDUCATION-TESTS.md](EDUCATION-TESTS.md) | Education workflow testing |
 
-See the repository's Markdown files for additional setup, troubleshooting and feature notes.
+See the repository's Markdown files for additional feature, platform, operations and troubleshooting notes.
 
 ---
 
