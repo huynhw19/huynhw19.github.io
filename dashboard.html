@@ -726,7 +726,7 @@
       </section>
       <p class="muted"><strong>Privacy note:</strong> Profile content is generated in your browser. ConfigKit does not store your profile XML or Wi-Fi credentials.</p>
     </div>
-  <section id="signed-in-workspace-updates" class="card" style="margin:24px 0;padding:24px;border:2px solid var(--green);border-radius:18px">
+  <section id="signed-in-workspace-updates" class="card" hidden style="margin:24px 0;padding:24px;border:2px solid var(--green);border-radius:18px">
 <span class="eyebrow">Signed-in workspace · Recent additions</span><h2>✨ Your ConfigKit workspaces</h2><p>Shortcuts to the latest account-backed tools. Sign-in and feature availability may vary by service.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
 <a class="dashboard-launch-card" href="planner.html"><strong>🗓️ Daily Planner</strong><span>Tasks, events, goals, habits, notes, focus sessions and templates.</span><b>Open →</b></a>
@@ -2023,7 +2023,7 @@
             .maybeSingle();
           // Fail closed: only an approved application returned by Supabase can reveal the link.
           document.getElementById('developer-dashboard-card').hidden = !!developerApprovalError || !developerApproval;
-          status.hidden = true; dashboard.hidden = false; signout.hidden = false; document.getElementById('about-nav-link').hidden = false; document.getElementById('notifications-nav-link').hidden = false;
+          status.hidden = true; dashboard.hidden = false; signout.hidden = false; document.getElementById('signed-in-workspace-updates').hidden = false; document.getElementById('about-nav-link').hidden = false; document.getElementById('notifications-nav-link').hidden = false;
           await loadUserThemes();
           const {count: unreadNotifications} = await client.from('configkit_notifications').select('id', {count:'exact', head:true}).eq('user_id', user.id).is('read_at', null).is('dismissed_at', null);
           document.getElementById('notifications-unread-count').textContent = unreadNotifications ? '(' + unreadNotifications + ')' : '';
