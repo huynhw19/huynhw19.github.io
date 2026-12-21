@@ -12,6 +12,7 @@
     main{padding:2rem 0 3rem}.status,.card,.welcome,.editor-card{background:var(--white);border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}.status{padding:1rem;margin:1rem 0}.status.error{color:var(--red)}.welcome{padding:1.5rem;margin:1rem 0 1.25rem}.eyebrow{display:inline-block;padding:.3rem .7rem;border-radius:999px;background:var(--mint);color:var(--green-dark);font-size:.85rem;font-weight:700}.badge{display:inline-block;margin:.4rem 0;padding:.25rem .65rem;background:var(--mint);border-radius:999px;color:var(--green-dark);font-size:.85rem;font-weight:700}.muted{color:var(--muted)}h1{margin:.65rem 0;font-size:clamp(2rem,5vw,3rem);line-height:1.15}h2{margin:.1rem 0 .6rem}.section-title{margin-top:1.75rem}
     .editor-card{padding:1.2rem;margin:1rem 0}.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}.toolbar .spacer{flex:1}.toolbar label{font-weight:600;font-size:.9rem}
     .editor{display:flex;border-radius:.8rem;overflow:hidden;background:var(--code);border:1px solid var(--code);height:min(60vh,520px)}.gutter{margin:0;padding:.9rem .6rem .9rem .9rem;min-width:3.2rem;text-align:right;color:var(--code-muted);background:#0b1411;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;user-select:none;white-space:pre}textarea{flex:1;margin:0;border:0;resize:none;padding:.9rem;background:var(--code);color:var(--code-ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;caret-color:#7fe0b0}textarea::placeholder{color:var(--code-muted)}
+    .wi-toolbar{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin:.8rem 0}.wi-toolbar label{font-weight:650}.wi-toolbar input{flex:1;min-width:min(100%,280px);font:inherit;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.7rem}.wi-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin:.8rem 0}.wi-metric{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#f8faf8;display:grid}.wi-metric strong{font-size:1.45rem}.wi-metric span{font-size:.85rem;color:var(--muted)}.wi-issues,.wi-history ul{padding-left:1.2rem}.wi-issues li{padding:.55rem .7rem;margin:.35rem 0;border-radius:.6rem;background:#f5f7f5}.wi-issues .wi-error{background:#fff0ef;color:#922f2f}.wi-issues .wi-warning{background:#fff6df;color:#805400}.wi-issues .wi-success{background:var(--mint);color:var(--green-dark)}.wi-history{border-top:1px solid var(--line);margin-top:1rem;padding-top:.7rem}.wi-history li{display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap}.wi-history button{font-size:.85rem;padding:.3rem .55rem}
     .meta{display:flex;flex-wrap:wrap;gap:1rem;font-size:.85rem;color:var(--muted);margin-top:.5rem}
     .results{margin-top:1rem}.results ul{list-style:none;padding:0;margin:.5rem 0}.results li{padding:.55rem .8rem;border-radius:.6rem;margin:.35rem 0;font-size:.95rem}.results li.ok{background:var(--mint);color:var(--green-dark)}.results li.warn{background:var(--gold);color:var(--amber)}.results li.error{background:var(--rose);color:var(--red)}
     table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}td code{font-size:.85rem;word-break:break-all}
@@ -44,6 +45,23 @@
         <p class="muted">Write and edit raw profile XML, check it for mistakes, tidy it up, and download it as a <code>.mobileconfig</code> file. Everything stays in your browser.</p>
       </section>
 
+      <section id="website-inspection" class="editor-card" aria-labelledby="website-inspection-title">
+        <h2 id="website-inspection-title">Website Inspection</h2>
+        <p class="muted">A browser-based inspection workspace inspired by Chrome DevTools and Microsoft Edge DevTools. Inspect ConfigKit pages for accessibility, structure, SEO basics and page metadata.</p>
+        <div class="wi-toolbar">
+          <label for="wi-url">ConfigKit page URL</label>
+          <input id="wi-url" type="url" autocomplete="url" placeholder="https://huynhw19.github.io/" aria-describedby="wi-scope">
+          <button id="wi-run" type="button" class="primary">Inspect website</button>
+          <button id="wi-save" type="button" disabled>Save report to Supabase</button>
+        </div>
+        <p id="wi-scope" class="muted"><small>Safety boundary: inspection is limited to this ConfigKit website. The page is loaded in an isolated frame with scripts disabled. Cross-origin sites, private page content, cookies, passwords and form values are not read.</small></p>
+        <div id="wi-status" class="status" role="status" aria-live="polite">Ready to inspect a ConfigKit page.</div>
+        <div id="wi-report" hidden>
+          <h3>Inspection overview</h3><div id="wi-metrics" class="wi-metrics"></div>
+          <h3>Findings</h3><ul id="wi-issues" class="wi-issues"></ul>
+        </div>
+        <div class="wi-history"><h3>My saved inspection reports</h3><ul id="wi-history"><li>Sign in to load saved reports.</li></ul><p class="muted"><small>Only a report summary is saved: page path, title, issue codes and counts. Page text, source code, query strings and form data are never stored.</small></p></div>
+      </section>
       <section class="editor-card" aria-labelledby="editor-title">
         <h2 id="editor-title">XML editor</h2>
         <div class="toolbar" role="toolbar" aria-label="XML editor actions">
@@ -162,6 +180,8 @@
           const badge = document.getElementById('account-type-badge');
           badge.textContent = 'Approved developer';
           badge.hidden = false;
+          window.CONFIGKIT_DEVELOPER = {client, user};
+          window.dispatchEvent(new CustomEvent('configkit:developer-ready', {detail:{client,user}}));
           status.hidden = true; dashboard.hidden = false; signout.hidden = false;
         } catch (error) { setStatus(error.message || 'Could not check your sign-in. Please refresh and try again.', true); }
       }
@@ -448,6 +468,7 @@
       refresh();
     })();
   </script>
+  <script src="website-inspection.js?v=20261221-1"></script>
   <script src="developer-studio.js"></script>
   <script src="saved-profiles.js"></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
