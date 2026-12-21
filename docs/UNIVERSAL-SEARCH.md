@@ -1,5 +1,10 @@
 # Universal Search — implementation and maintenance
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Check the latest source and deployed website for current behaviour, availability, and account requirements.
+
+
 ## Purpose
 
 Universal Search provides one discovery surface for ConfigKit tools, guides, platform destinations and indexed application content. Project version 1.0.2 adds/refreshes the Drive Studio destination in the curated page catalogue; database-backed results remain governed by the deployed RPC and table RLS.
@@ -139,3 +144,31 @@ Privacy and maintenance:
 Keep the searchable ConfigKit directory aligned with the homepage and dashboard. Current destinations to include and maintain are Accessibility Center, Template Safety Scanner, Compatibility Lab, Dream Home, Network Center, Download Manager and Release Center, alongside existing studios, account tools, learning resources and documentation.
 
 Universal Search is an internal discovery surface. It should not imply that it performs open-web, image or news searches; those belong to [ConfigKit Search](https://huynhw19.github.io/configkit-search.html). Guests can discover public tools and guides. Private or account-scoped results must continue to use the authenticated Supabase RPC and existing RLS permissions. Avoid collecting raw search terms in analytics or logs.
+
+---
+
+## 🌟 A friendly way to use this guide
+
+Start with the overview and choose the section that matches your task. Read prerequisites before making changes, and check the current implementation when examples may have become outdated. If a feature depends on a role, account, device, or connected service, confirm that requirement first.
+
+### Recommended workflow
+
+1. Identify the goal and the relevant page or feature.
+2. Check the current project for an existing implementation.
+3. Keep changes focused and preserve existing safety and privacy controls.
+4. Test with safe sample data on the relevant device or browser.
+5. Record the result, including limitations and anything still awaiting verification.
+
+### 🔐 Safety and privacy
+
+Never put passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes in public source files. Use trusted authorization checks for account data. Avoid unnecessary personal information and redact private details from logs, screenshots, and issue reports. Review user-provided files and external content before using them.
+
+### 🧭 Troubleshooting
+
+Confirm the correct URL, account, device, and deployment. Read the complete error message and determine whether it comes from the browser, application, database, or external provider. Reproduce it with safe sample data and avoid repeating actions that may already have succeeded.
+
+### 📝 Documentation quality
+
+Keep the steps, links, examples, and known limitations aligned with the current feature. Use accessible headings, descriptive links, and plain language. Clearly label plans and assumptions so readers can distinguish them from verified behaviour.
+
+**Thanks for helping make ConfigKit easier for everyone to explore.** 💛
