@@ -208,7 +208,7 @@ function stopVoice(){if(recognition){try{recognition.stop()}catch(_){}}}
 function startVoice(){const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SpeechRecognition){$('mic-status').textContent='Voice input is not supported in this browser. Try a browser with speech recognition support.';return}if(!window.isSecureContext){$('mic-status').textContent='Voice input requires a secure HTTPS connection.';return}if(listening){stopVoice();return}recognition=new SpeechRecognition();recognition.lang='en-AU';recognition.continuous=true;recognition.interimResults=true;let finalText='';const initial=$('command').value.trim();recognition.onstart=()=>{listening=true;$('mic').textContent='■ Stop speaking';$('mic').setAttribute('aria-pressed','true');$('mic-status').textContent='Listening… Speak clearly. Press Stop speaking when finished.'};recognition.onresult=event=>{let interim='';for(let i=event.resultIndex;i<event.results.length;i++){const text=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=text+' ';else interim+=text}const spoken=(finalText+interim).trim();$('command').value=(initial?initial+' ':'')+spoken};recognition.onerror=event=>{$('mic-status').textContent=event.error==='not-allowed'?'Microphone permission was denied. Allow microphone access in your browser settings.':'Voice input error: '+event.error};recognition.onend=()=>{listening=false;$('mic').textContent='🎙 Speak';$('mic').setAttribute('aria-pressed','false');if(finalText.trim())$('mic-status').textContent='Voice captured. Review the text, then press Run command.';else if($('mic-status').textContent.startsWith('Listening'))$('mic-status').textContent='No speech captured. Try again.';recognition=null};try{recognition.start()}catch(error){$('mic-status').textContent='Could not start microphone. Please try again.';listening=false}}
 
 function terminalWrite(text,kind=''){const out=$('terminal-output');const line=document.createElement('div');if(kind)line.className=kind;line.textContent=text;out.append(line);out.scrollTop=out.scrollHeight}
-function terminalRun(raw){const input=raw.trim();if(!input)return;terminalWrite('CK> '+input,'terminal-dim');const commandText=input.replace(/^ck\s+/i,'');const match=commandText.match(/^(\S+)\s*([\s\S]*)$/);const shell=(match?.[1]||'help').toLowerCase();let arg=(match?.[2]||'').trim();const unquote=s=>{s=s.trim();return (s.startsWith('"')&&s.endsWith('"'))||(s.startsWith("'")&&s.endsWith("'"))?s.slice(1,-1):s};
+async function terminalRun(raw){const input=raw.trim();if(!input)return;terminalWrite('CK> '+input,'terminal-dim');const commandText=input.replace(/^ck\s+/i,'');const match=commandText.match(/^(\S+)\s*([\s\S]*)$/);const shell=(match?.[1]||'help').toLowerCase();let arg=(match?.[2]||'').trim();const unquote=s=>{s=s.trim();return (s.startsWith('"')&&s.endsWith('"'))||(s.startsWith("'")&&s.endsWith("'"))?s.slice(1,-1):s};
 if(['help','/?','-help'].includes(shell)){terminalWrite(`BUILT-IN COMMANDS
   help                 Show this help
   cls / clear          Clear terminal output
@@ -224,11 +224,22 @@ if(['help','/?','-help'].includes(shell)){terminalWrite(`BUILT-IN COMMANDS
   download result      Download the latest visible result
   search <words>       Search available Command Center tools
   run <command>        Load a command into the main runner
+  calc <expression>    Calculate arithmetic (+ - * / % and parentheses)
+  json <pretty|minify|validate> <JSON>  Format or validate JSON
+  text <upper|lower|count|reverse> <text>  Transform text
+  hash sha256 <text>   Calculate a SHA-256 digest
+  uuid                 Generate a random UUID
+  system               Show browser-only environment details
 
 EXAMPLES
   ck task "Prepare science notes"
   ck file notes.txt "Remember to revise chapter 3"
   ck download result
+  ck calc "(12 + 8) * 3"
+  ck json pretty "{\"ok\":true,\"items\":[1,2]}"
+  ck text upper "hello ConfigKit"
+  ck hash sha256 "hello"
+  ck uuid
   ck open https://example.com
   ck web https://example.com --task "Help me find the contact page"
 
@@ -238,6 +249,28 @@ if(['ver','version'].includes(shell)){terminalWrite('ConfigKit Command Center 3.
 if(shell==='date'){terminalWrite(new Date().toString());return}
 if(shell==='whoami'){terminalWrite(user?'Signed in to ConfigKit as '+(user.email||'verified account'):'Account status is not connected yet.');return}
 if(shell==='echo'){terminalWrite(arg);return}
+if(shell==='calc'){
+const source=unquote(arg);if(!source){terminalWrite('Usage: ck calc "(12 + 8) * 3"','terminal-error');return}
+try{
+const tokens=source.match(/\d+(?:\.\d+)?|[()+\-*/%]/g)||[];
+if(tokens.join('')!==source.replace(/\s+/g,''))throw new Error('Use numbers, + - * / %, and parentheses only.');
+let pos=0;
+function primary(){const t=tokens[pos++];if(t==='('){const v=expr();if(tokens[pos++]!==')')throw new Error('Missing closing parenthesis.');return v}if(t==='-')return -primary();if(t===undefined||! /^\d+(?:\.\d+)?$/.test(t))throw new Error('Expected a number.');return Number(t)}
+function term(){let v=primary();while(['*','/','%'].includes(tokens[pos])){const op=tokens[pos++],b=primary();if((op==='/'||op==='%')&&b===0)throw new Error('Division by zero is not allowed.');v=op==='*'?v*b:op==='/'?v/b:v%b}return v}
+function expr(){let v=term();while(tokens[pos]==='+'||tokens[pos]==='-'){const op=tokens[pos++],b=term();v=op==='+'?v+b:v-b}return v}
+const result=expr();if(pos!==tokens.length||!Number.isFinite(result))throw new Error('Invalid or out-of-range expression.');terminalWrite(String(result));
+}catch(error){terminalWrite('Calculator: '+error.message,'terminal-error')}return}
+if(shell==='json'){
+const m=arg.match(/^(pretty|minify|validate)\s+([\s\S]+)$/i);if(!m){terminalWrite('Usage: ck json <pretty|minify|validate> "<JSON>"','terminal-error');return}
+try{const value=JSON.parse(unquote(m[2]));const formatted=m[1].toLowerCase()==='minify'?JSON.stringify(value):JSON.stringify(value,null,2);terminalWrite(m[1].toLowerCase()==='validate'?'Valid JSON.':formatted);if(m[1].toLowerCase()!=='validate'){$('result').textContent=formatted;$('result-meta').textContent='Terminal JSON output'} }catch(error){terminalWrite('JSON error: '+error.message,'terminal-error')}return}
+if(shell==='text'){
+const m=arg.match(/^(upper|lower|count|reverse)\s+([\s\S]*)$/i);if(!m){terminalWrite('Usage: ck text <upper|lower|count|reverse> "<text>"','terminal-error');return}
+const value=unquote(m[2]),op=m[1].toLowerCase();const out=op==='upper'?value.toLocaleUpperCase():op==='lower'?value.toLocaleLowerCase():op==='reverse'?Array.from(value).reverse().join(''):'Characters: '+Array.from(value).length+' | Words: '+(value.trim()?value.trim().split(/\s+/).length:0)+' | Lines: '+(value?value.split(/\r\n|\n|\r/).length:0);terminalWrite(out);return}
+if(shell==='uuid'){terminalWrite(crypto.randomUUID());return}
+if(shell==='system'){terminalWrite('Browser: '+navigator.userAgent+'\nPlatform: '+(navigator.platform||'Not reported')+'\nLanguage: '+navigator.language+'\nOnline: '+(navigator.onLine?'Yes':'No')+'\nScreen: '+screen.width+' × '+screen.height+'\nNote: browser-only details; no secrets or device files are accessed.');return}
+if(shell==='hash'){
+const m=arg.match(/^sha256\s+([\s\S]+)$/i);if(!m){terminalWrite('Usage: ck hash sha256 "<text>"','terminal-error');return}
+try{const bytes=new TextEncoder().encode(unquote(m[1]));const digest=await crypto.subtle.digest('SHA-256',bytes);terminalWrite(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''))}catch(error){terminalWrite('Hash unavailable: '+error.message,'terminal-error')}return}
 if(shell==='open'||shell==='web'||shell==='visit'){let target=arg.split(/\s+--task\b/i)[0].trim();target=unquote(target);const pages={'dashboard':'dashboard.html','planner':'planner.html','notes':'notes.html','ai':'configkit-ai.html','education':'Education-dashboard.html','home':'index.html','command-center':'command-center.html'};let url=pages[target]?new URL(pages[target],location.href).href:target;if(!/^https?:\/\//i.test(url)){if(/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(url))url='https://'+url;else{terminalWrite('Unknown ConfigKit page or invalid website. Try dashboard, planner, notes, ai, education, home, or a full https:// URL.','terminal-error');return}}let parsed;try{parsed=new URL(url)}catch(_){terminalWrite('That website address is invalid.','terminal-error');return}if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password){terminalWrite('Only public http:// and https:// websites are allowed.','terminal-error');return}window.open(parsed.href,'_blank','noopener,noreferrer');terminalWrite('Opening '+parsed.href+' in a new tab.');const taskMatch=arg.match(/--task\s+([\s\S]+)$/i);if(shell!=='open'&&taskMatch){const task=unquote(taskMatch[1]);$('command').value='Help me complete this task on the website '+parsed.href+': '+task+'. Give clear, safe, user-guided steps based only on verifiable information. Do not claim to interact with the website, access private account data, or submit anything.';$('mode').value='ai';$('command').focus();terminalWrite('Task guidance loaded into the main command runner. Review it and press Run command. You will complete any website actions yourself.')}return}
 if(shell==='ai'){if(!arg){terminalWrite('Usage: ck ai <prompt>','terminal-error');return}$('command').value=unquote(arg);$('mode').value='ai';$('run').click();terminalWrite('AI request sent to the main command runner.');return}
 if(shell==='task'){const task=unquote(arg);if(!task){terminalWrite('Usage: ck task "Task description"','terminal-error');return}$('command').value='Create a task: '+task;$('mode').value='task';$('run').click();terminalWrite('Planner task request sent. The result panel will confirm whether it was saved.');return}
