@@ -230,6 +230,15 @@ if(['help','/?','-help'].includes(shell)){terminalWrite(`BUILT-IN COMMANDS
   hash sha256 <text>   Calculate a SHA-256 digest
   uuid                 Generate a random UUID
   system               Show browser-only environment details
+  site <tool> <URL>    Inspect a public external website using Supabase
+
+50 EXTERNAL WEBSITE TOOLS
+  status, fetch, headers, title, description, keywords, canonical, language, charset, robots
+  sitemap, favicon, manifest, og, twitter, headings, h1, h2, links, external-links
+  internal-links, images, image-alt, scripts, styles, forms, form-fields, word-count, text, html-size
+  content-type, last-modified, cache, compression, security, csp, hsts, frame-policy, referrer-policy
+  permissions-policy, redirects, final-url, response-time, json, json-keys, rss, feed, robots-rules
+  sitemap-urls, contact-links
 
 EXAMPLES
   ck task "Prepare science notes"
@@ -242,6 +251,10 @@ EXAMPLES
   ck uuid
   ck open https://example.com
   ck web https://example.com --task "Help me find the contact page"
+  ck site status https://example.com
+  ck site title https://example.com
+  ck site security https://example.com
+  ck site links https://example.com
 
 Website tasks open the page and prepare guidance. You must review and perform actions yourself; this shell cannot control another site's private pages or submit forms.`);return}
 if(['cls','clear'].includes(shell)){$('terminal-output').textContent='ConfigKit terminal cleared. Type help for commands.';return}
@@ -271,6 +284,26 @@ if(shell==='system'){terminalWrite('Browser: '+navigator.userAgent+'\nPlatform: 
 if(shell==='hash'){
 const m=arg.match(/^sha256\s+([\s\S]+)$/i);if(!m){terminalWrite('Usage: ck hash sha256 "<text>"','terminal-error');return}
 try{const bytes=new TextEncoder().encode(unquote(m[1]));const digest=await crypto.subtle.digest('SHA-256',bytes);terminalWrite(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''))}catch(error){terminalWrite('Hash unavailable: '+error.message,'terminal-error')}return}
+if(shell==='site'){
+const m=arg.match(/^(\\S+)\\s+([\\s\\S]+)$/);
+if(!m){terminalWrite('Usage: ck site <tool> https://example.com\\nType ck help to see all 50 website tools.','terminal-error');return}
+const operation=m[1].toLowerCase();
+const allowed=new Set('status fetch headers title description keywords canonical language charset robots sitemap favicon manifest og twitter headings h1 h2 links external-links internal-links images image-alt scripts styles forms form-fields word-count text html-size content-type last-modified cache compression security csp hsts frame-policy referrer-policy permissions-policy redirects final-url response-time json json-keys rss feed robots-rules sitemap-urls contact-links'.split(' '));
+if(!allowed.has(operation)){terminalWrite('Unknown website tool: '+operation+'. Type ck help to list the 50 supported tools.','terminal-error');return}
+let target=unquote(m[2]);
+if(!/^https?:\\/\\//i.test(target)){if(/^[a-z0-9.-]+\\.[a-z]{2,}([\\/:?#].*)?$/i.test(target))target='https://'+target;else{terminalWrite('Enter a public website URL, for example https://example.com.','terminal-error');return}}
+try{
+if(!db||!user){terminalWrite('Please sign in to ConfigKit before using Supabase website tools.','terminal-error');return}
+terminalWrite('Connecting to Supabase Web Tools…','terminal-dim');
+const {data,error}=await db.functions.invoke('configkit-web-tools',{body:{command:operation,url:target}});
+if(error)throw error;
+if(data?.error)throw new Error(data.error);
+const output=JSON.stringify(data?.result??data,null,2);
+terminalWrite('External website tool: '+operation+'\\nWebsite: '+(data?.url||target)+'\\nHTTP: '+(data?.status??'Not reported')+'\\n\\n'+output);
+$('result').textContent='External website tool: '+operation+'\\nWebsite: '+(data?.url||target)+'\\n\\n'+output;
+$('result-state').textContent='Completed via Supabase';
+}catch(error){terminalWrite('Website tool failed: '+(error.message||String(error)),'terminal-error');recordError('Supabase external website tool',error)}
+return}
 if(shell==='open'||shell==='web'||shell==='visit'){let target=arg.split(/\s+--task\b/i)[0].trim();target=unquote(target);const pages={'dashboard':'dashboard.html','planner':'planner.html','notes':'notes.html','ai':'configkit-ai.html','education':'Education-dashboard.html','home':'index.html','command-center':'command-center.html'};let url=pages[target]?new URL(pages[target],location.href).href:target;if(!/^https?:\/\//i.test(url)){if(/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(url))url='https://'+url;else{terminalWrite('Unknown ConfigKit page or invalid website. Try dashboard, planner, notes, ai, education, home, or a full https:// URL.','terminal-error');return}}let parsed;try{parsed=new URL(url)}catch(_){terminalWrite('That website address is invalid.','terminal-error');return}if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password){terminalWrite('Only public http:// and https:// websites are allowed.','terminal-error');return}window.open(parsed.href,'_blank','noopener,noreferrer');terminalWrite('Opening '+parsed.href+' in a new tab.');const taskMatch=arg.match(/--task\s+([\s\S]+)$/i);if(shell!=='open'&&taskMatch){const task=unquote(taskMatch[1]);$('command').value='Help me complete this task on the website '+parsed.href+': '+task+'. Give clear, safe, user-guided steps based only on verifiable information. Do not claim to interact with the website, access private account data, or submit anything.';$('mode').value='ai';$('command').focus();terminalWrite('Task guidance loaded into the main command runner. Review it and press Run command. You will complete any website actions yourself.')}return}
 if(shell==='ai'){if(!arg){terminalWrite('Usage: ck ai <prompt>','terminal-error');return}$('command').value=unquote(arg);$('mode').value='ai';$('run').click();terminalWrite('AI request sent to the main command runner.');return}
 if(shell==='task'){const task=unquote(arg);if(!task){terminalWrite('Usage: ck task "Task description"','terminal-error');return}$('command').value='Create a task: '+task;$('mode').value='task';$('run').click();terminalWrite('Planner task request sent. The result panel will confirm whether it was saved.');return}
