@@ -1,5 +1,10 @@
 # ConfigKit for Windows
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Keep this reference in step with the latest project source and deployed experience. Verify environment-specific details before acting.
+
+
 **Current package version:** 1.0.5 (build/release in progress; check the official Releases page for installer availability).
 
 ConfigKit for Windows is an Electron desktop shell for the existing hosted ConfigKit website.
@@ -47,3 +52,33 @@ The installer is written to `release/`.
 ## Current scope
 
 This package loads the live website in an Electron window. It does not currently bundle the website for offline use, implement an auto-updater, or provide a signed Windows installer. The GitHub Actions build must complete successfully before an installer is available to download.
+
+
+---
+
+## 🌟 Make your ConfigKit workflow smoother
+
+Start with the goal of the task, check any prerequisites, and follow the instructions in order where a sequence is provided. If the current interface or source differs from an example, pause and confirm the latest behaviour before proceeding.
+
+### A practical checklist
+
+- [ ] Confirm the correct page, file, account, and environment.
+- [ ] Check whether an equivalent feature or fix already exists.
+- [ ] Keep the change focused and preserve unrelated behaviour.
+- [ ] Use safe sample data and protect private information.
+- [ ] Test the relevant success and failure paths.
+- [ ] Record what is complete and what remains unverified.
+
+### 🔐 Privacy and security
+
+Never commit passwords, private keys, service-role keys, OAuth secrets, access tokens, or recovery codes. Use least-privilege permissions and trusted server-side checks for sensitive actions. Redact personal information from logs, screenshots, and public reports. Treat external content and unknown files as untrusted until reviewed.
+
+### 🧭 Troubleshooting
+
+Confirm the current deployment, exact URL, and signed-in account. Read the complete error message and identify whether the issue belongs to the browser, the application, a database policy, or an external service. Reproduce it with safe test data and change one thing at a time. Share only redacted steps and evidence when asking for help.
+
+### 📝 Documentation maintenance
+
+Update this guide when the underlying feature changes. Prefer clear language, accessible headings, descriptive links, and examples that match the current implementation. Keep known limitations visible and distinguish planned work from verified functionality.
+
+**Thanks for helping make ConfigKit better for everyone.** 💛
