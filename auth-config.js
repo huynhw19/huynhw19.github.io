@@ -1,5 +1,5 @@
 // Public browser configuration only. Never put OAuth client secrets here.
-// Fill these in after completing AUTH-SETUP.md.
+// Set these public browser values to the Supabase project used by the deployed site.
 window.CONFIGKIT_AUTH = {
   supabaseUrl: 'https://gwhqnqzzlgslwgijkkpt.supabase.co',
   supabaseAnonKey: 'sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w',
