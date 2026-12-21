@@ -42,6 +42,7 @@
   ];
   const enterpriseFeatures = [
     ['Organisation overview','Workspace identity, members and live counts','#workspace-overview'],
+    ['ConfigKit Jobs','Create and manage your organisation job listings','#jobs-panel'],
     ['Member directory','View active members in this workspace','#members-panel'],
     ['Role management','Owners can change existing member roles','#members-panel'],
     ['Project portfolio','Create and track shared organisation projects','#projects-panel'],
@@ -73,7 +74,7 @@
     ['Support centre','Contact ConfigKit support','support.html']
   ];
   const features = isWork ? workFeatures : enterpriseFeatures;
-  let db, user, workspace, membership, role = 'member', tasks = [], projects = [], announcements = [], members = [];
+  let db, user, workspace, membership, role = 'member', tasks = [], projects = [], announcements = [], members = [], jobs = [];
   const canAdmin = () => role === 'owner' || role === 'admin';
   const canContribute = () => ['owner','admin','manager','member'].includes(role);
   const canManageProjects = () => ['owner','admin','manager'].includes(role);
@@ -160,6 +161,42 @@
       list.append(item);
     });
   }
+
+  const canManageJobs = () => ['owner','admin','manager'].includes(role);
+  function renderJobs() {
+    const list=$('jobs-list'); clear(list);
+    if(!jobs.length){list.append(make('p','No jobs yet. Create a draft listing to get started.','empty-state'));return;}
+    jobs.forEach(job=>{
+      const item=make('article',null,'data-item');
+      item.append(make('strong',job.title),make('p',[job.department,job.location,job.employment_type].filter(Boolean).join(' · ')||'No extra details'),make('p',job.description),make('small',job.status.toUpperCase()+' · Created '+new Date(job.created_at).toLocaleDateString(),'muted'));
+      if(job.application_url){const link=make('a','Application details');link.href=job.application_url;link.target='_blank';link.rel='noopener noreferrer';item.append(link);}
+      if(canManageJobs()){
+        const actions=make('div',null,'inline-actions'),state=document.createElement('select');
+        [['draft','Draft'],['published','Published'],['paused','Paused'],['closed','Closed']].forEach(x=>state.append(option(x[0],x[1])));
+        state.value=job.status;
+        state.addEventListener('change',async()=>{
+          const patch={status:state.value,updated_at:new Date().toISOString(),published_at:state.value==='published'?(job.published_at||new Date().toISOString()):job.published_at};
+          const {error}=await db.from('configkit_business_jobs').update(patch).eq('id',job.id).eq('workspace_id',workspace.id);
+          if(error){say('Could not update this job listing.',true);state.value=job.status;}else{say('Job listing updated.');await loadJobs();}
+        });
+        const remove=make('button','Delete listing','button-secondary');remove.type='button';
+        remove.addEventListener('click',async()=>{
+          if(!confirm('Delete this job listing?'))return;
+          remove.disabled=true;
+          const {error}=await db.from('configkit_business_jobs').delete().eq('id',job.id).eq('workspace_id',workspace.id);
+          if(error){say('Could not delete this listing.',true);remove.disabled=false;}else{say('Job listing deleted.');await loadJobs();}
+        });
+        actions.append(state,remove);item.append(actions);
+      }
+      list.append(item);
+    });
+  }
+  async function loadJobs(){
+    if(!isEnterpriseFamily)return;
+    const {data,error}=await db.from('configkit_business_jobs').select('id,title,department,location,employment_type,description,application_url,status,created_at,published_at').eq('workspace_id',workspace.id).order('created_at',{ascending:false}).limit(100);
+    if(error)throw new Error('Could not load ConfigKit Jobs. Check the hiring table permissions.');
+    jobs=data||[];renderJobs();
+  }
   function renderAnnouncements() {
     const list=$('announcement-list');clear(list);
     if(!announcements.length){list.append(make('p','No published announcements yet.','empty-state'));return;}
@@ -220,6 +257,8 @@
     $('role-note').textContent=role==='owner'?'You are the workspace owner. You can change roles for existing members.':canAdmin()?'Admins can manage workspace projects and announcements. Only the owner can change member roles.':role==='viewer'?'Your viewer role is read-only.':'Your workspace role is '+role+'.';
     $('project-form').hidden=!canManageProjects();
     $('workspace-settings-form').hidden=!canAdmin();
+    $('jobs-panel').hidden=!isEnterpriseFamily;
+    $('job-form').hidden=!canManageJobs();
     $('audit-panel').hidden=false;
   }
   async function boot() {
@@ -259,6 +298,7 @@
     renderFeatures();
     if(!canAdmin()){$('settings-role-note').textContent='Workspace settings are managed by the owner or an admin.';}
     await loadData();
+    if(isEnterpriseFamily)await loadJobs();
     say('Connected to Supabase · '+workspace.name);
   }
   $('task-form').addEventListener('submit',async event=>{
@@ -285,6 +325,19 @@
     const button=$('announcement-submit');button.disabled=true;
     const {error}=await db.from('configkit_business_workspace_announcements').insert({workspace_id:workspace.id,title,body,status:'published',published_at:new Date().toISOString(),created_by:user.id});
     if(error)say('Could not publish announcement. Admin access is required.',true);else{$('announcement-form').reset();say('Announcement published.');await loadData();}
+    button.disabled=false;
+  });
+
+  $('job-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!isEnterpriseFamily||!canManageJobs()){say('Only workspace owners, admins and managers can manage job listings.',true);return;}
+    const title=$('job-title').value.trim(),description=$('job-description').value.trim(),url=$('job-application-url').value.trim();
+    if(!title||description.length<10)return;
+    if(url){try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error();}catch(_){say('Enter a valid HTTPS or HTTP application URL.',true);return;}}
+    const button=$('job-submit');button.disabled=true;
+    const {error}=await db.from('configkit_business_jobs').insert({workspace_id:workspace.id,title,department:$('job-department').value.trim(),location:$('job-location').value.trim(),employment_type:$('job-type').value,description,application_url:url,status:$('job-status').value,created_by:user.id,published_at:$('job-status').value==='published'?new Date().toISOString():null});
+    if(error)say('Could not save the job listing. Check your workspace role and fields.',true);
+    else{$('job-form').reset();say('Job listing saved.');await loadJobs();}
     button.disabled=false;
   });
   $('workspace-settings-form').addEventListener('submit',async event=>{
