@@ -69,7 +69,7 @@ begin
         result_message := 'Added an item to Daily Planner.';
       elsif item.action_type = 'send_notification' then
         insert into public.configkit_notifications (user_id,actor_user_id,category,event_type,title,body,action_url)
-        values (item.user_id,item.user_id,'system','automation.completed',coalesce(nullif(left(action->>'title',120),''),item.name),left(coalesce(action->>'body','Your scheduled automation ran.'),1000),'command-centre.html');
+        values (item.user_id,item.user_id,'support','automation.completed',coalesce(nullif(left(action->>'title',120),''),item.name),left(coalesce(action->>'body','Your scheduled automation ran.'),500),'command-centre.html');
         result_message := 'Created a ConfigKit notification.';
       else raise exception 'Unsupported automation action.';
       end if;
