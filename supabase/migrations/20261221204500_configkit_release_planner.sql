@@ -22,6 +22,7 @@ create table if not exists public.configkit_release_plans (
 create index if not exists configkit_release_plans_user_updated_idx on public.configkit_release_plans (user_id, updated_at desc);
 create index if not exists configkit_release_plans_user_status_idx on public.configkit_release_plans (user_id, status, target_date);
 alter table public.configkit_release_plans enable row level security;
+revoke all privileges on table public.configkit_release_plans from anon, public;
 grant select, insert, update, delete on public.configkit_release_plans to authenticated;
 create policy configkit_release_plans_select_own on public.configkit_release_plans for select to authenticated using ((select auth.uid()) = user_id);
 create policy configkit_release_plans_insert_own on public.configkit_release_plans for insert to authenticated with check ((select auth.uid()) = user_id);
@@ -38,6 +39,7 @@ create table if not exists public.configkit_release_events (
 );
 create index if not exists configkit_release_events_user_release_idx on public.configkit_release_events (user_id, release_id, created_at desc);
 alter table public.configkit_release_events enable row level security;
+revoke all privileges on table public.configkit_release_events from anon, public;
 grant select, insert, delete on public.configkit_release_events to authenticated;
 create policy configkit_release_events_select_own on public.configkit_release_events for select to authenticated using ((select auth.uid()) = user_id);
 create policy configkit_release_events_insert_own on public.configkit_release_events for insert to authenticated with check ((select auth.uid()) = user_id and exists (select 1 from public.configkit_release_plans p where p.id = release_id and p.user_id = (select auth.uid())));
