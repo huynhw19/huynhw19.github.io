@@ -1,5 +1,10 @@
 # ConfigKit Kids Messages
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> This guide is maintained with the project. Some details may change as pages, permissions, and connected services evolve.
+
+
 ## Audience and permissions
 - Children can message their parent/guardian and teachers explicitly approved by their parent.
 - A teacher must be linked to the child's Education student record. A parent links the record using the Student ID supplied by the teacher, then separately approves the teacher's messaging request.
@@ -43,3 +48,33 @@ Teachers see only linked students whose parent has approved messaging. They can 
 
 ## QA limitations
 The parent-only approval migrations and Kids Messaging Edge Function version 27 are deployed alongside the updated pages. The authenticated multi-account workflow has not been exercised in a real browser session. Test with two parent accounts and two child profiles before using this with real children; verify one-sided approval remains pending, both approvals enable chat, a parent can read both sides of the transcript, removing a friendship blocks further messages, and teachers cannot read peer conversations.
+
+
+---
+
+## 🌟 Explore with confidence
+
+Use this guide to understand the topic, plan your next step, and find the right place to verify the result. Read prerequisite notes before changing settings. If you are following an example, adapt it to the current project rather than copying values that belong to another environment.
+
+### A simple success checklist
+
+- [ ] I have identified the correct page, repository file, or service.
+- [ ] I checked whether the feature already exists.
+- [ ] I understand which account or permission level is required.
+- [ ] I have avoided including secrets or unnecessary personal information.
+- [ ] I tested the relevant workflow with safe sample data.
+- [ ] I can explain what is complete and what remains unverified.
+
+### 🔐 Keep accounts and information safe
+
+Do not place passwords, private keys, service-role credentials, OAuth secrets, access tokens, or recovery codes in public files. Prefer least-privilege access, server-side authorization, and clear user consent. Review logs and screenshots before sharing them, and remove personal details that are not needed to explain the issue.
+
+### 🧭 Troubleshooting without guesswork
+
+Check the exact URL, account, and environment first. Confirm that the latest change is deployed, then inspect the full error message and identify the component that produced it. Test one change at a time. If the issue remains, report the steps to reproduce it and include only redacted diagnostic details.
+
+### 📝 Documentation care
+
+Keep this guide aligned with the current implementation. Use accessible headings, descriptive links, plain language, and complete examples. Clearly label optional settings and known limitations, and remove outdated steps when a workflow changes.
+
+**Thanks for helping keep ConfigKit useful, friendly, and trustworthy.** 💛
