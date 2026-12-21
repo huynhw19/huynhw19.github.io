@@ -173,7 +173,30 @@ function startVoice(){const SpeechRecognition=window.SpeechRecognition||window.w
 
 function terminalWrite(text,kind=''){const out=$('terminal-output');const line=document.createElement('div');if(kind)line.className=kind;line.textContent=text;out.append(line);out.scrollTop=out.scrollHeight}
 function terminalRun(raw){const input=raw.trim();if(!input)return;terminalWrite('CK> '+input,'terminal-dim');const commandText=input.replace(/^ck\s+/i,'');const match=commandText.match(/^(\S+)\s*([\s\S]*)$/);const shell=(match?.[1]||'help').toLowerCase();let arg=(match?.[2]||'').trim();const unquote=s=>{s=s.trim();return (s.startsWith('"')&&s.endsWith('"'))||(s.startsWith("'")&&s.endsWith("'"))?s.slice(1,-1):s};
-if(['help','/?','-help'].includes(shell)){terminalWrite('BUILT-IN COMMANDS\n  help                 Show this help\n  cls / clear          Clear terminal output\n  ver / version        Show Command Center version\n  date                 Show local date and time\n  whoami               Show current sign-in state\n  echo <text>          Print text\n  open <page|URL>      Open ConfigKit or an external website\n  web <URL> --task ... Open a website and prepare a task guide\n  ai <prompt>          Send a prompt to ConfigKit AI\n  task <text>          Save a task to your Daily Planner\n  file <name> "text"   Create and download a local file\n  download result      Download the latest visible result\n  search <words>       Search available Command Center tools\n  run <command>        Load a command into the main runner\n\nEXAMPLES\n  ck task "Prepare science notes"\n  ck file notes.txt "Remember to revise chapter 3"\n  ck download result\n  ck open https://example.com\n  ck web https://example.com --task "Help me find the contact page"\n\nWebsite tasks open the page and prepare guidance. You must review and perform actions yourself; this shell cannot control another site's private pages or submit forms.');return}
+if(['help','/?','-help'].includes(shell)){terminalWrite(`BUILT-IN COMMANDS
+  help                 Show this help
+  cls / clear          Clear terminal output
+  ver / version        Show Command Center version
+  date                 Show local date and time
+  whoami               Show current sign-in state
+  echo <text>          Print text
+  open <page|URL>      Open ConfigKit or an external website
+  web <URL> --task ... Open a website and prepare a task guide
+  ai <prompt>          Send a prompt to ConfigKit AI
+  task <text>          Save a task to your Daily Planner
+  file <name> "text"   Create and download a local file
+  download result      Download the latest visible result
+  search <words>       Search available Command Center tools
+  run <command>        Load a command into the main runner
+
+EXAMPLES
+  ck task "Prepare science notes"
+  ck file notes.txt "Remember to revise chapter 3"
+  ck download result
+  ck open https://example.com
+  ck web https://example.com --task "Help me find the contact page"
+
+Website tasks open the page and prepare guidance. You must review and perform actions yourself; this shell cannot control another site's private pages or submit forms.`);return}}
 if(['cls','clear'].includes(shell)){$('terminal-output').textContent='ConfigKit terminal cleared. Type help for commands.';return}
 if(['ver','version'].includes(shell)){terminalWrite('ConfigKit Command Center 3.1 | Browser shell | Supabase-connected features');return}
 if(shell==='date'){terminalWrite(new Date().toString());return}
