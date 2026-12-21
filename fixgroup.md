@@ -1,5 +1,10 @@
 # Fix ConfigKit groups
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> Keep this reference in step with the latest project source and deployed experience. Verify environment-specific details before acting.
+
+
 Use this guide if `groups.html` is not showing groups you created, or if group creation/joining is failing. The groups feature depends on both the static site configuration and Supabase database setup; adding this document by itself does not change either service.
 
 ## Quick fix (most common)
@@ -30,3 +35,33 @@ The repair inserts membership rows for existing group creators that are missing 
 - **Invite not accepted:** Use the complete invite code exactly as shared, and confirm the group still exists in the same Supabase project.
 
 After any database or configuration change, reload the page and test again. If it remains broken, record the exact on-page error and the relevant Supabase error code/message (remove email addresses, tokens, invite codes, and other private values before sharing). Do not share access tokens, passwords, OAuth secrets, service-role keys, or invite codes publicly.
+
+
+---
+
+## 🌟 Make your ConfigKit workflow smoother
+
+Start with the goal of the task, check any prerequisites, and follow the instructions in order where a sequence is provided. If the current interface or source differs from an example, pause and confirm the latest behaviour before proceeding.
+
+### A practical checklist
+
+- [ ] Confirm the correct page, file, account, and environment.
+- [ ] Check whether an equivalent feature or fix already exists.
+- [ ] Keep the change focused and preserve unrelated behaviour.
+- [ ] Use safe sample data and protect private information.
+- [ ] Test the relevant success and failure paths.
+- [ ] Record what is complete and what remains unverified.
+
+### 🔐 Privacy and security
+
+Never commit passwords, private keys, service-role keys, OAuth secrets, access tokens, or recovery codes. Use least-privilege permissions and trusted server-side checks for sensitive actions. Redact personal information from logs, screenshots, and public reports. Treat external content and unknown files as untrusted until reviewed.
+
+### 🧭 Troubleshooting
+
+Confirm the current deployment, exact URL, and signed-in account. Read the complete error message and identify whether the issue belongs to the browser, the application, a database policy, or an external service. Reproduce it with safe test data and change one thing at a time. Share only redacted steps and evidence when asking for help.
+
+### 📝 Documentation maintenance
+
+Update this guide when the underlying feature changes. Prefer clear language, accessible headings, descriptive links, and examples that match the current implementation. Keep known limitations visible and distinguish planned work from verified functionality.
+
+**Thanks for helping make ConfigKit better for everyone.** 💛
