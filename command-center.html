@@ -103,7 +103,7 @@ async function loadHistory(){const root=$('history');const {data,error}=await db
 async function execute(){if(busy)return;const raw=$('command').value.trim();if(!raw){showResult('Nothing to run','Enter a command first.');return}if(raw.length>2000){showResult('Command too long','Please keep commands under 2,000 characters.');return}busy=true;$('run').disabled=true;$('run').textContent='Running…';$('result-state').textContent='Working';$('result').textContent='Running your command…';let type=$('mode').value;try{if(type==='auto'){if(/(?:https?:\/\/|www\.)/i.test(raw))type='website';else if(/^open\s+/i.test(raw))type='navigation';else if(/^create\s+(a\s+)?(task|reminder)\s*:/i.test(raw))type='task';else if(/^search\s+(configkit\s+)?/i.test(raw))type='search';else type='ai'}
 let summary='';
 if(type==='website'){
-const match=raw.match(/https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+/i);
+const match=raw.match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/i);
 if(!match)throw new Error('Include a website address, for example: https://example.com');
 let target=match[0].replace(/[),.;!?]+$/,'');
 if(target.startsWith('www.'))target='https://'+target;
