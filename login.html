@@ -13,7 +13,8 @@
     button.signup-gold:hover{color:#422b00;background:linear-gradient(135deg,#fff4b0 0%,#ffd95a 24%,#f4b928 52%,#ffe78a 76%,#d99408 100%);box-shadow:0 7px 0 #a96d08,0 14px 30px rgba(190,132,15,.34),inset 0 1px 0 rgba(255,255,255,.95)}
     @keyframes signup-gold-shine{0%,45%{left:-40%}75%,100%{left:125%}}
     @media(prefers-reduced-motion:reduce){button.signup-gold::after{animation:none}}
-    button:disabled{opacity:.6;cursor:wait}.tabs,.providers,.form-actions{display:flex;gap:.65rem;margin:1rem 0}.tab,.secondary{background:var(--mint);color:var(--green-dark)}.tab[aria-selected="true"]{background:var(--green);color:white}.provider{width:100%}
+    button:disabled{opacity:.6;cursor:wait}
+    #signupPasswordCheck{margin:.8rem 0;padding:.8rem 1rem;border:1px solid #dce8df;border-radius:.7rem;background:linear-gradient(120deg,#f2fbf6,#f2f5ff)}#signupPasswordCheck ul{margin:.4rem 0;padding-left:1.2rem}#signupPasswordCheck li.pass{color:#176344;font-weight:700}#signupPasswordCheck li.fail{color:#8a5b00}.tabs,.providers,.form-actions{display:flex;gap:.65rem;margin:1rem 0}.tab,.secondary{background:var(--mint);color:var(--green-dark)}.tab[aria-selected="true"]{background:var(--green);color:white}.provider{width:100%}
     /* Festive Christmas styling for sign-in providers */
     .oauth-options .provider,.providers>#passkeyLogin{display:flex;align-items:center;justify-content:center;gap:.7rem;min-height:3rem;color:#fff;border:1px solid #b91f2b;background:linear-gradient(120deg,#b51f2b 0%,#c72b35 48%,#8f1722 100%);box-shadow:inset 0 1px 0 #ffffff45,0 3px 0 #77131b,0 5px 12px #6b101b20;transition:transform .15s ease,filter .15s ease}
     .oauth-options .provider:nth-child(even){background:linear-gradient(120deg,#176b43 0%,#218653 52%,#105535 100%);border-color:#0d5734;box-shadow:inset 0 1px 0 #ffffff45,0 3px 0 #0b4229,0 5px 12px #0b422920}
@@ -45,7 +46,7 @@
         <p><a href="https://canva.link/lmrqhk0pa5qo2p3" target="_blank" rel="noopener noreferrer">▶ View the ConfigKit Login &amp; Sign Up presentation ↗</a></p>
         <small class="muted">A beginner-friendly Canva presentation · 11 slides</small>
       </section>
-      <p class="muted fine-print"><a href="docs/CONFIGKIT-AUTHENTICATION.md">How ConfigKit Authentication works</a> · <a href="account-settings.html">Account settings</a>. Passkey and magic-link sign-ins can continue without the separate authenticator-app prompt. Other sign-in methods may still require your authenticator or a one-time recovery code.</p>
+      <p class="muted fine-print"><a href="docs/CONFIGKIT-AUTHENTICATION.md">How ConfigKit Authentication works</a> · <a href="account-settings.html">Account settings</a> · <a href="login-security-centre.html">Login Security Centre 🔐</a>. Passkey and magic-link sign-ins can continue without the separate authenticator-app prompt. Other sign-in methods may still require your authenticator or a one-time recovery code.</p>
       <div class="setup" id="setup" hidden><strong>Sign-in setup is not complete.</strong> The site needs its Supabase project URL and publishable/anon key in <code>auth-config.js?v=auth-activity-20261205</code>. See <a href="AUTH-SETUP.md">the setup guide</a>.</div>
       <div class="education-note">
         <label for="accountType">Account type</label>
@@ -80,6 +81,7 @@
         <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="72">
+        <section id="signupPasswordCheck" class="education-note" hidden aria-live="polite"><strong>Sign-up password check</strong><p id="passwordStrengthLabel" class="muted">Use a long, unique passphrase.</p><ul id="passwordStrengthRules" class="muted"><li data-rule="length">At least 12 characters</li><li data-rule="variety">More than one character type</li><li data-rule="unique">Avoid common or repeated patterns</li><li data-rule="email">Do not include your email name</li></ul></section>
         <div id="signupProfileFields" hidden>
           <label for="dateOfBirth">Date of birth <span class="muted">(optional)</span></label>
           <input id="dateOfBirth" name="dateOfBirth" type="date" autocomplete="bday">
@@ -205,6 +207,894 @@
       const form = document.getElementById('emailForm');
       const email = document.getElementById('email');
       const password = document.getElementById('password');
+      const signupPasswordCheck = document.getElementById('signupPasswordCheck');
+      const passwordStrengthLabel = document.getElementById('passwordStrengthLabel');
+      const passwordStrengthRules = document.getElementById('passwordStrengthRules');
+      function updatePasswordStrength(){
+        const value=password.value||'';
+        const emailName=(document.getElementById('email').value.split('@')[0]||'').toLowerCase();
+        const checks=[
+          ['length',value.length>=12],
+          ['variety',(/[a-z]/.test(value)&&/[A-Z]/.test(value))||(/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value))],
+          ['unique',!(new RegExp('^(.)\\\\1+
+      const findEmailToggle = document.getElementById('findEmailToggle');
+      const findEmailPanel = document.getElementById('findEmailPanel');
+      const findEmailUsername = document.getElementById('findEmailUsername');
+      const findEmailSubmit = document.getElementById('findEmailSubmit');
+      const findEmailStatus = document.getElementById('findEmailStatus');
+      const signupProfileFields = document.getElementById('signupProfileFields');
+      const dateOfBirth = document.getElementById('dateOfBirth');
+      const gender = document.getElementById('gender');
+      const emailConfirmationReminder = document.getElementById('emailConfirmationReminder');
+      const resendConfirmation = document.getElementById('resendConfirmation');
+      const emailSubmit = document.getElementById('emailSubmit');
+      const magicLinkSubmit = document.getElementById('magicLinkSubmit');
+      const resetPassword = document.getElementById('resetPassword');
+      const recoveryPanel = document.getElementById('password-recovery');
+      const recoveryForm = document.getElementById('password-recovery-form');
+      const recoveryCodeForm = document.getElementById('recovery-code-form');
+      let recoveryEmail = '';
+      const initialAuthParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      let passwordRecoveryActive = initialAuthParams.get('type') === 'recovery' || new URLSearchParams(window.location.search).get('type') === 'recovery';
+      const loginTab = document.getElementById('loginTab');
+      const signupTab = document.getElementById('signupTab');
+      const accountType = document.getElementById('accountType');
+      const institution = document.getElementById('institution');
+      const institutionField = document.getElementById('institutionField');
+      const studentSignupField = document.getElementById('studentSignupField');
+      const studentSignup = document.getElementById('studentSignup');
+      const studentIdField = document.getElementById('studentIdField');
+      const studentIdInput = document.getElementById('studentId');
+      const workplace = document.getElementById('workplace');
+      const workplaceField = document.getElementById('workplaceField');
+      const organizationName = document.getElementById('organizationName');
+      const organizationField = document.getElementById('organizationField');
+      const familySetup = document.getElementById('familySetup');
+      const familyChoice = document.getElementById('familyChoice');
+      const familyIdField = document.getElementById('familyIdField');
+      const familyIdInput = document.getElementById('familyId');
+      let mode = 'login';
+      let redirecting = false;
+      let pendingMfaFactorId = '';
+      let pendingMfaChallengeId = '';
+
+      const config = window.CONFIGKIT_AUTH || {};
+      if (!config.supabaseUrl || !config.supabaseAnonKey) {
+        setup.hidden = false;
+        setup.innerHTML = '<strong>Sign-in configuration could not be loaded.</strong> The shared auth-config.js?v=auth-activity-20261205 file did not provide the public Supabase URL and key. Please reload the page; if this continues, contact ConfigKit support.';
+        status.textContent = 'Authentication configuration is unavailable; sign-in is paused.';
+        return;
+      }
+      if (!window.supabase?.createClient) {
+        setup.hidden = false;
+        setup.innerHTML = '<strong>Supabase sign-in library did not load.</strong> Your ConfigKit project settings are present, but the browser could not load the authentication library. Check your connection or content blocker, then reload.';
+        status.textContent = 'The sign-in library is unavailable; sign-in is paused.';
+        return;
+      }
+
+      const client = config.createClient({auth:{experimental:{passkey:true}}});
+      const loginParams = new URLSearchParams(window.location.search);
+      const requestedNext = loginParams.get('next');
+      // Only allow known same-site destinations. OAuth consent keeps its authorization id.
+      const allowedDestinations = new Set(['kids-zone.html','family-dashboard.html','enroll-school.html','account-settings.html','dashboard.html','student-dashboard.html','organization-dashboard.html','builder-discussion.html','community.html','community-games.html','family.html','oauth-consent.html','connected-apps.html','connect.html','collaboration.html','configkit-os.html','configkit-os-dashboard.html','notifications.html','events.html','education-ai.html','configkit-ai.html','configkit-app-store.html','matterport-studio.html','qr-approve.html']);
+      const isKidsMessagesDestination = typeof requestedNext === 'string' && /^kids-messages\.html\?child=[0-9a-f-]{36}$/i.test(requestedNext);
+      let postLoginDestination = allowedDestinations.has(requestedNext) ? requestedNext : (isKidsMessagesDestination ? requestedNext : 'dashboard.html');
+      if (requestedNext === 'oauth-consent.html') {
+        const authorizationId = loginParams.get('authorization_id') || '';
+        if (authorizationId && authorizationId.length <= 256 && /^[a-zA-Z0-9_-]+$/.test(authorizationId)) {
+          postLoginDestination += '?authorization_id=' + encodeURIComponent(authorizationId);
+        } else {
+          postLoginDestination = 'dashboard.html';
+        }
+      }
+      const callbackUrlObject = new URL('login.html', window.location.href);
+      if (postLoginDestination.startsWith('oauth-consent.html?')) {
+        callbackUrlObject.searchParams.set('next', 'oauth-consent.html');
+        callbackUrlObject.searchParams.set('authorization_id', loginParams.get('authorization_id') || '');
+      } else if (postLoginDestination !== 'dashboard.html') {
+        callbackUrlObject.searchParams.set('next', postLoginDestination);
+      }
+      const callbackUrl = callbackUrlObject.href;
+      const accountIntentKey = 'configkit_account_oauth_intent';
+      const familySetupMetadata = () => ({
+        configkit_family_action: familyChoice.value,
+        configkit_family_id: familyChoice.value === 'join' ? familyIdInput.value.replace(/\s+/g, '').toUpperCase() : ''
+      });
+      function selectedMetadata() {
+        const type = accountType.value;
+        const metadata = {account_type:type};
+        if (mode === 'signup' && dateOfBirth.value) metadata.date_of_birth = dateOfBirth.value;
+        if (mode === 'signup' && gender.value) metadata.gender = gender.value;
+        if (type === 'education' && institution.value.trim()) metadata.institution = institution.value.trim();
+        if (mode === 'signup' && type === 'education' && studentSignup.checked) {
+          metadata.configkit_student_signup = true;
+          metadata.configkit_student_id = studentIdInput.value.replace(/\s+/g, '').toUpperCase();
+        }
+        if (type === 'work' && workplace.value.trim()) metadata.workplace = workplace.value.trim();
+        if ((type === 'organization' || type === 'enterprise') && organizationName.value.trim()) metadata.organization_name = organizationName.value.trim();
+        return metadata;
+      }
+      function setBusy(busy) {
+        emailSubmit.disabled = busy; magicLinkSubmit.disabled = busy; azure.disabled = busy; github.disabled = busy; bitbucket.disabled = busy; figma.disabled = busy; discord.disabled = busy; slack.disabled = busy; zoom.disabled = busy; gitlab.disabled = busy; linkedin.disabled = busy; passkeyLogin.disabled = busy;
+        resetPassword.disabled = busy; loginTab.disabled = busy; signupTab.disabled = busy;
+      }
+      function setStatus(message, isError=false) {
+        status.className = isError ? 'status error' : 'status';
+        status.textContent = message;
+      }
+      async function invokeRecoveryCodes(body) {
+        const {data, error} = await client.functions.invoke('recovery-codes', {body});
+        if (error) {
+          let detail = data?.error || data?.message;
+          if (!detail && error.context && typeof error.context.json === 'function') {
+            try { const payload = await error.context.json(); detail = payload?.error || payload?.message; } catch (_) {}
+          }
+          throw new Error(detail || error.message || 'Recovery-code verification could not be completed.');
+        }
+        if (data?.error) throw new Error(data.error);
+        return data || {};
+      }
+      function updateFamilyFields() {
+        const joining = familyChoice.value === 'join';
+        familyIdField.hidden = !joining;
+        familyIdInput.required = mode === 'signup' && joining;
+      }
+      async function completeFamilySetup(user, oauthMetadata=null) {
+        const metadata = oauthMetadata || user?.user_metadata || {};
+        const action = metadata.configkit_family_action;
+        if (!action) return null;
+        let result;
+        if (action === 'create') {
+          result = await client.rpc('create_family_account');
+        } else if (action === 'join') {
+          const code = String(metadata.configkit_family_id || '').replace(/\s+/g, '').toUpperCase();
+          if (!/^[A-Z0-9]{16}$/.test(code)) throw new Error('The saved Family ID is missing or invalid. Sign up again and enter a valid Family ID.');
+          result = await client.rpc('join_family_account', {p_family_id:code});
+        } else {
+          throw new Error('The family setup choice is invalid. Please try signing up again.');
+        }
+        if (result.error) throw result.error;
+        const createdFamilyId = typeof result.data === 'string' ? result.data : result.data?.family_id;
+        if (!createdFamilyId) throw new Error('Family setup completed, but no Family ID was returned. Please contact support.');
+        const {error:clearError} = await client.auth.updateUser({data:{configkit_family_action:null,configkit_family_id:null}});
+        if (clearError) throw clearError;
+        sessionStorage.removeItem(accountIntentKey);
+        return {familyId:createdFamilyId,action};
+      }
+      function updateStudentFields() {
+        const showStudentChoice = mode === 'signup' && accountType.value === 'education';
+        studentSignupField.hidden = !showStudentChoice;
+        const needsStudentId = showStudentChoice && studentSignup.checked;
+        studentIdField.hidden = !needsStudentId;
+        studentIdInput.required = needsStudentId;
+      }
+      function updateAccountFields() {
+        const isEducation = accountType.value === 'education';
+        const isWork = accountType.value === 'work';
+        const isOrganization = accountType.value === 'organization' || accountType.value === 'enterprise';
+        institutionField.hidden = !isEducation;
+        institution.required = isEducation;
+        workplaceField.hidden = !isWork;
+        workplace.required = isWork;
+        organizationField.hidden = !isOrganization;
+        organizationName.required = isOrganization;
+        updateStudentFields();
+      }
+      function setMode(nextMode) {
+        mode = nextMode;
+        const signingUp = mode === 'signup';
+        loginTab.setAttribute('aria-selected', String(!signingUp));
+        signupTab.setAttribute('aria-selected', String(signingUp));
+        password.autocomplete = signingUp ? 'new-password' : 'current-password';
+        signupPasswordCheck.hidden=!signingUp;
+        updatePasswordStrength();
+        emailSubmit.textContent = signingUp ? 'LET’S GO 🎉🎉🎉🎉' : 'Log in with email';
+        emailSubmit.classList.toggle('signup-gold', signingUp);
+        resetPassword.hidden = signingUp;
+        magicLinkSubmit.hidden = signingUp;
+        signupProfileFields.hidden = !signingUp;
+        findEmailToggle.hidden = signingUp;
+        findEmailPanel.hidden = true;
+        const today = new Date();
+        dateOfBirth.max = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+        if (!signingUp) emailConfirmationReminder.hidden = true;
+        familySetup.hidden = !signingUp;
+        updateFamilyFields();
+        updateStudentFields();
+        setStatus(signingUp ? 'Create an account with your email and a password.' : 'Log in with your email and password.');
+      }
+      // Auth events and explicit post-login calls can arrive together (especially
+      // after MFA verification). Serialize session rendering and rerun once if an
+      // auth event arrives mid-render, so stale AAL1 state cannot reopen the MFA UI.
+      let renderingSession = false;
+      let renderSessionAgain = false;
+      async function renderSession() {
+        if (renderingSession) {
+          renderSessionAgain = true;
+          return;
+        }
+        renderingSession = true;
+        try {
+          do {
+            renderSessionAgain = false;
+            await renderSessionOnce();
+          } while (renderSessionAgain);
+        } finally {
+          renderingSession = false;
+        }
+      }
+
+      async function renderSessionOnce() {
+        if (passwordRecoveryActive) return;
+        let sessionTimeout;
+        const {data, error} = await Promise.race([
+          client.auth.getSession(),
+          new Promise(resolve => {
+            sessionTimeout = setTimeout(() => resolve({
+              data: {session:null},
+              error: new Error('The sign-in check is taking too long. You can still use the sign-in buttons; please refresh if this continues.')
+            }), 8000);
+          })
+        ]).finally(() => clearTimeout(sessionTimeout));
+        if (error) { setStatus('Could not read the sign-in session. Please try again.', true); return; }
+        if (data.session) {
+          let recoveryCodes = {enabled:false,verified:false,remaining:0};
+          try { recoveryCodes = await invokeRecoveryCodes({action:'status'}); }
+          catch (error) { console.warn('Recovery-code status unavailable; authenticator sign-in remains available.', error); }
+          const {data: assurance, error: assuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (assuranceError) { setStatus('Could not check your two-factor authentication status. Please try again.', true); return; }
+          // Supabase represents email magic-link/OTP authentication as "otp"
+          // in the signed JWT amr claim on some SDK/auth versions. Check both
+          // the convenience method list and the verified token claims.
+          const authMethods = [...(assurance.currentAuthenticationMethods || [])];
+          try {
+            const {data:claimsData} = await client.auth.getClaims(data.session.access_token);
+            authMethods.push(...(claimsData?.claims?.amr || []));
+          } catch (error) {
+            console.warn('Could not read authentication-method claims; continuing with the AAL method list.', error);
+          }
+          const authMethodName = item => {
+            const method = typeof item === 'string' ? item : item?.method;
+            return String(method || '').toLowerCase();
+          };
+          const passwordlessMethod = authMethods.some(item =>
+            ['magiclink','otp','passkey','webauthn'].includes(authMethodName(item))
+          );
+          const passkeyMethod = authMethods.some(item =>
+            ['passkey','webauthn'].includes(authMethodName(item))
+          );
+          // ConfigKit policy: a passkey/WebAuthn sign-in is accepted as
+          // the account's phishing-resistant replacement for the separate
+          // authenticator/recovery-code prompt. Supabase still reports aal1.
+          if (!passkeyMethod &&
+              !recoveryCodes.verified &&
+              assurance.currentLevel !== 'aal2' &&
+              (recoveryCodes.enabled || (!passwordlessMethod && assurance.nextLevel === 'aal2'))) {
+            const {data: factorData, error: factorError} = await client.auth.mfa.listFactors();
+            if (factorError) { setStatus('Could not load your authenticator. Please try again.', true); return; }
+            const factor = (factorData.totp || []).find(item => item.status === 'verified');
+            if (!factor && !recoveryCodes.enabled) {
+              // The primary credential has been accepted. Keep this restricted
+              // MFA screen open so the user can enroll and verify a replacement
+              // factor; no protected account content is shown at AAL1.
+              pendingMfaFactorId = '';
+            }
+            pendingMfaFactorId = factor?.id || '';
+            form.hidden = true;
+            document.querySelector('.tabs').hidden = true;
+            document.querySelector('.divider').hidden = true;
+            document.querySelectorAll('.providers, .oauth-options').forEach(node => node.hidden = true);
+            document.getElementById('mfa-challenge').hidden = false;
+            document.getElementById('mfa-title').textContent = 'Two-factor authentication';
+            document.getElementById('mfa-form').hidden = !factor;
+            document.getElementById('mfa-recovery-form').hidden = !recoveryCodes.enabled;
+            document.getElementById('mfa-use-recovery').hidden = !recoveryCodes.enabled || !factor;
+            document.getElementById('mfa-recovery-back').hidden = !factor;
+            document.querySelector('#mfa-challenge .muted').textContent = factor
+              ? 'Enter the current six-digit code from your authenticator app, or use a one-time recovery code. If you lost the app, use a saved recovery code first.'
+              : 'Use a saved ConfigKit recovery code to continue. You can then set up a new authenticator in Account settings.';
+            document.querySelector('#mfa-form label').textContent = 'Authenticator code';
+            setStatus('Your password or provider sign-in was accepted. Complete the second step to continue.');
+            if (factor) document.getElementById('mfa-code').focus();
+            return;
+          }
+          document.getElementById('mfa-challenge').hidden = true;
+          const pendingIntent = sessionStorage.getItem(accountIntentKey);
+          let oauthMetadata = null;
+          if (pendingIntent) {
+            try {
+              oauthMetadata = JSON.parse(pendingIntent);
+              const {error:metadataError} = await client.auth.updateUser({data:oauthMetadata});
+              if (metadataError) throw metadataError;
+              sessionStorage.removeItem(accountIntentKey);
+            } catch (error) {
+              setStatus(`Signed in, but the account profile could not be saved: ${error.message || 'Please try again in account settings.'}`, true);
+              return;
+            }
+          }
+          let completedFamily = null;
+          try {
+            completedFamily = await completeFamilySetup(data.session.user, oauthMetadata);
+          } catch (error) {
+            setStatus(`Your account is signed in, but family setup could not be completed: ${error.message || 'Please check the Family ID and try again.'}`, true);
+            return;
+          }
+          // Only attempt the privileged unlock when the account is actually locked.
+          // A normal, older persisted session must not be treated as a failed unlock:
+          // unlock_my_account intentionally requires a recent authentication event.
+          const {data: accountIsLocked, error: lockStatusError} = await client.rpc('is_my_account_locked');
+          if (lockStatusError) {
+            setStatus('We could not verify your account status. Please refresh and try again. If this continues, contact support. (' + (lockStatusError.message || 'Account status check failed') + ')', true);
+            return;
+          }
+          if (accountIsLocked === true) {
+            const {error:unlockError} = await client.rpc('unlock_my_account');
+            if (unlockError) {
+              setStatus('Your account is locked and needs a fresh sign-in. Sign out, then use your password, provider, or passkey to verify it. (' + (unlockError.message || 'Unlock verification failed') + ')', true);
+              await client.auth.signOut({scope:'local'});
+              return;
+            }
+            setStatus('Your account has been unlocked successfully.');
+          }
+          if (!redirecting) {
+            redirecting = true;
+            const destination = completedFamily ? 'family.html' : postLoginDestination;
+            // OAuth signup intent is saved in this tab before leaving for the provider.
+            // Merge the freshly persisted metadata into the callback session user: the
+            // session snapshot may predate updateUser() above.
+            // Session user metadata can be stale after server-side account changes.
+            // Fetch the authoritative Auth user before routing through onboarding.
+            const {data: freshUserData, error: freshUserError} = await client.auth.getUser();
+            if (freshUserError || !freshUserData?.user) {
+              redirecting = false;
+              setStatus('You are signed in, but ConfigKit could not refresh your account details. Please refresh and try again.', true);
+              return;
+            }
+            const freshUser = freshUserData.user;
+            const user = {
+              ...freshUser,
+              user_metadata:{...(freshUser.user_metadata || {}), ...(oauthMetadata || {})}
+            };
+            const onboardingRequired = user.user_metadata?.configkit_onboarding_required === true;
+            const accepted = user.email_confirmed_at &&
+              user.user_metadata?.configkit_terms_acceptance?.version === '2026-11-21';
+            const invitationPending = user.user_metadata?.configkit_invitation_pending === true;
+            const invitationPasswordSet = user.user_metadata?.configkit_invitation_password_set === true;
+            if (destination.startsWith('oauth-consent.html')) {
+              window.location.replace(destination);
+            } else if (user.email_confirmed_at && invitationPending && !accepted) {
+              window.location.replace('welcome.html?next=' + encodeURIComponent(destination));
+            } else if (user.email_confirmed_at && invitationPending && accepted && !invitationPasswordSet) {
+              window.location.replace('set-password.html?next=' + encodeURIComponent(destination));
+            } else if (user.email_confirmed_at && invitationPending && accepted && invitationPasswordSet) {
+              window.location.replace('secure-account.html?next=' + encodeURIComponent(destination));
+            } else if (user.email_confirmed_at && onboardingRequired && !accepted) {
+              window.location.replace('welcome.html?next=' + encodeURIComponent(destination));
+            } else if (user.email_confirmed_at && onboardingRequired && accepted &&
+                       user.user_metadata?.configkit_onboarding_questions?.completed !== true) {
+              window.location.replace('welcome-questions.html?next=' + encodeURIComponent(destination));
+            } else {
+              window.location.replace(destination);
+            }
+          }
+        } else {
+          pendingMfaFactorId = '';
+          document.getElementById('mfa-challenge').hidden = true;
+          document.getElementById('mfa-code').value = '';
+          account.hidden = true; signout.hidden = true; form.hidden = false;
+          document.querySelector('.tabs').hidden = false;
+          document.querySelector('.divider').hidden = false;
+          document.querySelectorAll('.providers, .oauth-options').forEach(node => node.hidden = false);
+        }
+      }
+      async function startOAuth(provider) {
+        const providerName = {azure:'Microsoft',gitlab:'GitLab',linkedin_oidc:'LinkedIn',bitbucket:'Bitbucket',figma:'Figma',github:'GitHub',discord:'Discord',slack_oidc:'Slack',zoom:'Zoom'}[provider] || 'your provider';
+        setStatus(`Connecting to ${providerName}…`);
+        setBusy(true);
+        // If the browser never leaves this page, restore the controls instead of
+        // leaving the user stuck on a permanent connecting message.
+        const redirectWatchdog = window.setTimeout(() => {
+          setBusy(false);
+          setStatus(`${providerName} sign-in is taking longer than expected.`, true);
+          const overlay = document.createElement('div');
+          overlay.id = 'configkit-vip-redirect-assistant';
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-modal', 'true');
+          overlay.setAttribute('aria-labelledby', 'configkit-vip-redirect-title');
+          overlay.innerHTML = `
+            <style>
+              #configkit-vip-redirect-assistant{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:1rem;background:rgba(15,24,20,.72);backdrop-filter:blur(5px)}
+              #configkit-vip-redirect-assistant .vip-card{width:min(100%,30rem);padding:2rem;border:1px solid #e4bd55;border-radius:1.25rem;background:linear-gradient(145deg,#fffdf5,#fff4d7);color:#30230a;box-shadow:0 24px 70px #0006;text-align:center}
+              #configkit-vip-redirect-assistant h2{margin:.25rem 0 .65rem;font-size:1.55rem}
+              #configkit-vip-redirect-assistant p{color:#62502b}
+              #configkit-vip-redirect-assistant .vip-actions{display:grid;gap:.8rem;margin-top:1.4rem}
+              #configkit-vip-redirect-assistant button{width:100%;min-height:3.2rem;color:#513600;background:linear-gradient(135deg,#fff4b0,#ffd95a 35%,#f4b928 65%,#ffe78a);border:1px solid #d79a12;box-shadow:0 5px 0 #a96d08,0 10px 24px #be840f45,inset 0 1px #fff;font-weight:850}
+              #configkit-vip-redirect-assistant button:focus-visible{outline:3px solid #174b39;outline-offset:3px}
+              #configkit-vip-redirect-assistant .vip-note{font-size:.88rem;margin-bottom:0}
+            </style>
+            <section class="vip-card">
+              <div aria-hidden="true" style="font-size:2rem">✦ 👑 ✦</div>
+              <h2 id="configkit-vip-redirect-title">Your VIP redirect is taking a little longer</h2>
+              <p>ConfigKit hasn’t moved to the next page yet. You can safely choose what to do next.</p>
+              <div class="vip-actions">
+                <button type="button" id="configkit-vip-redirect-now">✦ Redirect now</button>
+                <button type="button" id="configkit-vip-close-page">✦ Close this page</button>
+              </div>
+              <p class="vip-note" id="configkit-vip-redirect-note" aria-live="polite">If your browser blocks closing this tab, you may need to close it yourself.</p>
+            </section>`;
+          document.body.appendChild(overlay);
+          overlay.querySelector('#configkit-vip-redirect-now').addEventListener('click', async () => {
+            const retry = overlay.querySelector('#configkit-vip-redirect-now');
+            retry.disabled = true;
+            retry.textContent = 'Redirecting…';
+            overlay.querySelector('#configkit-vip-redirect-note').textContent = 'Retrying your secure sign-in redirect…';
+            try {
+              const retryOptions = {provider, options:{redirectTo:callbackUrl}};
+              if (provider === 'azure') retryOptions.options.scopes = 'openid email profile';
+              const {error} = await client.auth.signInWithOAuth(retryOptions);
+              if (error) throw error;
+            } catch (error) {
+              retry.disabled = false;
+              retry.textContent = '✦ Redirect now';
+              overlay.querySelector('#configkit-vip-redirect-note').textContent = error.message || 'The redirect could not start. Please try again.';
+            }
+          });
+          overlay.querySelector('#configkit-vip-close-page').addEventListener('click', () => {
+            window.close();
+            window.setTimeout(() => {
+              if (document.getElementById('configkit-vip-redirect-assistant')) {
+                overlay.querySelector('#configkit-vip-redirect-note').textContent = 'Your browser did not allow this page to close automatically. Please close this tab using your browser controls.';
+              }
+            }, 250);
+          });
+          overlay.querySelector('#configkit-vip-redirect-now').focus();
+        }, 20000);
+        window.addEventListener('pagehide', () => window.clearTimeout(redirectWatchdog), {once:true});
+        try {
+          const type = accountType.value;
+          if (type === 'education' && !institution.value.trim()) throw new Error('Enter your school or institution name first.');
+          if (mode === 'signup' && type === 'education' && studentSignup.checked && !/^CK-[A-F0-9]{12}$/.test(studentIdInput.value.trim().toUpperCase())) throw new Error('Enter the 15-character Student ID provided by your teacher.');
+          if (type === 'work' && !workplace.value.trim()) throw new Error('Enter your company or workplace name first.');
+          if ((type === 'organization' || type === 'enterprise') && !organizationName.value.trim()) throw new Error('Enter your organization name first.');
+          if (mode === 'signup' && familyChoice.value === 'join' && !/^[A-Za-z0-9]{16}$/.test(familyIdInput.value.replace(/\s+/g, ''))) throw new Error('Enter a valid 16-character Family ID first.');
+          const oauthIntent = {...selectedMetadata(), ...(mode === 'signup' ? {...familySetupMetadata(), configkit_onboarding_required:true} : {})};
+          sessionStorage.setItem(accountIntentKey, JSON.stringify(oauthIntent));
+          const options = {provider, options:{redirectTo:callbackUrl}};
+          if (provider === 'azure') options.options.scopes = 'openid email profile';
+          // Let Supabase Auth JS perform the top-level redirect itself. This avoids
+          // a second, manually-triggered navigation that can behave inconsistently
+          // in Safari and other privacy-restricted browsers.
+          const {error} = await client.auth.signInWithOAuth(options);
+          if (error) throw error;
+        } catch (error) {
+          window.clearTimeout(redirectWatchdog);
+          sessionStorage.removeItem(accountIntentKey);
+          setStatus(`Sign-in could not start: ${error.message || 'Please try again.'}`, true);
+          setBusy(false);
+        }
+      }
+
+      document.getElementById('mfa-use-recovery').addEventListener('click', () => {
+        document.getElementById('mfa-form').hidden = true;
+        document.getElementById('mfa-recovery-form').hidden = false;
+        document.getElementById('mfa-recovery-code').focus();
+      });
+      document.getElementById('mfa-recovery-back').addEventListener('click', () => {
+        document.getElementById('mfa-recovery-form').hidden = true;
+        document.getElementById('mfa-form').hidden = false;
+        document.getElementById('mfa-recovery-code').value = '';
+        document.getElementById('mfa-code').focus();
+      });
+      document.getElementById('mfa-recovery-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('mfa-recovery-code');
+        const button = document.getElementById('mfa-recovery-submit');
+        if (!input.reportValidity()) return;
+        button.disabled = true;
+        try {
+          await invokeRecoveryCodes({action:'verify', code:input.value.trim()});
+          input.value = '';
+          document.getElementById('mfa-recovery-form').hidden = true;
+          setStatus('Recovery code accepted. Finishing sign-in…');
+          await renderSession();
+        } catch (error) {
+          setStatus(error.message || 'That recovery code could not be verified.', true);
+          input.select();
+        } finally { button.disabled = false; }
+      });
+      document.getElementById('mfa-recovery-cancel').addEventListener('click', async () => {
+        const {error} = await client.auth.signOut({scope:'local'});
+        if (error) { setStatus('Could not cancel sign-in. Please try again.', true); return; }
+        document.getElementById('mfa-recovery-code').value = '';
+        document.getElementById('mfa-recovery-form').hidden = true;
+        document.getElementById('mfa-form').hidden = false;
+        pendingMfaFactorId = '';
+        await renderSession();
+      });
+      document.getElementById('mfa-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('mfa-code');
+        const button = document.getElementById('mfa-submit');
+        if (!pendingMfaFactorId || !input.reportValidity()) return;
+        button.disabled = true;
+        try {
+          let challengeId = pendingMfaChallengeId;
+          if (!challengeId) {
+            const {data:challenge, error:challengeError} = await client.auth.mfa.challenge({factorId:pendingMfaFactorId});
+            if (challengeError) throw challengeError;
+            challengeId = challenge.id;
+          }
+          const {error:verifyError} = await client.auth.mfa.verify({factorId:pendingMfaFactorId,challengeId,code:input.value.trim()});
+          if (verifyError) throw verifyError;
+          pendingMfaFactorId = '';
+          pendingMfaChallengeId = '';
+          input.value = '';
+          // MFA verification updates the session asynchronously in some client flows.
+          // Confirm the active JWT is AAL2 before routing away from the challenge page.
+          let {data:verifiedAssurance, error:verifiedAssuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (verifiedAssuranceError) throw verifiedAssuranceError;
+          if (verifiedAssurance.currentLevel !== 'aal2') {
+            const {error:refreshError} = await client.auth.refreshSession();
+            if (refreshError) throw refreshError;
+            ({data:verifiedAssurance, error:verifiedAssuranceError} = await client.auth.mfa.getAuthenticatorAssuranceLevel());
+            if (verifiedAssuranceError) throw verifiedAssuranceError;
+          }
+          if (verifiedAssurance.currentLevel !== 'aal2') {
+            throw new Error('Your code was accepted, but the verified session has not finished updating. Please try again.');
+          }
+          setStatus('Two-factor authentication successful. Signing you in…');
+          await renderSession();
+        } catch (error) {
+          setStatus(error.message || 'That authenticator code could not be verified. Check the code and try again.', true);
+          input.select();
+        } finally { button.disabled = false; }
+      });
+      document.getElementById('mfa-cancel').addEventListener('click', async () => {
+        const {error} = await client.auth.signOut({scope:'local'});
+        if (error) { setStatus('Could not cancel sign-in. Please try again.', true); return; }
+        pendingMfaFactorId = '';
+        document.getElementById('mfa-challenge').hidden = true;
+        setMode('login');
+        await renderSession();
+      });
+
+      accountType.addEventListener('change', updateAccountFields);
+      studentSignup.addEventListener('change', updateStudentFields);
+      studentIdInput.addEventListener('input', () => {
+        studentIdInput.value = studentIdInput.value.replace(/\s+/g, '').toUpperCase().slice(0, 15);
+      });
+      familyChoice.addEventListener('change', updateFamilyFields);
+      familyIdInput.addEventListener('input', () => {
+        familyIdInput.value = familyIdInput.value.replace(/\s+/g, '').toUpperCase().slice(0,16);
+      });
+      loginTab.addEventListener('click', () => setMode('login'));
+      signupTab.addEventListener('click', () => setMode('signup'));
+      password.addEventListener('input',updatePasswordStrength);
+      document.getElementById('email').addEventListener('input',updatePasswordStrength);
+      findEmailUsername.addEventListener('input', () => {
+        findEmailUsername.value = findEmailUsername.value.toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
+      });
+      findEmailToggle.addEventListener('click', () => {
+        findEmailPanel.hidden = !findEmailPanel.hidden;
+        if (!findEmailPanel.hidden) findEmailUsername.focus();
+      });
+      findEmailSubmit.addEventListener('click', async () => {
+        const requestedUsername = findEmailUsername.value.trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_.-]{2,19}$/.test(requestedUsername)) {
+          findEmailStatus.textContent = 'Enter a valid username (3–20 characters).';
+          return;
+        }
+        findEmailSubmit.disabled = true;
+        findEmailStatus.textContent = 'Looking up your login email…';
+        try {
+          const {data, error} = await client.functions.invoke('find-login-email', {body:{username:requestedUsername}});
+          if (error) throw error;
+          findEmailStatus.textContent = data?.found && data?.emailHint
+            ? 'Your login email looks like: ' + data.emailHint
+            : (data?.message || 'We could not find an account with that username.');
+        } catch (_) {
+          findEmailStatus.textContent = 'Email lookup is temporarily unavailable. Please try again later.';
+        } finally {
+          findEmailSubmit.disabled = false;
+        }
+      });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (mode === 'signup') updateFamilyFields();
+        if (!form.reportValidity()) return;
+        setBusy(true);
+        setStatus(mode === 'signup' ? 'Creating your account…' : 'Logging in…');
+        try {
+          const result = mode === 'signup'
+            ? await client.auth.signUp({email:email.value.trim(), password:password.value, options:{emailRedirectTo:callbackUrl, data:{...selectedMetadata(), ...familySetupMetadata(), configkit_onboarding_required:true}}})
+            : await client.auth.signInWithPassword({email:email.value.trim(), password:password.value});
+          if (result.error) throw result.error;
+          // Existing users can opt into the self-declared Developer account label at login.
+          // Do not overwrite existing metadata when the default Personal option is left selected.
+          if (mode === 'login' && accountType.value === 'developer') {
+            const {error:metadataError} = await client.auth.updateUser({data:selectedMetadata()});
+            if (metadataError) throw metadataError;
+          }
+          if (mode === 'signup' && !result.data.session) {
+            setStatus('Account created! Please verify your email before logging in. 📧');
+            emailConfirmationReminder.hidden = false;
+            const confirmationEmail = email.value.trim();
+            form.reset();
+            email.value = confirmationEmail;
+            updateAccountFields();
+          } else {
+            setStatus(mode === 'signup' ? 'Account created and signed in.' : 'Logged in successfully.');
+            password.value = '';
+            await renderSession();
+          }
+        } catch (error) {
+          const message = error.message || '';
+          setStatus(message || 'Authentication failed. Please try again.', true);
+        }
+        finally { setBusy(false); }
+      });
+      resendConfirmation.addEventListener('click', async () => {
+        if (!email.value.trim() || !email.checkValidity()) {
+          email.focus(); setStatus('Enter the email address you used to sign up first.', true); return;
+        }
+        setBusy(true);
+        resendConfirmation.disabled = true;
+        setStatus('Sending another confirmation email…');
+        try {
+          const {error} = await client.auth.resend({
+            type:'signup',
+            email:email.value.trim(),
+            options:{emailRedirectTo:callbackUrl}
+          });
+          if (error) throw error;
+          setStatus('If that account is awaiting verification, a new confirmation email has been requested. Check your inbox and spam folder.');
+        } catch (error) {
+          setStatus(error.message || 'Could not resend the confirmation email. Please try again.', true);
+        } finally {
+          setBusy(false);
+          resendConfirmation.disabled = false;
+        }
+      });
+      magicLinkSubmit.addEventListener('click', async () => {
+        if (mode !== 'login') return;
+        if (!email.value.trim() || !email.checkValidity()) {
+          email.focus(); setStatus('Enter a valid email address first, then choose “Send magic link”.', true); return;
+        }
+        setBusy(true);
+        setStatus('Sending your secure sign-in link…');
+        try {
+          const {error} = await client.auth.signInWithOtp({
+            email:email.value.trim(),
+            options:{emailRedirectTo:callbackUrl, shouldCreateUser:false}
+          });
+          if (error) throw error;
+          setStatus('Supabase accepted the sign-in-link request, but this does not confirm that an email reached your inbox. Check Spam/Junk. If nothing arrives, ConfigKit’s Supabase Auth email sender needs a verified custom SMTP setup. Wait at least 60 seconds before requesting another link.');
+        } catch (error) {
+          setStatus(error.message || 'Could not send a sign-in link. Please try again.', true);
+        } finally { setBusy(false); }
+      });
+      recoveryCodeForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const token = document.getElementById('recovery-code').value.trim();
+        const button = document.getElementById('verify-recovery-code');
+        if (!recoveryCodeForm.reportValidity()) return;
+        if (!recoveryEmail) { setStatus('Request a password reset email first.', true); return; }
+        button.disabled = true;
+        setStatus('Verifying your email code…');
+        try {
+          const {data,error} = await client.auth.verifyOtp({email:recoveryEmail,token,type:'recovery'});
+          if (error) throw error;
+          if (!data.session) throw new Error('The code was not accepted. Request a new code and try again.');
+          showPasswordRecovery();
+        } catch (error) {
+          setStatus(error.message || 'That code could not be verified. Check it and try again.', true);
+        } finally { button.disabled = false; }
+      });
+      recoveryForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const nextPassword = document.getElementById('new-password');
+        const confirmation = document.getElementById('confirm-new-password');
+        const button = document.getElementById('save-new-password');
+        if (!recoveryForm.reportValidity()) return;
+        if (nextPassword.value !== confirmation.value) {
+          setStatus('The passwords do not match. Please enter them again.', true);
+          confirmation.focus();
+          return;
+        }
+        button.disabled = true;
+        setStatus('Updating your password…');
+        try {
+          const {error} = await client.auth.updateUser({password:nextPassword.value});
+          if (error) throw error;
+          passwordRecoveryActive = false;
+          nextPassword.value = '';
+          confirmation.value = '';
+          recoveryPanel.hidden = true;
+          setStatus('Your password has been updated. Signing you in…');
+          await renderSession();
+        } catch (error) {
+          setStatus(error.message || 'Could not update your password. Request a new recovery email and try again.', true);
+        } finally { button.disabled = false; }
+      });
+      async function cancelPasswordRecovery() {
+        passwordRecoveryActive = false;
+        recoveryEmail = '';
+        await client.auth.signOut({scope:'local'});
+        recoveryPanel.hidden = true;
+        recoveryForm.hidden = true;
+        recoveryCodeForm.hidden = false;
+        form.hidden = false;
+        setMode('login');
+        setStatus('Password recovery cancelled. You can sign in again.');
+      }
+      document.getElementById('cancel-password-recovery').addEventListener('click', cancelPasswordRecovery);
+      document.getElementById('cancel-password-recovery-confirm').addEventListener('click', cancelPasswordRecovery);
+      function showPasswordRecovery() {
+        passwordRecoveryActive = true;
+        recoveryPanel.hidden = false;
+        form.hidden = true;
+        document.querySelector('.tabs').hidden = true;
+        document.querySelector('.divider').hidden = true;
+        document.querySelectorAll('.providers, .oauth-options').forEach(node => node.hidden = true);
+        document.getElementById('mfa-challenge').hidden = true;
+        account.hidden = true;
+        signout.hidden = true;
+        recoveryCodeForm.hidden = true;
+        recoveryForm.hidden = false;
+        document.getElementById('new-password').focus();
+        setStatus('Email code verified. Enter and confirm your new password.');
+      }
+      const recoveryParams = new URLSearchParams(window.location.search);
+      const recoveryEmailHint = recoveryParams.get('email');
+      if (recoveryEmailHint && recoveryEmailHint.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmailHint)) {
+        email.value = recoveryEmailHint;
+        setStatus('Your account email is filled in. Choose “Forgot your ConfigKit password?” to request a secure recovery code.');
+        if (recoveryParams.get('reset') === '1') resetPassword.focus();
+      }
+      resetPassword.addEventListener('click', async () => {
+        if (!email.value.trim() || !email.checkValidity()) {
+          email.focus(); setStatus('Enter a valid email address first, and then choose “Forgot password?”.', true); return;
+        }
+        setBusy(true); setStatus('Sending password reset email…');
+        try {
+          recoveryEmail = email.value.trim();
+          const {error} = await client.auth.resetPasswordForEmail(recoveryEmail, {redirectTo:callbackUrl});
+          if (error) throw error;
+          recoveryPanel.hidden = false;
+          recoveryForm.hidden = true;
+          recoveryCodeForm.hidden = false;
+          document.getElementById('recovery-code').value = '';
+          setStatus('If this email belongs to a ConfigKit account, a recovery code has been sent. Check your inbox and Spam/Junk. Enter the code here to continue. The recovery email template must contain {{ .Token }} to send a code rather than a link.');
+        } catch (error) { setStatus(error.message || 'Could not send a password reset email.', true); }
+        finally { setBusy(false); }
+      });
+      passkeyLogin.addEventListener('click', async () => {
+        if (!window.isSecureContext || !navigator.credentials) {
+          setStatus('Passkeys require a supported browser on HTTPS. Open https://huynhw19.github.io/login.html and try again.', true);
+          return;
+        }
+        setBusy(true); setStatus('Waiting for your passkey…');
+        try {
+          const {data, error} = await client.auth.signInWithPasskey();
+          if (error) throw error;
+          if (!data.session) throw new Error('Passkey sign-in did not create a session. Please try again.');
+          setStatus('Signed in with your passkey.'); await renderSession();
+        } catch (error) {
+          setStatus(error.message || 'Passkey sign-in failed. If this is your first time, sign in with email or a provider and add a passkey in Account settings.', true);
+        } finally { setBusy(false); }
+      });
+      azure.addEventListener('click', () => startOAuth('azure'));
+      github.addEventListener('click', () => startOAuth('github'));
+      bitbucket.addEventListener('click', () => startOAuth('bitbucket'));
+      figma.addEventListener('click', () => startOAuth('figma'));
+      discord.addEventListener('click', () => startOAuth('discord'));
+      slack.addEventListener('click', () => startOAuth('slack_oidc'));
+      zoom.addEventListener('click', () => startOAuth('zoom'));
+      gitlab.addEventListener('click', () => startOAuth('gitlab'));
+      linkedin.addEventListener('click', () => startOAuth('linkedin_oidc'));
+      document.getElementById('steamLogin').addEventListener('click', async () => {
+        const button = document.getElementById('steamLogin');
+        button.disabled = true;
+        setStatus('Opening Steam securely…');
+        try {
+          const {data, error} = await client.functions.invoke('configkit-steam-link', {body:{action:'start-login'}});
+          if (error) throw error;
+          if (!data?.auth_url || !/^https:\/\/steamcommunity\.com\/openid\/login\?/.test(data.auth_url)) {
+            throw new Error(data?.error || 'Steam sign-in could not be started.');
+          }
+          window.location.assign(data.auth_url);
+        } catch (error) {
+          setStatus(error.message || 'Steam sign-in could not be started. Please try again.', true);
+          button.disabled = false;
+        }
+      });
+
+
+      signout.addEventListener('click', async () => {
+        signout.disabled = true;
+        const {error} = await client.auth.signOut({scope:'local'});
+        signout.disabled = false;
+        if (error) { setStatus('Could not sign out. Please try again.', true); return; }
+        setMode('login'); await renderSession();
+      });
+      azure.disabled = false; gitlab.disabled = false; linkedin.disabled = false; github.disabled = false; bitbucket.disabled = false; figma.disabled = false; discord.disabled = false; slack.disabled = false; zoom.disabled = false;
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          queueMicrotask(showPasswordRecovery);
+          return;
+        }
+        if (session && !passwordRecoveryActive) queueMicrotask(() => { void renderSession(); });
+      });
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('error_description') || params.has('error')) {
+        sessionStorage.removeItem(accountIntentKey);
+        setStatus('The identity provider could not complete sign-in. Check the provider setup and try again.', true);
+      }
+      const authCheckMessages = {
+        'shared-recovery': 'Diagnostic: the shared account-security check redirected this session. Reference: SHARED_RECOVERY_CHECK.',
+        'education-ai-mfa': 'Diagnostic: Education AI requested an additional authentication check. Reference: EDUCATION_AI_MFA_CHECK.',
+        'dashboard-recovery-enabled': 'Diagnostic: the dashboard recovery-code check redirected this session. Reference: DASHBOARD_RECOVERY_ENABLED.',
+        'dashboard-aal': 'Diagnostic: the dashboard assurance-level check redirected this session. Reference: DASHBOARD_AAL_CHECK.',
+        'dashboard-session-ended': 'Diagnostic: the dashboard detected that the browser sign-in session ended. Reference: DASHBOARD_SESSION_ENDED.'
+      };
+      const authCheckMessage = authCheckMessages[params.get('auth-check')];
+      if (authCheckMessage) {
+        const diagnostic = document.createElement('p');
+        diagnostic.className = 'status error';
+        diagnostic.setAttribute('role', 'status');
+        diagnostic.textContent = authCheckMessage + ' Please tell me the reference shown here; do not share passwords, recovery codes, or tokens.';
+        status.insertAdjacentElement('afterend', diagnostic);
+      }
+      async function initializeLogin() {
+        updateAccountFields(); updateFamilyFields(); setMode('login');
+        const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const steamToken = fragment.get('steam_token');
+        const steamType = fragment.get('steam_type');
+        if (steamToken && steamType === 'magiclink') {
+          // Keep the one-time credential out of browser history before exchanging it.
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setBusy(true);
+          setStatus('Steam verified. Creating your ConfigKit session…');
+          try {
+            const {data, error} = await client.auth.verifyOtp({token_hash:steamToken, type:'magiclink'});
+            if (error) throw error;
+            if (!data?.session) throw new Error('Steam was verified, but ConfigKit did not receive a sign-in session.');
+            setStatus('Signed in with Steam. Welcome back!');
+            await renderSession();
+          } catch (error) {
+            setStatus(error.message || 'Steam sign-in could not be completed. Please try again.', true);
+          } finally { setBusy(false); }
+          return;
+        }
+        const steamStatus = new URLSearchParams(window.location.search).get('steam');
+        const steamMessages = {
+          'not-linked':'This Steam account is not linked to a ConfigKit account. Sign in with your usual method and link Steam in Account settings first.',
+          'account-unavailable':'Your linked ConfigKit account needs a confirmed email address before Steam sign-in can be used.',
+          'session-create-failed':'Steam was verified, but ConfigKit could not create a secure session. Please try again later.',
+          'state-error':'This Steam sign-in request expired or could not be verified. Please start again.',
+          'state-used':'This Steam sign-in request has already been used. Please start again.',
+          'nonce-save-failed':'ConfigKit could not complete Steam security checks. Please try again.',
+          'verification-failed':'Steam could not be reached to verify your sign-in. Please try again.',
+          'steam-rejected':'Steam did not accept the sign-in verification. Please try again.'
+        };
+        if (steamStatus && steamMessages[steamStatus]) setStatus(steamMessages[steamStatus], true);
+        await renderSession();
+      }
+      void initializeLogin();
+    })();
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="configkit-qr-login.js?v=1" defer></script>
+  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
+</body>
+</html>
+).test(value)||/password|qwerty|123456|letmein/i.test(value))],
+          ['email',!emailName||!value.toLowerCase().includes(emailName)]
+        ];
+        let passed=0;
+        checks.forEach(([key,ok])=>{const item=passwordStrengthRules.querySelector('[data-rule="'+key+'"]');if(item){item.classList.toggle('pass',ok);item.classList.toggle('fail',!ok)}if(ok)passed++});
+        passwordStrengthLabel.textContent=!value?'Use a long, unique passphrase.':passed===4?'Strong password check ✓':passed>=2?'Getting stronger — review the remaining suggestions.':'Try a longer, less predictable passphrase.';
+      }
       const findEmailToggle = document.getElementById('findEmailToggle');
       const findEmailPanel = document.getElementById('findEmailPanel');
       const findEmailUsername = document.getElementById('findEmailUsername');
