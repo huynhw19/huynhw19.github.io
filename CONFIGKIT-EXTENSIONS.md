@@ -1,5 +1,10 @@
 # ConfigKit Extensions
 
+> ✨ **ConfigKit VIP Documentation** · A friendly, practical guide for the ConfigKit community.
+>
+> This guide is a companion to the current project. Check the live website and repository when details may have changed between releases.
+
+
 ConfigKit Extensions lets a developer publish an integration and lets an app owner approve narrowly scoped access to the owner's ConfigKit resources. The first API release supports external applications and AI agents using per-connection bearer tokens.
 
 ## User flow
@@ -148,3 +153,32 @@ This release uses scoped opaque bearer tokens issued per approved connection. It
 - Use one token per integration deployment and revoke tokens when a deployment is retired.
 - Do not grant write scopes unless required.
 - Review API activity and revoke suspicious tokens immediately.
+
+
+---
+
+## 🌟 Make this guide work for you
+
+You can read this document from beginning to end or jump straight to the section that matches your task. Start with the purpose and prerequisites, then make changes gradually. If a step refers to a feature or service that is not available in your current environment, treat that as a configuration or availability dependency—not as proof that the feature is broken.
+
+### A reliable project workflow
+
+1. **Explore before editing.** Look for an existing page, component, policy, or workflow before creating another one.
+2. **Keep the scope clear.** Write down the intended result and avoid unrelated changes.
+3. **Respect permissions.** Confirm that each action is authorized and that account-owned data remains protected by server-side checks.
+4. **Test carefully.** Validate syntax, inspect relevant errors, and exercise the main workflow without using real secrets or unnecessary personal data.
+5. **Communicate honestly.** Separate completed work from pending deployment, incomplete testing, and future ideas.
+
+### 🔐 Responsible development
+
+Never publish passwords, private keys, service-role keys, OAuth client secrets, access tokens, or recovery codes. Keep permissions minimal, review data handling before adding analytics, and redact sensitive details from logs and screenshots. Do not assume that a hidden button or client-side check provides security; enforce permissions at the trusted service or database layer.
+
+### 🧭 Troubleshooting checklist
+
+If a workflow fails, confirm the page URL and account, check whether the latest code is deployed, review the exact error, and identify whether the issue belongs to the browser, the website, or a connected service. Reproduce the problem with safe test data. Avoid repeated submissions when the first attempt may already have changed a record.
+
+### 📝 Documentation quality
+
+Keep examples current and complete. Explain acronyms the first time they appear, use descriptive link text, and include limitations beside the relevant feature. When you discover an outdated step, update it rather than adding a second conflicting instruction.
+
+**Thank you for helping make ConfigKit welcoming, maintainable, and dependable.** 💛
