@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Login Security Centre: manage passkeys, sessions, recovery, connected sign-in methods and account security using Supabase Auth.">
+<meta name="theme-color" content="#f5f8ff">
+<title>Login Security Centre — ConfigKit</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#17233f;--muted:#63708a;--line:#dce3f2;--paper:#f4f7ff;--card:#fff;--blue:#315fbd;--purple:#7652c8;--mint:#e7f8ef;--red:#a52e3a;--gold:#fff6df}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#fff1f8,#f0f5ff 42%,#edfbf5 78%,#fff9e9);background-attachment:fixed;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}header,main,footer{width:min(100% - 32px,1050px);margin:auto}header{padding:18px 0;border-bottom:1px solid #d9dff0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:var(--blue);font-weight:700}main{padding:30px 0 55px}.hero{padding:24px;border-radius:22px;background:linear-gradient(115deg,#fff0f7,#eef2ff,#e9faf1);border:1px solid #ded7f3}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;font-weight:850;color:var(--purple)}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.3rem 0;background:linear-gradient(90deg,#d74791,#7355cf,#168b9a,#2c955e);-webkit-background-clip:text;background-clip:text;color:transparent}h2{font-size:1.2rem;margin:0 0 .4rem}.muted{color:var(--muted)}.small{font-size:.88rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:16px 0}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 28px #344b8710}.panel:nth-child(4n+1){border-top:4px solid #d65b9f}.panel:nth-child(4n+2){border-top:4px solid #6685dc}.panel:nth-child(4n+3){border-top:4px solid #36a77d}.panel:nth-child(4n){border-top:4px solid #d4a13c}.status{padding:12px 14px;border-radius:11px;background:#edf3ff;color:#294d96;margin:14px 0}.status.error{background:#fff0f0;color:var(--red)}.metric{font-size:1.5rem;font-weight:850}.scorebar{height:12px;border-radius:99px;background:#e9eaf2;overflow:hidden;margin:10px 0}.scorebar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#d64f9a,#7658d3,#269b78);transition:width .2s}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,.button{font:inherit;font-weight:750;border:1px solid #cbd5ee;border-radius:10px;padding:9px 13px;background:linear-gradient(120deg,#fff,#f3f0ff);color:#263b70;cursor:pointer;text-decoration:none;display:inline-block}button.primary,.button.primary{background:linear-gradient(100deg,#d64c9a,#7658d3,#287fa9);border:0;color:white}button.danger{background:#fff0f0;color:#9c2632;border-color:#edc4c8}button:disabled{opacity:.55;cursor:wait}input{width:100%;font:inherit;padding:10px 12px;border:1px solid #bdc9e1;border-radius:9px;margin:6px 0 10px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #edf0f7}.row:first-child{border-top:0}.tag{font-size:.78rem;font-weight:800;border-radius:99px;padding:3px 8px;background:#edf2ff;color:#405a9a}.tag.good{background:#e8f7ee;color:#176344}.tag.warn{background:#fff5df;color:#80550d}.list{padding-left:1.2rem}.list li{margin:.35rem 0}footer{padding:22px 0 40px;border-top:1px solid #d9dff0;color:var(--muted)}[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="login.html">← Back to login / sign up</a><nav><a href="account-settings.html">Account settings</a> · <a href="security-centre.html">Security Centre</a></nav></header>
+<main>
+<section class="hero"><span class="eyebrow">Supabase Auth · Private account tools</span><h1>ConfigKit Login Security Centre 🔐</h1><p class="muted">Review your sign-in health, passkeys, recovery options, connected identities and active sessions. This page uses your existing ConfigKit Supabase account; it never asks for your password or recovery codes here.</p></section>
+<div id="page-status" class="status" role="status" aria-live="polite">Checking your secure ConfigKit session…</div>
+<section id="private-content" hidden>
+<div class="grid">
+<section class="panel"><h2>1. Login diagnostics</h2><div id="diagnostics">Checking account…</div><p class="small muted">Browser and Supabase session checks only; no password or token values are displayed.</p><button id="refresh-diagnostics" type="button">Run diagnostics again</button></section>
+<section class="panel"><h2>2. Security score</h2><div class="metric" id="score">— / 100</div><div class="scorebar"><span id="score-fill"></span></div><p id="score-summary" class="muted small">Calculating recommended protections…</p><ul id="recommendations" class="list small"></ul></section>
+</div>
+<div class="grid">
+<section class="panel"><h2>3. Passkey manager</h2><p class="muted small">Add, rename or remove passkeys saved by your device or password manager.</p><div id="passkey-list">Loading passkeys…</div><div class="actions"><button id="add-passkey" class="primary" type="button">Add a passkey</button></div></section>
+<section class="panel"><h2>4. Magic Link Centre</h2><p class="muted small">Send a one-time sign-in link to the verified email on this account. Supabase controls email delivery and rate limits.</p><label for="magic-email">Account email</label><input id="magic-email" type="email" autocomplete="email" readonly><div class="actions"><button id="send-magic" type="button">Send my sign-in link</button></div><p id="magic-status" class="small muted" role="status" aria-live="polite"></p></section>
+<section class="panel"><h2>5. Account recovery</h2><div id="recovery-status" class="muted small">Checking backup-code status…</div><p class="small muted">Recovery codes are single-use and only generated after the required verified security step.</p><div class="actions"><a class="button primary" href="account-settings.html#recovery-codes-title">Manage recovery codes</a><a class="button" href="login.html?reset=1">Reset password</a></div></section>
+<section class="panel"><h2>6. Active sessions</h2><p class="muted small">Review sessions connected to your account. The current session is protected from accidental revocation.</p><div id="sessions">Loading active sessions…</div><div class="actions"><button id="signout-current" type="button">Sign out here</button><button id="signout-all" class="danger" type="button">Sign out all devices</button></div></section>
+</div>
+<div class="grid">
+<section class="panel"><h2>7. OAuth connections</h2><p class="muted small">These are identity providers linked to your Supabase account. A provider must be enabled in Supabase before it can be linked.</p><div id="identities">Loading linked identities…</div><div class="actions"><a class="button primary" href="connect.html">Manage connections</a><a class="button" href="connected-apps.html">Connected apps</a></div></section>
+<section class="panel"><h2>8. Recent login &amp; security activity</h2><p class="muted small">Recent security alerts recorded for this account. Some sign-in events may not generate an alert, so this is not a complete audit trail.</p><div id="history">Loading recent activity…</div><a href="security-alerts.html">Open Security Alerts →</a></section>
+<section class="panel"><h2>9. Sign-up security check</h2><p class="muted small">Before creating an account, use a unique passphrase and verify your email. The password strength check on the sign-up page runs locally in your browser.</p><ul class="list small"><li>Use a long, unique passphrase.</li><li>Do not reuse a password from another site.</li><li>Confirm the email address belongs to you.</li><li>Use a passkey when your device supports it.</li></ul><a href="login.html?mode=signup">Open sign-up →</a></section>
+<section class="panel"><h2>10. Welcome &amp; secure account setup</h2><p class="muted small">New accounts can review ConfigKit's privacy and terms, then choose optional security protections. You can return to these steps later.</p><div class="actions"><a class="button primary" href="welcome.html">Welcome &amp; privacy review</a><a class="button" href="secure-account.html">Secure account setup</a><a class="button" href="account-settings.html">All account settings</a></div></section>
+</div>
+</section>
+</main>
+<footer>ConfigKit · Your account security stays under your control. <a href="privacy.html">Privacy policy</a></footer>
+<script src="auth-config.js?v=auth-activity-20261205"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id), status=$('page-status');
+ const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
+ const cfg=window.CONFIGKIT_AUTH||{};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){say('Supabase sign-in is unavailable. Check your connection and reload.',true);return}
+ let client;
+ try{client=cfg.getClient?cfg.getClient():cfg.createClient({auth:{experimental:{passkey:true}}})}catch(e){say(e.message||'Could not start Supabase Auth.',true);return}
+ let currentUser=null, passkeys=[], factors=[], recovery={enabled:false,remaining:0};
+ const safeText=(parent,value,tag='div',className='')=>{const el=document.createElement(tag);if(className)el.className=className;el.textContent=String(value??'');parent.append(el);return el};
+ const action=(label,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.addEventListener('click',fn);return b};
+ async function load(){
+  try{
+   const {data:sd,error:se}=await client.auth.getSession();if(se)throw se;
+   if(!sd.session){say('You are signed out. Sign in first to open your private Login Security Centre.');const a=document.createElement('a');a.href='login.html?next=login-security-centre.html';a.textContent='Sign in to ConfigKit';status.append(' ',a);return}
+   const {data:ud,error:ue}=await client.auth.getUser();if(ue||!ud.user)throw ue||new Error('Your account could not be verified.');
+   currentUser=ud.user;$('private-content').hidden=false;$('magic-email').value=currentUser.email||'';
+   await Promise.all([diagnostics(),loadPasskeys(),loadRecovery(),loadSessions(),loadIdentities(),loadHistory()]);
+   updateScore();say('Your private security overview is ready.');
+  }catch(e){say(e.message||'Could not load your account security details.',true)}
+ }
+ async function diagnostics(){
+  const box=$('diagnostics');box.replaceChildren();
+  const checks=[];
+  checks.push(['Browser online',navigator.onLine?'Online':'Offline',navigator.onLine]);
+  checks.push(['Secure browser context',window.isSecureContext?'HTTPS secure context':'Not a secure context',window.isSecureContext]);
+  checks.push(['Email verification',currentUser.email_confirmed_at?'Verified':'Not verified',!!currentUser.email_confirmed_at]);
+  try{const {data,error}=await client.auth.getAuthenticatorAssuranceLevel();if(error)throw error;checks.push(['Session assurance',data.currentLevel||'Not reported',data.currentLevel==='aal2'||!data.nextLevel]);}
+  catch(_){checks.push(['Session assurance','Not reported',false])}
+  checks.push(['Supabase Auth client',client.auth?'Available':'Unavailable',!!client.auth]);
+  checks.push(['Human-verification setup',cfg.turnstileSiteKey?'Site key configured':'Not configured',!!cfg.turnstileSiteKey]);
+  for(const [name,value,ok] of checks){const row=document.createElement('div');row.className='row';safeText(row,name);const tag=safeText(row,value,'span','tag '+(ok?'good':'warn'));box.append(row)}
+ }
+ async function loadPasskeys(){
+  const box=$('passkey-list');box.replaceChildren();
+  if(!client.auth.passkey?.list){safeText(box,'Passkey management is not available in this Supabase client. Open Account settings for current options.','p','muted');return}
+  const {data,error}=await client.auth.passkey.list();if(error){safeText(box,error.message||'Passkeys could not be loaded.','p','muted');passkeys=[];return}
+  passkeys=Array.isArray(data)?data:[];
+  if(!passkeys.length)safeText(box,'No passkeys registered yet.','p','muted');
+  passkeys.forEach(pk=>{
+   const row=document.createElement('div');row.className='row';const details=document.createElement('div');
+   safeText(details,pk.friendly_name||'Passkey','strong');safeText(details,'Added '+(pk.created_at?new Date(pk.created_at).toLocaleDateString():'date unavailable')+(pk.last_used_at?' · Last used '+new Date(pk.last_used_at).toLocaleDateString():''),'div','small muted');row.append(details);
+   const controls=document.createElement('div');controls.className='actions';
+   controls.append(action('Rename',async()=>{const name=prompt('New passkey name (up to 120 characters):',pk.friendly_name||'My device');if(!name||!name.trim())return;const {error}=await client.auth.passkey.update({passkeyId:pk.id,friendlyName:name.trim().slice(0,120)});if(error){say(error.message,true);return}await loadPasskeys();updateScore()}));
+   controls.append(action('Remove',async()=>{if(!confirm('Remove this passkey from your ConfigKit account?'))return;const {error}=await client.auth.passkey.delete({passkeyId:pk.id});if(error){say(error.message,true);return}await loadPasskeys();updateScore()},'danger'));row.append(controls);box.append(row);
+  });
+ }
+ async function loadRecovery(){
+  const box=$('recovery-status');
+  try{const {data,error}=await client.functions.invoke('recovery-codes',{body:{action:'status'}});if(error)throw error;recovery=data||recovery;box.textContent=recovery.enabled?'Backup codes enabled · '+Number(recovery.remaining||0)+' unused code(s) remain.':'No backup codes are currently enabled.'}
+  catch(e){box.textContent='Recovery-code status is unavailable right now. Manage recovery options in Account settings.'}
+ }
+ async function loadSessions(){
+  const box=$('sessions');box.replaceChildren();
+  const {data,error}=await client.rpc('list_my_auth_sessions');if(error){safeText(box,error.message||'Active sessions could not be loaded.','p','muted');return}
+  if(!data?.length)safeText(box,'No active sessions were returned.','p','muted');
+  data.forEach(item=>{
+   const row=document.createElement('div');row.className='row';const d=document.createElement('div');
+   safeText(d,item.device_name||item.user_agent||'Unknown device','strong');safeText(d,(item.is_current?'This device · ':'')+'Last refreshed '+new Date(item.refreshed_at||item.created_at).toLocaleString(),'div','small muted');row.append(d);
+   if(item.is_current)safeText(row,'Current','span','tag good');
+   else row.append(action('Revoke',async()=>{if(!confirm('Sign out this device?'))return;const {error}=await client.rpc('revoke_my_auth_session',{p_session_id:item.session_id});if(error){say(error.message,true);return}await loadSessions()},'danger'));
+   box.append(row);
+  });
+ }
+ async function loadIdentities(){
+  const box=$('identities');box.replaceChildren();
+  const identities=Array.isArray(currentUser.identities)?currentUser.identities:[];
+  if(!identities.length)safeText(box,'No linked OAuth identities were returned.','p','muted');
+  identities.forEach(identity=>{const row=document.createElement('div');row.className='row';safeText(row,identity.provider||'Sign-in provider','strong');safeText(row,'Linked identity','span','tag good');box.append(row)});
+ }
+ async function loadHistory(){
+  const box=$('history');box.replaceChildren();
+  const {data,error}=await client.from('configkit_security_alerts').select('event_key,title,message,severity,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(8);
+  if(error){safeText(box,'Recent activity is unavailable. Open Security Alerts for more information.','p','muted');return}
+  if(!data?.length)safeText(box,'No recent security alerts were recorded.','p','muted');
+  (data||[]).forEach(item=>{const row=document.createElement('div');row.className='row';const d=document.createElement('div');safeText(d,item.title||item.event_key||'Security event','strong');safeText(d,item.message||'Account security event','div','small muted');safeText(d,new Date(item.created_at).toLocaleString(),'div','small muted');row.append(d);box.append(row)});
+ }
+ function updateScore(){
+  const email=!!currentUser.email_confirmed_at,hasPasskey=passkeys.length>0,hasMfa=factors.some(f=>f.status==='verified'),hasRecovery=recovery.enabled,hasOAuth=(currentUser.identities||[]).some(i=>i.provider&&i.provider!=='email');
+  const score=(email?25:0)+(hasPasskey?25:0)+(hasMfa?20:0)+(hasRecovery?15:0)+(hasOAuth?15:0);
+  $('score').textContent=score+' / 100';$('score-fill').style.width=score+'%';
+  $('score-summary').textContent=score>=85?'Strong account protection. Keep your recovery options current.':score>=55?'Good progress. A few optional protections could improve your score.':'Some recommended protections are not enabled yet.';
+  const rec=$('recommendations');rec.replaceChildren();
+  const items=[[email,'Verify your email address'],[hasPasskey,'Add a passkey'],[hasMfa,'Enable an authenticator in Account settings'],[hasRecovery,'Generate backup recovery codes after verification'],[hasOAuth,'Link a trusted sign-in provider if you use one']];
+  items.filter(x=>!x[0]).forEach(x=>safeText(rec,x[1],'li'));
+  if(!rec.children.length)safeText(rec,'All score checks are complete.','li');
+ }
+ $('refresh-diagnostics').addEventListener('click',diagnostics);
+ $('add-passkey').addEventListener('click',async()=>{const b=$('add-passkey');b.disabled=true;try{if(!window.isSecureContext||!navigator.credentials)throw new Error('Passkeys require HTTPS and a supported browser.');const {data,error}=await client.auth.registerPasskey();if(error)throw error;say('Passkey registered successfully.');await loadPasskeys();updateScore()}catch(e){say(e.message||'Passkey registration failed.',true)}finally{b.disabled=false}});
+ $('send-magic').addEventListener('click',async()=>{const b=$('send-magic');b.disabled=true;$('magic-status').textContent='Sending your sign-in link…';try{if(!currentUser.email)throw new Error('This account has no email address.');const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+'/login.html'}});if(error)throw error;$('magic-status').textContent='Supabase accepted the request. Check your inbox and Spam/Junk; delivery is not guaranteed.'}catch(e){$('magic-status').textContent=e.message||'Could not send the sign-in link.'}finally{b.disabled=false}});
+ $('signout-current').addEventListener('click',async()=>{if(!confirm('Sign out of ConfigKit on this browser?'))return;const {error}=await client.auth.signOut({scope:'local'});if(error){say(error.message,true);return}location.href='login.html'});
+ $('signout-all').addEventListener('click',async()=>{if(!confirm('Sign out of ConfigKit on all devices, including this one?'))return;const {error}=await client.auth.signOut({scope:'global'});if(error){say(error.message,true);return}location.href='login.html'});
+ (async()=>{
+  try{const {data,error}=await client.auth.mfa.listFactors();if(!error)factors=data?.all||[];}catch(_){}
+  await load();
+ })();
+})();
+</script>
+</body>
+</html>
