@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Discover published opportunities from ConfigKit organisation and enterprise workspaces."><title>ConfigKit Jobs — Find opportunities</title>
+<link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e4eae6;--paper:#f7f9f6;--white:#fff;--green:#226b51;--dark:#174b39;--mint:#e8f4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}header,main,footer{width:min(100% - 32px,1120px);margin:auto}header{padding:18px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:var(--green)}main{padding:28px 0 54px}.hero,.filters,.job{background:var(--white);border:1px solid var(--line);border-radius:16px}.hero{padding:clamp(22px,4vw,38px);margin-bottom:18px}.eyebrow{color:var(--green);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}.hero h1{font-size:clamp(2.1rem,5vw,3.2rem);line-height:1.08;margin:8px 0}.muted,.meta{color:var(--muted)}.filters{padding:16px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:18px 0}.filters input,.filters select{min-width:0;width:100%;font:inherit;padding:11px;border:1px solid #cbd6d0;border-radius:9px;background:#fff;color:var(--ink)}.results-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px}.job{padding:18px;display:flex;flex-direction:column;gap:8px}.job h2{font-size:1.2rem;line-height:1.3;margin:0}.job p{margin:0;white-space:pre-wrap}.tags{display:flex;gap:7px;flex-wrap:wrap}.tag{background:var(--mint);color:var(--dark);padding:4px 9px;border-radius:99px;font-size:.82rem;font-weight:650}.apply{display:inline-block;align-self:flex-start;margin-top:6px;background:var(--green);color:white;text-decoration:none;padding:9px 13px;border-radius:9px;font-weight:700}.empty,.status{padding:18px;background:var(--white);border:1px solid var(--line);border-radius:12px;color:var(--muted)}.status.error{color:#9b3030;background:#fff0ef}.small{font-size:.88rem;color:var(--muted)}footer{padding:20px 0 30px;color:var(--muted)}@media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}@media(max-width:440px){.filters{grid-template-columns:1fr}.filters input{grid-column:auto}}
+</style></head><body>
+<header><a href="index.html">← ConfigKit home</a><nav><a href="organization-dashboard.html">Organisation dashboard</a><a href="enterprise-dashboard.html">Enterprise dashboard</a><a href="login.html">Sign in</a></nav></header>
+<main><section class="hero"><span class="eyebrow">ConfigKit opportunities</span><h1>Find your next opportunity.</h1><p class="muted">Browse public job listings shared by ConfigKit organisation and enterprise workspaces. Search by role, skills or location.</p></section>
+<div id="jobs-status" class="status" role="status" aria-live="polite">Loading published jobs…</div>
+<section class="filters" aria-label="Filter jobs"><input id="job-search" type="search" placeholder="Search titles, skills or keywords" aria-label="Search jobs"><select id="job-location" aria-label="Filter by location"><option value="">All locations</option></select><select id="job-type" aria-label="Filter by employment type"><option value="">All employment types</option><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Casual</option><option>Internship</option><option>Temporary</option><option>Volunteer</option></select><select id="job-department" aria-label="Filter by department"><option value="">All departments</option></select></section>
+<div class="results-head"><strong id="job-count">0 opportunities</strong><button id="refresh-jobs" type="button">Refresh listings</button></div>
+<section id="job-results" class="jobs" aria-label="Published job listings"><p class="empty">Loading listings…</p></section>
+<p class="small">Listings are published by their respective workspaces. Application links open the organisation’s external application page. ConfigKit does not collect applicant resumes or personal details on this directory.</p>
+</main><footer>ConfigKit Jobs · Public listings · <a href="support.html">Help</a></footer>
+<script src="auth-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id), status=$('jobs-status'), results=$('job-results');
+ let db, allJobs=[];
+ const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
+ const norm=value=>String(value||'').trim().toLocaleLowerCase();
+ const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ function fillSelect(id,values,label){const select=$(id),current=select.value;select.replaceChildren(new Option(label,''));unique(values).forEach(value=>select.add(new Option(value,value)));if([...select.options].some(o=>o.value===current))select.value=current;}
+ function render(){
+  const query=norm($('job-search').value),location=$('job-location').value,type=$('job-type').value,department=$('job-department').value;
+  const filtered=allJobs.filter(job=>{
+   const hay=[job.title,job.department,job.location,job.employment_type,job.description].map(norm).join(' ');
+   return (!query||hay.includes(query))&&(!location||job.location===location)&&(!type||job.employment_type===type)&&(!department||job.department===department);
+  });
+  $('job-count').textContent=filtered.length+' '+(filtered.length===1?'opportunity':'opportunities');
+  results.replaceChildren();
+  if(!filtered.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=allJobs.length?'No listings match those filters. Try changing your search.':'No public jobs have been published yet. Please check again later.';results.append(empty);return;}
+  filtered.forEach(job=>{
+   const card=document.createElement('article');card.className='job';
+   const title=document.createElement('h2');title.textContent=job.title;card.append(title);
+   const tags=document.createElement('div');tags.className='tags';
+   [job.department,job.location,job.employment_type].filter(Boolean).forEach(value=>{const tag=document.createElement('span');tag.className='tag';tag.textContent=value;tags.append(tag);});
+   if(tags.childNodes.length)card.append(tags);
+   const description=document.createElement('p');description.textContent=job.description;card.append(description);
+   const date=document.createElement('small');date.className='meta';date.textContent=job.published_at?'Published '+new Date(job.published_at).toLocaleDateString():'Recently published';card.append(date);
+   if(job.application_url){try{const url=new URL(job.application_url);if(['https:','http:'].includes(url.protocol)){const link=document.createElement('a');link.className='apply';link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View application details ↗';card.append(link);}}catch(_){}}
+   else{const note=document.createElement('small');note.className='meta';note.textContent='Contact the organisation through its public website for application details.';card.append(note);}
+   results.append(card);
+  });
+ }
+ async function load(){
+  $('refresh-jobs').disabled=true;say('Loading published jobs…');
+  try{
+   if(!window.CONFIGKIT_AUTH?.supabaseUrl||!window.CONFIGKIT_AUTH?.supabaseAnonKey||!window.supabase?.createClient)throw new Error('The public jobs service is not configured.');
+   db=window.CONFIGKIT_AUTH.getClient();
+   const {data,error}=await db.from('configkit_business_jobs').select('id,title,department,location,employment_type,description,application_url,published_at').eq('status','published').order('published_at',{ascending:false}).limit(200);
+   if(error)throw error;
+   allJobs=data||[];
+   fillSelect('job-location',allJobs.map(j=>j.location),'All locations');
+   fillSelect('job-department',allJobs.map(j=>j.department),'All departments');
+   render();say('Showing public listings · '+allJobs.length+' loaded');
+  }catch(error){console.error('ConfigKit Jobs directory:',error);say('Could not load public job listings. Please refresh and try again.',true);results.replaceChildren();const empty=document.createElement('p');empty.className='empty';empty.textContent='The jobs service is temporarily unavailable.';results.append(empty);}
+  finally{$('refresh-jobs').disabled=false;}
+ }
+ ['job-search','job-location','job-type','job-department'].forEach(id=>$(id).addEventListener(id==='job-search'?'input':'change',render));
+ $('refresh-jobs').addEventListener('click',load);load();
+})();
+</script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
