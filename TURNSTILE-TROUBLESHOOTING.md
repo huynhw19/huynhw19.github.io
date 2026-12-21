@@ -25,4 +25,4 @@ If the challenge itself does not load and Cloudflare reports an invalid site key
 
 No. A real Cloudflare site/secret pair is account-specific. The repository can hold the public site key, but it cannot discover or repair the secret stored in Supabase. The current configured value is a site-key-shaped value, but only the owner can verify that it is the active key for the deployed widget and that Supabase has its matching secret. Do not replace it with a guessed or test key for production.
 
-See also [`CAPTCHA-SETUP.md`](CAPTCHA-SETUP.md).
+For the broader account and provider context, see [OAUTH-PROVIDER.md](OAUTH-PROVIDER.md).
