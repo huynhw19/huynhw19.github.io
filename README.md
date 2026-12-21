@@ -107,7 +107,7 @@ The ten areas are Offline Super Dashboard, Creative Studio Pro, Video Studio, Sp
 | [Website Studio](https://huynhw19.github.io/website-studio.html) | Build multi-file websites with a visual page builder, live responsive preview, export, local version snapshots, SEO settings and guided lessons. |\n| [Mobileconfig Studio](https://huynhw19.github.io/mobileconfig-builder.html) | Create and review configuration profiles and their payloads. |
 | [Web Clip Builder](https://huynhw19.github.io/webclip-builder.html) | Create a Home Screen web shortcut profile. |
 | [ConfigKit Drive](https://huynhw19.github.io/drive.html) | Store and organise private files and folders, with secure one-hour share links for files and folder contents. |
-| [Daily Planner](https://huynhw19.github.io/planner.html) | Organise tasks and upcoming items. |
+| [Daily Planner](https://huynhw19.github.io/planner.html) | Plan tasks, events and reminders; the current workspace expansion adds goals, habits, daily notes, focus sessions, templates, weekly summaries and exports (deployment pending verification). |
 | [Notes & Ideas](https://huynhw19.github.io/notes.html) | Keep personal notes and ideas. |
 | [Document Vault](https://huynhw19.github.io/document-vault.html) | Organise private documents and share files or folder contents with expiring links. |
 | [Habit Tracker](https://huynhw19.github.io/habits.html) | Record habits and review consistency. |
@@ -601,3 +601,15 @@ The current homepage and dashboard surface the latest ConfigKit areas, including
 - [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) — separate external web, image and news search; provider limits may apply.
 
 The feature directory is a navigation guide, not a guarantee that every optional backend, provider or platform capability is enabled for every account.
+
+## Recent workspace additions
+
+- **Daily Planner expansion:** goals and milestones, habit check-ins, daily notes, focus sessions, reusable templates, weekly review, quick capture and JSON/CSV export. The latest code is committed; live deployment is pending verification.
+- **ConfigKit Nova:** chat, work and ideas workspace.
+- **Command Center:** supported command workflows, local file utilities and safe public website inspection.
+- **Coding Studio:** multi-format editor, isolated HTML preview and private project storage.
+- **Login Security Centre:** account security and session-management entry point.
+- **Status Centre:** browser-based checks for selected public pages; it is not a historical uptime monitor.
+- **Groups collaboration:** shared group chat, tasks, documents, events, ideas, polls and resources.
+
+See the [Official Wiki](https://huynhw19.github.io/wiki.html), [Universal Search](https://huynhw19.github.io/universal-search.html), [Downloads](https://huynhw19.github.io/downloads.html) and [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html). Feature availability may depend on sign-in, browser support and configured third-party services.\n
