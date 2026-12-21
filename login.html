@@ -216,7 +216,17 @@
         const checks=[
           ['length',value.length>=12],
           ['variety',(/[a-z]/.test(value)&&/[A-Z]/.test(value))||(/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value))],
-          ['unique',!(new RegExp('^(.)\\\\1+
+          ['unique',!(/password|qwerty|123456|letmein/i.test(value))&&new Set(value).size>1],
+          ['email',!emailName||!value.toLowerCase().includes(emailName)]
+        ];
+        let passed=0;
+        checks.forEach(([key,ok])=>{
+          const item=passwordStrengthRules.querySelector('[data-rule="'+key+'"]');
+          if(item){item.classList.toggle('pass',ok);item.classList.toggle('fail',!ok)}
+          if(ok)passed++;
+        });
+        passwordStrengthLabel.textContent=!value?'Use a long, unique passphrase.':passed===4?'Strong password check ✓':passed>=2?'Getting stronger — review the remaining suggestions.':'Try a longer, less predictable passphrase.';
+      }
       const findEmailToggle = document.getElementById('findEmailToggle');
       const findEmailPanel = document.getElementById('findEmailPanel');
       const findEmailUsername = document.getElementById('findEmailUsername');
