@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 from datetime import datetime, timezone
 
@@ -25,12 +26,10 @@ st.markdown("""
     }
     .metric-label { color: #c9c5dc; font-size: .9rem; }
     .metric-value { color: #ffe4a0; font-size: 1.8rem; font-weight: 750; }
-    .muted { color: #c9c5dc; }
     div.stButton > button[kind="primary"] { border: 1px solid #f4d17d; }
 </style>
 """, unsafe_allow_html=True)
 
-# OIDC configuration is supplied by Streamlit Community Cloud secrets.
 try:
     user = st.user
     is_logged_in = user.is_logged_in
@@ -58,11 +57,10 @@ if not is_logged_in:
     st.stop()
 
 email = user.get("email", "ConfigKit member")
-subject = user.get("sub", "")
 display_name = user.get("name") or (email.split("@")[0] if "@" in email else "there")
+safe_display_name = html.escape(str(display_name))
 
-# These collections intentionally live only in this Streamlit browser session.
-# Persistent Supabase sync will be added after a user-scoped token/RLS path is configured.
+# Data is session-only until a secure, user-scoped Supabase token/RLS flow is configured.
 for key, initial in {
     "ck_tasks": [],
     "ck_notes": [],
@@ -88,7 +86,7 @@ with st.sidebar:
         st.logout()
 
 st.markdown(
-    f'<div class="hero"><h1>👑 Welcome, {display_name}!</h1>'
+    f'<div class="hero"><h1>👑 Welcome, {safe_display_name}!</h1>'
     '<p>Your ideas, conversations and projects — together in one place.</p></div>',
     unsafe_allow_html=True,
 )
@@ -119,7 +117,6 @@ if page == "🏠 Dashboard":
     with left:
         st.markdown("### 🚀 Quick actions")
         if st.button("✨ Open AI Chat Studio", use_container_width=True):
-            st.session_state["ck_nav_target"] = "✨ AI Chat Studio"
             st.info("Choose **AI Chat Studio** in the sidebar to continue.")
         if st.button("➕ Create a task", use_container_width=True):
             st.session_state["ck_show_task_form"] = True
@@ -155,7 +152,7 @@ if page == "🏠 Dashboard":
     with right:
         st.markdown("### 📌 Recent tasks")
         if st.session_state.ck_tasks:
-            for i, task in enumerate(st.session_state.ck_tasks[-5:]):
+            for task in st.session_state.ck_tasks[-5:]:
                 st.write(("✅ " if task["done"] else "▫️ ") + task["title"])
         else:
             st.info("No tasks yet. Create your first task using Quick actions.")
@@ -182,15 +179,13 @@ elif page == "✨ AI Chat Studio":
         st.session_state.ck_chat.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
+        reply = (
+            "I've saved your message in this session. The AI provider connection "
+            "is the remaining step before I can generate a real answer."
+        )
         with st.chat_message("assistant"):
-            st.markdown(
-                "I've saved your message in this session. The AI provider connection "
-                "is the remaining step before I can generate a real answer."
-            )
-        st.session_state.ck_chat.append({
-            "role": "assistant",
-            "content": "I've saved your message in this session. The AI provider connection is the remaining step before I can generate a real answer."
-        })
+            st.markdown(reply)
+        st.session_state.ck_chat.append({"role": "assistant", "content": reply})
     if st.session_state.ck_chat and st.button("Clear this conversation"):
         st.session_state.ck_chat = []
         st.rerun()
