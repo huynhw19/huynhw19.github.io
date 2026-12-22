@@ -40,7 +40,7 @@ const guestWrite = () => {try{localStorage.setItem(KEY,JSON.stringify({is_active
 const applyVisuals = () => {
  document.body.classList.toggle("god-active",active);
  document.body.classList.toggle("compact",!!settings.guest_02_4||!!settings.signed_01_2);
- document.body.classList.toggle("large-text",!!settings.guest_02_5||!!settings.signed_09_3);
+ document.body.classList.toggle("large-text",!!settings.guest_02_5);
  document.body.classList.toggle("high-contrast",!!settings.guest_03_4);
  document.body.classList.toggle("reduced-motion",!!settings.guest_03_3);
  document.body.classList.toggle("focus-mode",!!settings.guest_03_1);
@@ -53,6 +53,7 @@ const render = () => {
  const list=DATA[selectedTab]||[];
  const count=list.filter(f=>!!settings[f.id]).length;
  $("count-label").textContent=count+" of 50 enabled";
+ if(signedPanelCache) signedPanelCache.hidden = isGuestTab || !user;
  if(isGuestTab || user) {
   const panel=isGuestTab?$("guest-panel"):getSignedPanel();
   panel.innerHTML="";
