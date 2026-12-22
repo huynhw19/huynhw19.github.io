@@ -434,7 +434,8 @@ if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createCl
   }
   $('save-drive').disabled=!loaded;$('open-editor').disabled=!loaded;
  };
- db.auth.getSession().then(({data,error})=>{if(error)throw error;return signedIn(data.session)}).catch(e=>{accountStatus.textContent='Could not check sign-in: '+e.message;});
+ const sessionCheckTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('The sign-in check took too long. You can keep this page open while ConfigKit reconnects, or reload it.')),10000));
+ Promise.race([db.auth.getSession(),sessionCheckTimeout]).then(({data,error})=>{if(error)throw error;return signedIn(data.session)}).catch(e=>{accountStatus.textContent='Sign-in check delayed: '+(e.message||'Please try again.');});
  db.auth.onAuthStateChange((_event,session)=>{void signedIn(session);});
  $('save-drive').addEventListener('click',async()=>{const button=$('save-drive');button.disabled=true;try{const bytes=await exportCurrentProject();await saveDriveBytes(bytes,currentTitle);}catch(e){accountStatus.textContent=e.message||'Could not save this project.';}finally{button.disabled=!signedInUser;}});
  $('download-drive').addEventListener('click',async()=>{
