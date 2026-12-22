@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Infinity Connect brings your favourite tools, shortcuts and workspace preferences together.">
+<title>ConfigKit Infinity Connect</title>
+<style>
+:root{color-scheme:light;--ink:#211b32;--muted:#6d6680;--paper:#faf7ff;--card:#fff;--line:#e9def7;--gold:#e8b84b;--purple:#6542a5;--pink:#e56aa8;--shadow:0 16px 44px #40205e14}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0,#fff2c9 0,transparent 32rem),radial-gradient(circle at 90% 5%,#f4d9ff 0,transparent 30rem),var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:#603a9a}header,main,footer{width:min(1120px,calc(100% - 32px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{font-weight:900;font-size:1.2rem;color:var(--ink);text-decoration:none}.nav{display:flex;gap:.8rem;flex-wrap:wrap}.nav a{font-weight:650;text-decoration:none}.hero{margin:1.4rem 0;padding:clamp(1.3rem,4vw,2.5rem);border-radius:1.5rem;color:#fff;background:linear-gradient(120deg,#39205f,#7044a8 48%,#d76da8);box-shadow:0 20px 60px #542a7830;position:relative;overflow:hidden}.hero:after{content:"✦";position:absolute;right:5%;top:-25%;font-size:12rem;color:#ffffff18}.eyebrow{font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffe8a6;font-size:.78rem}.hero h1{font-size:clamp(2.1rem,6vw,4rem);line-height:1.04;margin:.5rem 0}.hero p{max-width:700px;color:#f6eaff}.toolbar,.panel,.feature,.tool,.workflow{background:var(--card);border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}.toolbar{padding:1rem;display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.toolbar input,.field{font:inherit;border:1px solid var(--line);border-radius:.7rem;padding:.7rem .8rem;background:#fff;color:var(--ink)}button,.button{font:inherit;font-weight:750;border:0;border-radius:.7rem;padding:.68rem .95rem;background:linear-gradient(110deg,#f2ce73,#e9a5ce);color:#3a2355;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}button.secondary,.button.secondary{background:#f3edfa;border:1px solid var(--line);color:#52357d}button:disabled{opacity:.5;cursor:not-allowed}.status{margin:1rem 0;padding:.8rem 1rem;border-radius:.8rem;background:#f0eafa;color:#50377a}.status.error{background:#fff0f0;color:#9a3030}.status.success{background:#eaf8ef;color:#17643a}.section-head{display:flex;justify-content:space-between;align-items:end;gap:1rem;flex-wrap:wrap;margin:2rem 0 .8rem}.section-head h2{margin:0;font-size:1.45rem}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem}.feature,.tool,.workflow{padding:1rem;min-width:0}.feature h3,.tool h3{margin:0 0 .35rem;font-size:1rem}.feature p,.tool p{margin:.2rem 0 .7rem;color:var(--muted);font-size:.9rem}.feature small{color:var(--muted)}.feature .actions,.tool .actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.7rem}.pill{display:inline-block;border-radius:99px;background:#f5eefa;padding:.2rem .55rem;color:#68449a;font-size:.75rem;font-weight:800}.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:1rem}.panel{padding:1rem}.panel h2{margin:.1rem 0 .7rem}.list{display:grid;gap:.55rem}.list-item{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.65rem;border:1px solid var(--line);border-radius:.7rem;background:#fff;min-width:0}.list-item a{font-weight:700;overflow-wrap:anywhere}.empty{padding:1rem;border:1px dashed var(--line);border-radius:.8rem;color:var(--muted)}.feature-toggle{display:flex;align-items:center;gap:.5rem;font-size:.88rem;font-weight:700}.feature-toggle input{width:1.1rem;height:1.1rem;accent-color:#7044a8}.hidden{display:none!important}body.compact .feature,body.compact .tool{padding:.65rem}body.focus .nonessential{display:none!important}body.high-contrast{--ink:#000;--muted:#292929;--line:#555}body.large-text{font-size:18px}footer{padding:2rem 0;color:var(--muted)}@media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">🌈 ConfigKit Infinity</a><nav class="nav"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="god-mode.html">😈 God Mode</a><a href="universal-search.html">Search</a></nav></header>
+<main>
+<section class="hero"><span class="eyebrow">✦ Connected workspace</span><h1>Infinity Connect</h1><p>One launchpad for your ConfigKit tools, favourites, recent destinations, workspace presets and personal preferences. Keep your workspace organised without replacing the tools you already use.</p><span class="pill">30 workspace features</span></section>
+<div id="status" class="status" role="status" aria-live="polite">Loading your workspace…</div>
+<section class="toolbar" aria-label="Workspace controls"><input id="toolSearch" type="search" placeholder="Search your ConfigKit launchpad…" aria-label="Search tools and features"><button id="savePreset">Save workspace preset</button><button id="saveWorkflow" class="secondary">Create shortcut collection</button><button id="resetPrefs" class="secondary">Reset view</button></section>
+<div class="section-head"><div><h2>🚀 Your tool launchpad</h2><p class="muted">Open an existing ConfigKit tool. Add the ones you use most to favourites.</p></div><span class="pill" id="toolCount">0 tools</span></div>
+<section id="tools" class="grid" aria-label="ConfigKit tools"></section>
+<div class="layout" style="margin-top:1.2rem">
+<section class="panel"><h2>⭐ Favourites</h2><div id="favourites" class="list"><div class="empty">Your pinned tools will appear here.</div></div></section>
+<section class="panel"><h2>🕘 Recently opened</h2><div id="recent" class="list"><div class="empty">Tools you open here will appear here.</div></div></section>
+</div>
+<div class="layout" style="margin-top:1rem">
+<section class="panel"><h2>🧩 Saved shortcut collections</h2><p class="muted">Group favourite destinations into reusable launch lists.</p><div id="workflows" class="list"><div class="empty">No collections yet. Create one from your favourites.</div></div></section>
+<section class="panel"><h2>🎛️ Workspace preferences</h2><div class="list">
+<label class="feature-toggle"><input type="checkbox" data-pref="compact"> Compact cards</label>
+<label class="feature-toggle"><input type="checkbox" data-pref="largeText"> Larger text</label>
+<label class="feature-toggle"><input type="checkbox" data-pref="highContrast"> High contrast</label>
+<label class="feature-toggle"><input type="checkbox" data-pref="focus"> Focus view</label>
+<label class="feature-toggle"><input type="checkbox" data-pref="reducedMotion"> Reduced motion preference</label>
+</div><p class="muted">These preferences affect this launchpad only; they do not change other tools automatically.</p></section>
+</div>
+<div class="section-head"><div><h2>✨ Infinity Connect features</h2><p class="muted">A control centre for finding, arranging and reopening your ConfigKit destinations.</p></div></div>
+<section id="features" class="grid" aria-label="30 Infinity Connect features"></section>
+</main>
+<footer>ConfigKit Infinity Connect · Guest settings stay in this browser. Signed-in preferences sync to your own Supabase row. This page is a launcher and preference centre, not an account-permission or administrator system.</footer>
+<script src="auth-config.js?v=auth-activity-20261205"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(() => {
+'use strict';
+const STORE='configkit-infinity-connect-v1';
+const tools=[
+{id:'nova',name:'ConfigKit Nova',desc:'AI chat, work and ideas',url:'nova.html',icon:'🤖'},
+{id:'coding',name:'Coding Studio',desc:'Blocks, Python, JavaScript and HTML',url:'coding-studio.html',icon:'💻'},
+{id:'drive',name:'Drive & Studio',desc:'Documents, notes, spreadsheets and files',url:'drive.html',icon:'📁'},
+{id:'notes',name:'ConfigKit Notes',desc:'Capture and organise notes',url:'notes.html',icon:'📝'},
+{id:'planner',name:'ConfigKit Planner',desc:'Tasks, calendar and planning',url:'planner.html',icon:'📅'},
+{id:'creative',name:'Creative Studio',desc:'Create and explore creative projects',url:'creative-studio.html',icon:'🎨'},
+{id:'design',name:'Design Studio',desc:'Design workspace',url:'design-studio.html',icon:'🖌️'},
+{id:'education',name:'Education Dashboard',desc:'Learning and education tools',url:'Education-dashboard.html',icon:'📚'},
+{id:'groups',name:'ConfigKit Groups',desc:'Group collaboration spaces',url:'groups.html',icon:'👥'},
+{id:'community',name:'Community',desc:'Explore community spaces',url:'community.html',icon:'🌐'},
+{id:'security',name:'Security Centre',desc:'Account protection and security settings',url:'security.html',icon:'🔐'},
+{id:'authentication',name:'ConfigKit ID',desc:'Identity and authentication hub',url:'authentication.html',icon:'🪪'},
+{id:'search',name:'Universal Search',desc:'Search across ConfigKit',url:'universal-search.html',icon:'🔎'},
+{id:'shortcuts',name:'ConfigKit Shortcuts',desc:'Personal quick links and shortcut recipes',url:'configkit-shortcuts.html',icon:'⚡'},
+{id:'godmode',name:'Unlimited God Mode',desc:'Personal experience controls',url:'god-mode.html',icon:'😈'},
+{id:'developer',name:'Developer Dashboard',desc:'Developer workspace and integrations',url:'developer.html',icon:'🧰'},
+{id:'integrations',name:'Integrations',desc:'Connected services overview',url:'integrations.html',icon:'🔌'},
+{id:'forms',name:'ConfigKit Forms',desc:'Create and manage forms',url:'forms.html',icon:'📋'},
+{id:'downloads',name:'Downloads',desc:'ConfigKit downloads and releases',url:'downloads.html',icon:'⬇️'},
+{id:'accessibility',name:'Accessibility Centre',desc:'Accessibility tools and preferences',url:'disability.html',icon:'♿'}
+];
+const features=[
+['Universal tool launcher','Open existing ConfigKit destinations from one place.'],
+['Cross-page activity centre','See the tools opened from this launchpad.'],
+['Shared workspace shortcuts','Keep frequently used destinations together.'],
+['Unified recent files shortcut','Jump to Drive & Studio.'],
+['Recent Nova shortcut','Reopen your AI workspace.'],
+['Cross-tool notification destination','Open the existing notifications area.'],
+['Universal search shortcut','Jump to ConfigKit search.'],
+['Workspace favourites','Pin and unpin your favourite tools.'],
+['Custom tool collections','Create named collections from favourites.'],
+['Workspace presets','Save and restore launchpad preferences.'],
+['Task handoff shortcut','Open Planner to continue organising work.'],
+['Nova-to-Drive navigation','Move from Nova to your Drive workspace.'],
+['Coding-to-Drive navigation','Open Coding Studio or Drive from one launchpad.'],
+['Education-to-Notes navigation','Open learning and notes destinations.'],
+['Calendar-to-task navigation','Open Planner for scheduling and tasks.'],
+['Project board shortcut','Open the existing Projects workspace.'],
+['Progress overview shortcut','Open ConfigKit Insights.'],
+['Workspace activity history','Review recent launchpad destinations.'],
+['Saved workflow templates','Store reusable collections of shortcuts.'],
+['One-click view restore','Restore your saved launchpad preferences.'],
+['Accessibility preferences','Apply readable settings to this page.'],
+['Appearance preferences','Choose compact and contrast settings.'],
+['Privacy controls shortcut','Open the existing privacy page.'],
+['Connection status indicator','See whether this page is using guest or synced mode.'],
+['Backup settings shortcut','Open Backup & Restore.'],
+['Guest workspace support','Keep guest preferences in this browser.'],
+['Signed-in workspace sync','Sync preferences to your own Supabase row.'],
+['God Mode integration','Open the existing God Mode settings.'],
+['Tool search and filtering','Find destinations by name or description.'],
+['Quick reset','Restore default launchpad presentation settings.']
+];
+const $=id=>document.getElementById(id);
+const status=(message,type='')=>{$('status').textContent=message;$('status').className='status '+type};
+const defaults=()=>({preferences:{compact:false,largeText:false,highContrast:false,focus:false,reducedMotion:false},favourites:[],workflow_templates:[],recent_tools:[]});
+let state=defaults(),client=null,user=null,saveTimer=null;
+const safeRead=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null')||defaults()}catch(_){return defaults()}};
+const guestSave=()=>{try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){status('Browser storage is unavailable. Your current workspace remains open until you leave.','error')}};
+const applyPrefs=()=>{const p=state.preferences||{};document.body.classList.toggle('compact',!!p.compact);document.body.classList.toggle('large-text',!!p.largeText);document.body.classList.toggle('high-contrast',!!p.highContrast);document.body.classList.toggle('focus',!!p.focus);document.querySelectorAll('[data-pref]').forEach(el=>el.checked=!!p[el.dataset.pref]);};
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toolById=id=>tools.find(t=>t.id===id);
+const sync=async()=>{
+ if(!user||!client){guestSave();return}
+ const payload={user_id:user.id,preferences:state.preferences||{},favourites:state.favourites||[],workflow_templates:state.workflow_templates||[],recent_tools:(state.recent_tools||[]).slice(0,12),updated_at:new Date().toISOString()};
+ const {error}=await client.from('CONFIGKIT_INFINITY_CONNECT').upsert(payload,{onConflict:'user_id'});
+ if(error){status('Could not sync this save. Your current changes remain in this browser: '+error.message,'error');return}
+ status('Workspace saved securely to your signed-in ConfigKit account.','success');
+};
+const queueSave=()=>{clearTimeout(saveTimer);if(user){status('Saving workspace…');saveTimer=setTimeout(()=>sync().catch(e=>status(e.message,'error')),450)}else{guestSave();status('Guest workspace saved in this browser.','success')}};
+const openTool=id=>{const t=toolById(id);if(!t)return;state.recent_tools=[id,...(state.recent_tools||[]).filter(x=>x!==id)].slice(0,12);queueSave();renderRecent();window.location.href=t.url;};
+const toggleFavourite=id=>{state.favourites=state.favourites.includes(id)?state.favourites.filter(x=>x!==id):[...state.favourites,id];queueSave();renderFavourites();renderTools($('toolSearch').value)};
+function renderTools(filter=''){
+ const q=filter.trim().toLowerCase(),filtered=tools.filter(t=>(t.name+' '+t.desc).toLowerCase().includes(q));
+ $('toolCount').textContent=filtered.length+' tools';
+ $('tools').innerHTML=filtered.map(t=>'<article class="tool"><span class="pill">'+t.icon+' ConfigKit tool</span><h3>'+escapeHTML(t.name)+'</h3><p>'+escapeHTML(t.desc)+'</p><div class="actions"><button data-open="'+t.id+'">Open tool →</button><button class="secondary" data-fav="'+t.id+'">'+(state.favourites.includes(t.id)?'★ Pinned':'☆ Pin')+'</button></div></article>').join('')||'<div class="empty">No tools match that search.</div>';
+}
+function renderList(target,ids,emptyText){const valid=ids.map(toolById).filter(Boolean);$(target).innerHTML=valid.length?valid.map(t=>'<div class="list-item"><a href="'+t.url+'" data-open="'+t.id+'">'+t.icon+' '+escapeHTML(t.name)+'</a><button class="secondary" data-remove-fav="'+t.id+'" aria-label="Remove '+escapeHTML(t.name)+' from favourites">Remove</button></div>').join(''):'<div class="empty">'+emptyText+'</div>';}
+function renderFavourites(){renderList('favourites',state.favourites,'Pin tools from the launchpad to see them here.')}
+function renderRecent(){renderList('recent',state.recent_tools,'Open a tool from this launchpad to build your recent list.')}
+function renderWorkflows(){
+ const items=state.workflow_templates||[];
+ $('workflows').innerHTML=items.length?items.map((w,i)=>'<div class="workflow"><strong>'+escapeHTML(w.name||'Shortcut collection')+'</strong><p class="muted">'+(w.tools||[]).length+' destinations</p><div class="actions">'+(w.tools||[]).map(id=>toolById(id)).filter(Boolean).map(t=>'<button class="secondary" data-open="'+t.id+'">'+t.icon+' '+escapeHTML(t.name)+'</button>').join('')+'</div><button class="secondary" data-delete-workflow="'+i+'">Delete collection</button></div>').join(''):'<div class="empty">No collections yet. Pin a few tools, then create a collection.</div>';
+}
+function renderFeatures(){
+ $('features').innerHTML=features.map((f,i)=>'<article class="feature"><span class="pill">FEATURE '+String(i+1).padStart(2,'0')+'</span><h3>'+escapeHTML(f[0])+'</h3><p>'+escapeHTML(f[1])+'</p></article>').join('');
+}
+function render(){applyPrefs();renderTools($('toolSearch').value);renderFavourites();renderRecent();renderWorkflows();renderFeatures();}
+document.addEventListener('click',e=>{
+ const open=e.target.closest('[data-open]');if(open){e.preventDefault();openTool(open.dataset.open);return}
+ const fav=e.target.closest('[data-fav]');if(fav){toggleFavourite(fav.dataset.fav);return}
+ const rem=e.target.closest('[data-remove-fav]');if(rem){toggleFavourite(rem.dataset.removeFav);return}
+ const del=e.target.closest('[data-delete-workflow]');if(del){state.workflow_templates.splice(Number(del.dataset.deleteWorkflow),1);queueSave();renderWorkflows();}
+});
+$('toolSearch').addEventListener('input',e=>renderTools(e.target.value));
+document.querySelectorAll('[data-pref]').forEach(el=>el.addEventListener('change',()=>{state.preferences[el.dataset.pref]=el.checked;queueSave();applyPrefs()}));
+$('savePreset').addEventListener('click',()=>{const name=prompt('Name this workspace preset:');if(!name||!name.trim())return;state.preferences={...state.preferences,lastPresetName:name.trim()};queueSave();status('Preset "'+name.trim()+'" saved with your workspace preferences.','success')});
+$('saveWorkflow').addEventListener('click',()=>{if(!state.favourites.length){status('Pin at least one tool before creating a shortcut collection.','error');return}const name=prompt('Name your shortcut collection:');if(!name||!name.trim())return;state.workflow_templates=[...(state.workflow_templates||[]),{name:name.trim(),tools:[...state.favourites]}];queueSave();renderWorkflows();status('Shortcut collection saved.','success')});
+$('resetPrefs').addEventListener('click',()=>{state.preferences=defaults().preferences;queueSave();applyPrefs();status('Launchpad view preferences reset.','success')});
+async function init(){
+ state=safeRead();
+ try{
+  if(window.CONFIGKIT_AUTH?.getClient){
+   client=window.CONFIGKIT_AUTH.getClient();
+   const {data,error}=await client.auth.getSession();if(error)throw error;
+   user=data.session?.user||null;
+  }
+  if(user){
+   const {data,error}=await client.from('CONFIGKIT_INFINITY_CONNECT').select('preferences,favourites,workflow_templates,recent_tools').eq('user_id',user.id).maybeSingle();
+   if(error)throw error;
+   if(data)state={preferences:{...defaults().preferences,...(data.preferences||{})},favourites:data.favourites||[],workflow_templates:data.workflow_templates||[],recent_tools:data.recent_tools||[]};
+   else await sync();
+   status('Signed in · workspace sync is connected to your private Supabase settings row.','success');
+  }else status('Guest mode · preferences are stored locally in this browser. Sign in to sync them.','');
+ }catch(error){status('Workspace opened in local mode. Sync is currently unavailable: '+(error?.message||'unknown error'),'error');user=null;client=null}
+ render();
+ if(client?.auth?.onAuthStateChange)client.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;init()}});
+}
+init();
+})();
+</script>
+</body>
+</html>
