@@ -3,14 +3,15 @@
 Approved ConfigKit OAuth client for the Streamlit app.
 
 - **Client name:** Streamlit
-- **Client ID:** `1b382f9c-176a-464d-b362-69dcb1b53ba7`
+- **Provider Client ID (use this in Streamlit):** `572ae8d4-b2bd-4a2f-b712-039810920e94`
 - **Client type:** Confidential
 - **Status:** Approved
 - **Redirect URI:** `https://huynhw19appio-iap6wmv63y7hlcvlqohbzw.streamlit.app/oauth2callback`
 - **Scopes:** `openid`, `email`, `profile`
+- **OIDC metadata URL:** `https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/.well-known/openid-configuration`
 
 ## Security
 
-The client ID is public application metadata. **Do not put the client secret in this repository.** Store the client secret only in Streamlit Community Cloud under **Manage app → Settings → Secrets**. The Streamlit app's `redirect_uri` must exactly match the registered redirect URI above.
+Use the **Provider Client ID** above in Streamlit. Do not use the internal ConfigKit database row ID. The client secret must never be committed to this repository. Retrieve it from ConfigKit OAuth Apps using **Manage app → Reveal client secret**, then store it only in Streamlit Community Cloud under **Manage app → Settings → Secrets**. The Streamlit `redirect_uri` must exactly match the registered redirect URI above.
 
-Supabase OAuth/OIDC provider setup must also be enabled and verified before sign-in can work.
+Supabase OAuth 2.1 Server must be enabled and verified before sign-in can work.
