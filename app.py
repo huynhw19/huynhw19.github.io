@@ -7,6 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
+DEPLOYMENT_REVISION = "auth-refresh-2026-12-22-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -140,6 +141,7 @@ if not access:
 
     **Important:** Do not paste OAuth tokens, client secrets, cookie secrets, or Supabase secret/service-role keys into chat or the app's public code.
     """)
+    st.caption(f"Deployment revision: {DEPLOYMENT_REVISION}")
     st.caption(
         f"Safe diagnostics — Streamlit {st.__version__}; "
         f"access exposure configured in app secrets: {'yes' if expose_access_configured else 'no'}; "
