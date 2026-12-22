@@ -109,9 +109,19 @@ user_id = user.get("sub")
 email = user.get("email", "ConfigKit member")
 display_name = user.get("name") or (email.split("@")[0] if "@" in email else "there")
 
-if not access or not user_id:
-    st.error("Your sign-in is missing its secure Supabase access token.")
-    st.info('In Streamlit Cloud → Manage app → Settings → Secrets, set expose_tokens = "access" inside the [auth] section. Never paste secrets into chat or GitHub.')
+if not access:
+    st.error("ConfigKit sign-in succeeded, but Streamlit did not expose the Supabase access token.")
+    st.markdown("""
+    **Check Streamlit Cloud → Manage app → Settings → Secrets:**
+    - Make sure this line is directly inside the top-level `[auth]` section: `expose_tokens = "access"`
+    - Make sure `expose_tokens` is not inside `[auth.configkit]` or `[supabase]`.
+    - The app now requires Streamlit 1.53.0 or newer. Wait for the dependency rebuild to finish.
+    - Then sign out and sign in again so a fresh OAuth session is created.
+    """)
+    st.stop()
+
+if not user_id:
+    st.error("Your ConfigKit sign-in did not include the required user ID (sub claim). Check the OAuth profile/email scopes and sign in again.")
     st.stop()
 
 try:
