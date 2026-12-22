@@ -110,14 +110,24 @@ email = user.get("email", "ConfigKit member")
 display_name = user.get("name") or (email.split("@")[0] if "@" in email else "there")
 
 if not access:
-    st.error("ConfigKit sign-in succeeded, but Streamlit did not expose the Supabase access token.")
+    try:
+        available_token_types = [kind for kind in ("id", "access") if kind in user.tokens]
+    except (AttributeError, TypeError):
+        available_token_types = []
+    st.error("ConfigKit sign-in succeeded, but the OAuth access token is not available to this app.")
     st.markdown("""
-    **Check Streamlit Cloud → Manage app → Settings → Secrets:**
-    - Make sure this line is directly inside the top-level `[auth]` section: `expose_tokens = "access"`
-    - Make sure `expose_tokens` is not inside `[auth.configkit]` or `[supabase]`.
-    - The app now requires Streamlit 1.53.0 or newer. Wait for the dependency rebuild to finish.
-    - Then sign out and sign in again so a fresh OAuth session is created.
+    **Required Streamlit Cloud Secrets setting**
+
+    In **Manage app → Settings → Secrets**, use this exact setting inside the top-level `[auth]` section:
+
+    ```toml
+    expose_tokens = ["access"]
+    ```
+
+    It must appear before `[auth.configkit]` and must not be placed under `[supabase]`.
+    Save the Secrets, wait for the app to restart, then use **Sign out** and sign in again.
     """)
+    st.caption(f"Safe diagnostics — Streamlit {st.__version__}; token types exposed: {', '.join(available_token_types) if available_token_types else 'none'}. Token values are never displayed.")
     st.stop()
 
 if not user_id:
