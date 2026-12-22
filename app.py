@@ -275,8 +275,11 @@ elif page == "✨ Nova AI Studio":
                 if st.button(starter.rstrip(": "), key="starter_"+str(i), use_container_width=True):
                     st.session_state["nova_prompt_draft"] = starter
     mode = st.selectbox("Nova mode", ["general","explain","brainstorm","summarise","rewrite","plan","study","coding","outline","translate"])
-    prompt = st.chat_input("Ask Nova anything…")
-    if prompt:
+    with st.form("nova_composer", clear_on_submit=True):
+        prompt = st.text_area("Message Nova", value=st.session_state.get("nova_prompt_draft", ""), height=110, placeholder="Ask Nova anything…")
+        send_prompt = st.form_submit_button("Send to Nova", type="primary")
+    if send_prompt and prompt.strip():
+        st.session_state.pop("nova_prompt_draft", None)
         if not conversation_id:
             created = insert(access, "nova_conversations", user_id, {"title":prompt[:100] or "New conversation"})
             conversation_id = created[0]["id"]
@@ -304,8 +307,6 @@ elif page == "✨ Nova AI Studio":
                     st.error(f"Nova could not answer: {exc}")
                     st.caption("Your prompt was saved. You can retry by sending it again.")
         st.rerun()
-    elif st.session_state.get("nova_prompt_draft"):
-        st.info("Starter copied into the prompt area. Select the chat input and paste it to continue.")
 
 elif page == "🗂️ Workspace":
     st.subheader("🗂️ Your Workspace")
