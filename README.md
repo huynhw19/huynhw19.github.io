@@ -626,3 +626,16 @@ ConfigKit's documentation now highlights the current platform map and its free-f
 **Important status rule:** a feature is only described as live when it is present in the deployed experience and has been checked. A source commit, roadmap card or planned integration is not proof of deployment. Availability may depend on sign-in, browser support, Supabase policies, provider configuration or release assets. Backups should be tested with a small, non-critical sample before relying on them; keep an independent copy of important files.
 
 Privacy remains a product requirement: private workspace content must remain behind account authorization and row-level security; do not put student records or sensitive search phrases into analytics; never publish credentials or recovery codes. See [Privacy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html), [Terms](https://huynhw19.github.io/terms.html), [Universal Search guide](docs/UNIVERSAL-SEARCH.md) and the [Official Wiki](https://huynhw19.github.io/wiki.html).
+
+
+## 🛡️ Drive restore conflict protection (22 December 2026)
+
+Backup & Restore now handles a common Drive restore collision. The database intentionally enforces unique active names for each user's root folder and each parent folder. If an archive contains a name that already exists in its destination, the restore flow checks the destination's active names and gives the incoming copy a clear suffix such as `(restored)`, `(restored 2)`, and so on. File extensions are retained.
+
+- Existing Drive items are not overwritten or renamed.
+- The database uniqueness rules remain enabled; do not remove them to bypass a conflict.
+- Names are checked case-insensitively within each destination folder, including other items processed during the same restore.
+- The restore remains an additive copy operation. Review the resulting names after restoring an archive more than once.
+- If the name-check query fails, restore stops with an explanatory error rather than guessing or disabling protection.
+
+See the [Backup & Restore page](https://huynhw19.github.io/backup-restore.html). The code change is committed; live deployment and multi-account end-to-end verification remain separate checks.
