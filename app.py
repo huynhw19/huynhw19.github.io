@@ -8,8 +8,16 @@ import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
 
-SUPABASE_URL = "https://gwhqnqzzlgslwgijkkpt.supabase.co"
-SUPABASE_KEY = "sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w"
+try:
+    SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
+    SUPABASE_KEY = st.secrets["supabase"]["publishable_key"]
+except (KeyError, FileNotFoundError):
+    st.error("Supabase configuration is missing. Add [supabase] url and publishable_key to Streamlit app secrets.")
+    st.stop()
+
+if not SUPABASE_URL.startswith("https://") or not SUPABASE_KEY:
+    st.error("Supabase configuration is invalid. Check the [supabase] secrets in Streamlit.")
+    st.stop()
 NOVA_URL = f"{SUPABASE_URL}/functions/v1/mobileconfig-ai"
 NOW = datetime.now(timezone.utc)
 
