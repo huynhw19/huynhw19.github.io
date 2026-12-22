@@ -53,12 +53,14 @@ const tools=[
 {id:'education',name:'Education Dashboard',desc:'Learning and education tools',url:'Education-dashboard.html',icon:'📚'},
 {id:'groups',name:'ConfigKit Groups',desc:'Group collaboration spaces',url:'groups.html',icon:'👥'},
 {id:'community',name:'Community',desc:'Explore community spaces',url:'community.html',icon:'🌐'},
-{id:'security',name:'Security Centre',desc:'Account protection and security settings',url:'security.html',icon:'🔐'},
+{id:'security',name:'Security Centre',desc:'Account protection and security settings',url:'security-centre.html',icon:'🔐'},
 {id:'authentication',name:'ConfigKit ID',desc:'Identity and authentication hub',url:'authentication.html',icon:'🪪'},
 {id:'search',name:'Universal Search',desc:'Search across ConfigKit',url:'universal-search.html',icon:'🔎'},
 {id:'shortcuts',name:'ConfigKit Shortcuts',desc:'Personal quick links and shortcut recipes',url:'configkit-shortcuts.html',icon:'⚡'},
 {id:'godmode',name:'Unlimited God Mode',desc:'Personal experience controls',url:'god-mode.html',icon:'😈'},
-{id:'developer',name:'Developer Dashboard',desc:'Developer workspace and integrations',url:'developer.html',icon:'🧰'},
+{id:'developer',name:'Developer Dashboard',desc:'Developer workspace and integrations',url:'developer-dashboard.html',icon:'🧰'},
+{id:'notifications',name:'Notifications',desc:'Review ConfigKit notifications',url:'notifications.html',icon:'🔔'},
+{id:'privacy',name:'Privacy Centre',desc:'Privacy information and controls',url:'privacy.html',icon:'🛡️'},
 {id:'integrations',name:'Integrations',desc:'Connected services overview',url:'integrations.html',icon:'🔌'},
 {id:'forms',name:'ConfigKit Forms',desc:'Create and manage forms',url:'forms.html',icon:'📋'},
 {id:'downloads',name:'Downloads',desc:'ConfigKit downloads and releases',url:'downloads.html',icon:'⬇️'},
@@ -113,7 +115,7 @@ const sync=async()=>{
  status('Workspace saved securely to your signed-in ConfigKit account.','success');
 };
 const queueSave=()=>{clearTimeout(saveTimer);if(user){status('Saving workspace…');saveTimer=setTimeout(()=>sync().catch(e=>status(e.message,'error')),450)}else{guestSave();status('Guest workspace saved in this browser.','success')}};
-const openTool=id=>{const t=toolById(id);if(!t)return;state.recent_tools=[id,...(state.recent_tools||[]).filter(x=>x!==id)].slice(0,12);queueSave();renderRecent();window.location.href=t.url;};
+const openTool=async id=>{const t=toolById(id);if(!t)return;state.recent_tools=[id,...(state.recent_tools||[]).filter(x=>x!==id)].slice(0,12);renderRecent();guestSave();if(user&&client){try{await sync()}catch(_){}}window.location.href=t.url;};
 const toggleFavourite=id=>{state.favourites=state.favourites.includes(id)?state.favourites.filter(x=>x!==id):[...state.favourites,id];queueSave();renderFavourites();renderTools($('toolSearch').value)};
 function renderTools(filter=''){
  const q=filter.trim().toLowerCase(),filtered=tools.filter(t=>(t.name+' '+t.desc).toLowerCase().includes(q));
