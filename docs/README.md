@@ -252,3 +252,16 @@ This index covers the current ConfigKit documentation surfaces and their boundar
 ### Release and accuracy checklist
 
 Before describing a capability as shipped, confirm the target page exists, the relevant workflow works in the deployed site, required authentication and RLS boundaries remain in place, and any external provider dependency is disclosed. Mark unverified deployments as pending verification. Keep backups, exports and restore instructions clear about what is and is not included. Do not include secrets, student records or private account content in documentation or analytics.
+
+
+## 🛡️ Drive restore conflict protection (22 December 2026)
+
+Backup & Restore now handles a common Drive restore collision. The database intentionally enforces unique active names for each user's root folder and each parent folder. If an archive contains a name that already exists in its destination, the restore flow checks the destination's active names and gives the incoming copy a clear suffix such as `(restored)`, `(restored 2)`, and so on. File extensions are retained.
+
+- Existing Drive items are not overwritten or renamed.
+- The database uniqueness rules remain enabled; do not remove them to bypass a conflict.
+- Names are checked case-insensitively within each destination folder, including other items processed during the same restore.
+- The restore remains an additive copy operation. Review the resulting names after restoring an archive more than once.
+- If the name-check query fails, restore stops with an explanatory error rather than guessing or disabling protection.
+
+See the [Backup & Restore page](https://huynhw19.github.io/backup-restore.html). The code change is committed; live deployment and multi-account end-to-end verification remain separate checks.
