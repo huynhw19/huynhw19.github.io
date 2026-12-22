@@ -172,3 +172,17 @@ Confirm the correct URL, account, device, and deployment. Read the complete erro
 Keep the steps, links, examples, and known limitations aligned with the current feature. Use accessible headings, descriptive links, and plain language. Clearly label plans and assumptions so readers can distinguish them from verified behaviour.
 
 **Thanks for helping make ConfigKit easier for everyone to explore.** 💛
+
+
+
+## God Mode alignment — 22 December 2026
+
+Keep the discovery surfaces clearly separated:
+
+- **Universal Search** finds ConfigKit destinations and supported in-platform records. Guests receive curated public destinations; account-scoped results require a valid session and remain constrained by the Supabase RPC and source-table RLS.
+- **ConfigKit Search** is a separate provider-backed external search page for web pages, images and news. Provider quotas, configuration and availability apply; it is not an unlimited search engine.
+- **Official Wiki** is the user-facing help destination; repository guides remain the maintained technical reference.
+
+Do not send private notes, file names, student information, credentials or raw search phrases to analytics. Search results must expose only the minimum fields needed to navigate. Preserve URL query handling, keyboard accessibility, empty/error states and guest fallback when changing the UI. Test signed-out catalogue search separately from authenticated record search, and verify that a private record cannot be discovered by another account.
+
+When updating the catalogue, verify the destination route, filter, result label and permissions. A static catalogue entry does not need a database row. Never weaken RLS or use service-role credentials in browser code to make search appear more complete.
