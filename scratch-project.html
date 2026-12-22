@@ -86,6 +86,34 @@
 <div class="actions"><button class="button" id="prepare-package" type="button" disabled>📦 Download project &amp; open Packager</button><a class="button secondary" href="https://docs.turbowarp.org/packager" target="_blank" rel="noopener noreferrer">Packaging help</a></div>
 <div id="package-status" class="status" role="status" aria-live="polite">Load a project first to enable packaging.</div>
 </section>
+
+<section class="panel" id="scratch-compilation-lab" style="border:1px solid #d9b65c;background:linear-gradient(135deg,#fff8e6,#eefbf4 55%,#f4edff)">
+<h2>🧪 Scratch Compilation Lab</h2>
+<p class="note">Prepare and save build profiles for your Scratch project. Profiles organise settings and a release checklist; the actual standalone HTML export is completed in the TurboWarp Packager below. Your original .sb3 stays unchanged.</p>
+<div class="runtime-grid">
+ <div class="setting"><label for="compile-name">Profile name</label><input id="compile-name" maxlength="100" placeholder="My game — web build"></div>
+ <div class="setting"><label for="compile-target">Target environment</label><select id="compile-target"><option value="web">Web player</option><option value="desktop">Desktop wrapper</option><option value="tablet">Tablet</option><option value="mobile">Mobile-friendly</option></select></div>
+ <div class="setting"><label for="compile-stage">Stage preset</label><select id="compile-stage"><option value="normal">Comfortable</option><option value="large">Large</option><option value="compact">Compact</option></select></div>
+ <div class="setting"><label for="compile-fps">Frame rate</label><select id="compile-fps"><option value="30">30 FPS</option><option value="60" selected>60 FPS</option><option value="120">120 FPS</option></select></div>
+ <div class="setting"><label for="compile-turbo">Turbo mode</label><select id="compile-turbo"><option value="false">Off</option><option value="true">On</option></select></div>
+ <div class="setting"><label for="compile-autostart">Start behaviour</label><select id="compile-autostart"><option value="true">Start automatically</option><option value="false">Wait for Green flag</option></select></div>
+ <div class="setting"><label for="compile-version">Version label</label><input id="compile-version" maxlength="40" value="1.0.0"></div>
+ <div class="setting"><label for="compile-icon">Icon / emoji</label><input id="compile-icon" maxlength="12" value="🎮"></div>
+ <div class="setting"><label for="compile-credits">Credits</label><input id="compile-credits" maxlength="500" placeholder="Creator and asset credits"></div>
+ <div class="setting"><label for="compile-notes">Build notes</label><input id="compile-notes" maxlength="1000" placeholder="What changed in this build?"></div>
+</div>
+<div class="actions" style="margin-top:12px;flex-wrap:wrap">
+<button class="button" id="compile-save" type="button">💾 Save profile</button>
+<button class="button secondary" id="compile-export" type="button">⬇ Export profile JSON</button>
+<button class="button secondary" id="compile-validate" type="button">✓ Check build readiness</button>
+<button class="button secondary" id="compile-clear" type="button">Reset fields</button>
+</div>
+<div id="compile-status" class="status" role="status" aria-live="polite">Create a profile to prepare your next build.</div>
+<div id="compile-checklist" class="note" aria-live="polite">Build checklist will appear here after validation.</div>
+<div class="field"><label for="compile-history">Saved profiles on this device</label><select id="compile-history"><option value="">Choose a saved profile…</option></select></div>
+<div class="actions"><button class="button secondary" id="compile-load" type="button">Load profile</button><button class="button secondary" id="compile-delete" type="button">Delete profile</button></div>
+<p class="note">Profiles are stored locally in this browser. They are not synced to Supabase. No project file is uploaded by saving a profile. To create a standalone HTML build, use “Download project &amp; open Packager” in the packaging panel and follow the external Packager steps.</p>
+</section>
 <section class="panel" id="account-editor">
 <h2>🧩 Project editor &amp; ConfigKit Drive</h2>
 <p class="note">Signed-in members can save private project files to their ConfigKit Drive and open them in the TurboWarp editor. The editor is provided by TurboWarp, not built into the lightweight player.</p>
@@ -437,7 +465,30 @@ if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createCl
   const popup=window.open('about:blank','_blank');
   if(!popup){accountStatus.textContent='Allow pop-ups for this site to open the editor.';return;}
   const showPopupMessage=(heading,detail)=>{
-   try{popup.document.open();popup.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigKit — Opening TurboWarp</title><style>body{font:16px system-ui,sans-serif;background:#111827;color:#f9fafb;padding:28px;line-height:1.5}main{max-width:560px;margin:8vh auto}p{color:#cbd5e1}</style></head><body><main><h2>'+heading+'</h2><p>'+detail+'</p></main></body></html>');popup.document.close();}catch(_){}
+   try{popup.document.open();popup.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigKit — Opening TurboWarp</title><style>body{font:16px system-ui,sans-serif;background:#111827;color:#f9fafb;padding:28px;line-height:1.5}main{max-width:560px;margin:8vh auto}p{color:#cbd5e1}</style></head><body><main><h2>'+heading+'</h2><p>'+detail+'</p></main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='configkit.scratch.compilationProfiles.v1';
+const fields=['compile-name','compile-target','compile-stage','compile-fps','compile-turbo','compile-autostart','compile-version','compile-icon','compile-credits','compile-notes'];
+const read=()=>Object.fromEntries(fields.map(id=>[id,$(id).value.trim()]));
+const profiles=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
+const write=v=>localStorage.setItem(KEY,JSON.stringify(v.slice(0,30)));
+const status=(m,bad=false)=>{$('compile-status').textContent=m;$('compile-status').className='status'+(bad?' error':'')};
+const refresh=selected=>{const list=profiles();$('compile-history').innerHTML='<option value="">Choose a saved profile…</option>'+list.map((p,i)=>'<option value="'+i+'">'+String(p.name||'Untitled profile').replace(/[&<>"]/g,'')+' · '+String(p.target||'web')+'</option>').join('');if(selected!==undefined)$('compile-history').value=String(selected)};
+const valid=()=>{const p=read();return {p,issues:[!p.name?'Add a profile name.':'',!p.version?'Add a version label.':'',!['web','desktop','tablet','mobile'].includes(p.target)?'Choose a supported target.':''].filter(Boolean)}};
+const download=(name,data)=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('compile-save').addEventListener('click',()=>{const {p,issues}=valid();if(issues.length){status(issues.join(' '),true);return}const list=profiles();const at=list.findIndex(x=>x.name===p.name);const item={...p,updatedAt:new Date().toISOString()};if(at>=0)list[at]=item;else list.unshift(item);write(list);refresh(list.indexOf(item));status('Profile saved in this browser. Your .sb3 file was not changed.')});
+$('compile-export').addEventListener('click',()=>{const {p,issues}=valid();if(issues.length){status(issues.join(' '),true);return}download('configkit-scratch-build-profile.json',{format:'configkit-scratch-build-profile',schemaVersion:1,profile:p,exportedAt:new Date().toISOString()});status('Build profile JSON exported.')});
+$('compile-validate').addEventListener('click',()=>{const {p,issues}=valid();const projectLoaded=!!($('prepare-package')&&!$('prepare-package').disabled);const checks=[['Profile name',!!p.name],['Version label',!!p.version],['Target selected',!!p.target],['Scratch project loaded',projectLoaded],['Credits reviewed',!!p.credits]];const rows=checks.map(([label,ok])=>(ok?'✓ ':'○ ')+label+(ok?'':' — check this')).join('<br>');$('compile-checklist').innerHTML='<strong>Build readiness</strong><br>'+rows+'<br><br>'+(issues.length?issues.join(' '):projectLoaded?'Ready to continue to the TurboWarp Packager.':'Profile is valid; load a project before packaging.');status(issues.length?'Profile needs attention.':projectLoaded?'Checks complete. Continue with the Packager below.':'Profile checks complete; no project is loaded yet.',!!issues.length)});
+$('compile-load').addEventListener('click',()=>{const i=Number($('compile-history').value);const p=profiles()[i];if(!p){status('Choose a saved profile first.',true);return}fields.forEach(id=>{if(p[id.replace('compile-','')]!==undefined)$(id).value=p[id.replace('compile-','')]});status('Profile loaded.')});
+$('compile-delete').addEventListener('click',()=>{const i=Number($('compile-history').value);const list=profiles();if(!Number.isInteger(i)||!list[i]){status('Choose a saved profile first.',true);return}list.splice(i,1);write(list);refresh();status('Saved profile deleted from this browser.')});
+$('compile-clear').addEventListener('click',()=>{fields.forEach(id=>{const el=$(id);el.value=el.defaultValue});$('compile-checklist').textContent='Build checklist will appear here after validation.';status('Profile fields reset.')});
+refresh();
+})();
+</script>
+</body></html>');popup.document.close();}catch(_){}
   };
   try{
    showPopupMessage('Preparing your project…','ConfigKit is exporting a private working copy. Please keep this page open.');
