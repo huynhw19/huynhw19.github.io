@@ -426,14 +426,20 @@ function connectRealtime(){
  .on('presence',{event:'sync'},()=>{const state=channel.presenceState();presenceCount=Object.keys(state).length;$('presence').textContent=presenceCount+' collaborator'+(presenceCount===1?'':'s')+' online'})
  .subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({user_id:user.id,joined_at:new Date().toISOString()});$('presence').textContent='Live collaboration connected'}else if(status==='CHANNEL_ERROR')$('presence').textContent='Live connection unavailable'});
 }
+let initRunning=false,initComplete=false;
 async function init(){
- if(!id)return location.replace('drive.html');const {data:s,error:se}=await db.auth.getSession();if(se)throw se;if(!s.session)return location.replace('login.html?next=drive-studio.html');user=s.session.user;
+ if(initRunning||initComplete)return;initRunning=true;
+ try{
+ if(!id){initRunning=false;return location.replace('drive.html');}
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('The sign-in check timed out. ConfigKit is still waiting for the authentication service. Please retry or keep this page open while it reconnects.')),10000));
+ const {data:s,error:se}=await Promise.race([db.auth.getSession(),timeout]);if(se)throw se;if(!s.session){initRunning=false;return location.replace('login.html?next=drive-studio.html');}user=s.session.user;
  const {data,error}=await db.from('drive_documents').select('*').eq('id',id).single();if(error)throw error;doc=data;revision=Number(doc.revision||1);doc.content=doc.content||defaults(doc.document_type);
  const {data:item,error:itemError}=await db.from('drive_items').select('id').eq('document_id',id).maybeSingle();if(itemError)throw itemError;shareItemId=item?.id||null;
  canEdit=doc.owner_id===user.id;
  if(!canEdit&&shareItemId){const {data:share}=await db.from('drive_item_shares').select('permission').eq('drive_item_id',shareItemId).eq('shared_with_user_id',user.id).maybeSingle();canEdit=share?.permission==='editor'}
  if(!canEdit&&doc.workspace_id){const {data:membership}=await db.from('configkit_cloud_workspace_members').select('role').eq('workspace_id',doc.workspace_id).eq('user_id',user.id).maybeSingle().catch(()=>({data:null}));canEdit=['owner','admin','developer'].includes(membership?.role)}
- $('share-open').hidden=doc.owner_id!==user.id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();
+ $('share-open').hidden=doc.owner_id!==user.id;$('share-panel').hidden=true;$('ai-panel').hidden=true;render();$('status').hidden=true;$('app').hidden=false;connectRealtime();initComplete=true;
+ }finally{initRunning=false;}
 }
 $('save').onclick=save;$('export').onclick=async()=>{if(dirty&&canEdit)await save();exportDoc()};$('save-device').onclick=()=>{try{saveToDevice()}catch(e){say(e.message)}};$('load-device').onclick=()=>{if(!canEdit)return say('You need edit access to load a file.');$('device-file').click()};$('device-file').onchange=async e=>{const file=e.target.files?.[0];try{if(file)await loadFromDevice(file)}catch(err){say(err.message||'Could not load that file.')}finally{e.target.value=''}};
 $('history').onclick=()=>showHistory().catch(e=>say(e.message));$('close').onclick=()=>$('versions').hidden=true;
@@ -442,7 +448,7 @@ $('ai-open').onclick=()=>$('ai-panel').hidden=false;$('ai-close').onclick=()=>$(
 $('load-remote').onclick=()=>{if(!remotePending)return;doc=remotePending;revision=Number(doc.revision||revision);remotePending=null;dirty=false;$('remote-conflict').hidden=true;render();$('save-state').textContent='Latest version loaded'};
 $('export-draft').onclick=()=>exportDoc(read());
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&!s)location.replace('login.html')});
-init().catch(e=>say(e.message||'Could not open document.'));
+db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&!s)location.replace('login.html');else if(event==='SIGNED_IN'&&s&&!initComplete)init().catch(e=>say(e.message||'Could not open document.'));});
+init().catch(e=>say('Could not open document: '+(e.message||'Sign-in check failed.')));
 })();
 </script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
