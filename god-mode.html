@@ -95,18 +95,43 @@ async function save(){
   guestWrite();say("Guest God Mode settings saved in this browser only.","good");
  }
 }
+// Account services must never prevent the guest workspace from rendering.
+const withTimeout = (promise, label, ms=7000) => Promise.race([
+ Promise.resolve(promise),
+ new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out")),ms))
+]);
+let initSequence=0;
 async function init(){
+ const sequence=++initSequence;
  try{
-  const saved=guestRead();active=!!saved.is_active;settings=saved.features&&typeof saved.features==="object"?saved.features:{};
-  if(window.CONFIGKIT_AUTH?.getClient){client=window.CONFIGKIT_AUTH.getClient();const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;}
-  if(user){
-   const {data,error}=await client.from("CONFIGKIT_GOD_MODE").select("is_active,settings").eq("user_id",user.id).maybeSingle();
-   if(error)throw error;
-   if(data){active=!!data.is_active;settings=data.settings&&typeof data.settings==="object"?data.settings:{};}
-   say("Signed in. Your personal God Mode settings are connected to Supabase.","good");
-  } else say("Guest Mode ready. Your selections stay in this browser; sign in to sync the other 50 features.","good");
+  const saved=guestRead();
+  active=!!saved.is_active;
+  settings=saved.features&&typeof saved.features==="object"?saved.features:{};
+  user=null;
   render();
- }catch(error){say("God Mode loaded with local settings. Account sync is unavailable: "+(error?.message||"unknown error"),"error");render();}
+  say("Guest workspace ready. Checking account sync…","good");
+  if(!window.CONFIGKIT_AUTH?.getClient)throw new Error("ConfigKit authentication helper did not load");
+  if(!window.supabase?.createClient)throw new Error("Supabase browser library did not load");
+  client=window.CONFIGKIT_AUTH.getClient();
+  if(!client?.auth?.getSession)throw new Error("Supabase authentication client is unavailable");
+  const sessionResult=await withTimeout(client.auth.getSession(),"Account session check");
+  if(sequence!==initSequence)return;
+  if(sessionResult.error)throw sessionResult.error;
+  user=sessionResult.data?.session?.user||null;
+  if(user){
+   const result=await withTimeout(client.from("CONFIGKIT_GOD_MODE").select("is_active,settings").eq("user_id",user.id).maybeSingle(),"God Mode workspace sync");
+   if(sequence!==initSequence)return;
+   if(result.error)throw result.error;
+   if(result.data){active=!!result.data.is_active;settings=result.data.settings&&typeof result.data.settings==="object"?result.data.settings:{};}
+   say("Signed in. Your personal God Mode workspace is connected to Supabase.","good");
+  }else say("Guest Mode ready. Your selections stay in this browser; sign in to sync the other 50 features.","good");
+  render();
+ }catch(error){
+  if(sequence!==initSequence)return;
+  user=null;
+  say("God Mode is ready in guest mode. Account sync is temporarily unavailable: "+(error?.message||"unknown error"),"error");
+  render();
+ }
 }
 master.addEventListener("change",()=>{active=master.checked;save();});
 $("tabs").addEventListener("click",event=>{const button=event.target.closest("[data-tab]");if(!button)return;selectedTab=button.dataset.tab;$("tabs").querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));render();});
