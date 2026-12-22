@@ -617,3 +617,12 @@ The feature directory is a navigation guide, not a guarantee that every optional
 - **Groups collaboration:** shared group chat, tasks, documents, events, ideas, polls and resources.
 
 See the [Official Wiki](https://huynhw19.github.io/wiki.html), [Universal Search](https://huynhw19.github.io/universal-search.html), [Downloads](https://huynhw19.github.io/downloads.html) and [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html). Feature availability may depend on sign-in, browser support and configured third-party services.\n
+
+
+## 😈 God Mode platform update — 22 December 2026
+
+ConfigKit's documentation now highlights the current platform map and its free-first direction. Recent workspace capabilities include Drive Studio file and project workflows, Backup & Restore, Coding Studio (visual blocks that generate JavaScript, plus Python, JavaScript and HTML), Nova AI, collaboration, learning tools, Groups and account security.
+
+**Important status rule:** a feature is only described as live when it is present in the deployed experience and has been checked. A source commit, roadmap card or planned integration is not proof of deployment. Availability may depend on sign-in, browser support, Supabase policies, provider configuration or release assets. Backups should be tested with a small, non-critical sample before relying on them; keep an independent copy of important files.
+
+Privacy remains a product requirement: private workspace content must remain behind account authorization and row-level security; do not put student records or sensitive search phrases into analytics; never publish credentials or recovery codes. See [Privacy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html), [Terms](https://huynhw19.github.io/terms.html), [Universal Search guide](docs/UNIVERSAL-SEARCH.md) and the [Official Wiki](https://huynhw19.github.io/wiki.html).
