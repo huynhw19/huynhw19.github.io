@@ -399,17 +399,25 @@ if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createCl
   const select=$('drive-projects');select.replaceChildren(new Option('Choose a saved project…',''));
   (data||[]).forEach(row=>select.add(new Option(row.name,row.id)));
  };
+ let authRevision=0;
+ const withAuthTimeout=(promise,label,ms=12000)=>Promise.race([
+  promise,
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out. Please reload or sign in again.')),ms))
+ ]);
  const signedIn=async session=>{
+  const revision=++authRevision;
   signedInUser=session?.user||null;
   editorTools.hidden=!signedInUser;
   if(!signedInUser){accountStatus.textContent='You are not signed in. Sign in to unlock the editor and private Drive saving.';return;}
   accountStatus.textContent='Checking your secure Drive session…';
   try{
-   const [{data:recovery,error:recoveryError},{data:assurance,error:assuranceError},{data:claimsData,error:claimsError}]=await Promise.all([
+   const checks=await withAuthTimeout(Promise.all([
     db.functions.invoke('recovery-codes',{body:{action:'status'}}),
     db.auth.mfa.getAuthenticatorAssuranceLevel(),
     db.auth.getClaims(session.access_token)
-   ]);
+   ]),'Secure account verification');
+   if(revision!==authRevision)return;
+   const [{data:recovery,error:recoveryError},{data:assurance,error:assuranceError},{data:claimsData,error:claimsError}]=checks;
    if(recoveryError)throw recoveryError;if(assuranceError)throw assuranceError;if(claimsError)throw claimsError;
    const methods=[...(assurance.currentAuthenticationMethods||[]),...(claimsData?.claims?.amr||[])];
    const passkey=methods.some(item=>['passkey','webauthn'].includes(String(typeof item==='string'?item:item?.method||'').toLowerCase()));
@@ -418,9 +426,14 @@ if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createCl
     location.replace('login.html?next='+encodeURIComponent('scratch-project.html'));
     return;
    }
-  }catch(e){accountStatus.textContent='Could not verify your secure Drive session: '+(e.message||'Please sign in again.');return;}
+  }catch(e){
+   if(revision===authRevision)accountStatus.textContent='Could not verify your secure Drive session: '+(e.message||'Please sign in again.');
+   return;
+  }
+  if(revision!==authRevision)return;
   accountStatus.textContent='Signed in. Your Scratch project files are private to your ConfigKit account.';
-  try{await refreshDriveList();}catch(e){accountStatus.textContent='Drive could not be loaded: '+(e.message||'Please try again.');}
+  try{await withAuthTimeout(refreshDriveList(),'Drive list loading');}catch(e){if(revision===authRevision)accountStatus.textContent='Drive could not be loaded: '+(e.message||'Please try again.');}
+  if(revision!==authRevision)return;
   const requestedDriveProject=new URLSearchParams(location.search).get('driveProject');
   if(requestedDriveProject&&!deepLinkHandled){
    deepLinkHandled=true;
@@ -428,15 +441,19 @@ if(authConfig.supabaseUrl&&authConfig.supabaseAnonKey&&window.supabase?.createCl
     const {data:row,error:rowError}=await db.from('drive_items').select('id,name,storage_path').eq('id',requestedDriveProject).eq('user_id',signedInUser.id).eq('item_type','file').is('deleted_at',null).single();
     if(rowError)throw rowError;
     const {data:file,error:fileError}=await db.storage.from(bucket).download(row.storage_path);if(fileError)throw fileError;
-    await loadProject(await file.arrayBuffer(),row.name.replace(/\.scratch\.sb3$/i,''));
+    await loadProject(await file.arrayBuffer(),row.name.replace(/\\.scratch\\.sb3$/i,''));
     accountStatus.textContent=row.name+' opened from Scratch Studio.';
    }catch(e){accountStatus.textContent='Could not open the selected private project: '+(e.message||'Please check your Drive access.');}
   }
   $('save-drive').disabled=!loaded;$('open-editor').disabled=!loaded;
  };
- const sessionCheckTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('The sign-in check took too long. You can keep this page open while ConfigKit reconnects, or reload it.')),10000));
- Promise.race([db.auth.getSession(),sessionCheckTimeout]).then(({data,error})=>{if(error)throw error;return signedIn(data.session)}).catch(e=>{accountStatus.textContent='Sign-in check delayed: '+(e.message||'Please try again.');});
- db.auth.onAuthStateChange((_event,session)=>{void signedIn(session);});
+ withAuthTimeout(db.auth.getSession(),'ConfigKit sign-in check',8000)
+  .then(({data,error})=>{if(error)throw error;return signedIn(data.session);})
+  .catch(e=>{accountStatus.textContent='Sign-in check delayed: '+(e.message||'Please try again.');});
+ db.auth.onAuthStateChange((event,session)=>{
+  if(event==='INITIAL_SESSION')return;
+  void signedIn(session);
+ });
  $('save-drive').addEventListener('click',async()=>{const button=$('save-drive');button.disabled=true;try{const bytes=await exportCurrentProject();await saveDriveBytes(bytes,currentTitle);}catch(e){accountStatus.textContent=e.message||'Could not save this project.';}finally{button.disabled=!signedInUser;}});
  $('download-drive').addEventListener('click',async()=>{
   const selected=$('drive-projects').value;if(!selected){accountStatus.textContent='Choose a saved project first.';return;}
