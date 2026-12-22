@@ -235,3 +235,20 @@ Confirm the exact URL and account, check whether the latest version is deployed,
 Update links, examples, and limitations when the implementation changes. Use plain language, accessible headings, and descriptive links. Clearly distinguish completed work from planned work and unverified deployment or testing.
 
 **Thanks for helping keep ConfigKit clear, friendly, and dependable.** 💛
+
+
+
+## God Mode documentation refresh — 22 December 2026
+
+This index covers the current ConfigKit documentation surfaces and their boundaries:
+
+- [README](../README.md) — project overview, feature map and release caveats.
+- [Official Wiki](https://huynhw19.github.io/wiki.html) — user-facing how-to and troubleshooting hub.
+- [Universal Search](https://huynhw19.github.io/universal-search.html) — local public directory plus permission-filtered signed-in records; see [implementation guide](UNIVERSAL-SEARCH.md).
+- [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) — separate external web/image/news search; provider quotas and availability apply.
+- [Privacy Policy](https://huynhw19.github.io/privacy.html), [Cookie Choices](https://huynhw19.github.io/cookies.html) and [Terms](https://huynhw19.github.io/terms.html) — user-facing policy documents.
+- [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) — proposals and progress; roadmap status is not a deployment guarantee.
+
+### Release and accuracy checklist
+
+Before describing a capability as shipped, confirm the target page exists, the relevant workflow works in the deployed site, required authentication and RLS boundaries remain in place, and any external provider dependency is disclosed. Mark unverified deployments as pending verification. Keep backups, exports and restore instructions clear about what is and is not included. Do not include secrets, student records or private account content in documentation or analytics.
