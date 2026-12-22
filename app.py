@@ -100,10 +100,15 @@ except (KeyError, AttributeError):
     st.error("ConfigKit sign-in is not configured. Check your Streamlit OIDC secrets.")
     st.stop()
 
+# Read the provider token through Streamlit's documented TokensProxy API.
+# Never display, log, persist, or send token values anywhere except server-side API calls.
 try:
-    access = user.tokens["access"]
+    token_proxy = user.tokens
+    access = token_proxy.get("access")
+    available_token_types = [kind for kind in ("id", "access") if kind in token_proxy]
 except (KeyError, AttributeError, TypeError):
     access = None
+    available_token_types = []
 
 user_id = user.get("sub")
 email = user.get("email", "ConfigKit member")
@@ -111,23 +116,40 @@ display_name = user.get("name") or (email.split("@")[0] if "@" in email else "th
 
 if not access:
     try:
-        available_token_types = [kind for kind in ("id", "access") if kind in user.tokens]
-    except (AttributeError, TypeError):
-        available_token_types = []
-    st.error("ConfigKit sign-in succeeded, but the OAuth access token is not available to this app.")
-    st.markdown("""
-    **Required Streamlit Cloud Secrets setting**
+        auth_secrets = st.secrets.get("auth", {})
+        expose_setting = auth_secrets.get("expose_tokens") if hasattr(auth_secrets, "get") else None
+        expose_access_configured = (
+            expose_setting == "access"
+            or (isinstance(expose_setting, (list, tuple)) and "access" in expose_setting)
+        )
+    except (KeyError, AttributeError, TypeError):
+        expose_access_configured = False
 
-    In **Manage app → Settings → Secrets**, use this exact setting inside the top-level `[auth]` section:
+    st.error("ConfigKit sign-in succeeded, but Streamlit has not supplied an OAuth access token to this app.")
+    st.markdown("""
+    **The app has a diagnostic check now.**
+
+    Streamlit must expose the provider's access token in the shared top-level `[auth]` section:
 
     ```toml
+    [auth]
     expose_tokens = ["access"]
     ```
 
-    It must appear before `[auth.configkit]` and must not be placed under `[supabase]`.
-    Save the Secrets, wait for the app to restart, then use **Sign out** and sign in again.
+    Keep this setting above the provider section (`[auth.configkit]`). After saving Secrets, wait for the app to finish restarting, then sign out and sign in again.
+
+    **Important:** Do not paste OAuth tokens, client secrets, cookie secrets, or Supabase secret/service-role keys into chat or the app's public code.
     """)
-    st.caption(f"Safe diagnostics — Streamlit {st.__version__}; token types exposed: {', '.join(available_token_types) if available_token_types else 'none'}. Token values are never displayed.")
+    st.caption(
+        f"Safe diagnostics — Streamlit {st.__version__}; "
+        f"access exposure configured in app secrets: {'yes' if expose_access_configured else 'no'}; "
+        f"token types actually exposed: {', '.join(available_token_types) if available_token_types else 'none'}. "
+        "Token values are never displayed."
+    )
+    if tuple(int(part) for part in st.__version__.split(".")[:2]) < (1, 53):
+        st.warning("This app needs Streamlit 1.53.0 or newer for st.user.tokens access-token support. Check the deployment's installed package version and rebuild.")
+    elif expose_access_configured and not available_token_types:
+        st.warning("The deployed app sees the expose_tokens setting, but the current login session still has no exposed token. A fresh deployment and a new sign-in session are needed before investigating the provider response.")
     st.stop()
 
 if not user_id:
