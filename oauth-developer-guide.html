@@ -5,6 +5,33 @@
 <h2>ConfigKit AI MCP endpoint</h2><p>The authenticated MCP endpoint is <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-ai-testing</code>. It advertises OAuth protected-resource metadata at <code>/oauth-protected-resource</code>, accepts approved OAuth app tokens, and filters its tools by the ConfigKit permissions attached by the custom access-token hook. Enable the OAuth 2.1 server and select <code>public.configkit_oauth_access_token_hook</code> in Supabase Auth Hooks before connecting an OAuth MCP client.</p>
 <div class="note"><strong>Permission model:</strong> Approved app registrations can request ConfigKit-specific permissions in addition to standard OIDC scopes. The consent screen displays the requested permissions, and the custom access-token hook adds the approved permission list to the OAuth token as <code>configkit_permissions</code>. RLS policies then gate supported resources to the signed-in user’s own records. Enable <code>public.configkit_oauth_access_token_hook</code> in Supabase Auth Hooks before relying on these permissions. OAuth clients do not receive site-owner privileges, and only resources with an explicit permission gate are available.</div>
 <h2>1. Register your app</h2><ol><li>Open <a href="oauth-apps.html">OAuth Apps</a> and register your application.</li><li>Enter the exact HTTPS callback URL your app will use.</li><li>Select only the standard identity scopes you need.</li><li>Submit for review. After approval, copy the provider Client ID shown in your app card.</li></ol>
+<section class="note"><h2>Streamlit: Sign in with ConfigKit (OIDC)</h2>
+<p>Streamlit's <code>st.login()</code> uses OpenID Connect. Register your Streamlit app at <a href="oauth-apps.html">ConfigKit OAuth Apps</a> as a <strong>Confidential</strong> server-side client. Add this exact HTTPS callback URL: <code>https://YOUR-STREAMLIT-APP/oauth2callback</code>. Select the <code>openid</code>, <code>email</code> and <code>profile</code> scopes. Submit the app for ConfigKit owner review. After approval, reveal the client ID and secret; the secret is stored in Supabase Vault.</p>
+<h3>Streamlit secrets</h3><p>Put these values in Streamlit's secrets manager (or local <code>.streamlit/secrets.toml</code> for development). Replace every placeholder. Generate a unique, strong cookie secret and never commit this file.</p>
+<pre><code>[auth]
+redirect_uri = "https://YOUR-STREAMLIT-APP/oauth2callback"
+cookie_secret = "GENERATE-A-LONG-RANDOM-SECRET"
+
+[auth.configkit]
+client_id = "YOUR_APPROVED_CONFIGKIT_CLIENT_ID"
+client_secret = "YOUR_APPROVED_CONFIGKIT_CLIENT_SECRET"
+server_metadata_url = "https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/.well-known/openid-configuration"</code></pre>
+<h3>Streamlit app code</h3><pre><code>import streamlit as st
+
+if not st.user.is_logged_in:
+    st.button(
+        "Continue with ConfigKit",
+        on_click=st.login,
+        args=("configkit",),
+    )
+    st.stop()
+
+st.success(f"Signed in as {st.user.get('email', 'ConfigKit user')}")
+
+if st.button("Sign out"):
+    st.logout()</code></pre>
+<p>Install Streamlit's authentication extra with <code>pip install streamlit[auth]</code>. The example uses OIDC identity only: Streamlit does not expose OAuth access tokens by default. Do not enable token exposure unless your app has a separate, carefully reviewed need to call APIs on the user's behalf. Signing out clears Streamlit's identity cookie; users can revoke the ConfigKit grant from <a href="connected-apps.html">Connected apps</a>.</p>
+<p class="muted">Important: the ConfigKit Supabase OAuth 2.1 server must first be enabled in Authentication → OAuth Server, with the authorization path set to <code>/oauth-consent.html</code>. The Streamlit redirect URI must exactly match the URI registered in ConfigKit OAuth Apps.</p></section>
 <h2>2. OAuth endpoints</h2><ul><li>Authorization: <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth/authorize</code></li><li>Token: <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth/token</code></li><li>UserInfo: <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth/userinfo</code></li><li>Discovery: <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/.well-known/openid-configuration</code></li><li>JWKS: <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/.well-known/jwks.json</code></li></ul>
 <h2>3. Start authorization (PKCE S256)</h2><p>Generate a cryptographically random verifier, derive its SHA-256 challenge, and store the verifier in the user's server-side session or secure session storage. Always generate and verify a random <code>state</code> value.</p>
 <pre><code>const verifierBytes = crypto.getRandomValues(new Uint8Array(32));
