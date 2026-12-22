@@ -691,24 +691,54 @@ if (!response.ok || result.success !== true) {
       const newsletterDisable=document.getElementById('account-newsletter-disable');
       newsletterEmail.textContent=user.email||'No email address is available.';
       let ownNewsletterRow=null;
+      const findNewsletterByEmail=async()=>{
+        const {data,error}=await client.from('configkit_newsletter_subscribers').select('id,status,user_id,email').ilike('email',user.email).order('created_at',{ascending:false}).limit(1);
+        if(error)throw error;
+        return data?.[0]||null;
+      };
       const loadNewsletter=async()=>{
         if(!user.email){newsletterStatus.textContent='Add and verify an email address before subscribing.';newsletterEnable.disabled=true;newsletterDisable.disabled=true;return;}
-        const {data,error}=await client.from('configkit_newsletter_subscribers').select('id,status').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1);
-        if(error){newsletterStatus.textContent='Subscription status could not be loaded.';newsletterStatus.classList.add('error');return;}
-        ownNewsletterRow=data?.[0]||null;
-        newsletterStatus.textContent=ownNewsletterRow?.status==='active'?'You are subscribed.':'You are not currently subscribed.';
-        newsletterEnable.disabled=ownNewsletterRow?.status==='active';newsletterDisable.disabled=!ownNewsletterRow||ownNewsletterRow.status!=='active';
+        try{
+          const {data,error}=await client.from('configkit_newsletter_subscribers').select('id,status,user_id,email').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1);
+          if(error)throw error;
+          ownNewsletterRow=data?.[0]||await findNewsletterByEmail();
+          if(ownNewsletterRow&&!ownNewsletterRow.user_id){
+            const {data:claimed,error:claimError}=await client.from('configkit_newsletter_subscribers').update({user_id:user.id}).eq('id',ownNewsletterRow.id).is('user_id',null).select('id,status,user_id,email').maybeSingle();
+            if(claimError)throw claimError;
+            if(claimed)ownNewsletterRow=claimed;
+          }
+          newsletterStatus.textContent=ownNewsletterRow?.status==='active'?'You are subscribed.':'You are not currently subscribed.';
+          newsletterEnable.disabled=ownNewsletterRow?.status==='active';
+          newsletterDisable.disabled=!ownNewsletterRow||ownNewsletterRow.status!=='active'||(ownNewsletterRow.user_id&&ownNewsletterRow.user_id!==user.id);
+        }catch(error){newsletterStatus.textContent='Subscription status could not be loaded: '+(error.message||'Please try again.');newsletterStatus.classList.add('error');}
       };
       newsletterEnable.addEventListener('click',async()=>{
-        newsletterEnable.disabled=true;
+        newsletterEnable.disabled=true;newsletterStatus.classList.remove('error');
         try{
-          if(ownNewsletterRow){const {error}=await client.from('configkit_newsletter_subscribers').update({status:'active'}).eq('id',ownNewsletterRow.id).eq('user_id',user.id);if(error)throw error;}
-          else{const {data,error}=await client.from('configkit_newsletter_subscribers').insert({user_id:user.id,email:user.email,status:'active',source:'account-settings'}).select('id,status').single();if(error)throw error;ownNewsletterRow=data;}
-          newsletterStatus.textContent='You are subscribed.';newsletterDisable.disabled=false;
+          if(ownNewsletterRow){
+            if(ownNewsletterRow.user_id&&ownNewsletterRow.user_id!==user.id){newsletterStatus.textContent='This email is already subscribed.';return;}
+            const {data,error}=await client.from('configkit_newsletter_subscribers').update({status:'active',user_id:user.id}).eq('id',ownNewsletterRow.id).select('id,status,user_id,email').single();
+            if(error)throw error;ownNewsletterRow=data;
+          }else{
+            const {data,error}=await client.from('configkit_newsletter_subscribers').insert({user_id:user.id,email:user.email,status:'active',source:'account-settings'}).select('id,status,user_id,email').single();
+            if(error){
+              if(error.code==='23505'){
+                ownNewsletterRow=await findNewsletterByEmail();
+                if(ownNewsletterRow&&!ownNewsletterRow.user_id){
+                  const {data:claimed,error:claimError}=await client.from('configkit_newsletter_subscribers').update({status:'active',user_id:user.id}).eq('id',ownNewsletterRow.id).is('user_id',null).select('id,status,user_id,email').maybeSingle();
+                  if(claimError)throw claimError;if(claimed)ownNewsletterRow=claimed;
+                }else if(ownNewsletterRow?.user_id===user.id){
+                  const {data:updated,error:updateError}=await client.from('configkit_newsletter_subscribers').update({status:'active'}).eq('id',ownNewsletterRow.id).select('id,status,user_id,email').single();
+                  if(updateError)throw updateError;ownNewsletterRow=updated;
+                }else{newsletterStatus.textContent='This email is already subscribed.';return;}
+              }else throw error;
+            }else ownNewsletterRow=data;
+          }
+          newsletterStatus.textContent='You are subscribed.';newsletterDisable.disabled=false;newsletterEnable.disabled=true;
         }catch(error){newsletterStatus.textContent=error.message||'Could not subscribe.';newsletterStatus.classList.add('error');newsletterEnable.disabled=false;}
       });
       newsletterDisable.addEventListener('click',async()=>{
-        if(!ownNewsletterRow)return;newsletterDisable.disabled=true;
+        if(!ownNewsletterRow||ownNewsletterRow.user_id!==user.id)return;newsletterDisable.disabled=true;newsletterStatus.classList.remove('error');
         const {error}=await client.from('configkit_newsletter_subscribers').update({status:'inactive'}).eq('id',ownNewsletterRow.id).eq('user_id',user.id);
         if(error){newsletterStatus.textContent=error.message||'Could not unsubscribe.';newsletterStatus.classList.add('error');newsletterDisable.disabled=false;return;}
         ownNewsletterRow.status='inactive';newsletterStatus.textContent='You are unsubscribed.';newsletterEnable.disabled=false;
