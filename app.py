@@ -115,6 +115,58 @@ user_id = user.get("sub")
 email = user.get("email", "ConfigKit member")
 display_name = user.get("name") or (email.split("@")[0] if "@" in email else "there")
 
+# Keep account controls available even when the OAuth access token is missing.
+# Local logout uses Streamlit's OIDC session handling; global logout revokes
+# Supabase refresh-token sessions using only the signed-in user's access token.
+with st.sidebar:
+    st.markdown("## 🔐 Account security")
+    st.caption(f"Signed in as {display_name}")
+    if st.button("Sign out of this device", use_container_width=True, key="account_local_logout"):
+        st.logout()
+
+    with st.expander("🚨 Sign out of all devices"):
+        st.warning(
+            "This will end your ConfigKit sessions on every device and browser, "
+            "including this one. Other sessions may remain usable until their "
+            "already-issued access tokens expire. You will need to sign in again."
+        )
+        confirm_global_logout = st.checkbox(
+            "I understand — sign out everywhere",
+            key="confirm_global_logout"
+        )
+        if st.button(
+            "Sign out of all devices",
+            type="primary",
+            use_container_width=True,
+            disabled=not (confirm_global_logout and bool(access)),
+            key="account_global_logout"
+        ):
+            try:
+                logout_response = requests.post(
+                    f"{SUPABASE_URL}/auth/v1/logout",
+                    params={"scope": "global"},
+                    headers={
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": f"Bearer {access}",
+                    },
+                    timeout=20,
+                )
+                # Supabase documents 401/403/404 as completed sign-out outcomes.
+                if logout_response.ok or logout_response.status_code in (401, 403, 404):
+                    st.logout()
+                else:
+                    st.error(
+                        "Supabase could not confirm sign-out on all devices. "
+                        f"{api_error(logout_response)}"
+                    )
+            except requests.RequestException:
+                st.error(
+                    "Could not contact Supabase, so sign-out on all devices "
+                    "was not confirmed. Please try again."
+                )
+        if not access:
+            st.caption("All-device sign-out is unavailable until this app receives your Supabase access token. You can still sign out of this device above.")
+
 if not access:
     try:
         auth_secrets = st.secrets.get("auth", {})
@@ -176,8 +228,6 @@ with st.sidebar:
     page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
-    if st.button("Sign out", use_container_width=True):
-        st.logout()
 
 st.markdown(f'<div class="ck-hero"><h1>👑 Welcome, {html.escape(str(display_name))}!</h1><p>Your ideas, conversations and projects — together in one place.</p></div>', unsafe_allow_html=True)
 
