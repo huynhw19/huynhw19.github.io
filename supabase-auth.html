@@ -902,7 +902,11 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       [...new Set(inspectorErrors.map(x=>String(x.source||"unknown")))].sort().forEach(source=>select.add(new Option(source,source)));
       select.value=[...select.options].some(x=>x.value===current)?current:"";
       renderErrorInspector();
-    }catch(error){root.replaceChildren(node("div","Could not load Supabase errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));throw error;}
+    }catch(error){
+      const message=String(error?.message||error);
+      const guidance=/HTTP 429/.test(message)?" This is temporary rate limiting, not a token-permission failure. Wait for the reset window, then refresh.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
+      root.replaceChildren(node("div","Could not load Supabase errors: "+message+guidance,"empty"));throw error;
+    }
   }
   async function loadAuthErrorLogs(){
     const root=$("auth-error-log-list");
@@ -930,7 +934,9 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       });
       table.append(body);wrap.append(table);root.append(wrap);
     }catch(error){
-      root.replaceChildren(node("div","Could not load authentication errors: "+error.message+" Ensure the token has Analytics logs (read) permission.","empty"));
+      const message=String(error?.message||error);
+      const guidance=/HTTP 429/.test(message)?" This is temporary rate limiting, not a token-permission failure. Wait for the reset window, then refresh.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
+      root.replaceChildren(node("div","Could not load authentication errors: "+message+guidance,"empty"));
       throw error;
     }
   }
