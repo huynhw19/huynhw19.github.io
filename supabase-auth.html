@@ -908,6 +908,15 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       root.replaceChildren(node("div","Could not load Supabase errors: "+message+guidance,"empty"));throw error;
     }
   }
+  function classifyAuthLog(item,detail){
+    const message=String(detail.error||detail.msg||item.event_message||"");
+    const status=Number(detail.status??item.status??0);
+    if(/timeout\\s*:\\s*context canceled|context canceled/i.test(message))return {category:"Request timeout / cancellation",guidance:"A request was cancelled or its execution context expired. This is not evidence of an invalid password or missing permission.",transient:true};
+    if(status>=500)return {category:"Auth server error",guidance:"The Auth endpoint returned a server-side error. Check whether this repeats before changing account settings.",transient:false};
+    if(status===429)return {category:"Rate limited",guidance:"The request was throttled. Avoid repeated refreshes and check again later.",transient:true};
+    if(status===401||status===403)return {category:"Authentication / permission response",guidance:"Inspect the request context before changing credentials or permissions.",transient:false};
+    return {category:"Auth event",guidance:"Review the original event details.",transient:false};
+  }
   async function loadAuthErrorLogs(){
     const root=$("auth-error-log-list");
     root.replaceChildren(node("div","Loading recent authentication errors…","empty"));
@@ -915,24 +924,43 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       const r=await call("auth_error_logs"),items=Array.isArray(r.logs)?r.logs:[];
       root.replaceChildren();
       if(!items.length){root.append(node("div","No authentication warnings or errors were returned in the last 24 hours. This does not guarantee that every sign-in attempt produced a log entry.","empty"));return;}
-      const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
-      ["Time","Level","Endpoint","Status","Details"].forEach(label=>hr.append(node("th",label)));
-      head.append(hr);table.append(head);const body=node("tbody");
-      items.forEach(item=>{
+      const records=items.map(item=>{
         let detail={};
         try{detail=JSON.parse(item.event_message||"{}");}catch{detail={msg:item.event_message||"Unstructured Auth log entry"};}
+        const diagnosis=classifyAuthLog(item,detail);
+        const signature=[diagnosis.category,detail.method||item.method||"",detail.path||item.path||"",detail.status??item.status??"",detail.error||detail.msg||item.event_message||""].join("|").toLowerCase();
+        return {item,detail,diagnosis,signature};
+      });
+      const counts=new Map();records.forEach(x=>counts.set(x.signature,(counts.get(x.signature)||0)+1));
+      const timeoutCount=records.filter(x=>x.diagnosis.category==="Request timeout / cancellation").length;
+      const repeated=[...counts.values()].filter(n=>n>1).length;
+      const summary=node("div",undefined,"small muted");
+      summary.textContent=records.length+" matching log entries · "+timeoutCount+" timeout/cancellation"+(timeoutCount===1?"":"s")+" · "+repeated+" repeated error group"+(repeated===1?"":"s")+". Counts cover this 24-hour query only.";
+      root.append(summary);
+      const wrap=node("div",undefined,"table-wrap"),table=node("table",undefined,"table"),head=node("thead"),hr=node("tr");
+      ["Time","Diagnosis","Endpoint","Status","Duration (raw)","Occurrences","Details"].forEach(label=>hr.append(node("th",label)));
+      head.append(hr);table.append(head);const body=node("tbody");
+      records.forEach(({item,detail,diagnosis,signature})=>{
         const tr=node("tr");
-        tr.append(node("td",item.timestamp?new Date(item.timestamp).toLocaleString():"—"));
-        const level=String(detail.level||item.level||"notice").toUpperCase();
-        const levelCell=node("td",level,"pill"+(level==="ERROR"||level==="FATAL"?" off":""));
-        tr.append(levelCell);
-        tr.append(node("td",[(detail.method||"—"),(detail.path||"")].filter(Boolean).join(" "),"mono"));
+        const timestamp=item.timestamp?new Date(item.timestamp):null;
+        tr.append(node("td",timestamp&&!Number.isNaN(timestamp.getTime())?timestamp.toLocaleString():"—"));
+        const category=node("td",diagnosis.category,"pill"+(diagnosis.transient?"":" off"));
+        tr.append(category);
+        const endpoint=[detail.method||item.method||"—",detail.path||item.path||""].filter(Boolean).join(" ");
+        tr.append(node("td",endpoint,"mono"));
         tr.append(node("td",detail.status??item.status??"—"));
-        const message=detail.error||detail.msg||item.event_message||"No message";
-        tr.append(node("td",String(message),"mono"));
-        body.append(tr);
+        tr.append(node("td",detail.duration??item.duration??"—","mono"));
+        tr.append(node("td",String(counts.get(signature)||1)+(counts.get(signature)===1?" occurrence":" occurrences")));
+        const cell=node("td"),message=String(detail.error||detail.msg||item.event_message||"No message");
+        const text=node("div",message,"mono");cell.append(text);
+        const hint=node("p",diagnosis.guidance,"small muted");cell.append(hint);
+        const disclosure=node("details"),summaryText=node("summary","Original log fields");disclosure.append(summaryText);
+        const raw=node("pre",JSON.stringify({timestamp:item.timestamp,source:item.source,level:item.level,status:item.status,duration:item.duration,request_id:item.request_id,event_message:item.event_message},null,2),"mono");
+        raw.style.whiteSpace="pre-wrap";raw.style.overflowWrap="anywhere";disclosure.append(raw);cell.append(disclosure);
+        tr.append(cell);body.append(tr);
       });
       table.append(body);wrap.append(table);root.append(wrap);
+      if(timeoutCount===1)root.append(node("p","This timeout appears once in the returned 24-hour results. A single occurrence is not enough to establish a recurring authentication problem.","small muted"));
     }catch(error){
       const message=String(error?.message||error);
       const guidance=/HTTP 429/.test(message)?" Supabase has temporarily throttled Analytics Logs. ConfigKit keeps the rest of Supabase Control available; no token change is needed.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
