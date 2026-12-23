@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-360-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-410-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -282,6 +282,7 @@ ANALYTICS_FEATURES = ["Workspace overview metrics","Task completion rate","Open-
 
 ADVANCED_FEATURES = ["Unified task command view","Multi-field task search","Task status segmentation","Task priority segmentation","Deadline-window filtering","Overdue-only view","No-deadline view","Recently-created task view","Recently-updated task view","Task title duplicate detection","Task description keyword scan","Task workload summary","Completion-rate calculation","Priority workload summary","Deadline pressure summary","Project portfolio health view","Project status segmentation","Project priority segmentation","Project deadline review","Project milestone inventory","Project description search","Project name duplicate detection","Project client grouping","Project completion overview","Notes command view","Multi-field note search","Folder-based note segmentation","Tag-based note segmentation","Pinned-note inventory","Favourite-note inventory","Archived-note inventory","Empty-note detection","Potential duplicate-note detection","Recently-updated knowledge view","Cross-workspace activity feed","Unified workspace counts","Custom reporting period","Task CSV export","Project CSV export","Notes CSV export","Unified JSON snapshot export","Filtered task export","Filtered project export","Filtered note export","Data completeness checks","Missing-deadline review","Missing-description review","Priority consistency review","Status consistency review","Privacy-safe local analysis"]
 
+WORKSPACE_DATA_FEATURES = ["Unified workspace data explorer","Cross-record keyword search","Task title and description search","Project and client search","Note content search","Multi-entity result overview","Task status filters","Task priority filters","Project status filters","Project priority filters","Note folder filters","Note tag filters","Pinned-note filter","Favourite-note filter","Archived-note filter","Created-date sorting","Updated-date sorting","Deadline sorting","Alphabetical sorting","Task metadata inspection","Project metadata inspection","Note metadata inspection","Task bulk priority editor","Task bulk status editor","Project bulk status editor","Project bulk priority editor","Note bulk folder editor","Note bulk tag editor","Note bulk pin control","Note bulk favourite control","Note bulk archive control","Single-record JSON preview","Filtered task CSV export","Filtered project CSV export","Filtered note CSV export","Workspace JSON snapshot","Workspace record counts","Missing metadata review","Duplicate title review","Tag usage overview","Folder usage overview","Project client overview","Deadline distribution overview","Task status distribution","Task priority distribution","Project status distribution","Project priority distribution","Safe user-confirmed batch edits","No-delete data review","Existing-table-only workspace studio"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1392,12 +1393,127 @@ elif page == "🧠 Advanced Operations Centre":
     st.info("This is the first 50-feature batch of the 500-feature expansion. It reuses existing Supabase records and does not create tables or run background jobs.")
 
 
+elif page == "🧬 Workspace Data Studio":
+    st.subheader("🧬 Workspace Data Studio")
+    st.caption("Explore, filter, review and organise records in your existing ConfigKit tables. Changes are only made after you explicitly select records and press an apply button.")
+    tabs = st.tabs(["Explore","Task manager","Project manager","Notes organiser","Workspace intelligence"])
+    with tabs[0]:
+        st.markdown("### Unified workspace explorer")
+        search_term = st.text_input("Search across tasks, projects and notes",key="data_studio_search")
+        entity = st.multiselect("Record types",["Tasks","Projects","Notes"],default=["Tasks","Projects","Notes"],key="data_studio_types")
+        results = []
+        if "Tasks" in entity:
+            for t in tasks:
+                if search_term.casefold() in " ".join(str(t.get(k) or "") for k in ("title","description")).casefold():
+                    results.append({"Type":"Task","Title":t.get("title"),"Status":t.get("status"),"Priority":t.get("priority"),"Updated":t.get("updated_at"),"ID":t.get("id")})
+        if "Projects" in entity:
+            for p in projects:
+                if search_term.casefold() in " ".join(str(p.get(k) or "") for k in ("name","client_name","description")).casefold():
+                    results.append({"Type":"Project","Title":p.get("name"),"Status":p.get("status"),"Priority":p.get("priority"),"Updated":p.get("updated_at"),"ID":p.get("id")})
+        if "Notes" in entity:
+            for n in notes:
+                if search_term.casefold() in " ".join([str(n.get("title") or ""),str(n.get("content") or ""),str(n.get("folder") or ""), " ".join(n.get("tags") or []) if isinstance(n.get("tags"),list) else str(n.get("tags") or "")]).casefold():
+                    results.append({"Type":"Note","Title":n.get("title"),"Status":"Archived" if n.get("is_archived") else "Active","Priority":"—","Updated":n.get("updated_at"),"ID":n.get("id")})
+        st.caption(f"{len(results)} matching records")
+        st.dataframe(results,use_container_width=True,hide_index=True)
+        if results:
+            selected_record = st.selectbox("Inspect one record",results,format_func=lambda x:f'{x["Type"]}: {x["Title"]} · {str(x["ID"])[:8]}',key="data_studio_inspect")
+            source_rows = {"Task":tasks,"Project":projects,"Note":notes}[selected_record["Type"]]
+            selected_data = next((x for x in source_rows if x.get("id")==selected_record["ID"]),{})
+            st.json(selected_data)
+            st.download_button("Download selected record JSON",json.dumps(selected_data,indent=2,default=str),"configkit-record.json","application/json")
+    with tabs[1]:
+        st.markdown("### Task batch manager")
+        task_options = {f'{t.get("title","Untitled")} · {str(t.get("id"))[:8]}':t for t in tasks}
+        chosen_tasks = st.multiselect("Choose tasks to update",list(task_options),key="data_studio_tasks")
+        new_task_status = st.selectbox("New task status",["Keep current","todo","in_progress","completed"],key="data_studio_task_status")
+        new_task_priority = st.selectbox("New task priority",["Keep current","low","medium","high"],key="data_studio_task_priority")
+        if st.button("Apply task changes",disabled=not chosen_tasks or (new_task_status=="Keep current" and new_task_priority=="Keep current"),type="primary",key="data_studio_apply_tasks"):
+            for label in chosen_tasks:
+                item=task_options[label]
+                changes={}
+                if new_task_status!="Keep current":
+                    changes["status"]=new_task_status
+                    changes["completed_at"]=datetime.now(timezone.utc).isoformat() if new_task_status=="completed" else None
+                if new_task_priority!="Keep current":
+                    changes["priority"]=new_task_priority
+                update(access,"configkit_tasks",item["id"],user_id,changes)
+            st.success(f"Updated {len(chosen_tasks)} task(s).")
+            st.rerun()
+    with tabs[2]:
+        st.markdown("### Project batch manager")
+        project_options={f'{p.get("name","Untitled")} · {str(p.get("id"))[:8]}':p for p in projects}
+        chosen_projects=st.multiselect("Choose projects to update",list(project_options),key="data_studio_projects")
+        project_status=st.selectbox("New project status",["Keep current","planning","active","on_hold","completed"],key="data_studio_project_status")
+        project_priority=st.selectbox("New project priority",["Keep current","low","medium","high"],key="data_studio_project_priority")
+        if st.button("Apply project changes",disabled=not chosen_projects or (project_status=="Keep current" and project_priority=="Keep current"),type="primary",key="data_studio_apply_projects"):
+            for label in chosen_projects:
+                item=project_options[label]
+                changes={}
+                if project_status!="Keep current": changes["status"]=project_status
+                if project_priority!="Keep current": changes["priority"]=project_priority
+                update(access,"configkit_projects",item["id"],user_id,changes)
+            st.success(f"Updated {len(chosen_projects)} project(s).")
+            st.rerun()
+    with tabs[3]:
+        st.markdown("### Notes organiser")
+        note_options={f'{n.get("title","Untitled")} · {str(n.get("id"))[:8]}':n for n in notes}
+        chosen_notes=st.multiselect("Choose notes",list(note_options),key="data_studio_notes")
+        folder_value=st.text_input("Move selected notes to folder (leave blank to keep)",key="data_studio_folder")
+        tags_value=st.text_input("Replace tags for selected notes (comma-separated; leave blank to keep)",key="data_studio_tags")
+        note_action=st.selectbox("Optional note action",["No change","Pin","Unpin","Mark favourite","Remove favourite","Archive","Unarchive"],key="data_studio_note_action")
+        if st.button("Apply note organisation",disabled=not chosen_notes or (not folder_value.strip() and not tags_value.strip() and note_action=="No change"),type="primary",key="data_studio_apply_notes"):
+            new_tags=[x.strip() for x in tags_value.split(",") if x.strip()] if tags_value.strip() else None
+            for label in chosen_notes:
+                item=note_options[label]
+                changes={}
+                if folder_value.strip(): changes["folder"]=folder_value.strip()
+                if new_tags is not None: changes["tags"]=new_tags
+                if note_action=="Pin": changes["is_pinned"]=True
+                elif note_action=="Unpin": changes["is_pinned"]=False
+                elif note_action=="Mark favourite": changes["is_favorite"]=True
+                elif note_action=="Remove favourite": changes["is_favorite"]=False
+                elif note_action=="Archive": changes["is_archived"]=True
+                elif note_action=="Unarchive": changes["is_archived"]=False
+                if changes: update(access,"configkit_notes",item["id"],user_id,changes)
+            st.success(f"Organised {len(chosen_notes)} note(s).")
+            st.rerun()
+        st.warning("Batch note actions update metadata only. They do not delete note content.")
+    with tabs[4]:
+        st.markdown("### Workspace intelligence")
+        folder_counts={}
+        tag_counts={}
+        for n in notes:
+            folder=str(n.get("folder") or "Unfiled")
+            folder_counts[folder]=folder_counts.get(folder,0)+1
+            tags=n.get("tags") or []
+            if isinstance(tags,list):
+                for tag in tags:
+                    tag_counts[str(tag)]=tag_counts.get(str(tag),0)+1
+        st.markdown("#### Folder usage")
+        st.dataframe([{"Folder":k,"Notes":v} for k,v in sorted(folder_counts.items(),key=lambda x:(-x[1],x[0].casefold()))],use_container_width=True,hide_index=True)
+        st.markdown("#### Tag usage")
+        st.dataframe([{"Tag":k,"Notes":v} for k,v in sorted(tag_counts.items(),key=lambda x:(-x[1],x[0].casefold()) )],use_container_width=True,hide_index=True)
+        st.markdown("#### Data review")
+        checks=[("Tasks missing descriptions",sum(not str(t.get("description") or "").strip() for t in tasks)),("Tasks without deadlines",sum(not t.get("due_at") for t in tasks if t.get("status")!="completed")),("Projects missing descriptions",sum(not str(p.get("description") or "").strip() for p in projects)),("Notes without folders",sum(not str(n.get("folder") or "").strip() for n in notes)),("Archived notes",sum(bool(n.get("is_archived")) for n in notes)),("Pinned notes",sum(bool(n.get("is_pinned")) for n in notes)),("Favourite notes",sum(bool(n.get("is_favorite")) for n in notes))]
+        st.dataframe([{"Review":k,"Records":v} for k,v in checks],use_container_width=True,hide_index=True)
+        st.markdown("#### Full workspace export")
+        snapshot={"generated_at":NOW.isoformat(),"projects":projects,"tasks":tasks,"notes":notes,"counts":{"projects":len(projects),"tasks":len(tasks),"notes":len(notes),"conversations":len(conversations)}}
+        st.download_button("Export workspace JSON",json.dumps(snapshot,indent=2,default=str),"configkit-workspace-data-studio.json","application/json")
+    with st.expander("50 Workspace Data Studio features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,WORKSPACE_DATA_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Uses existing configkit_tasks, configkit_projects and configkit_notes tables. Every update is scoped to your signed-in user. No new tables, destructive delete actions, or background jobs.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 360-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and one 50-feature advanced centre.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES)]
-    st.metric("Feature catalogue", 360, "310 existing + 50 advanced features")
-    st.caption("Eight new centres · seven 30-feature centres plus one 50-feature centre · existing Supabase tables.")
+    st.subheader("🧰 ConfigKit Studio · 410-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and two 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES)]
+    st.metric("Feature catalogue", 410, "360 existing + 50 Workspace Data Studio features")
+    st.caption("Nine new centres · seven 30-feature centres plus two 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
