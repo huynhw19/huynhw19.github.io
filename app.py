@@ -2254,7 +2254,7 @@ elif page == "🧰 Feature Guide":
     st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and nine 50-feature advanced centres.")
     sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES)]
     st.metric("Feature catalogue", 760, "710 existing + 50 Review & Retrospective features")
-    st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
+    st.caption("Sixteen new centres · seven 30-feature centres plus nine 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
