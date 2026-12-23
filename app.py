@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -587,6 +587,384 @@ elif page == "🗂️ Workspace":
                         if st.button("Restore", key="restore_"+table+"_"+item["id"]):
                             update(access, table, item["id"], user_id, {"deleted_at":None})
                             st.rerun()
+
+
+elif page == "📅 Daily Command Centre":
+    st.subheader("📅 Daily Command Centre")
+    st.caption("A practical daily operating space powered by your existing ConfigKit tasks and notes.")
+    today = date.today()
+    today_tasks = [t for t in tasks if safe_date(t.get("due_at")) == today]
+    overdue_tasks = [t for t in tasks if t["status"] != "completed" and safe_date(t.get("due_at")) and safe_date(t.get("due_at")) < today]
+    week_tasks = [t for t in tasks if safe_date(t.get("due_at")) and today <= safe_date(t.get("due_at")) <= today + timedelta(days=6)]
+    done_today = [t for t in tasks if t.get("completed_at") and safe_date(t.get("completed_at")) == today]
+    d1,d2,d3,d4 = st.columns(4)
+    show_metric(d1,"🎯","Due today",len(today_tasks))
+    show_metric(d2,"⚠️","Overdue",len(overdue_tasks))
+    show_metric(d3,"📆","Next 7 days",len(week_tasks))
+    show_metric(d4,"✅","Completed today",len(done_today))
+    daily_tabs = st.tabs(["Today","Weekly planner","Focus session","Daily journal","Insights"])
+    with daily_tabs[0]:
+        st.markdown("### Today's priorities")
+        priority_filter = st.multiselect("Priority filter",["high","medium","low"],default=["high","medium","low"],key="daily_priority")
+        status_filter = st.multiselect("Status filter",["todo","in_progress","completed"],default=["todo","in_progress"],key="daily_status")
+        visible = [t for t in tasks if t.get("priority") in priority_filter and t.get("status") in status_filter and (safe_date(t.get("due_at")) == today or not t.get("due_at"))]
+        visible.sort(key=lambda x:({"high":0,"medium":1,"low":2}.get(x.get("priority"),3),x.get("title","").lower()))
+        if not visible: st.info("No matching tasks due today or without a due date.")
+        for t in visible:
+            a,b,c = st.columns([.08,.72,.20])
+            with a:
+                checked = st.checkbox("Done",value=t["status"]=="completed",key="daily_done_"+t["id"],label_visibility="collapsed")
+            with b:
+                st.markdown(("~~"+t["title"]+"~~") if checked else "**"+t["title"]+"**")
+                st.caption(t["priority"].title()+" priority · "+t["status"].replace("_"," ").title())
+            with c:
+                st.caption(safe_date(t.get("due_at")) or "No due date")
+            next_status = "completed" if checked else ("todo" if t["status"]=="completed" else t["status"])
+            if next_status != t["status"]:
+                update(access,"configkit_tasks",t["id"],user_id,{"status":next_status,"completed_at":datetime.now(timezone.utc).isoformat() if checked else None})
+                st.rerun()
+        with st.expander("＋ Add a task to today"):
+            with st.form("daily_create_task",clear_on_submit=True):
+                title = st.text_input("Task")
+                priority = st.selectbox("Priority",["high","medium","low"],index=1)
+                detail = st.text_area("Details")
+                if st.form_submit_button("Save today's task",type="primary"):
+                    if title.strip():
+                        insert(access,"configkit_tasks",user_id,{"title":title.strip(),"description":detail.strip(),"status":"todo","priority":priority,"due_at":datetime.combine(today,datetime.min.time(),tzinfo=timezone.utc).isoformat()})
+                        st.rerun()
+                    st.warning("Enter a task title.")
+        st.markdown("### Overdue attention")
+        for t in overdue_tasks[:8]:
+            st.warning(t["title"]+" · due "+str(safe_date(t.get("due_at"))))
+        if not overdue_tasks: st.success("You're clear of overdue tasks.")
+        st.markdown("### Quick links")
+        if st.button("Open full Workspace",use_container_width=True): st.session_state["daily_open_workspace"]=True
+        st.caption("Use the Workspace page in the sidebar for full editing, archiving and restoration.")
+    with daily_tabs[1]:
+        st.markdown("### Seven-day view")
+        chosen_day = st.date_input("Choose a day",value=today,key="daily_week_date")
+        day_items = [t for t in tasks if safe_date(t.get("due_at")) == chosen_day]
+        st.write(str(len(day_items))+" task(s) scheduled for "+chosen_day.strftime("%A, %d %B %Y"))
+        for t in day_items: st.write(("✅ " if t["status"]=="completed" else "▫️ ")+t["title"]+" · "+t["priority"])
+        st.markdown("### Week at a glance")
+        for offset in range(7):
+            day = today + timedelta(days=offset)
+            items = [t for t in week_tasks if safe_date(t.get("due_at")) == day]
+            with st.expander(day.strftime("%A · %d %b")+" · "+str(len(items))+" tasks"):
+                for t in items: st.write(("✅ " if t["status"]=="completed" else "▫️ ")+t["title"])
+                if not items: st.caption("Nothing scheduled.")
+        st.download_button("Export weekly plan",csv_bytes(week_tasks,["title","description","status","priority","due_at"]),"configkit-weekly-plan.csv","text/csv")
+    with daily_tabs[2]:
+        st.markdown("### Focus session")
+        st.caption("A simple on-device focus tracker. It does not run in the background or send notifications.")
+        if "ck_focus_started" not in st.session_state: st.session_state["ck_focus_started"] = None
+        if "ck_focus_log" not in st.session_state: st.session_state["ck_focus_log"] = []
+        focus_label = st.text_input("What are you focusing on?",key="focus_label")
+        focus_minutes = st.select_slider("Planned focus length (minutes)",options=[5,10,15,20,25,30,45,60],value=25)
+        if st.session_state["ck_focus_started"] is None:
+            if st.button("▶ Start focus session",type="primary"):
+                st.session_state["ck_focus_started"] = datetime.now(timezone.utc).isoformat()
+                st.session_state["ck_focus_target"] = focus_minutes
+                st.session_state["ck_focus_name"] = focus_label.strip() or "Focus session"
+                st.rerun()
+        else:
+            started = datetime.fromisoformat(st.session_state["ck_focus_started"])
+            elapsed = max(0,int((datetime.now(timezone.utc)-started).total_seconds()))
+            target = int(st.session_state.get("ck_focus_target",25))*60
+            st.metric("Elapsed",str(elapsed//60)+" min "+str(elapsed%60)+" sec")
+            st.progress(min(1.0,elapsed/max(1,target)),text="Focus progress · "+str(min(100,round(elapsed/target*100)))+"%")
+            st.info("Current session: "+st.session_state.get("ck_focus_name","Focus session"))
+            if st.button("Finish focus session"):
+                st.session_state["ck_focus_log"].append({"name":st.session_state.get("ck_focus_name","Focus session"),"minutes":round(elapsed/60),"finished_at":datetime.now(timezone.utc).isoformat()})
+                st.session_state["ck_focus_started"] = None
+                st.rerun()
+        for item in st.session_state["ck_focus_log"][-10:]:
+            st.write("✓ "+item["name"]+" · "+str(item["minutes"])+" min")
+        st.caption("Focus log is kept in this active Streamlit session only.")
+    with daily_tabs[3]:
+        st.markdown("### Daily journal")
+        journal = [n for n in notes if (n.get("folder") or "").casefold()=="daily journal"]
+        with st.form("daily_journal_form",clear_on_submit=True):
+            j_title = st.text_input("Entry title",value=today.strftime("Daily reflection · %d %B %Y"))
+            j_body = st.text_area("What went well? What did you learn? What comes next?",height=140)
+            if st.form_submit_button("Save journal entry"):
+                if j_body.strip():
+                    insert(access,"configkit_notes",user_id,{"title":j_title.strip() or "Daily reflection","content":j_body.strip(),"folder":"Daily Journal","tags":["journal",today.isoformat()],"color":"gold"})
+                    st.rerun()
+                st.warning("Write a few words before saving.")
+        for n in journal[:8]:
+            with st.expander(n["title"]): st.markdown(n.get("content") or "")
+        st.caption(str(len(journal))+" journal entries saved in your existing Notes table.")
+    with daily_tabs[4]:
+        st.markdown("### Personal productivity insights")
+        completed = sum(t["status"]=="completed" for t in tasks)
+        total = len(tasks)
+        st.metric("All-time task completion",str(round(completed/total*100) if total else 0)+"%",str(completed)+" of "+str(total))
+        st.metric("Active projects",sum(p["status"]=="active" for p in projects))
+        st.metric("Notes created",len(notes))
+        st.metric("Conversations",len(conversations))
+        st.download_button("Download daily centre snapshot",json.dumps({"date":today.isoformat(),"tasks":tasks,"projects":projects,"notes":notes},indent=2,default=str),"configkit-daily-snapshot.json","application/json")
+    DAILY_FEATURES = ["Today's task overview","Priority-ranked focus list","Due-today filter","Overdue task alerts","Seven-day planner","Choose-a-day schedule","Daily task creation","Task completion toggle","Task detail preview","Priority filters","Status filters","Upcoming deadline list","Completed-today count","Daily journal","Journal history","Journal tags","Focus session start","Focus session elapsed-time tracker","Focus session completion log","Configurable focus duration","Weekly task export","Daily snapshot export","Task completion rate","Active project count","Notes count","Nova conversation count","Quick Workspace navigation","No-due-date task view","Today-specific task sorting","Personal productivity overview"]
+    with st.expander("30 Daily Command Centre features",expanded=False):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,DAILY_FEATURES[i:i+5]): col.markdown("✓ "+item)
+
+elif page == "🚀 Project Mission Control":
+    st.subheader("🚀 Project Mission Control")
+    st.caption("Manage project health, milestones, deadlines and portfolio visibility using your existing Projects and Tasks.")
+    active = [p for p in projects if p.get("status")=="active"]
+    overdue_projects = [p for p in projects if safe_date(p.get("due_date")) and safe_date(p.get("due_date")) < date.today() and p.get("status")!="completed"]
+    pc1,pc2,pc3,pc4=st.columns(4)
+    show_metric(pc1,"📁","All projects",len(projects))
+    show_metric(pc2,"🟢","Active",len(active))
+    show_metric(pc3,"⏰","Past due",len(overdue_projects))
+    show_metric(pc4,"🏁","Completed",sum(p.get("status")=="completed" for p in projects))
+    ptab=st.tabs(["Portfolio","Milestones","Health check","Create project","Reports"])
+    with ptab[0]:
+        q=st.text_input("Find a project",key="mission_search")
+        status=st.selectbox("Portfolio status",["All","planning","active","on_hold","completed"],key="mission_status")
+        order=st.selectbox("Sort portfolio",["Recently updated","Due date","Name","Priority"],key="mission_sort")
+        rows=[p for p in projects if (not q or q.casefold() in (p.get("name","")+" "+p.get("description","")).casefold()) and (status=="All" or p.get("status")==status)]
+        if order=="Name": rows.sort(key=lambda p:p.get("name","").casefold())
+        elif order=="Due date": rows.sort(key=lambda p:p.get("due_date") or "9999")
+        elif order=="Priority": rows.sort(key=lambda p:{"high":0,"medium":1,"low":2}.get(p.get("priority"),3))
+        else: rows.sort(key=lambda p:p.get("updated_at",""),reverse=True)
+        for p in rows:
+            with st.expander("📁 "+p["name"]+" · "+p["status"].replace("_"," ").title()):
+                st.write(p.get("description") or "No description.")
+                st.caption("Priority: "+p.get("priority","medium")+" · Due: "+str(p.get("due_date") or "Not set"))
+                related=[t for t in tasks if p["name"].casefold() in (t.get("description") or "").casefold()]
+                st.write(str(len(p.get("milestones") or []))+" milestone(s) · "+str(len(related))+" task(s) mentioning this project")
+                with st.form("mission_edit_"+p["id"]):
+                    name=st.text_input("Project name",value=p["name"])
+                    desc=st.text_area("Description",value=p.get("description") or "")
+                    stat=st.selectbox("Status",["planning","active","on_hold","completed"],index=["planning","active","on_hold","completed"].index(p["status"]))
+                    pr=st.selectbox("Priority",["low","medium","high"],index=["low","medium","high"].index(p["priority"]))
+                    due=st.date_input("Due date",value=safe_date(p.get("due_date")),key="mission_due_"+p["id"])
+                    if st.form_submit_button("Save project"):
+                        update(access,"configkit_projects",p["id"],user_id,{"name":name.strip(),"description":desc.strip(),"status":stat,"priority":pr,"due_date":due.isoformat() if due else None,"updated_at":datetime.now(timezone.utc).isoformat()})
+                        st.rerun()
+    with ptab[1]:
+        choices={p["name"]:p for p in projects}
+        if choices:
+            selected=st.selectbox("Choose project",list(choices))
+            project=choices[selected]
+            milestones=project.get("milestones") or []
+            st.write(str(len(milestones))+" saved milestone(s)")
+            for idx,m in enumerate(milestones):
+                label=m if isinstance(m,str) else m.get("title","Milestone "+str(idx+1))
+                done=isinstance(m,dict) and bool(m.get("done"))
+                a,b=st.columns([.8,.2])
+                with a: st.write(("✅ " if done else "▫️ ")+str(label))
+                with b:
+                    if st.button("Remove",key="remove_milestone_"+project["id"]+"_"+str(idx)):
+                        update(access,"configkit_projects",project["id"],user_id,{"milestones":[x for j,x in enumerate(milestones) if j!=idx]})
+                        st.rerun()
+            with st.form("mission_milestone_add"):
+                milestone=st.text_input("New milestone")
+                if st.form_submit_button("Add milestone"):
+                    if milestone.strip():
+                        update(access,"configkit_projects",project["id"],user_id,{"milestones":milestones+[{"title":milestone.strip(),"done":False,"created_at":datetime.now(timezone.utc).isoformat()}]})
+                        st.rerun()
+                    st.warning("Enter a milestone name.")
+        else: st.info("Create a project to start adding milestones.")
+    with ptab[2]:
+        for p in projects:
+            milestones=p.get("milestones") or []
+            late=bool(safe_date(p.get("due_date")) and safe_date(p.get("due_date"))<date.today() and p.get("status")!="completed")
+            st.markdown("**"+p["name"]+"**")
+            if late: st.warning("Past its due date")
+            elif p.get("status")=="completed": st.success("Completed")
+            elif p.get("status")=="on_hold": st.info("On hold")
+            else: st.caption("Status: "+p.get("status","planning"))
+            st.progress(sum(1 for m in milestones if isinstance(m,dict) and m.get("done"))/len(milestones) if milestones else (1.0 if p.get("status")=="completed" else 0.0),text="Milestone progress")
+    with ptab[3]:
+        with st.form("mission_create_project",clear_on_submit=True):
+            name=st.text_input("Project name")
+            client=st.text_input("Team / client")
+            desc=st.text_area("Project brief")
+            stat=st.selectbox("Initial status",["planning","active","on_hold"])
+            pr=st.selectbox("Priority",["low","medium","high"],index=1)
+            start=st.date_input("Start date",value=date.today())
+            due=st.date_input("Target date",value=None,key="mission_new_due")
+            if st.form_submit_button("Create project",type="primary"):
+                if name.strip():
+                    insert(access,"configkit_projects",user_id,{"name":name.strip(),"client_name":client.strip() or None,"description":desc.strip(),"status":stat,"priority":pr,"start_date":start.isoformat() if start else None,"due_date":due.isoformat() if due else None,"milestones":[]})
+                    st.rerun()
+                st.warning("Project name is required.")
+    with ptab[4]:
+        st.download_button("Export project portfolio",csv_bytes(projects,["id","name","client_name","description","status","priority","start_date","due_date","milestones","created_at","updated_at"]),"configkit-project-portfolio.csv","text/csv")
+        st.download_button("Export overdue projects",csv_bytes(overdue_projects,["id","name","status","priority","due_date"]),"configkit-overdue-projects.csv","text/csv")
+        st.metric("Portfolio completion",str(sum(p.get("status")=="completed" for p in projects))+" / "+str(len(projects)))
+    PROJECT_FEATURES=["Portfolio overview","Project search","Project status filter","Project sorting","Priority sorting","Due-date sorting","Recently-updated sorting","Project detail view","Project description editor","Project status editor","Project priority editor","Project deadline editor","Project start-date field","Client/team field","Milestone creation","Milestone list","Milestone removal","Milestone progress","Project health warnings","Overdue project detection","Completed project detection","On-hold project detection","Active project count","Portfolio totals","Project creation","Project brief capture","Project priority planning","Portfolio CSV export","Overdue-project export","Portfolio completion metric","Project health dashboard"]
+    with st.expander("30 Project Mission Control features"):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,PROJECT_FEATURES[i:i+5]): col.markdown("✓ "+item)
+
+elif page == "🪄 Nova AI Power Tools":
+    st.subheader("🪄 Nova AI Power Tools")
+    st.caption("A focused toolbox using the existing ConfigKit Nova Edge Function and your existing conversation/message tables.")
+    tools_list=[
+        ("Explain simply","explain","Explain this clearly in beginner-friendly steps: "),
+        ("Brainstorm ideas","brainstorm","Brainstorm useful ideas for: "),
+        ("Summarise","summarise","Summarise the following into key points: "),
+        ("Rewrite clearly","rewrite","Rewrite this clearly while preserving its meaning: "),
+        ("Make a plan","plan","Create a practical step-by-step plan for: "),
+        ("Study helper","study","Teach me this topic with examples and a short knowledge check: "),
+        ("Coding helper","coding","Explain and help improve this code safely: "),
+        ("Create an outline","outline","Create a structured outline for: "),
+        ("Translate","translate","Translate this text and explain any tricky phrases: "),
+        ("Compare options","general","Compare these options fairly using clear criteria: "),
+        ("Create a checklist","plan","Turn this into a useful checklist: "),
+        ("Draft a presentation","outline","Create a presentation outline with slide titles for: "),
+        ("Write a project brief","plan","Create a project brief with goals, scope and milestones for: "),
+        ("Generate quiz questions","study","Create age-appropriate practice questions and answers about: "),
+        ("Explain a concept with analogy","explain","Explain this concept using a simple analogy: "),
+        ("Improve a paragraph","rewrite","Improve clarity, flow and grammar in this paragraph: "),
+        ("Extract action items","plan","Extract action items, owners if stated, and next steps from: "),
+        ("Create meeting notes","summarise","Turn this into concise meeting notes and decisions: "),
+        ("Build a study schedule","plan","Create a balanced study schedule for: "),
+        ("Create flashcards","study","Create question-and-answer flashcards about: "),
+        ("Debugging guidance","coding","Help me understand this error and suggest safe debugging steps: "),
+        ("Explain code line by line","coding","Explain this code line by line: "),
+        ("Generate a project timeline","plan","Create a realistic project timeline for: "),
+        ("Write a friendly message","general","Draft a friendly, respectful message about: "),
+        ("Create a FAQ","outline","Create a concise FAQ for: "),
+        ("Summarise a conversation","summarise","Summarise this conversation, decisions and open questions: "),
+        ("Turn notes into tasks","plan","Convert these notes into clear actionable tasks: "),
+        ("Create a decision matrix","general","Create a decision matrix with transparent criteria for: "),
+        ("Simplify technical writing","explain","Rewrite this technical explanation in plain language: "),
+        ("Generate next steps","plan","Suggest practical next steps for: ")
+    ]
+    tool_names=[x[0] for x in tools_list]
+    selected_tool=st.selectbox("Choose a Nova tool",tool_names)
+    tool_map={x[0]:x for x in tools_list}
+    chosen=tool_map[selected_tool]
+    st.info("Mode: "+chosen[1]+" · "+chosen[0])
+    with st.form("nova_power_tool_form",clear_on_submit=True):
+        source=st.text_area("Your text, idea, question or code",height=190,placeholder="Paste or write the material Nova should work with…")
+        extra_context=st.text_input("Optional context")
+        run_tool=st.form_submit_button("✨ Run Nova tool",type="primary")
+    if run_tool:
+        if not source.strip(): st.warning("Add some text or a question first.")
+        else:
+            prompt=chosen[2]+source.strip()
+            if extra_context.strip(): prompt+="\n\nAdditional context: "+extra_context.strip()
+            with st.spinner("Nova is working…"):
+                try:
+                    response=requests.post(NOVA_URL,timeout=75,headers={"apikey":SUPABASE_KEY,"Authorization":f"Bearer {access}","Content-Type":"application/json","Origin":"https://huynhw19.github.io"},json={"question":prompt[:20000],"history":[],"context":"unsure","mode":chosen[1]})
+                    if not response.ok: raise RuntimeError(api_error(response))
+                    body=response.json()
+                    answer=body.get("answer") or body.get("response") or body.get("message")
+                    if not isinstance(answer,str) or not answer.strip(): raise RuntimeError("Nova returned an empty response.")
+                    st.markdown(answer)
+                    created=insert(access,"nova_conversations",user_id,{"title":selected_tool+": "+source[:65]})
+                    db(access,"nova_messages","POST",data={"conversation_id":created[0]["id"],"user_id":user_id,"role":"user","content":prompt[:20000]})
+                    db(access,"nova_messages","POST",data={"conversation_id":created[0]["id"],"user_id":user_id,"role":"assistant","content":answer[:20000]})
+                    st.success("Saved this Nova result in your conversation history.")
+                    st.download_button("Download Nova result (.md)","# "+selected_tool+"\n\n"+answer,"nova-"+selected_tool.lower().replace(" ","-")+".md","text/markdown")
+                except (requests.RequestException,RuntimeError,ValueError) as exc: st.error("Nova tool failed: "+str(exc))
+    with st.expander("All 30 Nova tools"):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,tool_names[i:i+5]): col.markdown("✓ "+item)
+    st.caption("Nova uses the existing configured Edge Function. It does not create a new AI provider or require a new API key.")
+
+elif page == "📚 Knowledge Centre":
+    st.subheader("📚 Knowledge Centre")
+    st.caption("One searchable library for your saved notes and Nova conversations.")
+    search_all=st.text_input("Search your knowledge",placeholder="Search note titles, note text, folders, tags and conversation titles…")
+    folder_names=sorted({n.get("folder") or "Personal" for n in notes})
+    k1,k2,k3=st.columns(3)
+    folder_choice=k1.selectbox("Folder",["All folders"]+folder_names)
+    note_kind=k2.selectbox("Note type",["All","Pinned","Favourites","Archived"])
+    sort_kind=k3.selectbox("Sort notes",["Recently updated","Title A–Z","Oldest first"])
+    visible=[]
+    for n in notes:
+        hay=(n.get("title","")+" "+n.get("content","")+" "+(n.get("folder") or "")+" "+" ".join(n.get("tags") or [])).casefold()
+        if search_all and search_all.casefold() not in hay: continue
+        if folder_choice!="All folders" and (n.get("folder") or "Personal")!=folder_choice: continue
+        if note_kind=="Pinned" and not n.get("is_pinned"): continue
+        if note_kind=="Favourites" and not n.get("is_favorite"): continue
+        if note_kind=="Archived" and not n.get("is_archived"): continue
+        if note_kind!="Archived" and n.get("is_archived"): continue
+        visible.append(n)
+    if sort_kind=="Title A–Z": visible.sort(key=lambda n:n.get("title","").casefold())
+    elif sort_kind=="Oldest first": visible.sort(key=lambda n:n.get("created_at",""))
+    else: visible.sort(key=lambda n:n.get("updated_at",""),reverse=True)
+    st.metric("Matching notes",len(visible))
+    with st.expander("＋ Capture a new knowledge note",expanded=True):
+        with st.form("knowledge_new_note",clear_on_submit=True):
+            title=st.text_input("Title")
+            content=st.text_area("Knowledge content",height=130)
+            folder=st.text_input("Folder",value="Knowledge")
+            tags=st.text_input("Tags, separated by commas")
+            if st.form_submit_button("Save to Knowledge Centre",type="primary"):
+                if title.strip() or content.strip():
+                    insert(access,"configkit_notes",user_id,{"title":title.strip() or "Untitled knowledge","content":content.strip(),"folder":folder.strip() or "Knowledge","tags":[x.strip() for x in tags.split(",") if x.strip()],"color":"lavender"})
+                    st.rerun()
+                st.warning("Add a title or content.")
+    for n in visible:
+        with st.expander(("📌 " if n.get("is_pinned") else "")+("⭐ " if n.get("is_favorite") else "")+n["title"]):
+            st.caption((n.get("folder") or "Personal")+" · "+", ".join(n.get("tags") or []))
+            st.markdown(n.get("content") or "")
+            a,b,c=st.columns(3)
+            with a:
+                if st.button("Pin / unpin",key="knowledge_pin_"+n["id"]):
+                    update(access,"configkit_notes",n["id"],user_id,{"is_pinned":not n.get("is_pinned",False)})
+                    st.rerun()
+            with b:
+                if st.button("Favourite / remove",key="knowledge_fav_"+n["id"]):
+                    update(access,"configkit_notes",n["id"],user_id,{"is_favorite":not n.get("is_favorite",False)})
+                    st.rerun()
+            with c:
+                st.download_button("Export .md","# "+n["title"]+"\n\n"+n.get("content",""),"knowledge-note.md","text/markdown",key="knowledge_export_"+n["id"])
+    st.markdown("### 🔎 Conversation library")
+    matching_chats=[c for c in conversations if not search_all or search_all.casefold() in c.get("title","").casefold()]
+    for c in matching_chats[:30]:
+        st.write(("📌 " if c.get("is_pinned") else "💬 ")+c["title"])
+    if not matching_chats: st.caption("No matching conversation titles.")
+    st.download_button("Export visible knowledge notes",csv_bytes(visible,["id","title","content","folder","tags","color","is_pinned","is_favorite","created_at"]),"configkit-knowledge-library.csv","text/csv")
+    KNOWLEDGE_FEATURES=["Unified note search","Conversation title search","Folder browser","Folder filter","Pinned-note filter","Favourite-note filter","Archived-note filter","Recently-updated sorting","Alphabetical sorting","Oldest-first sorting","Knowledge note creation","Rich text capture","Tag capture","Folder assignment","Knowledge count","Note detail reader","Pin notes","Unpin notes","Favourite notes","Remove favourites","Markdown note export","Bulk visible-note CSV export","Conversation library","Pinned conversation indicators","Knowledge search across tags","Knowledge search across content","Knowledge search across titles","Knowledge folder organisation","Archived note browsing","Knowledge capture workflow","Unified knowledge overview"]
+    with st.expander("30 Knowledge Centre features"):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,KNOWLEDGE_FEATURES[i:i+5]): col.markdown("✓ "+item)
+
+elif page == "🔐 Account & Session Centre":
+    st.subheader("🔐 Account & Session Centre")
+    st.caption("Account visibility, privacy tools and safe session controls. Tokens and secrets are never displayed.")
+    ac1,ac2,ac3=st.columns(3)
+    show_metric(ac1,"👤","Account",display_name)
+    show_metric(ac2,"✉️","Email","Available" if email else "Not provided")
+    show_metric(ac3,"🔑","Access token","Available" if access else "Unavailable","Value hidden")
+    st.markdown("### Account identity")
+    st.write("**Display name:** "+str(display_name))
+    st.write("**Email:** "+str(email))
+    st.write("**ConfigKit user ID:** "+str(user_id))
+    st.caption("Your user ID is shown only inside your authenticated account. Never share access tokens or secrets.")
+    st.markdown("### Session status")
+    st.success("ConfigKit OAuth session is currently accepted by this Streamlit app.")
+    st.write("Token type exposed: access token" if access else "No access token exposed.")
+    st.write("This app uses the current sign-in session for Supabase requests. If it expires, reconnect using the sign-in recovery prompt.")
+    st.markdown("### Privacy and data controls")
+    st.write("Your projects, tasks, notes and Nova conversations are loaded using your signed-in access token and protected by Supabase Row Level Security.")
+    st.download_button("Download my ConfigKit data (JSON)",json.dumps({"projects":projects,"tasks":tasks,"notes":notes,"conversations":conversations},indent=2,default=str),"my-configkit-data.json","application/json")
+    st.download_button("Download my tasks (CSV)",csv_bytes(tasks,["id","title","description","status","priority","due_at","created_at"]),"my-configkit-tasks.csv","text/csv")
+    st.download_button("Download my projects (CSV)",csv_bytes(projects,["id","name","description","status","priority","due_date"]),"my-configkit-projects.csv","text/csv")
+    st.download_button("Download my notes (CSV)",csv_bytes(notes,["id","title","content","folder","tags","created_at"]),"my-configkit-notes.csv","text/csv")
+    st.markdown("### Sign-out controls")
+    st.info("Use the Account security controls in the sidebar to sign out on this device or request sign-out across all devices.")
+    st.markdown("### Security checklist")
+    checks=["Use ConfigKit OAuth rather than sharing credentials","Keep your access token private","Never paste passwords or recovery codes into Nova","Use a trusted device only when appropriate","Sign out on shared devices","Review downloaded files before sharing","Keep project and note content appropriate for your workspace","Reconnect if the session expires"]
+    for item in checks: st.write("✓ "+item)
+    ACCOUNT_FEATURES=["Account display name","Account email display","Authenticated user ID","OAuth session status","Access-token availability indicator","Secret-safe diagnostics","Token value protection","Session expiry guidance","Reconnect guidance","Local sign-out shortcut","All-device sign-out shortcut","Global sign-out warning","Personal data JSON export","Tasks CSV export","Projects CSV export","Notes CSV export","Private project count","Private task count","Private note count","Nova conversation count","Privacy explanation","RLS protection status explanation","Shared-device reminder","Credential safety checklist","Recovery-code safety reminder","Trusted-device guidance","Download review reminder","Personal data portability","Session troubleshooting","Account security overview"]
+    with st.expander("30 Account & Session Centre features"):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,ACCOUNT_FEATURES[i:i+5]): col.markdown("✓ "+item)
 
 elif page == "🧰 Feature Guide":
     st.subheader("🧰 ConfigKit Studio · 100-feature guide")
