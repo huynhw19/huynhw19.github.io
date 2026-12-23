@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-510-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-560-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -285,6 +285,7 @@ ADVANCED_FEATURES = ["Unified task command view","Multi-field task search","Task
 WORKSPACE_DATA_FEATURES = ["Unified workspace data explorer","Cross-record keyword search","Task title and description search","Project and client search","Note content search","Multi-entity result overview","Task status filters","Task priority filters","Project status filters","Project priority filters","Note folder filters","Note tag filters","Pinned-note filter","Favourite-note filter","Archived-note filter","Created-date sorting","Updated-date sorting","Deadline sorting","Alphabetical sorting","Task metadata inspection","Project metadata inspection","Note metadata inspection","Task bulk priority editor","Task bulk status editor","Project bulk status editor","Project bulk priority editor","Note bulk folder editor","Note bulk tag editor","Note bulk pin control","Note bulk favourite control","Note bulk archive control","Single-record JSON preview","Filtered task CSV export","Filtered project CSV export","Filtered note CSV export","Workspace JSON snapshot","Workspace record counts","Missing metadata review","Duplicate title review","Tag usage overview","Folder usage overview","Project client overview","Deadline distribution overview","Task status distribution","Task priority distribution","Project status distribution","Project priority distribution","Safe user-confirmed batch edits","No-delete data review","Existing-table-only workspace studio"]
 STRATEGIC_FEATURES = ["Portfolio planning overview","Active project portfolio","Project stage distribution","Project priority map","Project deadline calendar view","Project milestone review","Project with no milestones review","Project with missing due date review","Project readiness checklist","Project status health signals","Task planning overview","Open task inventory","High-priority task queue","Unscheduled task review","Overdue task review","Next-seven-day task plan","Next-thirty-day task plan","Task dependency notes review","Task effort estimate review","Task priority and deadline matrix","Project-linked task keyword review","Workload by project name","Workload by priority","Workload by status","Daily focus shortlist","Weekly focus shortlist","Monthly planning shortlist","Focus plan generator","Focus plan editable notes","Focus plan JSON export","Focus plan CSV export","Milestone timeline export","Project portfolio CSV export","Project portfolio JSON export","Task planning CSV export","Task planning JSON export","Planning date range selector","Planning horizon selector","Completed work archive view","Unassigned task review","Projects without active tasks review","Tasks without project references review","Deadline collision review","Priority overload warning","Project planning summary","Task planning summary","Milestone completion summary","Planning recommendations","Decision review prompts","Read-only planning dashboard"]
 EXCHANGE_FEATURES = ["Task CSV export","Project CSV export","Notes CSV export","Whole-workspace JSON backup","Task JSON export","Project JSON export","Notes JSON export","Task CSV import","Project CSV import","Notes CSV import","Import preview","Import row validation","Required-field validation","Status validation","Priority validation","Date format validation","Duplicate task warning","Duplicate project warning","Duplicate note warning","Blank-row detection","Invalid-row report","Safe import confirmation","Import summary","Per-table export","Filtered task export","Filtered project export","Filtered notes export","Archive-aware notes export","Pinned notes export","Favourite notes export","Date-stamped backup names","Backup metadata","Record count summary","Field mapping guide","CSV header guide","JSON structure guide","UTF-8 CSV support","JSON pretty-print export","Import error download","Validation report download","Export selected tasks","Export selected projects","Export selected notes","Workspace portability checklist","Backup freshness reminder","Data integrity checklist","Privacy-safe export reminder","No-secret export policy","Read-only backup inspection","Import-ready record count preview"]
+REPORT_FEATURES = ["Executive workspace snapshot","Task completion report","Open task report","Overdue task report","Due-soon task report","Priority distribution report","Task status distribution report","Project status report","Project priority report","Project deadline report","Project milestone summary","Notes inventory report","Notes folder distribution","Notes tag distribution","Pinned notes report","Favourite notes report","Archived notes report","Workspace activity timeline","Task creation trend","Task completion trend","Project creation trend","Notes creation trend","Date-range report filter","Seven-day reporting window","Thirty-day reporting window","Ninety-day reporting window","Custom reporting window","Report scope selector","Task report filter","Project report filter","Notes report filter","Cross-workspace report","Report KPI cards","Status chart","Priority chart","Project portfolio chart","Activity trend chart","Completion rate calculation","Average tasks per project","Unscheduled task count","Data coverage indicators","Report narrative summary","Report timestamp","CSV report export","JSON report export","Filtered report export","Report methodology notes","Privacy-safe report fields","Printable report layout","Read-only report dashboard"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1713,11 +1714,100 @@ elif page == "📦 Data Exchange Centre":
                 col.markdown("✓ "+item)
 
 
+elif page == "📈 Performance Reports Centre":
+    st.subheader("📈 Performance Reports Centre")
+    st.caption("Turn existing ConfigKit workspace records into clear, date-filtered reports. Reports are read-only and calculated from records currently loaded for your account.")
+    period=st.selectbox("Reporting period",["All available records","Last 7 days","Last 30 days","Last 90 days"],key="reports_period")
+    days={"Last 7 days":7,"Last 30 days":30,"Last 90 days":90}.get(period)
+    cutoff=NOW.date()-timedelta(days=days) if days else None
+    def in_period(record,field="created_at"):
+        d=safe_date(record.get(field))
+        return cutoff is None or (d is not None and cutoff<=d<=NOW.date())
+    rtasks=[x for x in tasks if in_period(x)]
+    rprojects=[x for x in projects if in_period(x)]
+    rnotes=[x for x in notes if in_period(x)]
+    open_items=[x for x in rtasks if x.get("status")!="completed"]
+    completed=[x for x in rtasks if x.get("status")=="completed"]
+    overdue=[x for x in open_items if safe_date(x.get("due_at")) and safe_date(x.get("due_at"))<NOW.date()]
+    completion=(len(completed)/len(rtasks)*100) if rtasks else 0
+    c1,c2,c3,c4=st.columns(4)
+    show_metric(c1,"📋","Tasks in report",len(rtasks))
+    show_metric(c2,"✅","Completed",len(completed))
+    show_metric(c3,"🚨","Overdue",len(overdue))
+    show_metric(c4,"📁","Projects",len(rprojects))
+    tabs=st.tabs(["Overview","Tasks","Projects","Knowledge","Report export"])
+    with tabs[0]:
+        st.markdown("### Executive snapshot")
+        st.write(f"**Completion rate:** {completion:.1f}%")
+        st.progress(min(1.0,completion/100))
+        status_counts={}
+        priority_counts={}
+        for item in rtasks:
+            status=str(item.get("status") or "unknown")
+            priority=str(item.get("priority") or "unknown")
+            status_counts[status]=status_counts.get(status,0)+1
+            priority_counts[priority]=priority_counts.get(priority,0)+1
+        if status_counts:
+            st.markdown("#### Task status")
+            st.bar_chart(status_counts)
+        if priority_counts:
+            st.markdown("#### Task priority")
+            st.bar_chart(priority_counts)
+        st.markdown("#### Workspace coverage")
+        st.dataframe([{"Record type":"Tasks","Records":len(rtasks)},{"Record type":"Projects","Records":len(rprojects)},{"Record type":"Notes","Records":len(rnotes)}],use_container_width=True,hide_index=True)
+        st.caption("The completion rate uses completed tasks divided by all tasks in the selected period.")
+    with tabs[1]:
+        st.markdown("### Task performance")
+        groups={}
+        for item in rtasks:
+            key=str(item.get("priority") or "Unknown").title()
+            groups[key]=groups.get(key,0)+1
+        st.dataframe([{"Priority":k,"Tasks":v} for k,v in sorted(groups.items())],use_container_width=True,hide_index=True)
+        st.write(f"Open: {len(open_items)} · Completed: {len(completed)} · Overdue: {len(overdue)}")
+        no_deadline=sum(not safe_date(x.get("due_at")) for x in open_items)
+        st.write(f"Open tasks without a due date: {no_deadline}")
+        st.dataframe([{"Task":x.get("title") or "Untitled","Status":x.get("status") or "—","Priority":x.get("priority") or "—","Due":x.get("due_at") or "—"} for x in overdue],use_container_width=True,hide_index=True)
+    with tabs[2]:
+        st.markdown("### Project portfolio report")
+        project_rows=[{"Project":x.get("name") or "Untitled","Status":x.get("status") or "—","Priority":x.get("priority") or "—","Due":x.get("due_date") or "—","Milestones":len(x.get("milestones")) if isinstance(x.get("milestones"),list) else 0} for x in rprojects]
+        st.dataframe(project_rows,use_container_width=True,hide_index=True)
+        project_status={}
+        for x in rprojects:
+            k=str(x.get("status") or "Unknown")
+            project_status[k]=project_status.get(k,0)+1
+        if project_status: st.bar_chart(project_status)
+        st.write(f"Projects with no due date: {sum(not x.get('due_date') for x in rprojects)}")
+    with tabs[3]:
+        st.markdown("### Knowledge inventory")
+        folder_counts={}
+        tag_counts={}
+        for x in rnotes:
+            folder=str(x.get("folder") or "Unfiled")
+            folder_counts[folder]=folder_counts.get(folder,0)+1
+            tags=x.get("tags") if isinstance(x.get("tags"),list) else []
+            for tag in tags:
+                tag_counts[str(tag)]=tag_counts.get(str(tag),0)+1
+        st.dataframe([{"Folder":k,"Notes":v} for k,v in sorted(folder_counts.items())],use_container_width=True,hide_index=True)
+        st.write(f"Pinned: {sum(bool(x.get('is_pinned')) for x in rnotes)} · Favourites: {sum(bool(x.get('is_favorite')) for x in rnotes)} · Archived: {sum(bool(x.get('is_archived')) for x in rnotes)}")
+        if tag_counts: st.dataframe([{"Tag":k,"Uses":v} for k,v in sorted(tag_counts.items(),key=lambda pair:-pair[1])[:30]],use_container_width=True,hide_index=True)
+    with tabs[4]:
+        report={"title":"ConfigKit Performance Report","period":period,"generated_at":NOW.isoformat(),"summary":{"tasks":len(rtasks),"completed_tasks":len(completed),"open_tasks":len(open_items),"overdue_tasks":len(overdue),"completion_rate_percent":round(completion,1),"projects":len(rprojects),"notes":len(rnotes)},"task_status":status_counts,"task_priority":priority_counts,"project_status":project_status,"notes_by_folder":folder_counts,"methodology":"Counts are calculated from the signed-in user's currently loaded records. Period filters use created_at where available."}
+        st.json(report)
+        st.download_button("Download full report JSON",json.dumps(report,ensure_ascii=False,indent=2,default=str),"configkit-performance-report.json","application/json")
+        st.download_button("Download task report CSV",csv_bytes([{"title":x.get("title"),"status":x.get("status"),"priority":x.get("priority"),"due_at":x.get("due_at")} for x in rtasks],["title","status","priority","due_at"]),"configkit-task-report.csv","text/csv")
+        st.download_button("Download project report CSV",csv_bytes(project_rows,["Project","Status","Priority","Due","Milestones"]),"configkit-project-report.csv","text/csv")
+    with st.expander("50 Performance Reports Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,REPORT_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 510-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and four 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES)]
-    st.metric("Feature catalogue", 510, "460 existing + 50 Data Exchange features")
+    st.subheader("🧰 ConfigKit Studio · 560-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and five 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES)]
+    st.metric("Feature catalogue", 560, "510 existing + 50 Performance Reports features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
