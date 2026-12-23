@@ -162,7 +162,7 @@ function sanitizePublishedHtml(source: string, css: string) {
   if (source.length > 250000) throw new Error("Each HTML page must be smaller than 250 KB.");
   const { document } = parseHTML(source);
   const blocked = new Set(["script","iframe","frame","frameset","object","embed","form","input","button","textarea","select","option","svg","math","canvas","video","audio","source","track","base","link","portal","template"]);
-  const allowed = new Set(["a","abbr","article","aside","b","blockquote","br","caption","code","dd","div","dl","dt","em","figcaption","figure","footer","h1","h2","h3","h4","h5","h6","header","hr","i","img","li","main","nav","ol","p","pre","section","small","span","strong","style","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
+  const allowed = new Set(["a","abbr","article","aside","b","blockquote","br","caption","code","dd","div","dl","dt","em","figcaption","figure","footer","h1","h2","h3","h4","h5","h6","header","hr","i","img","li","main","meta","nav","ol","p","pre","section","small","span","strong","style","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
   for (const node of Array.from(document.querySelectorAll("*")) as any[]) {
     const tag = String(node.tagName || "").toLowerCase();
     if (blocked.has(tag) || !allowed.has(tag)) { node.remove(); continue; }
@@ -176,7 +176,7 @@ function sanitizePublishedHtml(source: string, css: string) {
       }
       if (name === "href" && !safeHref(value)) { node.removeAttribute(attr.name); continue; }
       if (name === "src" && !safeHref(value)) { node.removeAttribute(attr.name); continue; }
-      if (!(["id","class","title","lang","dir","role","href","src","alt","width","height","loading","decoding","colspan","rowspan","scope","datetime","target","rel","style"].includes(name) || name.startsWith("aria-") || name.startsWith("data-"))) {
+      if (!(["id","class","title","lang","dir","role","href","src","alt","width","height","loading","decoding","colspan","rowspan","scope","datetime","target","rel","style","name","content","property","charset"].includes(name) || name.startsWith("aria-") || name.startsWith("data-"))) {
         node.removeAttribute(attr.name);
       }
     }
