@@ -643,17 +643,14 @@ Deno.serve(async (req: Request) => {
         });
         return Array.isArray(result) ? result : Array.isArray(result?.result) ? result.result : Array.isArray(result?.rows) ? result.rows : [];
       };
-      const end = new Date();
-      const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
       const tasks = await Promise.allSettled([
         managementRootRequest(pat, "projects"),
         readOnlyRows("SELECT current_database() AS database_name, current_setting('server_version') AS server_version, (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS active_connections, (SELECT setting::int FROM pg_settings WHERE name = 'max_connections') AS max_connections, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p')) AS public_tables, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity) AS public_tables_without_rls, (SELECT count(*)::int FROM pg_catalog.pg_policies WHERE schemaname = 'public') AS public_rls_policies"),
         managementRequest(pat, "functions"),
         admin.storage.listBuckets(),
-        managementRequest(pat, "config/auth"),
-        managementRequest(pat, "analytics/endpoints/logs?" + logParams.toString())
+        managementRequest(pat, "config/auth")
       ]);
-      const [projectsResult, dbResult, functionsResult, storageResult, authResult, logsResult] = tasks;
+      const [projectsResult, dbResult, functionsResult, storageResult, authResult] = tasks;
       const projectList = projectsResult.status === "fulfilled" && Array.isArray(projectsResult.value) ? projectsResult.value : [];
       const project = projectList.find((item: any) => item.ref === PROJECT_REF);
       const dbRows = dbResult.status === "fulfilled" ? dbResult.value : [];
