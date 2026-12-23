@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-910-features-community-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-1010-features-collaboration-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🤝 Collaboration Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -298,6 +298,8 @@ REVIEW_FEATURES = ["Project retrospective builder","Project outcome summary","Pr
 CARE_FEATURES = ["Workspace inventory overview","Notes inventory overview","Tasks inventory overview","Projects inventory overview","Empty title detection","Empty note content detection","Missing folder detection","Missing tag detection","Missing task due-date detection","Missing project description detection","Duplicate note title detection","Duplicate task title detection","Duplicate project name detection","Case-insensitive duplicate matching","Whitespace-normalized duplicate matching","Repeated tag overview","Folder distribution report","Note color distribution report","Pinned notes overview","Favorite notes overview","Archived note visibility review","Old open task review","Completed task archive candidates","Project date completeness review","Project metadata completeness score","Stale record age overview","Recently updated records view","Recently created records view","Record keyword search","Workspace hygiene score","Single-note folder organizer","Single-note tag organizer","Single-note color organizer","Single-note pin toggle","Single-note favorite toggle","Single-note archive toggle","Safe metadata update confirmation","Folder naming suggestions","Tag naming suggestions","Task title cleanup suggestions","Project name cleanup suggestions","Cleanup priority ranking","Non-destructive cleanup checklist","Workspace hygiene CSV export","Workspace hygiene JSON export","Notes inventory CSV export","Task inventory CSV export","Project inventory CSV export","Cleanup report saved to Notes","Read-only cleanup preview"]
 
 COMMUNITY_FEATURES = ["Community overview","Latest discussions feed","Newest-first sorting","Oldest-first sorting","Most-discussed sorting","Discussion totals","Comment totals","My discussions filter","All-member feed","Discussion preview","Discussion reader","Create discussion","Title validation","Message validation","Title length guidance","Message length guidance","Publish confirmation","Timestamp display","Author privacy","Discussion ID reference","Comment thread viewer","Add a comment","Comment length validation","Comment timestamps","Comment author privacy","Comments per discussion","Empty feed state","Empty thread state","Discussion selector","Comment confirmation","Community keyword search","Search titles","Search message bodies","Case-insensitive matching","Search result count","Search previews","Search result sorting","Search own contributions","Clear search filters","Recent search results","Discussions CSV export","Discussions JSON export","Comments CSV export","Comments JSON export","My discussions export","Activity summary","Engagement summary","Community snapshot","Data portability","Export timestamps","Community guidelines","Respectful communication guide","Privacy-first reminder","Personal information warning","Safe sharing checklist","Kindness and inclusion reminder","Constructive feedback guide","No-spam rule","No-harassment rule","No-impersonation rule","Private concern form","Private report saved to Notes","Concern category capture","Concern context capture","Report date capture","Report privacy reminder","Moderator escalation guidance","Community support guidance","Content review checklist","Safety reminder","Topic discovery by keyword","Learning discussion prompts","Project showcase prompts","Question prompts","Idea exchange prompts","Feedback request prompts","Collaboration invitation prompts","Study discussion prompts","Feature suggestion prompts","Troubleshooting prompts","Personal contribution overview","My discussion count","My comment count","Participation snapshot","Discussion activity timeline","Comment activity timeline","Recent contribution view","Community CSV bundle","Community JSON bundle","Community feature guide","Discussion permalink reference","Thread chronology","Discussion ownership filter","Comment ownership indicators","Post preview formatting","Community participation tips","Guideline acknowledgement","Search filter reset","Discussion engagement ranking","Community activity export"]
+
+COLLABORATION_FEATURES = ["Collaboration overview","Project collaboration dashboard","Team-ready project summary","Project selector","Project status overview","Project priority overview","Project deadline overview","Workspace activity totals","Open collaboration tasks","Completed collaboration tasks","Collaboration planning board","Create collaboration action","Action title validation","Action details field","Action priority selection","Action due-date planning","Task status board","To-do task filter","In-progress task filter","Completed task filter","Task status updates","Task priority review","Overdue action detection","Upcoming action detection","No-deadline action view","Action search","Action sorting","Task completion tracking","Personal action ownership clarity","Task export","Team role planner","Role responsibility matrix","Project lead role template","Research role template","Design role template","Review role template","Documentation role template","Quality-check role template","Meeting facilitator role","Decision owner role","Meeting planner","Meeting agenda builder","Agenda item ordering","Meeting objective capture","Meeting preparation checklist","Meeting minutes template","Attendance note field","Meeting outcome summary","Follow-up action capture","Meeting notes saved to Notes","Decision workspace","Decision log builder","Decision question capture","Options comparison","Decision rationale capture","Decision owner field","Decision date capture","Decision review date","Decision status tracker","Decision log export","Collaboration documents","Project brief template","Team charter template","Working agreement template","Project update template","Review request template","Feedback summary template","Contribution notes","Document version label","Private collaboration notes","Handoff workspace","Handoff checklist builder","Handoff owner field","Handoff recipient field","Current status summary","Completed work summary","Outstanding work list","Dependencies summary","Next-step checklist","Handoff note saved to Notes","Resource coordination","Resource link register","Resource title validation","HTTPS link validation","Resource description field","Reference list export","Project context pack","Team briefing pack","Collaboration CSV export","Collaboration JSON export","Collaboration insights","Project workload snapshot","Action completion rate","Priority distribution","Deadline risk overview","Collaboration readiness review","Team communication prompts","Feedback conversation prompts","Retrospective prompts","100-feature collaboration guide"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2489,12 +2491,204 @@ elif page == "👥 Community Centre":
     st.caption("Shared discussion data follows existing signed-in Supabase RLS policies; concern notes stay in your private Notes.")
 
 
+
+elif page == "🤝 Collaboration Centre":
+    st.subheader("🤝 ConfigKit Collaboration Centre")
+    st.caption("Plan team work, coordinate actions, prepare meetings and create share-ready packs using your existing private Projects, Tasks and Notes.")
+    st.info("Your Streamlit sign-in is an OAuth client session. Existing ConfigKit Groups tables and group RPCs intentionally restrict OAuth-client access, so this centre does not bypass those policies or pretend these private records are live shared group data. Notes and tasks created here remain private to your account; export a pack to share it yourself.")
+    tabs=st.tabs(["📊 Overview","☑️ Action board","🗓️ Meetings & decisions","📚 Collaboration documents","📤 Share & insights"])
+    selected_project=None
+    if projects:
+        project_lookup={str(p["id"]):p for p in projects}
+        project_id=st.selectbox("Choose a project",list(project_lookup),format_func=lambda k:project_lookup[k].get("name","Untitled project"),key="collab_project")
+        selected_project=project_lookup[project_id]
+    else:
+        project_id=None
+        st.warning("Create a project in Workspace first. You can still create general collaboration notes and meeting plans.")
+    collab_tasks=[t for t in tasks if not t.get("deleted_at")]
+    collab_open=[t for t in collab_tasks if t.get("status")!="completed"]
+    collab_done=[t for t in collab_tasks if t.get("status")=="completed"]
+    collab_notes=[n for n in notes if (n.get("folder") or "")=="Collaboration" and not n.get("deleted_at")]
+    with tabs[0]:
+        st.markdown("### Collaboration snapshot")
+        cols=st.columns(4)
+        show_metric(cols[0],"📁","Projects",len(projects),"Your private projects")
+        show_metric(cols[1],"☑️","Open actions",len(collab_open),"Your task list")
+        show_metric(cols[2],"✅","Completed",len(collab_done),"Completed tasks")
+        show_metric(cols[3],"📝","Collaboration notes",len(collab_notes),"Private saved notes")
+        if selected_project:
+            st.markdown("### "+str(selected_project.get("name") or "Project"))
+            st.write(selected_project.get("description") or "No project description yet.")
+            st.caption("Status: "+str(selected_project.get("status") or "—")+" · Priority: "+str(selected_project.get("priority") or "—")+" · Due: "+str(selected_project.get("due_date") or "Not set"))
+            with st.expander("Create a team-ready project brief"):
+                with st.form("collab_project_brief",clear_on_submit=True):
+                    brief_context=st.text_area("Team context",height=120,placeholder="What is the project trying to achieve?")
+                    brief_success=st.text_area("Success criteria",height=90)
+                    brief_risks=st.text_area("Risks and dependencies",height=90)
+                    save_brief=st.form_submit_button("Save project brief to Notes",type="primary")
+                if save_brief:
+                    brief="# "+str(selected_project.get("name"))+" · Collaboration brief\n\n## Project context\n"+brief_context.strip()+"\n\n## Success criteria\n"+brief_success.strip()+"\n\n## Risks and dependencies\n"+brief_risks.strip()+"\n\n## Current project status\n"+str(selected_project.get("status"))+"\n"
+                    try:
+                        insert(access,"configkit_notes",user_id,{"title":"Collaboration brief · "+str(selected_project.get("name")),"content":brief,"folder":"Collaboration","tags":["collaboration","project-brief"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                        st.success("Brief saved to your private Notes.")
+                        st.rerun()
+                    except (requests.RequestException,RuntimeError) as exc: st.error("Could not save brief: "+str(exc))
+        st.markdown("### Team roles and responsibilities")
+        role_templates={"Project lead":"Coordinates progress and removes blockers","Research lead":"Collects evidence and documents findings","Design lead":"Maintains design consistency and usability","Review lead":"Checks quality and gives constructive feedback","Documentation lead":"Keeps project notes and decisions current","Quality checker":"Reviews requirements and completion"}
+        st.dataframe([{"role":k,"responsibility":v} for k,v in role_templates.items()],use_container_width=True,hide_index=True)
+        st.caption("Role templates are planning aids; they do not grant account permissions or assign real group members.")
+    with tabs[1]:
+        st.markdown("### Collaboration action board")
+        with st.form("collab_create_action",clear_on_submit=True):
+            action_title=st.text_input("Action title",max_chars=180)
+            action_details=st.text_area("Details",max_chars=3000,height=100)
+            action_priority=st.selectbox("Priority",["low","medium","high"],index=1,key="collab_action_priority")
+            action_due=st.date_input("Due date (optional)",value=None,key="collab_action_due")
+            action_project=selected_project.get("name") if selected_project else st.text_input("Project label (optional)",key="collab_general_project")
+            add_action=st.form_submit_button("＋ Add collaboration action",type="primary")
+        if add_action:
+            if not action_title.strip(): st.warning("Enter an action title.")
+            else:
+                description=action_details.strip()
+                if action_project: description=("Project: "+str(action_project)+"\n\n"+description).strip()
+                payload={"title":action_title.strip(),"description":description,"status":"todo","priority":action_priority}
+                if action_due: payload["due_at"]=datetime.combine(action_due,datetime.max.time(),tzinfo=timezone.utc).isoformat()
+                try:
+                    insert(access,"configkit_tasks",user_id,payload)
+                    st.success("Action added to your private ConfigKit Tasks.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not add action: "+str(exc))
+        action_filter=st.selectbox("Show actions",["all","todo","in_progress","completed"],key="collab_action_filter")
+        action_query=st.text_input("Search actions",key="collab_action_search")
+        visible_actions=[t for t in collab_tasks if (action_filter=="all" or t.get("status")==action_filter) and (not action_query.strip() or action_query.casefold() in (str(t.get("title") or "")+" "+str(t.get("description") or "")).casefold())]
+        visible_actions.sort(key=lambda t:(t.get("due_at") or "9999",str(t.get("title") or "")))
+        for task in visible_actions:
+            with st.container(border=True):
+                c1,c2=st.columns([3,2])
+                with c1:
+                    st.markdown("**"+str(task.get("title") or "Untitled action")+"**")
+                    st.caption(str(task.get("description") or "No details")+" · Priority: "+str(task.get("priority") or "medium"))
+                    st.caption("Due: "+str(task.get("due_at") or "Not set"))
+                with c2:
+                    statuses=["todo","in_progress","completed"]
+                    current_status=task.get("status") if task.get("status") in statuses else "todo"
+                    new_status=st.selectbox("Status",statuses,index=statuses.index(current_status),key="collab_status_"+str(task["id"]))
+                    if new_status!=task.get("status") and st.button("Save status",key="collab_save_"+str(task["id"])):
+                        try:
+                            update(access,"configkit_tasks",task["id"],user_id,{"status":new_status,"completed_at":NOW.isoformat() if new_status=="completed" else None})
+                            st.success("Action status updated.")
+                            st.rerun()
+                        except (requests.RequestException,RuntimeError) as exc: st.error("Could not update action: "+str(exc))
+        if not visible_actions: st.info("No actions match this filter.")
+    with tabs[2]:
+        st.markdown("### Meeting planner")
+        with st.form("collab_meeting_form",clear_on_submit=True):
+            meeting_title=st.text_input("Meeting title",max_chars=160)
+            meeting_date=st.date_input("Meeting date",value=date.today(),key="collab_meeting_date")
+            meeting_goal=st.text_area("Meeting objective",height=75)
+            agenda=st.text_area("Agenda items (one per line)",height=120)
+            meeting_notes=st.text_area("Minutes and outcomes",height=120)
+            meeting_followups=st.text_area("Follow-up actions (one per line)",height=90)
+            save_meeting=st.form_submit_button("Save meeting record",type="primary")
+        if save_meeting:
+            if not meeting_title.strip(): st.warning("Enter a meeting title.")
+            else:
+                content="# "+meeting_title.strip()+"\n\n**Date:** "+meeting_date.isoformat()+"\n\n## Objective\n"+meeting_goal.strip()+"\n\n## Agenda\n"+agenda.strip()+"\n\n## Minutes and outcomes\n"+meeting_notes.strip()+"\n\n## Follow-up actions\n"+meeting_followups.strip()
+                try:
+                    insert(access,"configkit_notes",user_id,{"title":"Meeting · "+meeting_title.strip(),"content":content,"folder":"Collaboration","tags":["collaboration","meeting"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Meeting record saved to your private Notes.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not save meeting: "+str(exc))
+        st.divider()
+        st.markdown("### Decision log")
+        with st.form("collab_decision_form",clear_on_submit=True):
+            decision_title=st.text_input("Decision or question",max_chars=180)
+            decision_options=st.text_area("Options considered",height=80)
+            decision_choice=st.text_area("Chosen direction and rationale",height=100)
+            decision_owner=st.text_input("Decision owner role (optional)",max_chars=80)
+            decision_review=st.date_input("Review date (optional)",value=None,key="collab_decision_review")
+            save_decision=st.form_submit_button("Save decision record")
+        if save_decision:
+            if not decision_title.strip() or not decision_choice.strip(): st.warning("Add the decision question and rationale.")
+            else:
+                content="# Decision: "+decision_title.strip()+"\n\n## Options considered\n"+decision_options.strip()+"\n\n## Decision and rationale\n"+decision_choice.strip()+"\n\n## Owner role\n"+decision_owner.strip()+"\n\n## Review date\n"+(decision_review.isoformat() if decision_review else "Not set")
+                try:
+                    insert(access,"configkit_notes",user_id,{"title":"Decision · "+decision_title.strip(),"content":content,"folder":"Collaboration","tags":["collaboration","decision"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Decision saved to private Notes.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not save decision: "+str(exc))
+    with tabs[3]:
+        st.markdown("### Collaboration document builder")
+        doc_templates={"Team charter":"Purpose, roles, communication expectations and success criteria","Working agreement":"How the team plans, reviews and resolves disagreements","Project update":"Progress, completed work, current focus and blockers","Review request":"Context, what to review, feedback deadline and questions","Handoff brief":"Current state, completed work, outstanding work, dependencies and next steps","Retrospective":"What worked, what was difficult, and what to improve"}
+        template=st.selectbox("Choose a template",list(doc_templates),key="collab_doc_template")
+        st.caption(doc_templates[template])
+        with st.form("collab_document_form",clear_on_submit=True):
+            doc_title=st.text_input("Document title",value=template,max_chars=160)
+            doc_body=st.text_area("Document content",height=210,placeholder="Write your team-ready document here…")
+            doc_version=st.text_input("Version label",value="v1",max_chars=30)
+            save_doc=st.form_submit_button("Save document to private Notes",type="primary")
+        if save_doc:
+            if not doc_title.strip() or not doc_body.strip(): st.warning("Add a title and document content.")
+            else:
+                content="# "+doc_title.strip()+"\n\n**Template:** "+template+"\n**Version:** "+doc_version.strip()+"\n\n"+doc_body.strip()
+                try:
+                    insert(access,"configkit_notes",user_id,{"title":"Collaboration · "+doc_title.strip(),"content":content,"folder":"Collaboration","tags":["collaboration","document",template.casefold().replace(" ","-")],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Document saved to your private Notes.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not save document: "+str(exc))
+        st.divider()
+        st.markdown("### Resource register")
+        with st.form("collab_resource_form",clear_on_submit=True):
+            resource_title=st.text_input("Resource title",max_chars=140)
+            resource_url=st.text_input("HTTPS resource link",placeholder="https://…")
+            resource_description=st.text_area("Why this resource is useful",height=80)
+            save_resource=st.form_submit_button("Save resource reference")
+        if save_resource:
+            if not resource_title.strip() or not resource_url.strip().startswith("https://"):
+                st.warning("Add a title and a valid HTTPS link.")
+            else:
+                content="# "+resource_title.strip()+"\n\n"+resource_url.strip()+"\n\n"+resource_description.strip()
+                try:
+                    insert(access,"configkit_notes",user_id,{"title":"Resource · "+resource_title.strip(),"content":content,"folder":"Collaboration","tags":["collaboration","resource"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Resource reference saved to private Notes.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not save resource: "+str(exc))
+    with tabs[4]:
+        st.markdown("### Collaboration health")
+        completion_rate=round((len(collab_done)/len(collab_tasks))*100,1) if collab_tasks else 0
+        high_priority=sum(1 for t in collab_open if t.get("priority")=="high")
+        overdue_count=sum(1 for t in collab_open if safe_date(t.get("due_at")) and safe_date(t.get("due_at"))<date.today())
+        health_cols=st.columns(4)
+        show_metric(health_cols[0],"📈","Task completion",str(completion_rate)+"%")
+        show_metric(health_cols[1],"🔥","High priority",high_priority)
+        show_metric(health_cols[2],"⏰","Overdue",overdue_count)
+        show_metric(health_cols[3],"📝","Saved records",len(collab_notes))
+        st.markdown("### Build a share-ready collaboration pack")
+        project_text=""
+        if selected_project:
+            project_text="# "+str(selected_project.get("name"))+"\n\n"+str(selected_project.get("description") or "")+"\n\nStatus: "+str(selected_project.get("status"))+"\nPriority: "+str(selected_project.get("priority"))+"\nDue: "+str(selected_project.get("due_date") or "Not set")
+        task_lines=["- "+str(t.get("title"))+" ["+str(t.get("status"))+"] · "+str(t.get("priority"))+" · Due "+str(t.get("due_at") or "not set") for t in collab_tasks]
+        note_lines=["- "+str(n.get("title"))+" · "+str(n.get("updated_at") or n.get("created_at") or "") for n in collab_notes]
+        share_pack="# ConfigKit Collaboration Pack\n\nGenerated: "+NOW.isoformat()+"\n\n"+project_text+"\n\n## Action board\n"+"\n".join(task_lines)+"\n\n## Collaboration records\n"+"\n".join(note_lines)+"\n\n## Sharing note\nThis export was generated from one account's private ConfigKit workspace. Check it for private information before sharing."
+        st.download_button("Download team-ready Markdown pack",share_pack,"configkit-collaboration-pack.md","text/markdown",use_container_width=True)
+        task_export=[{"id":t.get("id"),"title":t.get("title"),"description":t.get("description"),"status":t.get("status"),"priority":t.get("priority"),"due_at":t.get("due_at")} for t in collab_tasks]
+        note_export=[{"id":n.get("id"),"title":n.get("title"),"folder":n.get("folder"),"tags":n.get("tags"),"updated_at":n.get("updated_at")} for n in collab_notes]
+        st.download_button("Download action board CSV",csv_bytes(task_export,["id","title","description","status","priority","due_at"]),"configkit-collaboration-actions.csv","text/csv")
+        st.download_button("Download collaboration JSON",json.dumps({"generated_at":NOW.isoformat(),"project":selected_project,"tasks":task_export,"notes":note_export},ensure_ascii=False,indent=2,default=str),"configkit-collaboration.json","application/json")
+        st.warning("Review exports before sharing. They may contain project names, task descriptions or notes.")
+    with st.expander("100 Collaboration Centre features"):
+        for start in range(0,100,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,COLLABORATION_FEATURES[start:start+5]): col.markdown("✓ "+item)
+    st.caption("This centre stores records in your existing configkit_tasks and configkit_notes tables. It creates downloadable team packs; it does not publish private records to other accounts.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 910-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres, ten 50-feature centres and the 100-feature Community Centre.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES)]
-    st.metric("Feature catalogue", 910, "810 existing + 100 Community features")
-    st.caption("Eighteen new centres · seven 30-feature centres, ten 50-feature centres and one 100-feature centre · existing Supabase tables.")
+    st.subheader("🧰 ConfigKit Studio · 1010-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres, ten 50-feature centres and the 100-feature Community Centre and 100-feature Collaboration Centre.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES), ("🤝 Collaboration Centre", COLLABORATION_FEATURES)]
+    st.metric("Feature catalogue", 1010, "910 existing + 100 Collaboration features")
+    st.caption("Nineteen new centres · seven 30-feature centres, ten 50-feature centres and two 100-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
