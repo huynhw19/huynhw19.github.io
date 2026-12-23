@@ -24,14 +24,15 @@ NOW = datetime.now(timezone.utc)
 
 st.markdown("""
 <style>
-.stApp{background:linear-gradient(145deg,#101426,#17152e 55%,#211633)}
-[data-testid="stSidebar"]{background:#111629}
-.ck-hero{padding:1.5rem 1.8rem;border-radius:22px;background:linear-gradient(115deg,rgba(255,203,92,.2),rgba(180,116,255,.18),rgba(82,216,218,.12));border:1px solid rgba(255,218,130,.35);margin-bottom:1rem}
-.ck-hero h1{margin:0;color:#ffe4a0}
-.ck-hero p{color:#e7e5f2;margin:.45rem 0 0}
-.ck-metric{padding:1rem;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff20;min-height:92px}
-.ck-number{font-size:1.8rem;font-weight:750;color:#ffe4a0}
-div.stButton>button[kind="primary"]{border:1px solid #f6d58a}
+.stApp{background:#fff!important;color:#172033}
+[data-testid="stSidebar"]{background:#f5f7fa;border-right:1px solid #e4e8ef}
+[data-testid="stHeader"]{background:rgba(255,255,255,.96)}
+.ck-hero{padding:1.5rem 1.8rem;border-radius:22px;background:linear-gradient(115deg,#fff8e7 0%,#f5f1ff 52%,#eefaff 100%);border:1px solid #e7d39a;margin-bottom:1rem;box-shadow:0 8px 24px rgba(23,32,51,.06)}
+.ck-hero h1{margin:0;color:#49351a}
+.ck-hero p{color:#4b5563;margin:.45rem 0 0}
+.ck-metric{padding:1rem;border-radius:16px;background:#fff;border:1px solid #e4e8ef;min-height:92px;box-shadow:0 4px 14px rgba(23,32,51,.04)}
+.ck-number{font-size:1.8rem;font-weight:750;color:#9a6b08}
+div.stButton>button[kind="primary"]{border:1px solid #d4a017;background:#fff8e7;color:#49351a}
 </style>
 """, unsafe_allow_html=True)
 
@@ -216,8 +217,27 @@ try:
     notes = get_rows(access, "configkit_notes", "id,user_id,title,content,folder,tags,color,is_pinned,is_favorite,is_archived,created_at,updated_at,deleted_at", {"deleted_at":"is.null"})
     conversations = get_rows(access, "nova_conversations", "id,user_id,title,is_pinned,is_archived,created_at,updated_at", {"is_archived":"eq.false"}, order="updated_at.desc")
 except (requests.RequestException, RuntimeError) as exc:
-    st.error(f"Could not load your private ConfigKit data: {exc}")
-    st.caption("Your data remains in Supabase. If your session expired, sign out and sign in again.")
+    error_text = str(exc)
+    error_lower = error_text.lower()
+    expired_session = (
+        "jwt expired" in error_lower
+        or "token expired" in error_lower
+        or "invalid jwt" in error_lower
+        or "http 401" in error_lower
+        or "status code 401" in error_lower
+    )
+    if expired_session:
+        st.warning("Your ConfigKit sign-in session has expired. Your private data is still stored safely in Supabase.")
+        st.info(
+            "Reconnect to ConfigKit to obtain a fresh access token. "
+            "This app currently uses Streamlit's built-in OIDC token interface, "
+            "which does not expose Supabase refresh tokens for silent renewal."
+        )
+        if st.button("Reconnect ConfigKit", type="primary", use_container_width=True, key="reconnect_expired_session"):
+            st.logout()
+    else:
+        st.error(f"Could not load your private ConfigKit data: {error_text}")
+        st.caption("Your data remains in Supabase. Please retry when your connection is available.")
     st.stop()
 
 with st.sidebar:
