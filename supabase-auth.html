@@ -159,6 +159,7 @@
 
 <section class="panel section" id="section-security">
 <h2>Security Control</h2><p class="muted">Owner-only controls for database RLS, policies, roles and permissions. Review changes before applying them.</p>
+<article class="item-card" style="margin:.8rem 0"><h3>Control Plane Safety Check</h3><p class="small muted">Read-only verification of the current owner session, Edge Function JWT gate, ConfigKit request origin, server credential configuration and whether a Management API token is stored. This check never calls the Supabase Management API, changes settings, deploys code or reveals secrets.</p><div class="toolbar"><button type="button" class="primary" id="run-control-safety-check">Run read-only safety check</button><span class="small muted" id="control-safety-summary">Not checked yet.</span></div><div id="control-safety-results" class="cards" aria-live="polite"></div></article>
 <div class="toolbar"><button type="button" class="primary" id="security-refresh">Refresh Security Control</button><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/advisors" target="_blank" rel="noopener"><button type="button">Open Supabase Security Advisors</button></a></div>
 <div class="cards">
 <article class="item-card"><h3>RLS coverage</h3><div id="security-rls-summary" class="empty">Refresh to inspect tables.</div></article>
@@ -1693,6 +1694,24 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   $("backup-refresh").addEventListener("click",()=>loadBackups().then(()=>status("Backup history refreshed.")).catch(e=>status(e.message,"error")));
   $("backup-restore-pitr").addEventListener("click",restorePitr);
   $("security-refresh").addEventListener("click",()=>loadSecurityControl().then(()=>status("Security Control refreshed.")).catch(e=>status(e.message,"error")));
+  $("run-control-safety-check").addEventListener("click",async()=>{
+    const button=$("run-control-safety-check"),summary=$("control-safety-summary"),root=$("control-safety-results");
+    button.disabled=true;summary.textContent="Checking owner session and server-side safeguards…";root.replaceChildren();
+    try{
+      const result=await call("security_posture");
+      (result.checks||[]).forEach(check=>{
+        const card=node("article",undefined,"health-check");
+        card.append(node("strong",check.id.replace(/_/g," ")));
+        const state=check.status==="pass"?"healthy":check.status==="fail"?"warning":"unknown";
+        card.append(node("span",check.status,state==="healthy"?"health-state healthy":"health-state "+state));
+        card.append(node("p",check.detail,"small"));
+        root.append(card);
+      });
+      summary.textContent=result.mutations_performed===false&&result.management_api_called===false&&result.secrets_returned===false?"Completed — read-only; no project changes or Management API calls.":"Completed; review each result.";
+      status("Read-only Control Plane Safety Check completed. Token scopes and live Management API access were not tested.","warn");
+    }catch(error){summary.textContent="Check failed: "+(error.message||String(error));status(summary.textContent,"error");}
+    finally{button.disabled=false;}
+  });
   $("security-policy-filter").addEventListener("input",renderSecurityPolicies);
   $("security-policy-create").addEventListener("click",()=>saveSecurityPolicy("security_policy_create"));
   $("security-policy-update").addEventListener("click",()=>saveSecurityPolicy("security_policy_update"));
