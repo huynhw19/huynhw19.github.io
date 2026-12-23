@@ -360,7 +360,9 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 
 <section class="panel section" id="section-functions">
 <h2>Edge Functions</h2><p class="muted">Read deployed function metadata and source, create new functions, edit and publish versions, and delete functions with a typed-name confirmation. The owner-console function is protected.</p><p class="small muted">All management requests are owner-verified server-side. JWT verification stays enabled by default and reviewed updates preserve the current setting.</p>
-<div class="toolbar"><input id="function-search" type="search" placeholder="Search function name or status…"><button type="button" id="refresh-functions">Refresh functions</button></div>
+<div class="toolbar"><input id="function-search" type="search" placeholder="Search function name or status…"><button type="button" id="refresh-functions">Refresh functions</button><button type="button" id="diagnose-edge-access">Diagnose permissions</button></div>
+<div id="edge-permission-diagnostics" class="item-card" style="margin:.7rem 0" hidden aria-live="polite"></div>
+<p class="small muted">If the diagnostic reports missing permissions, create or replace the stored Management API token with <strong>Edge Functions: Read + Read-write</strong> and <strong>Edge Function Secrets: Read</strong>. Store it only in the secure token panel. Never paste a personal access token into chat.</p>
 <div id="functions-list" class="table-wrap"><div class="empty">Connect the Management API to list functions.</div></div>
 <div class="item-card" style="margin-top:1rem;border-color:#cfe3d6">
 <h3>Kids Messages — targeted update</h3>
@@ -547,7 +549,22 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   async function call(action,extra={}) {
     if(unavailableControlActions.has(action))throw new Error("This control is temporarily unavailable: its Edge Function handler has not been deployed yet. No request or live change was made.");
     const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
-    if(error)throw new Error(data?.error||error.message||"Request failed.");
+    if(error){
+      let detail=data?.error||data?.message||"";
+      let statusCode=error.context?.status||0;
+      const context=error.context;
+      if(context&&typeof context.clone==="function"){
+        try{
+          const responseBody=await context.clone().json();
+          detail=responseBody?.error||responseBody?.message||detail;
+          statusCode=context.status||statusCode;
+        }catch{}
+      }
+      if(!detail&&context&&typeof context.text==="function"){
+        try{detail=(await context.clone().text()).slice(0,900);}catch{}
+      }
+      throw new Error((detail||error.message||"Request failed.")+(statusCode?" (HTTP "+statusCode+")":""));
+    }
     if(data?.error)throw new Error(data.error);
     if(data?.success===false)throw new Error(data.error||data.message||"Request failed.");
     return data||{};
@@ -1694,6 +1711,27 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 
   $("refresh-oauth").addEventListener("click",()=>loadAuthConfig().then(()=>status("OAuth settings refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-functions").addEventListener("click",()=>loadFunctions().then(()=>status("Edge Functions refreshed.")).catch(e=>status(e.message,"error")));
+  $("diagnose-edge-access").addEventListener("click",async()=>{
+    const button=$("diagnose-edge-access"),root=$("edge-permission-diagnostics");
+    button.disabled=true;root.hidden=false;root.textContent="Checking the stored Management API token against the read-only Edge Functions and Edge Function Secrets endpoints…";
+    try{
+      const result=await call("management_diagnostics");
+      root.replaceChildren();
+      const title=node("h3","Management API permission check");
+      root.append(title);
+      (result.checks||[]).forEach(check=>{
+        const row=node("p",undefined,"small");
+        const state=check.status==="available"?"✓":check.status==="permission_missing"?"⚠":"!";
+        row.append(node("strong",state+" "+check.label+": "),document.createTextNode(check.detail||check.status));
+        root.append(row);
+      });
+      root.append(node("p",result.publish_permission||"Edge Functions Read-write is required for publishing."));
+      const missing=(result.checks||[]).some(x=>x.status!=="available");
+      if(missing)root.append(node("p","Action: create or replace the stored token with the missing resource permissions, then reconnect it in the secure token panel. Do not share the token in chat.","small"));
+      status(missing?"Permission diagnostic found an access issue. See the details in Edge Functions.":"Both read permissions are available. Edge Function publishing additionally requires Edge Functions Read-write.","warn");
+    }catch(error){root.textContent="Diagnostic failed: "+(error.message||String(error));status(root.textContent,"error");}
+    finally{button.disabled=false;}
+  });
   $("refresh-secrets").addEventListener("click",()=>loadSecrets().then(()=>status("Secret names refreshed.")).catch(e=>status(e.message,"error")));
   $("refresh-urls").addEventListener("click",()=>loadAuthConfig().then(()=>status("URLs refreshed.")).catch(e=>status(e.message,"error")));
   ["user-search","email-search","oauth-search","function-search","secret-search"].forEach(id=>$(id).addEventListener("input",()=>({ "user-search":renderUsers,"email-search":renderEmail,"oauth-search":renderOAuth,"function-search":renderFunctions,"secret-search":renderSecrets }[id])()));
