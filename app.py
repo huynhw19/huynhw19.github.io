@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-1010-features-collaboration-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-1110-features-achievements-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🤝 Collaboration Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🤝 Collaboration Centre", "🏆 Achievements Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -300,6 +300,14 @@ CARE_FEATURES = ["Workspace inventory overview","Notes inventory overview","Task
 COMMUNITY_FEATURES = ["Community overview","Latest discussions feed","Newest-first sorting","Oldest-first sorting","Most-discussed sorting","Discussion totals","Comment totals","My discussions filter","All-member feed","Discussion preview","Discussion reader","Create discussion","Title validation","Message validation","Title length guidance","Message length guidance","Publish confirmation","Timestamp display","Author privacy","Discussion ID reference","Comment thread viewer","Add a comment","Comment length validation","Comment timestamps","Comment author privacy","Comments per discussion","Empty feed state","Empty thread state","Discussion selector","Comment confirmation","Community keyword search","Search titles","Search message bodies","Case-insensitive matching","Search result count","Search previews","Search result sorting","Search own contributions","Clear search filters","Recent search results","Discussions CSV export","Discussions JSON export","Comments CSV export","Comments JSON export","My discussions export","Activity summary","Engagement summary","Community snapshot","Data portability","Export timestamps","Community guidelines","Respectful communication guide","Privacy-first reminder","Personal information warning","Safe sharing checklist","Kindness and inclusion reminder","Constructive feedback guide","No-spam rule","No-harassment rule","No-impersonation rule","Private concern form","Private report saved to Notes","Concern category capture","Concern context capture","Report date capture","Report privacy reminder","Moderator escalation guidance","Community support guidance","Content review checklist","Safety reminder","Topic discovery by keyword","Learning discussion prompts","Project showcase prompts","Question prompts","Idea exchange prompts","Feedback request prompts","Collaboration invitation prompts","Study discussion prompts","Feature suggestion prompts","Troubleshooting prompts","Personal contribution overview","My discussion count","My comment count","Participation snapshot","Discussion activity timeline","Comment activity timeline","Recent contribution view","Community CSV bundle","Community JSON bundle","Community feature guide","Discussion permalink reference","Thread chronology","Discussion ownership filter","Comment ownership indicators","Post preview formatting","Community participation tips","Guideline acknowledgement","Search filter reset","Discussion engagement ranking","Community activity export"]
 
 COLLABORATION_FEATURES = ["Collaboration overview","Project collaboration dashboard","Team-ready project summary","Project selector","Project status overview","Project priority overview","Project deadline overview","Workspace activity totals","Open collaboration tasks","Completed collaboration tasks","Collaboration planning board","Create collaboration action","Action title validation","Action details field","Action priority selection","Action due-date planning","Task status board","To-do task filter","In-progress task filter","Completed task filter","Task status updates","Task priority review","Overdue action detection","Upcoming action detection","No-deadline action view","Action search","Action sorting","Task completion tracking","Personal action ownership clarity","Task export","Team role planner","Role responsibility matrix","Project lead role template","Research role template","Design role template","Review role template","Documentation role template","Quality-check role template","Meeting facilitator role","Decision owner role","Meeting planner","Meeting agenda builder","Agenda item ordering","Meeting objective capture","Meeting preparation checklist","Meeting minutes template","Attendance note field","Meeting outcome summary","Follow-up action capture","Meeting notes saved to Notes","Decision workspace","Decision log builder","Decision question capture","Options comparison","Decision rationale capture","Decision owner field","Decision date capture","Decision review date","Decision status tracker","Decision log export","Collaboration documents","Project brief template","Team charter template","Working agreement template","Project update template","Review request template","Feedback summary template","Contribution notes","Document version label","Private collaboration notes","Handoff workspace","Handoff checklist builder","Handoff owner field","Handoff recipient field","Current status summary","Completed work summary","Outstanding work list","Dependencies summary","Next-step checklist","Handoff note saved to Notes","Resource coordination","Resource link register","Resource title validation","HTTPS link validation","Resource description field","Reference list export","Project context pack","Team briefing pack","Collaboration CSV export","Collaboration JSON export","Collaboration insights","Project workload snapshot","Action completion rate","Priority distribution","Deadline risk overview","Collaboration readiness review","Team communication prompts","Feedback conversation prompts","Retrospective prompts","100-feature collaboration guide"]
+ACHIEVEMENT_THRESHOLDS = [1,2,3,4,5,7,10,12,15,18,20,25,30,40,50,60,75,90,100,125,150,200,250,350,500]
+ACHIEVEMENT_GROUPS = [{"category":"Project Builder","metric":"projects","icon":"🏗️","names":["First Blueprint","Project Starter","Idea Architect","Project Planner","Milestone Maker","Project Pathfinder","Build Crew","Project Curator","Launch Planner","Portfolio Gardener","Project Navigator","Blueprint Pro","Momentum Maker","Delivery Designer","Project Champion","Studio Architect","Mission Builder","Project Strategist","Portfolio Pro","Master Planner","Vision Builder","Project Legend","Grand Architect","Portfolio Master","ConfigKit Visionary"]},{"category":"Task Champion","metric":"completed_tasks","icon":"✅","names":["First Finish","Task Ticker","Little Wins","Momentum Spark","Five-Star Finisher","Progress Pilot","Focus Builder","Task Tamer","Steady Achiever","Milestone Mover","Finish Line Finder","Action Ace","Consistency Crafter","Progress Pro","Task Champion","Delivery Dynamo","Goal Getter","Completion Captain","Momentum Master","Task Trailblazer","Workflow Wizard","Productivity Pioneer","Mission Finisher","Legendary Doer","Completion Constellation"]},{"category":"Knowledge Keeper","metric":"notes","icon":"📚","names":["First Note","Thought Collector","Idea Saver","Note Navigator","Knowledge Seed","Notebook Builder","Memory Maker","Insight Keeper","Curiosity Curator","Reference Ranger","Knowledge Crafter","Idea Archivist","Notebook Navigator","Insight Architect","Library Builder","Knowledge Champion","Research Keeper","Wisdom Weaver","Learning Librarian","Idea Constellation","Knowledge Explorer","Reference Master","Insight Legend","Library Luminary","Grand Archivist"]},{"category":"Nova Explorer","metric":"conversations","icon":"✨","names":["First Conversation","Curious Starter","Prompt Explorer","Question Crafter","Nova Newcomer","Idea Spark","Conversation Builder","Curiosity Pilot","Prompt Pathfinder","Nova Navigator","Thinking Partner","Question Champion","Idea Adventurer","Conversation Curator","Nova Creator","Prompt Architect","Insight Seeker","Deep Thinker","Nova Trailblazer","Conversation Captain","Idea Innovator","Prompt Master","Nova Luminary","Insight Legend","Cosmic Collaborator"]}]
+ACHIEVEMENTS = [
+    {"id": group["metric"] + "_" + str(index + 1).zfill(2), "category": group["category"], "metric": group["metric"], "icon": group["icon"], "name": name, "threshold": ACHIEVEMENT_THRESHOLDS[index], "points": (index + 1) * 10, "description": "Reach " + str(ACHIEVEMENT_THRESHOLDS[index]) + " " + {"projects":"projects","completed_tasks":"completed tasks","notes":"notes","conversations":"Nova conversations"}[group["metric"]] + " in your ConfigKit workspace."}
+    for group in ACHIEVEMENT_GROUPS for index, name in enumerate(group["names"])
+]
+ACHIEVEMENT_FEATURES = [item["name"] for item in ACHIEVEMENTS]
+
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2683,12 +2691,105 @@ elif page == "🤝 Collaboration Centre":
     st.caption("This centre stores records in your existing configkit_tasks and configkit_notes tables. It creates downloadable team packs; it does not publish private records to other accounts.")
 
 
+
+elif page == "🏆 Achievements Centre":
+    st.subheader("🏆 ConfigKit Achievements Centre")
+    st.caption("A positive, personal progress collection. Badges are earned from activity already stored in your own ConfigKit workspace—no leaderboards, streak pressure or public profile.")
+    achievement_counts = {
+        "projects": len(projects),
+        "completed_tasks": sum(1 for item in tasks if item.get("status") == "completed"),
+        "notes": len(notes),
+        "conversations": len(conversations),
+    }
+    unlocked = [item for item in ACHIEVEMENTS if achievement_counts[item["metric"]] >= item["threshold"]]
+    locked = [item for item in ACHIEVEMENTS if achievement_counts[item["metric"]] < item["threshold"]]
+    earned_points = sum(item["points"] for item in unlocked)
+    progress_cols = st.columns(4)
+    metric_labels = {"projects":"Projects","completed_tasks":"Completed tasks","notes":"Notes","conversations":"Nova conversations"}
+    for col, key in zip(progress_cols, ["projects","completed_tasks","notes","conversations"]):
+        group = next(item for item in ACHIEVEMENT_GROUPS if item["metric"] == key)
+        col.metric(group["icon"] + " " + metric_labels[key], achievement_counts[key])
+    summary_cols = st.columns(3)
+    summary_cols[0].metric("🏆 Badges unlocked", str(len(unlocked)) + " / 100")
+    summary_cols[1].metric("⭐ Achievement points", earned_points)
+    summary_cols[2].metric("🌱 Still to discover", len(locked))
+    st.progress(len(unlocked) / 100)
+    st.markdown("### Your badge collection")
+    achievement_tabs = st.tabs(["🌟 All badges","✅ Unlocked","🔒 To discover","📈 Progress"])
+    with achievement_tabs[0]:
+        category_filter = st.selectbox("Achievement category", ["All"] + [item["category"] for item in ACHIEVEMENT_GROUPS], key="achievement_category")
+        search_badges = st.text_input("Find an achievement", placeholder="Search badge names…", key="achievement_search")
+        visible_badges = [item for item in ACHIEVEMENTS if (category_filter == "All" or item["category"] == category_filter) and (not search_badges.strip() or search_badges.casefold() in (item["name"] + " " + item["description"]).casefold())]
+        for offset in range(0, len(visible_badges), 2):
+            cols = st.columns(2)
+            for col, item in zip(cols, visible_badges[offset:offset+2]):
+                is_unlocked = achievement_counts[item["metric"]] >= item["threshold"]
+                with col:
+                    with st.container(border=True):
+                        st.markdown(("### " if is_unlocked else "#### ") + (item["icon"] if is_unlocked else "🔒") + " " + item["name"])
+                        st.caption(item["category"] + " · " + str(item["points"]) + " points")
+                        st.write(item["description"])
+                        if is_unlocked:
+                            st.success("Unlocked")
+                        else:
+                            current = achievement_counts[item["metric"]]
+                            st.progress(min(current / item["threshold"], 1.0))
+                            st.caption(str(current) + " / " + str(item["threshold"]) + " · " + str(item["threshold"] - current) + " to go")
+    with achievement_tabs[1]:
+        st.write("Your unlocked badges are based on existing workspace records.")
+        if unlocked:
+            st.dataframe([{"badge":item["icon"]+" "+item["name"],"category":item["category"],"points":item["points"],"milestone":item["threshold"]} for item in unlocked],use_container_width=True,hide_index=True)
+        else:
+            st.info("Your first badge is waiting whenever you create your first project, complete a task, save a note or start a Nova conversation.")
+    with achievement_tabs[2]:
+        st.write("Every badge is a personal milestone. There is no deadline to unlock them.")
+        if locked:
+            st.dataframe([{"badge":"🔒 "+item["name"],"category":item["category"],"progress":str(achievement_counts[item["metric"]])+" / "+str(item["threshold"]),"points":item["points"]} for item in locked],use_container_width=True,hide_index=True)
+        else:
+            st.success("You discovered all 100 achievements!")
+    with achievement_tabs[3]:
+        for group in ACHIEVEMENT_GROUPS:
+            current = achievement_counts[group["metric"]]
+            group_badges = [item for item in ACHIEVEMENTS if item["metric"] == group["metric"]]
+            group_unlocked = sum(1 for item in group_badges if current >= item["threshold"])
+            st.markdown("#### " + group["icon"] + " " + group["category"])
+            st.progress(group_unlocked / 25)
+            st.caption(str(group_unlocked) + " / 25 badges · " + str(current) + " " + metric_labels[group["metric"]].lower())
+    st.divider()
+    st.markdown("### Save your achievement snapshot")
+    st.caption("Snapshots are saved privately in your existing ConfigKit Notes table. Badge progress is always recalculated from your workspace records.")
+    achievement_snapshot = {
+        "generated_at": NOW.isoformat(),
+        "total_badges": 100,
+        "unlocked_count": len(unlocked),
+        "points": earned_points,
+        "activity_counts": achievement_counts,
+        "unlocked_badges": [{"id":item["id"],"name":item["name"],"category":item["category"],"points":item["points"]} for item in unlocked],
+    }
+    snapshot_json = json.dumps(achievement_snapshot, ensure_ascii=False, indent=2)
+    if st.button("💾 Save / update my private achievement snapshot", type="primary"):
+        existing_snapshot = next((item for item in notes if item.get("title") == "ConfigKit Achievement Snapshot" and item.get("folder") == "Achievements"), None)
+        try:
+            snapshot_values = {"title":"ConfigKit Achievement Snapshot","content":snapshot_json,"folder":"Achievements","tags":["achievements","progress","private"],"color":"gold","is_pinned":True,"is_favorite":False,"is_archived":False}
+            if existing_snapshot:
+                update(access,"configkit_notes",existing_snapshot["id"],user_id,snapshot_values)
+            else:
+                insert(access,"configkit_notes",user_id,snapshot_values)
+            st.success("Your private achievement snapshot was saved.")
+            st.rerun()
+        except (requests.RequestException,RuntimeError) as exc:
+            st.error("Could not save the achievement snapshot: " + str(exc))
+    st.download_button("⬇️ Download my badge collection (JSON)", snapshot_json, "configkit-achievements.json", "application/json", use_container_width=True)
+    badge_csv = [{"id":item["id"],"badge":item["name"],"category":item["category"],"unlocked":achievement_counts[item["metric"]] >= item["threshold"],"progress":min(achievement_counts[item["metric"]],item["threshold"]),"target":item["threshold"],"points":item["points"]} for item in ACHIEVEMENTS]
+    st.download_button("⬇️ Download all 100 badges (CSV)", csv_bytes(badge_csv,["id","badge","category","unlocked","progress","target","points"]), "configkit-all-achievements.csv", "text/csv")
+    st.caption("Achievements are personal milestones, not a ranking. Counts use your existing user-scoped Projects, Tasks, Notes and Nova Conversations records.")
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 1010-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres, ten 50-feature centres and the 100-feature Community Centre and 100-feature Collaboration Centre.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES), ("🤝 Collaboration Centre", COLLABORATION_FEATURES)]
-    st.metric("Feature catalogue", 1010, "910 existing + 100 Collaboration features")
-    st.caption("Nineteen new centres · seven 30-feature centres, ten 50-feature centres and two 100-feature centres · existing Supabase tables.")
+    st.subheader("🧰 ConfigKit Studio · 1110-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres, ten 50-feature centres and the 100-feature Community Centre, 100-feature Collaboration Centre and 100-achievement Achievements Centre.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES), ("🤝 Collaboration Centre", COLLABORATION_FEATURES), ("🏆 Achievements Centre", ACHIEVEMENT_FEATURES)]
+    st.metric("Feature catalogue", 1110, "1010 existing + 100 Achievements")
+    st.caption("Twenty new centres · seven 30-feature centres, ten 50-feature centres, two 100-feature centres and one 100-achievement centre · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
