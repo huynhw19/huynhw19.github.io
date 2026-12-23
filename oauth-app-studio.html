@@ -15,7 +15,7 @@
 </head>
 <body>
 <header><a class="brand" href="dashboard.html">✦ ConfigKit · OAuth App Studio</a><nav class="toplinks"><a href="dashboard.html">Dashboard</a><a href="supabase-auth.html">Supabase Control</a><a href="connected-apps.html">Connected apps</a></nav></header>
-<main class="wrap">
+<main class="wrap" hidden>
 <section class="hero">
 <span class="eyebrow">SUPABASE OAUTH 2.1 · PUBLIC BETA</span>
 <h1>Build apps. Explain access. Let users choose.</h1>
@@ -294,9 +294,11 @@
  $("toggle-secret").addEventListener("click",()=>{$("created-secret").type=$("created-secret").type==="password"?"text":"password";$("toggle-secret").textContent=$("created-secret").type==="password"?"Show":"Hide";});
  $("copy-secret").addEventListener("click",()=>copy($("created-secret").value).then(()=>setStatus("Confidential client secret copied. Store it securely now.")));
  $("dismiss-secret").addEventListener("click",()=>{$("created-secret").value="";show($("secret-panel"),false);});
+ if(!db){setStatus("ConfigKit authentication is unavailable. Sign in again.","error");return;}
  const userResult=await db.auth.getUser();
  if(userResult.error||!userResult.data?.user){const next="oauth-app-studio.html";window.location.replace("login.html?next="+encodeURIComponent(next));return;}
- if(userResult.data.user.id!==OWNER){setStatus("Access denied. OAuth App Studio is restricted to the verified ConfigKit owner.","error");$("app-editor").hidden=true;return;}
+ if(userResult.data.user.id!==OWNER){setStatus("Access denied. OAuth App Studio is restricted to the verified ConfigKit owner.","error");return;}
+ $("main").hidden=false;
  try{setStatus("Owner verified. Loading OAuth Server status and registered apps…");await Promise.all([loadServer(),loadApps()]);setStatus("Owner verified. OAuth App Studio is ready.");}
  catch(e){setStatus(e.message,"error");}
  updatePreview();
