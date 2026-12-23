@@ -2485,19 +2485,35 @@ elif page == "👥 Community Centre":
         st.download_button("Community JSON",json.dumps({"generated_at":NOW.isoformat(),"discussions":post_export,"comments":comment_export},ensure_ascii=False,indent=2,default=str),"configkit-community.json","application/json")
     with tabs[4]:
         st.markdown("**Community guidelines**\n- Be respectful, welcoming and constructive.\n- Do not harass, threaten, impersonate, or spam.\n- Never post passwords, codes, tokens, addresses, school details, or private records.\n- Share only work you have permission to share.\n- Keep feedback kind and focused on ideas.")
-        st.info("This release uses existing discussion/comment tables. It does not yet include public profiles, likes, DMs, group membership, or a moderator report queue. Existing policies restrict member editing/deleting of published discussions.")
+        st.info("You can submit a private moderation report. Reports are visible only to you through this client; authorized moderators need a separate protected review workflow.")
+        if posts:
+            with st.form("community_moderation_report",clear_on_submit=True):
+                report_post=st.selectbox("Discussion to report",posts,format_func=lambda p:(p.get("title") or "Untitled")[:100])
+                report_reason=st.selectbox("Reason",["spam","harassment","unsafe_content","impersonation","privacy","other"])
+                report_details=st.text_area("Additional context (do not include sensitive personal information)",max_chars=1500)
+                report_submit=st.form_submit_button("Submit private report")
+            if report_submit:
+                try:
+                    db(access,"community_user_reports","POST",data={"reporter_id":user_id,"reported_user_id":report_post.get("user_id"),"discussion_id":report_post.get("id"),"reason":report_reason,"details":report_details.strip(),"status":"submitted"})
+                    st.success("Your report was submitted securely.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError,ValueError) as exc:
+                    st.error("Could not submit report: "+str(exc))
+        else:
+            st.caption("There are no discussions available to report.")
         with st.form("community_private_report",clear_on_submit=True):
-            category=st.selectbox("Concern type",["Harassment or bullying","Spam or impersonation","Privacy concern","Unsafe content","Other"])
-            details=st.text_area("Private concern note (avoid sensitive personal details)",max_chars=2500)
+            category=st.selectbox("Private concern type",["Harassment or bullying","Spam or impersonation","Privacy concern","Unsafe content","Other"])
+            details=st.text_area("Private note for your own Notes",max_chars=2500)
             save=st.form_submit_button("Save private concern to Notes")
         if save:
             if not details.strip(): st.warning("Add a short description.")
             else:
                 try:
-                    insert(access,"configkit_notes",user_id,{"title":"Community concern · "+category,"content":details.strip()+"\n\nSaved: "+NOW.isoformat(),"folder":"Community Reports","tags":["community","private-report"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
-                    st.success("Saved in your private Notes. This does not automatically notify a moderator.")
+                    insert(access,"configkit_notes",user_id,{"title":"Community concern · "+category,"content":details.strip()+"\\n\\nSaved: "+NOW.isoformat(),"folder":"Community Reports","tags":["community","private-report"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Saved in your private Notes.")
                     st.rerun()
                 except (requests.RequestException,RuntimeError) as exc: st.error("Could not save the note: "+str(exc))
+
     with tabs[5]:
         st.markdown("### 👤 Public profile directory")
         st.caption("Only owner-approved discoverable profiles are shown. Private account fields and email addresses are never requested.")
