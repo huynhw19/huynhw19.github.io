@@ -967,10 +967,11 @@ elif page == "🔐 Account & Session Centre":
             for col,item in zip(cols,ACCOUNT_FEATURES[i:i+5]): col.markdown("✓ "+item)
 
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 100-feature guide")
-    st.write("A quick index of the capabilities included across Nova AI, your dashboard and your workspace.")
+    st.subheader("🧰 ConfigKit Studio · 250-feature guide")
+    st.write("A quick index of the original Studio capabilities plus five new centres, each with a 30-feature inventory.")
     sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES)]
-    st.metric("Total features", sum(len(items) for _, items in sections), "35 AI · 30 dashboard · 35 workspace")
+    st.metric("Feature catalogue", 250, "100 original + 150 new across five centres")
+    st.info("The 150 new capabilities are grouped into Daily Command Centre, Project Mission Control, Nova AI Power Tools, Knowledge Centre and Account & Session Centre. Open each centre to see its complete 30-feature inventory.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
