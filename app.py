@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-410-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-460-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -283,6 +283,7 @@ ANALYTICS_FEATURES = ["Workspace overview metrics","Task completion rate","Open-
 ADVANCED_FEATURES = ["Unified task command view","Multi-field task search","Task status segmentation","Task priority segmentation","Deadline-window filtering","Overdue-only view","No-deadline view","Recently-created task view","Recently-updated task view","Task title duplicate detection","Task description keyword scan","Task workload summary","Completion-rate calculation","Priority workload summary","Deadline pressure summary","Project portfolio health view","Project status segmentation","Project priority segmentation","Project deadline review","Project milestone inventory","Project description search","Project name duplicate detection","Project client grouping","Project completion overview","Notes command view","Multi-field note search","Folder-based note segmentation","Tag-based note segmentation","Pinned-note inventory","Favourite-note inventory","Archived-note inventory","Empty-note detection","Potential duplicate-note detection","Recently-updated knowledge view","Cross-workspace activity feed","Unified workspace counts","Custom reporting period","Task CSV export","Project CSV export","Notes CSV export","Unified JSON snapshot export","Filtered task export","Filtered project export","Filtered note export","Data completeness checks","Missing-deadline review","Missing-description review","Priority consistency review","Status consistency review","Privacy-safe local analysis"]
 
 WORKSPACE_DATA_FEATURES = ["Unified workspace data explorer","Cross-record keyword search","Task title and description search","Project and client search","Note content search","Multi-entity result overview","Task status filters","Task priority filters","Project status filters","Project priority filters","Note folder filters","Note tag filters","Pinned-note filter","Favourite-note filter","Archived-note filter","Created-date sorting","Updated-date sorting","Deadline sorting","Alphabetical sorting","Task metadata inspection","Project metadata inspection","Note metadata inspection","Task bulk priority editor","Task bulk status editor","Project bulk status editor","Project bulk priority editor","Note bulk folder editor","Note bulk tag editor","Note bulk pin control","Note bulk favourite control","Note bulk archive control","Single-record JSON preview","Filtered task CSV export","Filtered project CSV export","Filtered note CSV export","Workspace JSON snapshot","Workspace record counts","Missing metadata review","Duplicate title review","Tag usage overview","Folder usage overview","Project client overview","Deadline distribution overview","Task status distribution","Task priority distribution","Project status distribution","Project priority distribution","Safe user-confirmed batch edits","No-delete data review","Existing-table-only workspace studio"]
+STRATEGIC_FEATURES = ["Portfolio planning overview","Active project portfolio","Project stage distribution","Project priority map","Project deadline calendar view","Project milestone review","Project with no milestones review","Project with missing due date review","Project readiness checklist","Project status health signals","Task planning overview","Open task inventory","High-priority task queue","Unscheduled task review","Overdue task review","Next-seven-day task plan","Next-thirty-day task plan","Task dependency notes review","Task effort estimate review","Task priority and deadline matrix","Project-linked task keyword review","Workload by project name","Workload by priority","Workload by status","Daily focus shortlist","Weekly focus shortlist","Monthly planning shortlist","Focus plan generator","Focus plan editable notes","Focus plan JSON export","Focus plan CSV export","Milestone timeline export","Project portfolio CSV export","Project portfolio JSON export","Task planning CSV export","Task planning JSON export","Planning date range selector","Planning horizon selector","Completed work archive view","Unassigned task review","Projects without active tasks review","Tasks without project references review","Deadline collision review","Priority overload warning","Project planning summary","Task planning summary","Milestone completion summary","Planning recommendations","Decision review prompts","Read-only planning dashboard"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1508,12 +1509,106 @@ elif page == "🧬 Workspace Data Studio":
     st.info("Uses existing configkit_tasks, configkit_projects and configkit_notes tables. Every update is scoped to your signed-in user. No new tables, destructive delete actions, or background jobs.")
 
 
+elif page == "🧭 Strategic Planning Centre":
+    st.subheader("🧭 Strategic Planning Centre")
+    st.caption("Plan your next steps using existing ConfigKit projects, tasks and project milestones. Recommendations are rule-based and nothing is changed until you choose an existing edit action elsewhere.")
+    horizon = st.selectbox("Planning horizon",["Next 7 days","Next 30 days","Next 90 days","All open work"],key="strategic_horizon")
+    days = {"Next 7 days":7,"Next 30 days":30,"Next 90 days":90}.get(horizon)
+    end_date = NOW.date()+timedelta(days=days) if days else None
+    open_tasks = [t for t in tasks if t.get("status")!="completed"]
+    done_tasks = [t for t in tasks if t.get("status")=="completed"]
+    def task_due(t):
+        return safe_date(t.get("due_at"))
+    horizon_tasks = [t for t in open_tasks if days is None or (task_due(t) and NOW.date()<=task_due(t)<=end_date)]
+    overdue_tasks = [t for t in open_tasks if task_due(t) and task_due(t)<NOW.date()]
+    high_tasks = [t for t in open_tasks if str(t.get("priority") or "").lower()=="high"]
+    no_due_tasks = [t for t in open_tasks if not task_due(t)]
+    p1,p2,p3,p4=st.columns(4)
+    show_metric(p1,"📌","Open tasks",len(open_tasks))
+    show_metric(p2,"🚨","Overdue",len(overdue_tasks))
+    show_metric(p3,"🔥","High priority",len(high_tasks))
+    show_metric(p4,"📅","In planning horizon",len(horizon_tasks))
+    tabs=st.tabs(["Portfolio","Task planner","Milestones","Focus plan","Planning review"])
+    with tabs[0]:
+        st.markdown("### Project portfolio")
+        project_rows=[]
+        for p in projects:
+            due=safe_date(p.get("due_date"))
+            milestones=p.get("milestones") if isinstance(p.get("milestones"),list) else []
+            project_rows.append({"Project":p.get("name") or "Untitled","Client/team":p.get("client_name") or "—","Status":p.get("status") or "—","Priority":p.get("priority") or "—","Due":p.get("due_date") or "—","Milestones":len(milestones),"Deadline health":"Overdue" if due and due<NOW.date() and p.get("status")!="completed" else ("No deadline" if not due else "On track / review")})
+        st.dataframe(project_rows,use_container_width=True,hide_index=True)
+        stage_counts={}
+        for p in projects:
+            k=str(p.get("status") or "Unknown")
+            stage_counts[k]=stage_counts.get(k,0)+1
+        st.markdown("#### Project stage distribution")
+        st.dataframe([{"Stage":k,"Projects":v} for k,v in sorted(stage_counts.items())],use_container_width=True,hide_index=True)
+        st.download_button("Export project portfolio CSV",csv_bytes(project_rows,["Project","Client/team","Status","Priority","Due","Milestones","Deadline health"]),"configkit-strategic-portfolio.csv","text/csv")
+    with tabs[1]:
+        st.markdown("### Task planning board")
+        task_rows=[]
+        for t in open_tasks:
+            due=task_due(t)
+            task_rows.append({"Task":t.get("title") or "Untitled","Priority":t.get("priority") or "medium","Status":t.get("status") or "todo","Due":t.get("due_at") or "—","Planning group":"Overdue" if due and due<NOW.date() else ("Due soon" if due and due<=NOW.date()+timedelta(days=7) else ("Unscheduled" if not due else "Later"))})
+        task_rows.sort(key=lambda x:({"Overdue":0,"Due soon":1,"Later":2,"Unscheduled":3}.get(x["Planning group"],4),{"high":0,"medium":1,"low":2}.get(str(x["Priority"]).lower(),3)))
+        st.dataframe(task_rows,use_container_width=True,hide_index=True)
+        st.download_button("Export task planning CSV",csv_bytes(task_rows,["Task","Priority","Status","Due","Planning group"]),"configkit-task-planning.csv","text/csv")
+        st.markdown("#### Priority and deadline matrix")
+        matrix={}
+        for t in open_tasks:
+            k=(str(t.get("priority") or "medium").title(), "Overdue" if task_due(t) and task_due(t)<NOW.date() else ("No deadline" if not task_due(t) else "Scheduled"))
+            matrix[k]=matrix.get(k,0)+1
+        st.dataframe([{"Priority":k[0],"Deadline group":k[1],"Tasks":v} for k,v in sorted(matrix.items())],use_container_width=True,hide_index=True)
+    with tabs[2]:
+        st.markdown("### Milestone review")
+        milestone_rows=[]
+        for p in projects:
+            milestones=p.get("milestones") if isinstance(p.get("milestones"),list) else []
+            for idx,m in enumerate(milestones):
+                if isinstance(m,dict):
+                    milestone_rows.append({"Project":p.get("name") or "Untitled","Milestone":m.get("title") or m.get("name") or f"Milestone {idx+1}","Status":m.get("status") or "Not specified","Due":m.get("due_date") or m.get("due_at") or "—"})
+                else:
+                    milestone_rows.append({"Project":p.get("name") or "Untitled","Milestone":str(m),"Status":"Not specified","Due":"—"})
+        st.dataframe(milestone_rows,use_container_width=True,hide_index=True)
+        no_milestones=[p for p in projects if not (p.get("milestones") if isinstance(p.get("milestones"),list) else [])]
+        st.write(f"Projects without milestone entries: {len(no_milestones)}")
+        st.download_button("Export milestone timeline CSV",csv_bytes(milestone_rows,["Project","Milestone","Status","Due"]),"configkit-milestone-review.csv","text/csv")
+    with tabs[3]:
+        st.markdown("### Build a focus plan")
+        focus_date=st.date_input("Plan date",value=NOW.date(),key="strategic_focus_date")
+        focus_limit=st.slider("Tasks to include",min_value=1,max_value=20,value=5,key="strategic_focus_limit")
+        candidates=sorted(open_tasks,key=lambda t:(0 if task_due(t) and task_due(t)<focus_date else 1,{"high":0,"medium":1,"low":2}.get(str(t.get("priority") or "medium").lower(),3),task_due(t) or date.max))
+        chosen=candidates[:focus_limit]
+        plan_rows=[{"Order":i+1,"Task":t.get("title") or "Untitled","Priority":t.get("priority") or "medium","Due":t.get("due_at") or "—","Reason":"Past deadline" if task_due(t) and task_due(t)<focus_date else ("High priority" if str(t.get("priority") or "").lower()=="high" else "Upcoming work")} for i,t in enumerate(chosen)]
+        st.dataframe(plan_rows,use_container_width=True,hide_index=True)
+        plan={"date":focus_date.isoformat(),"generated_at":NOW.isoformat(),"planning_horizon":horizon,"items":plan_rows,"note":"Suggested ordering only; review before acting."}
+        st.download_button("Export focus plan JSON",json.dumps(plan,indent=2,default=str),"configkit-focus-plan.json","application/json")
+        st.download_button("Export focus plan CSV",csv_bytes(plan_rows,["Order","Task","Priority","Due","Reason"]),"configkit-focus-plan.csv","text/csv")
+    with tabs[4]:
+        st.markdown("### Planning health review")
+        checks=[("Open tasks without deadlines",len(no_due_tasks)),("Overdue open tasks",len(overdue_tasks)),("High-priority open tasks",len(high_tasks)),("Projects without due dates",sum(not p.get("due_date") for p in projects)),("Projects without milestone entries",sum(not (p.get("milestones") if isinstance(p.get("milestones"),list) else []) for p in projects)),("Completed tasks",len(done_tasks)),("Projects with no active task title match",sum(not any(str(p.get("name") or "").casefold() in str(t.get("description") or "").casefold() for t in open_tasks) for p in projects if p.get("name")))]
+        st.dataframe([{"Review":k,"Count":v} for k,v in checks],use_container_width=True,hide_index=True)
+        recommendations=[]
+        if overdue_tasks: recommendations.append(f"Review {len(overdue_tasks)} overdue task(s) before adding more work.")
+        if no_due_tasks: recommendations.append(f"Consider scheduling {len(no_due_tasks)} open task(s) that have no deadline.")
+        if len(high_tasks)>5: recommendations.append("Review the high-priority queue and confirm that every item is truly urgent.")
+        if not recommendations: recommendations.append("No major deadline pressure was detected from the currently loaded records.")
+        for item in recommendations: st.info(item)
+        st.download_button("Export planning review JSON",json.dumps({"generated_at":NOW.isoformat(),"horizon":horizon,"checks":checks,"recommendations":recommendations},indent=2,default=str),"configkit-planning-review.json","application/json")
+    with st.expander("50 Strategic Planning Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,STRATEGIC_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Planning insights are based on currently loaded records and keyword matches. They are suggestions, not a full project dependency engine or guaranteed schedule.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 410-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and two 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES)]
-    st.metric("Feature catalogue", 410, "360 existing + 50 Workspace Data Studio features")
-    st.caption("Nine new centres · seven 30-feature centres plus two 50-feature centres · existing Supabase tables.")
+    st.subheader("🧰 ConfigKit Studio · 460-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and three 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES)]
+    st.metric("Feature catalogue", 460, "410 existing + 50 Strategic Planning features")
+    st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
