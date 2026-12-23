@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
   <div class="intel-card">
     <h3>🗺️ Interactive road map</h3>
     <div id="road-map" role="region" aria-label="Map of road disruption records"></div>
-    <p class="map-note">Map markers and lines appear when the official record includes geographic coordinates. Map tiles are provided by OpenStreetMap. Always confirm current conditions with VicTraffic.</p>
+    <p class="map-note" id="road-map-status">Map markers and lines appear when the official record includes geographic coordinates. Map tiles are provided by OpenStreetMap. Always confirm current conditions with VicTraffic.</p>
   </div>
   <div class="intel-card" style="margin-top:1rem">
     <h3>📊 Road statistics</h3>
@@ -290,7 +290,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
    if(!mapInstance){mapInstance=L.map(el).setView([-37.8136,144.9631],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(mapInstance);mapLayer=L.featureGroup().addTo(mapInstance);}
    mapLayer.clearLayers();let bounds=[];
    rows.slice(0,350).forEach(r=>{const pts=coordsFor(r);if(!pts.length)return;const title=esc([r.road,r.suburb].filter(Boolean).join(' · ')||r.type);const popup='<strong>'+title+'</strong><br>'+esc(r.type)+' · '+esc(r.status)+'<br>'+esc(r.description||'No public description supplied');if(r.geometry?.type==='Point'||pts.length===1)L.marker(pts[0]).bindPopup(popup).addTo(mapLayer);else L.polyline(pts,{weight:5,opacity:.75}).bindPopup(popup).addTo(mapLayer);bounds.push(...pts);});
-   if(bounds.length)mapInstance.fitBounds(bounds,{padding:[24,24],maxZoom:13});else el.innerHTML='<div class="live-empty">The currently loaded feed has no usable coordinates. Search and filters still work; check official VicTraffic for a geographic view.</div>';
+   if(bounds.length){mapInstance.fitBounds(bounds,{padding:[24,24],maxZoom:13});$('road-map-status').textContent=bounds.length+' mapped coordinate points from the currently filtered records.';}else $('road-map-status').textContent='No usable coordinates were supplied in the currently filtered records. Search and filters still work; check official VicTraffic for a geographic view.';
    setTimeout(()=>mapInstance?.invalidateSize(),120);
  }
  function renderIntelligence(rows){
