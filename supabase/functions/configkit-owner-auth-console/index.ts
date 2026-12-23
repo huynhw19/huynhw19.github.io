@@ -129,6 +129,232 @@ Deno.serve(async (req: Request) => {
     let input: any;
     try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
     const action = String(input?.action || "");
+    const oauthAdminRequest = async (path = "", init: RequestInit = {}) => {
+      const headers = new Headers(init.headers || {});
+      headers.set("Authorization", "Bearer " + service);
+      headers.set("apikey", service);
+      if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+      const response = await fetch(url + "/auth/v1/admin/oauth/clients" + path, { ...init, headers });
+      const raw = await response.text();
+      let data: any = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
+      if (!response.ok) {
+        const detail = data?.message || data?.error_description || data?.error || ("HTTP " + response.status);
+        const error = new Error("Supabase OAuth Admin API failed (HTTP " + response.status + "): " + String(detail).slice(0, 500));
+        Object.assign(error, { status: response.status, code: "OAUTH_ADMIN_HTTP_" + response.status });
+        throw error;
+      }
+      return data;
+    };
+    const oauthDiscovery = async () => {
+      const response = await fetch(url + "/.well-known/oauth-authorization-server/auth/v1", { headers: { "Cache-Control": "no-cache" } });
+      const raw = await response.text();
+      let data: any = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
+      return { ok: response.ok, status: response.status, discovery: response.ok ? data : null, message: response.ok ? null : String(data?.message || data?.error_description || "OAuth server discovery is not available.") };
+    };
+    const allowedOidcScopes = new Set(["openid", "email", "profile", "phone"]);
+    const allowedConfigKitPermissions = new Set([
+      "account:email:read","profile:read","mail:read","mail:send","drive:metadata:read",
+      "xml:read","xml:write","apps:read","apps:manage","tools:read","tools:manage",
+      "forms:read","achievements:read","community:likes:write","community:messages:request"
+    ]);
+    const httpsUrlOrNull = (value: unknown, label: string) => {
+      const textValue = String(value || "").trim();
+      if (!textValue) return null;
+      let parsed: URL;
+      try { parsed = new URL(textValue); } catch { throw new Error(label + " must be a valid HTTPS URL."); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || textValue.length > 2048) {
+        throw new Error(label + " must be HTTPS and cannot contain credentials or a fragment.");
+      }
+      return textValue;
+    };
+    const validateOAuthAppMetadata = (source: any) => {
+      const name = String(source?.name || "").trim();
+      const description = String(source?.description || "").trim();
+      const consentMessage = String(source?.consent_message || "").trim();
+      const redirectUris = Array.isArray(source?.redirect_uris) ? [...new Set(source.redirect_uris.map((v: unknown) => String(v || "").trim()).filter(Boolean))] : [];
+      const scopes = Array.isArray(source?.scopes) ? [...new Set(source.scopes.map((v: unknown) => String(v || "").trim()))] : [];
+      const permissions = Array.isArray(source?.requested_permissions) ? [...new Set(source.requested_permissions.map((v: unknown) => String(v || "").trim()))] : [];
+      const environment = String(source?.environment || "production");
+      const clientType = String(source?.client_type || "public");
+      if (name.length < 2 || name.length > 80) throw new Error("App name must be between 2 and 80 characters.");
+      if (description.length > 2000) throw new Error("Description must be 2,000 characters or fewer.");
+      if (consentMessage.length < 20 || consentMessage.length > 1200) throw new Error("Consent message must be between 20 and 1,200 characters.");
+      if (!redirectUris.length || redirectUris.length > 10) throw new Error("Add between 1 and 10 exact redirect URIs.");
+      for (const uri of redirectUris) {
+        let parsed: URL;
+        try { parsed = new URL(uri); } catch { throw new Error("Every redirect URI must be a complete HTTPS URL."); }
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || uri.includes("*") || uri.length > 2048) {
+          throw new Error("Redirect URIs must be exact HTTPS URLs without wildcards, credentials or fragments.");
+        }
+      }
+      if (!scopes.length || scopes.length > 4 || scopes.some((v: string) => !allowedOidcScopes.has(v))) throw new Error("Choose one to four supported OIDC scopes: openid, email, profile and phone.");
+      if (permissions.length > 15 || permissions.some((v: string) => !allowedConfigKitPermissions.has(v))) throw new Error("One or more ConfigKit permissions are unsupported.");
+      if (!["public","confidential"].includes(clientType)) throw new Error("Choose a public or confidential client.");
+      if (!["development","staging","production"].includes(environment)) throw new Error("Choose a valid environment.");
+      return {
+        name, description, consent_message: consentMessage, redirect_uris: redirectUris, scopes,
+        requested_permissions: permissions, environment, client_type: clientType,
+        homepage_url: httpsUrlOrNull(source?.homepage_url, "Homepage"),
+        logo_url: httpsUrlOrNull(source?.logo_url, "Logo URL"),
+        privacy_url: httpsUrlOrNull(source?.privacy_url, "Privacy URL"),
+        terms_url: httpsUrlOrNull(source?.terms_url, "Terms URL")
+      };
+    };
+
+    if (action === "oauth_server_status") {
+      const state = await oauthDiscovery();
+      return reply(200, {
+        success: true, enabled: state.ok, http_status: state.status,
+        authorization_url: state.discovery?.authorization_endpoint || null,
+        token_url: state.discovery?.token_endpoint || null,
+        userinfo_url: state.discovery?.userinfo_endpoint || null,
+        jwks_uri: state.discovery?.jwks_uri || null,
+        issuer: state.discovery?.issuer || null,
+        expected_consent_path: "/oauth-consent.html",
+        dynamic_registration: false,
+        detail: state.ok ? "Supabase OAuth discovery is responding." : state.message
+      });
+    }
+
+    if (action === "oauth_studio_list") {
+      const state = await oauthDiscovery();
+      const { data: apps, error: appError } = await admin.from("configkit_oauth_apps")
+        .select("id,name,description,homepage_url,client_id,provider_client_id,client_type,status,redirect_uris,scopes,requested_permissions,consent_message,logo_url,privacy_url,terms_url,environment,studio_managed,provider_secret_vault_id,created_at,updated_at")
+        .eq("owner_id", OWNER_ID).order("created_at", { ascending: false }).limit(200);
+      if (appError) throw appError;
+      let clients: any[] = [];
+      let clientError: string | null = null;
+      if (state.ok) {
+        try {
+          const listed = await oauthAdminRequest("", { method: "GET" });
+          clients = Array.isArray(listed) ? listed : (Array.isArray(listed?.clients) ? listed.clients : Array.isArray(listed?.data) ? listed.data : []);
+        } catch (error) { clientError = safeMessage(error); }
+      }
+      const safeApps = (apps || []).map((app: any) => ({
+        ...app, secret_available: !!app.provider_secret_vault_id, provider_secret_vault_id: undefined
+      }));
+      return reply(200, { success: true, server_enabled: state.ok, server_status: state.status, apps: safeApps, clients, client_error: clientError });
+    }
+
+    if (action === "oauth_app_create") {
+      const state = await oauthDiscovery();
+      if (!state.ok) return reply(409, { success: false, error: "Supabase OAuth Server beta is not enabled yet. Enable it from OAuth App Studio before registering clients." });
+      const app = validateOAuthAppMetadata(input);
+      const created = await oauthAdminRequest("", {
+        method: "POST",
+        body: JSON.stringify({
+          name: app.name,
+          redirect_uris: app.redirect_uris,
+          client_type: app.client_type,
+          token_endpoint_auth_method: app.client_type === "public" ? "none" : "client_secret_basic"
+        })
+      });
+      const providerClientId = String(created?.client_id || created?.id || "");
+      const clientSecret = String(created?.client_secret || "");
+      if (!providerClientId) throw new Error("Supabase created no client ID. Refresh the app list before retrying.");
+      let appRow: any = null;
+      let secretId: string | null = null;
+      try {
+        const { data: inserted, error: insertError } = await admin.from("configkit_oauth_apps").insert({
+          owner_id: OWNER_ID, name: app.name, description: app.description,
+          homepage_url: app.homepage_url, redirect_uris: app.redirect_uris,
+          scopes: app.scopes, requested_permissions: app.requested_permissions,
+          status: "approved", provider_client_id: providerClientId, client_type: app.client_type,
+          provider_secret_vault_id: null, consent_message: app.consent_message,
+          logo_url: app.logo_url, privacy_url: app.privacy_url, terms_url: app.terms_url,
+          environment: app.environment, studio_managed: true
+        }).select("id,name,provider_client_id,client_type").single();
+        if (insertError) throw insertError;
+        appRow = inserted;
+        if (app.client_type === "confidential") {
+          if (clientSecret.length < 16) throw new Error("Supabase did not return a confidential client secret. Delete this client and create it again as a public client if appropriate.");
+          const stored = await admin.rpc("store_oauth_client_secret", { p_secret: clientSecret, p_name: "ConfigKit OAuth client " + app.name });
+          if (stored.error || !stored.data) throw stored.error || new Error("The client secret could not be stored in Supabase Vault.");
+          secretId = String(stored.data);
+          const { error: linkError } = await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId, updated_at: new Date().toISOString() }).eq("id", appRow.id).eq("owner_id", OWNER_ID);
+          if (linkError) throw linkError;
+        }
+      } catch (error) {
+        if (appRow?.id && secretId) {
+          await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId }).eq("id", appRow.id).eq("owner_id", OWNER_ID);
+          await admin.rpc("delete_oauth_client_secret", { p_app_id: appRow.id, p_secret_id: secretId });
+        }
+        if (appRow?.id) await admin.from("configkit_oauth_apps").delete().eq("id", appRow.id).eq("owner_id", OWNER_ID);
+        try { await oauthAdminRequest("/" + encodeURIComponent(providerClientId), { method: "DELETE" }); } catch { /* Preserve the original error; report the orphaned client to the owner. */ }
+        throw new Error("OAuth app setup did not finish cleanly. " + safeMessage(error) + " The new provider client was rolled back where possible; refresh the list to verify.");
+      }
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID, action: "owner_create_oauth_app", entity_type: "oauth_app",
+        entity_id: appRow.id, note: "Owner created an OAuth Server beta client through ConfigKit OAuth App Studio",
+        after_data: { provider_client_id: providerClientId, client_type: app.client_type, environment: app.environment }
+      });
+      return reply(200, {
+        success: true, app: { id: appRow.id, name: app.name, provider_client_id: providerClientId, client_type: app.client_type },
+        client_secret: app.client_type === "confidential" ? clientSecret : null,
+        secret_shown_once: app.client_type === "confidential",
+        audit_logged: !auditError
+      });
+    }
+
+    if (action === "oauth_app_update") {
+      const id = String(input?.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid app record ID." });
+      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,studio_managed").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+      if (findError || !existing) return reply(404, { error: "OAuth app record not found." });
+      if (existing.studio_managed !== true) return reply(403, { error: "This app was registered outside OAuth App Studio. Its metadata is read-only here." });
+      const description = String(input?.description || "").trim();
+      const consentMessage = String(input?.consent_message || "").trim();
+      const scopes = Array.isArray(input?.scopes) ? [...new Set(input.scopes.map((v: unknown) => String(v || "").trim()))] : [];
+      const permissions = Array.isArray(input?.requested_permissions) ? [...new Set(input.requested_permissions.map((v: unknown) => String(v || "").trim()))] : [];
+      const environment = String(input?.environment || "production");
+      if (description.length > 2000 || consentMessage.length < 20 || consentMessage.length > 1200) return reply(400, { error: "Description or consent message is outside the permitted length." });
+      if (!scopes.length || scopes.length > 4 || scopes.some((v: string) => !allowedOidcScopes.has(v))) return reply(400, { error: "Choose supported OIDC scopes." });
+      if (permissions.length > 15 || permissions.some((v: string) => !allowedConfigKitPermissions.has(v))) return reply(400, { error: "One or more ConfigKit permissions are unsupported." });
+      if (!["development","staging","production"].includes(environment)) return reply(400, { error: "Choose a valid environment." });
+      const patch = {
+        description, consent_message: consentMessage,
+        homepage_url: httpsUrlOrNull(input?.homepage_url, "Homepage"),
+        logo_url: httpsUrlOrNull(input?.logo_url, "Logo URL"),
+        privacy_url: httpsUrlOrNull(input?.privacy_url, "Privacy URL"),
+        terms_url: httpsUrlOrNull(input?.terms_url, "Terms URL"),
+        scopes, requested_permissions: permissions, environment, updated_at: new Date().toISOString()
+      };
+      const { data: updated, error: updateError } = await admin.from("configkit_oauth_apps").update(patch).eq("id", id).eq("owner_id", OWNER_ID).eq("studio_managed", true).select("id,name,provider_client_id,updated_at").single();
+      if (updateError) throw updateError;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID, action: "owner_update_oauth_app", entity_type: "oauth_app",
+        entity_id: id, note: "Owner updated OAuth consent metadata in ConfigKit OAuth App Studio",
+        after_data: { fields: Object.keys(patch) }
+      });
+      return reply(200, { success: true, app: updated, audit_logged: !auditError });
+    }
+
+    if (action === "oauth_app_delete") {
+      const id = String(input?.id || "");
+      const confirmation = String(input?.confirm_client_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid app record ID." });
+      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,provider_secret_vault_id,studio_managed").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+      if (findError || !existing) return reply(404, { error: "OAuth app record not found." });
+      if (existing.studio_managed !== true) return reply(403, { error: "Apps registered outside OAuth App Studio are protected from deletion here." });
+      const providerClientId = String(existing.provider_client_id || "");
+      if (!providerClientId || confirmation !== providerClientId) return reply(400, { error: "Type the exact OAuth client ID to confirm deletion." });
+      await oauthAdminRequest("/" + encodeURIComponent(providerClientId), { method: "DELETE" });
+      if (existing.provider_secret_vault_id) {
+        const { error: secretDeleteError } = await admin.rpc("delete_oauth_client_secret", { p_app_id: id, p_secret_id: existing.provider_secret_vault_id });
+        if (secretDeleteError) throw secretDeleteError;
+      }
+      const { error: deleteError } = await admin.from("configkit_oauth_apps").delete().eq("id", id).eq("owner_id", OWNER_ID).eq("studio_managed", true);
+      if (deleteError) throw deleteError;
+      const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
+        actor_id: OWNER_ID, action: "owner_delete_oauth_app", entity_type: "oauth_app",
+        entity_id: id, note: "Owner deleted an OAuth Server beta client from ConfigKit OAuth App Studio",
+        before_data: { provider_client_id: providerClientId, client_type: existing.client_type || null }
+      });
+      return reply(200, { success: true, deleted: true, name: existing.name, provider_client_id: providerClientId, audit_logged: !auditError });
+    }
+
 
     // Read-only safety posture check: verifies the current owner session and whether a
     // Management API token is stored, without returning the token or calling the Management API.
@@ -515,6 +741,37 @@ Deno.serve(async (req: Request) => {
     const { data: pat, error: patError } = await admin.rpc("configkit_owner_console_get_management_token");
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
+
+    if (action === "oauth_server_enable") {
+      if (String(input?.confirm_phrase || "") !== "ENABLE OAUTH SERVER") return reply(400, { error: "Type ENABLE OAUTH SERVER to confirm. No Auth setting was changed." });
+      const path = "/oauth-consent.html";
+      await managementRequest(pat, "config/auth", {
+        method: "PATCH",
+        body: JSON.stringify({
+          oauth_server_enabled: true,
+          oauth_server_authorization_path: path,
+          oauth_server_allow_dynamic_registration: false
+        })
+      });
+      const config = await managementRequest(pat, "config/auth");
+      const enabled = config.oauth_server_enabled === true;
+      const savedPath = String(config.oauth_server_authorization_path || "");
+      const state = await oauthDiscovery();
+      if (!enabled || savedPath !== path || !state.ok) {
+        return reply(502, {
+          success: false,
+          error: "Supabase accepted the configuration request, but the OAuth Server beta could not be fully verified. Check Authentication > OAuth Server before registering clients.",
+          enabled, authorization_path: savedPath || null, discovery_status: state.status
+        });
+      }
+      return reply(200, {
+        success: true, enabled: true, authorization_path: savedPath,
+        dynamic_registration: config.oauth_server_allow_dynamic_registration === true,
+        authorization_url: state.discovery?.authorization_endpoint || null,
+        token_url: state.discovery?.token_endpoint || null,
+        issuer: state.discovery?.issuer || null
+      });
+    }
 
     if (action === "management_diagnostics") {
       const checks = await Promise.all([
