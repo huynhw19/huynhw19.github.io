@@ -158,3 +158,22 @@ A commit records source changes; it does not prove that GitHub Pages, Supabase f
 ## 11. Streamlit repository boundary
 
 The standalone Streamlit setup guide and Codespaces auto-launch devcontainer have been removed. The separately hosted Streamlit workspace still relies on its application source and dependency manifest in the repository. Keep those deployment inputs unless the hosted deployment is intentionally retired. Store credentials only in the hosting provider's secret manager.
+
+## 9. Nova, discovery and OAuth administration
+
+### Nova
+Nova brings Chat, Work and Ideas into one workspace. Guest drafts are held locally in the browser. Signed-in workspace records are associated with the current account through the configured Supabase project. AI replies rely on the existing Supabase AI function and its configured provider; availability and usage limits may apply. Review outputs before using them.
+
+### Universal Search and ConfigKit Search
+Universal Search indexes ConfigKit destinations and requests only supported account-backed results allowed by the signed-in user's permissions. It is not a universal file crawler. ConfigKit Search is a separate external web, image and news search service and may be subject to provider quotas.
+
+### OAuth App Studio
+The OAuth App Studio is an owner-only administration page. Its client-side visibility gate is a convenience; every privileged backend action must still enforce authenticated owner authorization. Never publish client secrets or signing keys. OAuth server enablement and discovery must be verified in the live Supabase project before announcing the provider as operational.
+
+## 10. Release and deployment accuracy
+
+A commit records source changes; it does not prove that GitHub Pages, Supabase functions, Streamlit Cloud or a desktop installer has deployed successfully. Verify the target service and its main user workflow before describing a change as live. The Downloads page is authoritative for published installer links; a project version label is not itself an installer.
+
+## 11. Streamlit repository boundary
+
+The standalone Streamlit setup guide and Codespaces auto-launch devcontainer are being removed. The separately hosted Streamlit workspace still relies on its application source and dependency manifest in the repository. Keep those deployment inputs unless the hosted deployment is intentionally retired. Store credentials only in the hosting provider's secret manager.
