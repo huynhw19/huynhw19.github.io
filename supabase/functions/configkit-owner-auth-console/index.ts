@@ -4,19 +4,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
 const PROJECT_REF = "gwhqnqzzlgslwgijkkpt";
 
-// Serialize analytics requests to avoid bursts during dashboard startup and refresh.
-let analyticsQueue: Promise<void> = Promise.resolve();
-let analyticsLastRequestAt = 0;
-async function waitForAnalyticsSlot() {
-  let release!: () => void;
-  const previous = analyticsQueue;
-  analyticsQueue = new Promise<void>((resolve) => { release = resolve; });
-  await previous;
-  const waitMs = Math.max(0, 1500 - (Date.now() - analyticsLastRequestAt));
-  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
-  analyticsLastRequestAt = Date.now();
-  release();
-}
+// Short-lived in-memory cache for read-only Analytics Logs requests.
+const analyticsCache = new Map<string, { expiresAt: number; data: any }>();
+const analyticsInflight = new Map<string, Promise<any>>();
+const ANALYTICS_CACHE_TTL_MS = 5 * 60 * 1000;
 const SITE_ORIGIN = "https://huynhw19.github.io";
 const cors = {
   "Access-Control-Allow-Origin": SITE_ORIGIN,
@@ -37,8 +28,7 @@ function safeMessage(value: unknown) {
   return message.replace(/sbp_[A-Za-z0-9_-]+/g, "[redacted token]").slice(0, 800);
 }
 
-async function managementRequest(token: string, path: string, init: RequestInit = {}) {
-  if (/^analytics\/endpoints\/logs(?:\?|$)/i.test(path)) await waitForAnalyticsSlot();
+async function managementRequestUncached(token: string, path: string, init: RequestInit = {}) {
   const response = await fetch("https://api.supabase.com/v1/projects/" + PROJECT_REF + "/" + path, {
     ...init,
     headers: {
@@ -73,6 +63,24 @@ async function managementRequest(token: string, path: string, init: RequestInit 
     throw error;
   }
   return data;
+}
+
+async function managementRequest(token: string, path: string, init: RequestInit = {}) {
+  const isAnalyticsRead = /^analytics\/endpoints\/logs(?:\\?|$)/i.test(path) && (!init.method || init.method === "GET");
+  if (!isAnalyticsRead) return managementRequestUncached(token, path, init);
+  const cached = analyticsCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  const existing = analyticsInflight.get(path);
+  if (existing) return await existing;
+  const request = managementRequestUncached(token, path, init).then((data) => {
+    analyticsCache.set(path, { data, expiresAt: Date.now() + ANALYTICS_CACHE_TTL_MS });
+    return data;
+  }).catch((error) => {
+    if (Number((error as any)?.status) === 429 && cached) return cached.data;
+    throw error;
+  }).finally(() => analyticsInflight.delete(path));
+  analyticsInflight.set(path, request);
+  return await request;
 }
 
 async function managementRootRequest(token: string, path: string) {
@@ -637,8 +645,6 @@ Deno.serve(async (req: Request) => {
       };
       const end = new Date();
       const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
-      const logSql = "SELECT count() AS error_count FROM logs WHERE lower(event_message) LIKE '%error%' OR lower(event_message) LIKE '%failed%' OR lower(event_message) LIKE '%exception%'";
-      const logParams = new URLSearchParams({ sql: logSql, iso_timestamp_start: start.toISOString(), iso_timestamp_end: end.toISOString() });
       const tasks = await Promise.allSettled([
         managementRootRequest(pat, "projects"),
         readOnlyRows("SELECT current_database() AS database_name, current_setting('server_version') AS server_version, (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS active_connections, (SELECT setting::int FROM pg_settings WHERE name = 'max_connections') AS max_connections, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p')) AS public_tables, (SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity) AS public_tables_without_rls, (SELECT count(*)::int FROM pg_catalog.pg_policies WHERE schemaname = 'public') AS public_rls_policies"),
@@ -655,8 +661,6 @@ Deno.serve(async (req: Request) => {
       const functionList = functionsResult.status === "fulfilled" ? (Array.isArray(functionsResult.value) ? functionsResult.value : functionsResult.value?.functions || []) : [];
       const buckets = storageResult.status === "fulfilled" ? (storageResult.value.data || []) : [];
       const authAvailable = authResult.status === "fulfilled";
-      const errorRows = logsResult.status === "fulfilled" && Array.isArray(logsResult.value?.result) ? logsResult.value.result : [];
-      const errorCount = Number(errorRows[0]?.error_count || 0);
       const checks: any[] = [];
       const addFailure = (key: string, label: string, result: PromiseSettledResult<any>) => {
         if (result.status === "rejected") checks.push({ key, label, status: "unknown", detail: safeMessage(result.reason) });
@@ -671,8 +675,7 @@ Deno.serve(async (req: Request) => {
       else checks.push({ key: "storage", label: "Storage", status: "unknown", detail: storageResult.status === "rejected" ? safeMessage(storageResult.reason) : safeMessage(storageResult.value.error) });
       if (authAvailable) checks.push({ key: "auth", label: "Authentication", status: "healthy", detail: "Auth configuration is reachable" });
       else addFailure("auth", "Authentication", authResult);
-      if (logsResult.status === "fulfilled") checks.push({ key: "errors", label: "Recent errors", status: errorCount > 0 ? "warning" : "healthy", detail: errorCount + " matching log entries in the last 24 hours" });
-      else addFailure("errors", "Recent errors", logsResult);
+      checks.push({ key: "errors", label: "Recent errors", status: "not_checked", detail: "Analytics Logs load on demand in Error Inspector; project health checks do not consume log-query quota." });
       return reply(200, { success: true, checked_at: new Date().toISOString(), checks, project: project ? { name: project.name, ref: project.ref, region: project.region, status: project.status } : null, database: dbMetrics });
     }
 
