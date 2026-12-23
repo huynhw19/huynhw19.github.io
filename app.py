@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-310-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-360-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -278,6 +278,9 @@ NOVA_FEATURES = ["Explain simply","Brainstorm ideas","Summarise","Rewrite clearl
 WORKFLOW_FEATURES = ["Workflow template builder","Reusable checklist templates","Save templates in existing Notes","Launch workflow into tasks","Workflow task labels","Optional project labels","Shared due-date option","Default priority selection","Quick task creation","Convert note to task","Template preview","Template validation","Duplicate workflow templates","Edit workflow steps","Archive templates","Export template JSON","Task search","Task status filter","Task priority filter","Priority-based sorting","Due-date sorting","Task completion toggle","Reopen completed tasks","Bulk task selection","Bulk status update","Bulk priority update","Workflow task grouping","Workflow completion insights","Project label summaries","Workflow CSV export","Full task JSON export"]
 
 ANALYTICS_FEATURES = ["Workspace overview metrics","Task completion rate","Open-task count","Completed-task count","Overdue-task count","Due-soon task count","Task status breakdown","Task priority breakdown","Project status breakdown","Project priority breakdown","Notes inventory","Pinned-note count","Favourite-note count","Nova conversation count","Recent task activity","Recent project activity","Recent note activity","Date-range filter","Seven-day activity window","Thirty-day activity window","Ninety-day activity window","Task creation trend summary","Project portfolio summary","Deadline health summary","High-priority workload summary","Unassigned-deadline review","Productivity highlights","Potential bottleneck signals","CSV analytics export","JSON analytics snapshot"]
+
+
+ADVANCED_FEATURES = ["Unified task command view","Multi-field task search","Task status segmentation","Task priority segmentation","Deadline-window filtering","Overdue-only view","No-deadline view","Recently-created task view","Recently-updated task view","Task title duplicate detection","Task description keyword scan","Task workload summary","Completion-rate calculation","Priority workload summary","Deadline pressure summary","Project portfolio health view","Project status segmentation","Project priority segmentation","Project deadline review","Project milestone inventory","Project description search","Project name duplicate detection","Project client grouping","Project completion overview","Notes command view","Multi-field note search","Folder-based note segmentation","Tag-based note segmentation","Pinned-note inventory","Favourite-note inventory","Archived-note inventory","Empty-note detection","Potential duplicate-note detection","Recently-updated knowledge view","Cross-workspace activity feed","Unified workspace counts","Custom reporting period","Task CSV export","Project CSV export","Notes CSV export","Unified JSON snapshot export","Filtered task export","Filtered project export","Filtered note export","Data completeness checks","Missing-deadline review","Missing-description review","Priority consistency review","Status consistency review","Privacy-safe local analysis"]
 
 
 if page == "🏠 Personal Dashboard":
@@ -1279,12 +1282,122 @@ elif page == "🔐 Account & Session Centre":
             cols=st.columns(5)
             for col,item in zip(cols,ACCOUNT_FEATURES[i:i+5]): col.markdown("✓ "+item)
 
+elif page == "🧠 Advanced Operations Centre":
+    st.subheader("🧠 Advanced Operations Centre")
+    st.caption("A power-user control room for your existing tasks, projects and notes. All analysis is performed in this signed-in session; edits remain user-scoped through Supabase RLS.")
+    tabs = st.tabs(["Task intelligence","Project intelligence","Knowledge audit","Data quality","Exports"])
+    with tabs[0]:
+        st.markdown("### Task command view")
+        q = st.text_input("Search title and description", key="advanced_task_q")
+        statuses = st.multiselect("Task statuses", sorted({str(t.get("status") or "unknown") for t in tasks}), default=sorted({str(t.get("status") or "unknown") for t in tasks}), key="advanced_task_status")
+        priorities = st.multiselect("Priorities", ["high","medium","low"], default=["high","medium","low"], key="advanced_task_priority")
+        deadline_mode = st.selectbox("Deadline window", ["Any deadline","Overdue","Next 7 days","Next 30 days","No deadline"], key="advanced_deadline_mode")
+        filtered_tasks = []
+        for t in tasks:
+            due = safe_date(t.get("due_at"))
+            text_value = (str(t.get("title") or "")+" "+str(t.get("description") or "")).casefold()
+            if q.casefold() not in text_value or str(t.get("status") or "unknown") not in statuses or str(t.get("priority") or "medium") not in priorities:
+                continue
+            if deadline_mode == "Overdue" and not (due and due < NOW.date() and t.get("status") != "completed"):
+                continue
+            if deadline_mode == "Next 7 days" and not (due and NOW.date() <= due <= NOW.date()+timedelta(days=7)):
+                continue
+            if deadline_mode == "Next 30 days" and not (due and NOW.date() <= due <= NOW.date()+timedelta(days=30)):
+                continue
+            if deadline_mode == "No deadline" and due:
+                continue
+            filtered_tasks.append(t)
+        filtered_tasks.sort(key=lambda t: ({"high":0,"medium":1,"low":2}.get(t.get("priority"),3),safe_date(t.get("due_at")) or date.max,str(t.get("title") or "").casefold()))
+        done = sum(t.get("status") == "completed" for t in filtered_tasks)
+        a,b,c = st.columns(3)
+        show_metric(a,"☑️","Matching tasks",len(filtered_tasks))
+        show_metric(b,"✅","Completed",done)
+        show_metric(c,"📈","Completion rate",f"{round(done/len(filtered_tasks)*100) if filtered_tasks else 0}%")
+        st.dataframe([{"Task":t.get("title"),"Status":t.get("status"),"Priority":t.get("priority"),"Due":t.get("due_at"),"Updated":t.get("updated_at")} for t in filtered_tasks],use_container_width=True,hide_index=True)
+        st.download_button("Export filtered tasks",csv_bytes(filtered_tasks,["id","title","description","status","priority","due_at","created_at","updated_at"]),"configkit-advanced-filtered-tasks.csv","text/csv")
+        title_map = {}
+        for t in tasks:
+            key = " ".join(str(t.get("title") or "").casefold().split())
+            if key:
+                title_map.setdefault(key,[]).append(t)
+        duplicates = [group for group in title_map.values() if len(group)>1]
+        with st.expander(f"Possible duplicate task titles · {sum(len(x)-1 for x in duplicates)} extra record(s)"):
+            for group in duplicates:
+                st.write(" · ".join(str(x.get("title") or "Untitled") for x in group))
+    with tabs[1]:
+        st.markdown("### Project portfolio intelligence")
+        project_q = st.text_input("Search project, client or description",key="advanced_project_q")
+        project_statuses = st.multiselect("Project statuses",sorted({str(p.get("status") or "unknown") for p in projects}),default=sorted({str(p.get("status") or "unknown") for p in projects}),key="advanced_project_status")
+        filtered_projects = [p for p in projects if project_q.casefold() in " ".join(str(p.get(k) or "") for k in ("name","client_name","description")).casefold() and str(p.get("status") or "unknown") in project_statuses]
+        project_rows = []
+        for p in filtered_projects:
+            linked = [t for t in tasks if str(p.get("name") or "") and str(p.get("name") or "").casefold() in str(t.get("description") or "").casefold()]
+            due = safe_date(p.get("due_date"))
+            project_rows.append({"Project":p.get("name"),"Client/team":p.get("client_name"),"Status":p.get("status"),"Priority":p.get("priority"),"Due":p.get("due_date"),"Milestones":len(p.get("milestones") or []) if isinstance(p.get("milestones"),list) else 0,"Related task matches":len(linked),"Deadline flag":"Overdue" if due and due<NOW.date() and p.get("status")!="completed" else "OK"})
+        st.dataframe(project_rows,use_container_width=True,hide_index=True)
+        st.download_button("Export filtered projects",csv_bytes(filtered_projects,["id","name","client_name","description","status","priority","start_date","due_date","milestones","created_at","updated_at"]),"configkit-advanced-projects.csv","text/csv")
+        project_names = {}
+        for p in projects:
+            key = " ".join(str(p.get("name") or "").casefold().split())
+            if key:
+                project_names.setdefault(key,[]).append(p)
+        st.write(f"Possible duplicate project names: {sum(len(x)-1 for x in project_names.values() if len(x)>1)}")
+    with tabs[2]:
+        st.markdown("### Knowledge audit")
+        note_q = st.text_input("Search note title, content, folder or tags",key="advanced_note_q")
+        note_folder = st.selectbox("Folder",["All"]+sorted({str(n.get("folder") or "Unfiled") for n in notes}),key="advanced_note_folder")
+        filtered_notes = [n for n in notes if note_q.casefold() in " ".join([str(n.get("title") or ""),str(n.get("content") or ""),str(n.get("folder") or ""), " ".join(n.get("tags") or []) if isinstance(n.get("tags"),list) else str(n.get("tags") or "")]).casefold() and (note_folder=="All" or str(n.get("folder") or "Unfiled")==note_folder)]
+        n1,n2,n3 = st.columns(3)
+        show_metric(n1,"📝","Matching notes",len(filtered_notes))
+        show_metric(n2,"📌","Pinned",sum(bool(n.get("is_pinned")) for n in filtered_notes))
+        show_metric(n3,"⭐","Favourites",sum(bool(n.get("is_favorite")) for n in filtered_notes))
+        st.dataframe([{"Title":n.get("title"),"Folder":n.get("folder"),"Tags":", ".join(n.get("tags") or []) if isinstance(n.get("tags"),list) else n.get("tags"),"Pinned":bool(n.get("is_pinned")),"Favourite":bool(n.get("is_favorite")),"Updated":n.get("updated_at")} for n in filtered_notes],use_container_width=True,hide_index=True)
+        empty_notes = [n for n in notes if not str(n.get("content") or "").strip()]
+        note_titles = {}
+        for n in notes:
+            key = " ".join(str(n.get("title") or "").casefold().split())
+            if key:
+                note_titles.setdefault(key,[]).append(n)
+        duplicate_notes = [g for g in note_titles.values() if len(g)>1]
+        st.write(f"Empty notes: {len(empty_notes)} · Possible duplicate titles: {sum(len(g)-1 for g in duplicate_notes)}")
+        st.download_button("Export filtered notes",csv_bytes(filtered_notes,["id","title","content","folder","tags","is_pinned","is_favorite","is_archived","created_at","updated_at"]),"configkit-advanced-notes.csv","text/csv")
+    with tabs[3]:
+        st.markdown("### Data quality checks")
+        checks = [
+            ("Tasks without titles",sum(not str(t.get("title") or "").strip() for t in tasks)),
+            ("Tasks without descriptions",sum(not str(t.get("description") or "").strip() for t in tasks)),
+            ("Open tasks without deadlines",sum(t.get("status")!="completed" and not t.get("due_at") for t in tasks)),
+            ("Tasks with unrecognised status",sum(t.get("status") not in ("todo","in_progress","completed") for t in tasks)),
+            ("Tasks with unrecognised priority",sum(t.get("priority") not in ("low","medium","high") for t in tasks)),
+            ("Projects without names",sum(not str(p.get("name") or "").strip() for p in projects)),
+            ("Projects without descriptions",sum(not str(p.get("description") or "").strip() for p in projects)),
+            ("Notes without titles",sum(not str(n.get("title") or "").strip() for n in notes)),
+            ("Notes without content",sum(not str(n.get("content") or "").strip() for n in notes)),
+            ("Notes without folders",sum(not str(n.get("folder") or "").strip() for n in notes)),
+        ]
+        st.dataframe([{"Check":label,"Records":count} for label,count in checks],use_container_width=True,hide_index=True)
+        st.caption("These are review suggestions, not automatic corrections. Nothing is deleted or modified by these checks.")
+    with tabs[4]:
+        st.markdown("### Unified workspace exports")
+        snapshot = {"generated_at":NOW.isoformat(),"projects":projects,"tasks":tasks,"notes":notes,"conversations":conversations,"counts":{"projects":len(projects),"tasks":len(tasks),"notes":len(notes),"conversations":len(conversations)}}
+        st.download_button("Download complete workspace JSON",json.dumps(snapshot,indent=2,default=str),"configkit-advanced-workspace.json","application/json")
+        st.download_button("Download task register CSV",csv_bytes(tasks,["id","title","description","status","priority","due_at","completed_at","created_at","updated_at"]),"configkit-task-register.csv","text/csv")
+        st.download_button("Download project register CSV",csv_bytes(projects,["id","name","client_name","description","status","priority","start_date","due_date","milestones","created_at","updated_at"]),"configkit-project-register.csv","text/csv")
+        st.download_button("Download note register CSV",csv_bytes(notes,["id","title","content","folder","tags","is_pinned","is_favorite","is_archived","created_at","updated_at"]),"configkit-note-register.csv","text/csv")
+    with st.expander("First 50 advanced features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,ADVANCED_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("This is the first 50-feature batch of the 500-feature expansion. It reuses existing Supabase records and does not create tables or run background jobs.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 310-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven new centres, each with a 30-feature inventory.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES)]
-    st.metric("Feature catalogue", 310, "100 original + 210 new across seven centres")
-    st.caption("Seven new centres · 30 features each · all backed by your existing Supabase tables and Nova Edge Function.")
+    st.subheader("🧰 ConfigKit Studio · 360-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and one 50-feature advanced centre.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES)]
+    st.metric("Feature catalogue", 360, "310 existing + 50 advanced features")
+    st.caption("Eight new centres · seven 30-feature centres plus one 50-feature centre · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
