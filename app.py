@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-810-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-910-features-community-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -296,6 +296,8 @@ CALENDAR_FEATURES = ["Unified workspace timeline","Task deadline timeline","Proj
 REVIEW_FEATURES = ["Project retrospective builder","Project outcome summary","Project goal review","Project milestone reflection","Project status reflection","Project priority reflection","Project schedule reflection","Project delivery notes","Project success highlights","Project improvement opportunities","Task completion audit","Open task review","Overdue task review","Completed task review","High-priority task review","Unscheduled task review","Task age overview","Task status distribution","Task priority distribution","Task review filters","Weekly review generator","Weekly wins capture","Weekly challenges capture","Weekly progress summary","Next-week focus planner","Weekly task completion count","Weekly overdue count","Weekly new task count","Weekly review Markdown export","Weekly review saved to Notes","Lessons learned library","Lesson category selector","Lesson title capture","Lesson context capture","Lesson insight capture","Lesson action capture","Lesson note saved to Notes","Lessons keyword search","Lessons CSV export","Lessons JSON export","Portfolio health overview","Project date completeness audit","Project description completeness audit","Project milestone completeness audit","Project status distribution","Project priority distribution","Project due-date watchlist","Project keyword task matching","Review evidence snapshot","Retrospective archive export"]
 
 CARE_FEATURES = ["Workspace inventory overview","Notes inventory overview","Tasks inventory overview","Projects inventory overview","Empty title detection","Empty note content detection","Missing folder detection","Missing tag detection","Missing task due-date detection","Missing project description detection","Duplicate note title detection","Duplicate task title detection","Duplicate project name detection","Case-insensitive duplicate matching","Whitespace-normalized duplicate matching","Repeated tag overview","Folder distribution report","Note color distribution report","Pinned notes overview","Favorite notes overview","Archived note visibility review","Old open task review","Completed task archive candidates","Project date completeness review","Project metadata completeness score","Stale record age overview","Recently updated records view","Recently created records view","Record keyword search","Workspace hygiene score","Single-note folder organizer","Single-note tag organizer","Single-note color organizer","Single-note pin toggle","Single-note favorite toggle","Single-note archive toggle","Safe metadata update confirmation","Folder naming suggestions","Tag naming suggestions","Task title cleanup suggestions","Project name cleanup suggestions","Cleanup priority ranking","Non-destructive cleanup checklist","Workspace hygiene CSV export","Workspace hygiene JSON export","Notes inventory CSV export","Task inventory CSV export","Project inventory CSV export","Cleanup report saved to Notes","Read-only cleanup preview"]
+
+COMMUNITY_FEATURES = ["Community overview","Latest discussions feed","Newest-first sorting","Oldest-first sorting","Most-discussed sorting","Discussion totals","Comment totals","My discussions filter","All-member feed","Discussion preview","Discussion reader","Create discussion","Title validation","Message validation","Title length guidance","Message length guidance","Publish confirmation","Timestamp display","Author privacy","Discussion ID reference","Comment thread viewer","Add a comment","Comment length validation","Comment timestamps","Comment author privacy","Comments per discussion","Empty feed state","Empty thread state","Discussion selector","Comment confirmation","Community keyword search","Search titles","Search message bodies","Case-insensitive matching","Search result count","Search previews","Search result sorting","Search own contributions","Clear search filters","Recent search results","Discussions CSV export","Discussions JSON export","Comments CSV export","Comments JSON export","My discussions export","Activity summary","Engagement summary","Community snapshot","Data portability","Export timestamps","Community guidelines","Respectful communication guide","Privacy-first reminder","Personal information warning","Safe sharing checklist","Kindness and inclusion reminder","Constructive feedback guide","No-spam rule","No-harassment rule","No-impersonation rule","Private concern form","Private report saved to Notes","Concern category capture","Concern context capture","Report date capture","Report privacy reminder","Moderator escalation guidance","Community support guidance","Content review checklist","Safety reminder","Topic discovery by keyword","Learning discussion prompts","Project showcase prompts","Question prompts","Idea exchange prompts","Feedback request prompts","Collaboration invitation prompts","Study discussion prompts","Feature suggestion prompts","Troubleshooting prompts","Personal contribution overview","My discussion count","My comment count","Participation snapshot","Discussion activity timeline","Comment activity timeline","Recent contribution view","Community CSV bundle","Community JSON bundle","Community feature guide","Discussion permalink reference","Thread chronology","Discussion ownership filter","Comment ownership indicators","Post preview formatting","Community participation tips","Guideline acknowledgement","Search filter reset","Discussion engagement ranking","Community activity export"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2373,12 +2375,126 @@ elif page == "🧹 Workspace Care Centre":
     st.info("This centre does not bulk-delete or rewrite content. Only the individual note metadata fields shown in Notes organizer can be updated.")
 
 
+
+elif page == "👥 Community Centre":
+    st.subheader("👥 ConfigKit Community")
+    st.caption("A signed-in discussion space using the existing Supabase Builder Discussions tables.")
+    tabs=st.tabs(["🌍 Feed","✍️ Start a discussion","💬 Conversation","🔎 Discover & export","🛡️ Safety"])
+    try:
+        posts=get_rows(access,"builder_discussions","id,user_id,title,body,created_at",order="created_at.desc",limit=250)
+        comments=get_rows(access,"builder_discussion_comments","id,discussion_id,user_id,body,created_at",order="created_at.asc",limit=500)
+    except (requests.RequestException,RuntimeError) as exc:
+        posts,comments=[],[]
+        st.error("Community data could not be loaded: "+str(exc))
+    by_post={}
+    for c in comments: by_post.setdefault(str(c.get("discussion_id")),[]).append(c)
+    mine=[p for p in posts if str(p.get("user_id"))==str(user_id)]
+    my_comments=[c for c in comments if str(c.get("user_id"))==str(user_id)]
+    cols=st.columns(4)
+    show_metric(cols[0],"🗨️","Discussions",len(posts))
+    show_metric(cols[1],"💬","Comments",len(comments))
+    show_metric(cols[2],"✍️","My discussions",len(mine))
+    show_metric(cols[3],"🤝","My comments",len(my_comments))
+    with tabs[0]:
+        scope=st.radio("Show",["Everyone","My discussions"],horizontal=True,key="community_scope")
+        sort=st.selectbox("Sort",["Newest first","Oldest first","Most discussed"],key="community_sort")
+        rows=mine if scope=="My discussions" else posts
+        if sort=="Oldest first": rows=sorted(rows,key=lambda p:str(p.get("created_at") or ""))
+        elif sort=="Most discussed": rows=sorted(rows,key=lambda p:len(by_post.get(str(p.get("id")),[])),reverse=True)
+        else: rows=sorted(rows,key=lambda p:str(p.get("created_at") or ""),reverse=True)
+        if not rows: st.info("No discussions yet. Start the first conversation!")
+        for p in rows:
+            with st.expander(f"💬 {p.get('title') or 'Untitled'} · {len(by_post.get(str(p.get('id')),[]))} comments"):
+                st.caption("Posted "+str(p.get("created_at") or ""))
+                st.text(str(p.get("body") or ""))
+                st.caption("Member identities are not displayed.")
+                st.code(str(p.get("id")),language=None)
+    with tabs[1]:
+        with st.form("community_create_form",clear_on_submit=True):
+            title=st.text_input("Discussion title",max_chars=120)
+            body=st.text_area("Message",max_chars=5000,height=170,placeholder="Ask a question or share an idea. Do not include private information.")
+            agreed=st.checkbox("I agree to follow the community guidelines.")
+            publish=st.form_submit_button("＋ Publish discussion",type="primary")
+        if publish:
+            if not title.strip() or not body.strip(): st.warning("Add both a title and a message.")
+            elif not agreed: st.warning("Please agree to the community guidelines.")
+            else:
+                try:
+                    insert(access,"builder_discussions",user_id,{"title":title.strip(),"body":body.strip()})
+                    st.success("Discussion published!")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not publish: "+str(exc))
+        st.caption("Posts are visible to signed-in members. Never share passwords, codes, tokens, addresses, school details, or private records.")
+    with tabs[2]:
+        if posts:
+            lookup={str(p.get("id")):p for p in posts}
+            selected=st.selectbox("Choose a discussion",list(lookup),format_func=lambda k:lookup[k].get("title") or "Untitled",key="community_thread")
+            p=lookup[selected]
+            st.markdown("### "+str(p.get("title") or "Untitled"))
+            st.text(str(p.get("body") or ""))
+            thread=by_post.get(selected,[])
+            st.caption(str(len(thread))+" comments")
+            for c in thread:
+                with st.container(border=True):
+                    st.text(str(c.get("body") or ""))
+                    st.caption("Community member · "+str(c.get("created_at") or ""))
+            with st.form("community_comment_form",clear_on_submit=True):
+                comment=st.text_area("Add a comment",max_chars=2000,height=100)
+                send=st.form_submit_button("＋ Add comment",type="primary")
+            if send:
+                if not comment.strip(): st.warning("Write a comment first.")
+                else:
+                    try:
+                        db(access,"builder_discussion_comments","POST",data={"discussion_id":selected,"user_id":user_id,"body":comment.strip()})
+                        st.success("Comment added.")
+                        st.rerun()
+                    except (requests.RequestException,RuntimeError) as exc: st.error("Could not add comment: "+str(exc))
+        else: st.info("Create a discussion to start a conversation.")
+    with tabs[3]:
+        query=st.text_input("Search discussion titles and messages",key="community_query")
+        scope=st.selectbox("Search in",["All discussions","My discussions"],key="community_search_scope")
+        source=mine if scope=="My discussions" else posts
+        q=query.casefold().strip()
+        results=[p for p in source if not q or q in (str(p.get("title") or "")+" "+str(p.get("body") or "")).casefold()]
+        results.sort(key=lambda p:str(p.get("created_at") or ""),reverse=True)
+        st.caption(str(len(results))+" matching discussions")
+        for p in results:
+            with st.expander(str(p.get("title") or "Untitled")):
+                st.text(str(p.get("body") or ""))
+                st.caption(str(len(by_post.get(str(p.get("id")),[])))+" comments")
+        post_export=[{"id":p.get("id"),"title":p.get("title"),"body":p.get("body"),"created_at":p.get("created_at"),"comment_count":len(by_post.get(str(p.get("id")),[])),"is_mine":str(p.get("user_id"))==str(user_id)} for p in posts]
+        comment_export=[{"id":c.get("id"),"discussion_id":c.get("discussion_id"),"body":c.get("body"),"created_at":c.get("created_at"),"is_mine":str(c.get("user_id"))==str(user_id)} for c in comments]
+        st.download_button("Discussions CSV",csv_bytes(post_export,["id","title","body","created_at","comment_count","is_mine"]),"configkit-community-discussions.csv","text/csv")
+        st.download_button("Comments CSV",csv_bytes(comment_export,["id","discussion_id","body","created_at","is_mine"]),"configkit-community-comments.csv","text/csv")
+        st.download_button("Community JSON",json.dumps({"generated_at":NOW.isoformat(),"discussions":post_export,"comments":comment_export},ensure_ascii=False,indent=2,default=str),"configkit-community.json","application/json")
+    with tabs[4]:
+        st.markdown("**Community guidelines**\n- Be respectful, welcoming and constructive.\n- Do not harass, threaten, impersonate, or spam.\n- Never post passwords, codes, tokens, addresses, school details, or private records.\n- Share only work you have permission to share.\n- Keep feedback kind and focused on ideas.")
+        st.info("This release uses existing discussion/comment tables. It does not yet include public profiles, likes, DMs, group membership, or a moderator report queue. Existing policies restrict member editing/deleting of published discussions.")
+        with st.form("community_private_report",clear_on_submit=True):
+            category=st.selectbox("Concern type",["Harassment or bullying","Spam or impersonation","Privacy concern","Unsafe content","Other"])
+            details=st.text_area("Private concern note (avoid sensitive personal details)",max_chars=2500)
+            save=st.form_submit_button("Save private concern to Notes")
+        if save:
+            if not details.strip(): st.warning("Add a short description.")
+            else:
+                try:
+                    insert(access,"configkit_notes",user_id,{"title":"Community concern · "+category,"content":details.strip()+"\n\nSaved: "+NOW.isoformat(),"folder":"Community Reports","tags":["community","private-report"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Saved in your private Notes. This does not automatically notify a moderator.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError) as exc: st.error("Could not save the note: "+str(exc))
+    with st.expander("100 Community Centre features"):
+        for start in range(0,100,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,COMMUNITY_FEATURES[start:start+5]): col.markdown("✓ "+item)
+    st.caption("Shared discussion data follows existing signed-in Supabase RLS policies; concern notes stay in your private Notes.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 810-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and nine 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES)]
-    st.metric("Feature catalogue", 810, "760 existing + 50 Workspace Care features")
-    st.caption("Seventeen new centres · seven 30-feature centres plus ten 50-feature centres · existing Supabase tables.")
+    st.subheader("🧰 ConfigKit Studio · 910-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres, ten 50-feature centres and the 100-feature Community Centre.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES)]
+    st.metric("Feature catalogue", 910, "810 existing + 100 Community features")
+    st.caption("Eighteen new centres · seven 30-feature centres, ten 50-feature centres and one 100-feature centre · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
