@@ -18,6 +18,36 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
 .statusline{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.85rem 1rem;border:1px solid #cfe3d5;border-radius:.9rem;background:#eff9f2;color:#22563a}.dot{width:.6rem;height:.6rem;border-radius:50%;background:#26824e;display:inline-block}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:1rem}.source-list{display:grid;gap:.65rem}.source{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.8rem;border:1px solid var(--line);border-radius:.8rem;background:#fff}.source small{display:block;color:var(--muted)}footer{margin:3rem 0 2rem;padding:1.3rem 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
 @media(max-width:720px){.two{grid-template-columns:1fr}.nav{padding:.7rem 0}.navlinks{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:.35rem}.navlinks a{white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.live-panel{margin:1.2rem 0;padding:1.2rem;border:2px solid #d9c17b;border-radius:1.25rem;background:linear-gradient(145deg,#fff,#f8f7ff);box-shadow:var(--shadow)}
+.live-head{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap}
+.live-head h2{margin:.1rem 0;font-size:clamp(1.45rem,3vw,2rem)}
+.live-controls{display:flex;gap:.55rem;flex-wrap:wrap;margin:.85rem 0}
+.live-controls input,.live-controls select{min-height:42px;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.7rem;background:white;font:inherit;color:var(--ink)}
+.live-controls input{flex:1 1 220px}
+.live-btn{border:1px solid #c9d4e7;border-radius:.7rem;background:#182b55;color:#fff;padding:.62rem .9rem;font:inherit;font-weight:750;cursor:pointer}
+.live-btn:disabled{opacity:.55;cursor:wait}
+.live-stats{display:flex;gap:.55rem;flex-wrap:wrap;margin:.7rem 0}
+.live-stat{padding:.4rem .65rem;border-radius:.65rem;background:#eef3ff;color:#263d6c;font-size:.86rem;font-weight:750}
+.road-results{display:grid;gap:.7rem;margin-top:.8rem}
+.road-card{padding:1rem;border:1px solid var(--line);border-radius:.9rem;background:#fff}
+.road-card h3{margin:.2rem 0;font-size:1.02rem}
+.road-card p{margin:.25rem 0;color:var(--muted);font-size:.92rem}
+.road-meta{display:flex;gap:.45rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.road-pill{padding:.15rem .5rem;border-radius:99px;background:#edf2ff;color:#304b7c;font-weight:800}
+.road-pill.active{background:#ffeded;color:#9c2929}
+.road-pill.pending{background:#fff3d8;color:#79530b}
+.road-detail{margin-top:.6rem}
+.road-detail summary{cursor:pointer;color:#315b9a;font-weight:750}
+.road-detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.45rem;margin:.6rem 0}
+.road-detail dl div{padding:.5rem;border-radius:.55rem;background:#f5f7fc}
+.road-detail dt{font-size:.75rem;color:var(--muted)}
+.road-detail dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.live-error{padding:.8rem;border-radius:.75rem;background:#fff1f0;color:#8d2925}
+.live-empty{padding:1rem;border:1px dashed #c8d2e2;border-radius:.8rem;color:var(--muted);text-align:center}
+.live-foot{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem}
+@media(prefers-reduced-motion:no-preference){.road-card{animation:rise .22s ease-out}@keyframes rise{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
+
 </style>
 </head>
 <body>
@@ -31,6 +61,30 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
 </section>
 <div class="statusline" role="status"><span class="dot" aria-hidden="true"></span><strong>Public guest page</strong><span>·</span><span>No login required</span><span>·</span><span id="page-updated">Page opened on this device</span></div>
 <div class="notice"><strong>Important — information and safety</strong>This is an independent ConfigKit information hub, not an emergency service or an official Victorian Government website. Always follow road signs, signals, police and authorised traffic controllers. Do not use this page as permission to enter a closed road or cross a red signal. For emergencies call 000.</div>
+
+
+<section class="live-panel" id="live-news" aria-labelledby="live-title">
+  <div class="live-head">
+    <div><span class="tag green">Official API · guest access</span><h2 id="live-title">📰 Live Victorian road news feed</h2><p class="muted">Full paginated road disruption records from Transport Victoria, loaded through ConfigKit's secure server connection.</p></div>
+    <button class="live-btn" id="refresh-roads" type="button">↻ Refresh feeds</button>
+  </div>
+  <div class="live-stats" id="road-stats" aria-live="polite"><span class="live-stat">Connecting to official feeds…</span></div>
+  <div class="live-controls">
+    <input id="road-search" type="search" placeholder="Search road, suburb, incident or description…" aria-label="Search road news">
+    <select id="road-feed-filter" aria-label="Choose road feed"><option value="all">All road updates</option><option value="unplanned">Unplanned incidents</option><option value="planned">Planned works</option></select>
+    <select id="road-status-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="active">Active</option><option value="pending">Pending / upcoming</option><option value="inactive">Inactive / reopened</option></select>
+    <select id="road-type-filter" aria-label="Filter by event type"><option value="all">All event types</option></select>
+    <select id="road-sort" aria-label="Sort road news"><option value="updated">Recently updated</option><option value="road">Road name A–Z</option><option value="suburb">Suburb A–Z</option><option value="type">Event type A–Z</option></select>
+  </div>
+  <div class="live-foot">
+    <button class="live-btn" id="export-roads" type="button">⇩ Export filtered CSV</button>
+    <button class="live-btn" id="clear-road-filters" type="button">Clear filters</button>
+    <span class="muted" id="road-count">No records loaded yet.</span>
+  </div>
+  <div class="road-results" id="road-results" aria-live="polite"><div class="live-empty">Loading official Victorian road updates…</div></div>
+  <div class="live-foot"><button class="live-btn" id="load-more-roads" type="button" hidden>Load next page of official records</button><span class="muted" id="road-page-note"></span></div>
+  <p class="muted" id="road-feed-note">The feed displays records returned by the government API. Some records may be duplicated across related impact locations. Always verify urgent travel conditions in VicTraffic.</p>
+</section>
 
 <section class="section" id="alerts">
 <div class="section-head"><div><span class="tag green">Near real-time government dataset</span><h2>🚨 Unplanned road disruptions</h2><p class="muted">Crashes, hazards, flooding, fires, road damage, emergency works and unexpected closures.</p></div><a href="https://opendata.transport.vic.gov.au/dataset/unplanned-disruptions-road" target="_blank" rel="noopener">Dataset details ↗</a></div>
@@ -80,8 +134,99 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
  const stamp=document.getElementById('page-updated');
  try{stamp.textContent='Opened '+new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date())+' (your device time)';}catch(e){}
  const search=document.getElementById('news-search'),filter=document.getElementById('news-filter'),items=[...document.querySelectorAll('.feed-item')],empty=document.getElementById('no-results');
- function apply(){const q=search.value.trim().toLowerCase(),kind=filter.value;let count=0;items.forEach(item=>{const ok=(kind==='all'||item.dataset.kind===kind)&&item.textContent.toLowerCase().includes(q);item.hidden=!ok;if(ok)count++;});empty.hidden=count!==0;}
- search.addEventListener('input',apply);filter.addEventListener('change',apply);
+ function applyNews(){const q=search.value.trim().toLowerCase(),kind=filter.value;let count=0;items.forEach(item=>{const ok=(kind==='all'||item.dataset.kind===kind)&&item.textContent.toLowerCase().includes(q);item.hidden=!ok;if(ok)count++;});empty.hidden=count!==0;}
+ search.addEventListener('input',applyNews);filter.addEventListener('change',applyNews);
+
+ const FN='https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/victoria-road-news';
+ const $=id=>document.getElementById(id);
+ const state={records:[],page:1,limit:1000,hasMore:false,loading:false,lastLoaded:null,errors:{},visible:25};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const val=(o,...keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return ''};
+ const props=f=>f?.properties||f?.attributes||f||{};
+ function asFeatures(data){
+   if(Array.isArray(data))return data;
+   if(Array.isArray(data?.features))return data.features;
+   if(Array.isArray(data?.data))return data.data;
+   if(Array.isArray(data?.results))return data.results;
+   if(Array.isArray(data?.items))return data.items;
+   return [];
+ }
+ function normalize(f,feed){
+   const p=props(f),impact=p.impact||{},duration=p.duration||{},ref=p.reference||{};
+   return {raw:f,feed,id:val(p,'id','eventId','impactId')||Math.random().toString(36).slice(2),road:val(p,'closedRoadName','declaredRoadName','roadName','road'),suburb:val(p,'startIntersectionLocality','locality','suburb')||val(ref,'startIntersectionLocality','localGovernmentArea','locality'),endSuburb:val(p,'endIntersectionLocality')||val(ref,'endIntersectionLocality'),type:val(p,'eventType','eventSubType','type')|| (feed==='planned'?'Planned works':'Road disruption'),status:String(val(p,'status','eventLocationStatus')||'Unknown'),description:val(p,'description','publicAdvice','advice','socialMedia','comments'),updated:val(p,'lastUpdated','updated','modified','created'),start:val(duration,'start')||val(p,'startTime','start'),end:val(duration,'end')||val(p,'endTime','end'),direction:val(impact,'direction')||val(p,'direction'),impact:val(impact,'impactType')||val(p,'impactType'),delay:val(impact,'delay')||val(p,'delay'),lanes:val(impact,'numberLanesImpacted')||val(p,'numberLanesImpacted'),speed:val(impact,'speedLimitOnSite'),authority:val(ref,'roadAuthority','localGovernmentArea')||val(p,'localGovernmentArea','roadAuthority'),url:val(p,'weblinkURL','url'),geometry:f?.geometry||f?.geometries||null};
+ }
+ function flatten(payload,feed){
+   let list=asFeatures(payload);
+   if(!list.length&&payload&&typeof payload==='object'&&Array.isArray(payload.records))list=payload.records;
+   return list.map(f=>normalize(f,feed));
+ }
+ function statusClass(s){const x=String(s).toLowerCase();return x.includes('active')?'active':x.includes('pending')?'pending':'';}
+ function dateText(v){if(!v)return 'Not supplied';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(d);}
+ function displayRoad(r){
+   const status=r.status.toLowerCase(),statusLabel=status.includes('active')?'Active':status.includes('pending')?'Pending / upcoming':status.includes('inactive')||status.includes('reopen')?'Inactive / reopened':r.status;
+   const location=[r.road,r.suburb].filter(Boolean).join(' · ')||'Location details not supplied';
+   const desc=r.description||'The agency has not supplied a public description for this record.';
+   const details=[['Record ID',r.id],['Feed',r.feed==='planned'?'Planned works':'Unplanned disruption'],['Road authority / area',r.authority],['Direction',r.direction],['Impact',r.impact],['Expected delay',r.delay],['Lanes impacted',r.lanes],['Speed limit on site',r.speed],['Start',dateText(r.start)],['Expected end',dateText(r.end)],['Last updated',dateText(r.updated)],['Nearby intersection',r.endSuburb]];
+   return '<article class="road-card"><div class="road-meta"><span class="road-pill">'+(r.feed==='planned'?'Planned works':'Unplanned incident')+'</span><span class="road-pill '+statusClass(r.status)+'">'+esc(statusLabel)+'</span><span>'+esc(r.type)+'</span></div><h3>'+esc(location)+'</h3><p>'+esc(desc)+'</p><div class="road-meta"><span>Updated: '+esc(dateText(r.updated))+'</span>'+(r.direction?'<span>· '+esc(r.direction)+'</span>':'')+(r.delay?'<span>· Delay: '+esc(r.delay)+'</span>':'')+'</div><details class="road-detail"><summary>Full incident details</summary><dl>'+details.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Official incident information ↗</a>':'')+'</details></article>';
+ }
+ function filtered(){
+   const q=$('road-search').value.trim().toLowerCase(),feed=$('road-feed-filter').value,status=$('road-status-filter').value,type=$('road-type-filter').value;
+   let rows=state.records.filter(r=>{
+     const text=[r.road,r.suburb,r.endSuburb,r.type,r.description,r.status,r.authority,r.direction,r.id].join(' ').toLowerCase();
+     const s=r.status.toLowerCase();
+     return (!q||text.includes(q))&&(feed==='all'||r.feed===feed)&&(status==='all'||(status==='active'&&s.includes('active')&&!s.includes('inactive'))||(status==='pending'&&s.includes('pending'))||(status==='inactive'&&(s.includes('inactive')||s.includes('reopen'))))&&(type==='all'||r.type===type);
+   });
+   const sort=$('road-sort').value;
+   rows.sort((a,b)=>sort==='road'?a.road.localeCompare(b.road):sort==='suburb'?a.suburb.localeCompare(b.suburb):sort==='type'?a.type.localeCompare(b.type):new Date(b.updated||0)-new Date(a.updated||0));
+   return rows;
+ }
+ function render(){
+   const rows=filtered(),shown=rows.slice(0,state.visible);
+   $('road-results').innerHTML=shown.length?shown.map(displayRoad).join(''):'<div class="live-empty">No road records match these filters. Clear filters or load another page.</div>';
+   $('road-count').textContent='Showing '+shown.length+' of '+rows.length+' matching records · '+state.records.length+' loaded total';
+   $('load-more-roads').hidden=!(state.hasMore||rows.length>state.visible);
+   $('load-more-roads').textContent=rows.length>state.visible?'Show more results':'Load next page of official records';
+   $('road-page-note').textContent='API page '+state.page+' · maximum '+state.limit+' records per page';
+   const u=state.records.filter(r=>r.feed==='unplanned').length,p=state.records.filter(r=>r.feed==='planned').length;
+   $('road-stats').innerHTML='<span class="live-stat">🚨 '+u+' unplanned</span><span class="live-stat">🏗️ '+p+' planned</span><span class="live-stat">📚 '+state.records.length+' loaded</span><span class="live-stat">🕒 '+(state.lastLoaded?dateText(state.lastLoaded):'Not refreshed')+'</span>';
+   const types=[...new Set(state.records.map(r=>r.type).filter(Boolean))].sort();
+   const current=$('road-type-filter').value;
+   $('road-type-filter').innerHTML='<option value="all">All event types</option>'+types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
+   if(types.includes(current))$('road-type-filter').value=current;
+ }
+ async function load(page=1,append=false){
+   if(state.loading)return;state.loading=true;$('refresh-roads').disabled=true;$('load-more-roads').disabled=true;
+   if(!append)$('road-results').innerHTML='<div class="live-empty">Loading the full first page of official road records…</div>';
+   try{
+     const response=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({feed:'all',page,limit:state.limit})});
+     const json=await response.json();
+     if(!response.ok||!json.ok)throw new Error(json.error||Object.values(json.errors||{}).join(' · ')||'The road news service returned HTTP '+response.status);
+     const next=[];
+     for(const name of ['unplanned','planned'])if(json.feeds?.[name])next.push(...flatten(json.feeds[name],name));
+     if(!next.length&&json.errors&&!Object.keys(json.feeds||{}).length)throw new Error(Object.values(json.errors).join(' · ')||'No road records were returned.');
+     state.records=append?state.records.concat(next):next;state.page=page;state.lastLoaded=json.generatedAt||new Date().toISOString();state.errors=json.errors||{};
+     const total=Object.values(json.feeds||{}).reduce((n,d)=>n+Number(d?.total||d?.totalRecords||0),0);
+     state.hasMore=next.length>=state.limit || Boolean(Object.values(json.feeds||{}).some(d=>d?.hasMoreRecords===true||d?.has_more===true)) || (total>state.records.length);
+     render();
+     if(Object.keys(state.errors).length)$('road-feed-note').textContent='Some feeds did not load: '+Object.entries(state.errors).map(([k,v])=>k+': '+v).join(' · ');
+     else $('road-feed-note').textContent='Official Transport Victoria API data. Unplanned feed refresh target: 60 seconds; planned works: 30 minutes. Records are paginated; use Load next page for more.';
+   }catch(e){
+     $('road-results').innerHTML='<div class="live-error"><strong>Could not load full road news.</strong><p>'+esc(e.message)+'</p><p>Check that the API key secret is named TRANSPORT_VIC_KEY_ID and that the official API account has access.</p><a href="https://traffic.vicroads.vic.gov.au/" target="_blank" rel="noopener">Open official VicTraffic ↗</a></div>';
+     $('road-stats').innerHTML='<span class="live-stat">Feed connection needs attention</span>';
+   }finally{state.loading=false;$('refresh-roads').disabled=false;$('load-more-roads').disabled=false;}
+ }
+ ['road-search','road-feed-filter','road-status-filter','road-type-filter','road-sort'].forEach(id=>$(id).addEventListener(id==='road-search'?'input':'change',()=>{state.visible=25;render();}));
+ $('refresh-roads').addEventListener('click',()=>load(1,false));
+ $('load-more-roads').addEventListener('click',()=>{if(filtered().length>state.visible){state.visible+=25;render();}else load(state.page+1,true);});
+ $('clear-road-filters').addEventListener('click',()=>{['road-search','road-feed-filter','road-status-filter','road-type-filter'].forEach(id=>$(id).value=id==='road-search'?'':'all');$('road-sort').value='updated';state.visible=25;render();});
+ $('export-roads').addEventListener('click',()=>{
+   const rows=filtered(),cols=['feed','id','status','type','road','suburb','description','direction','impact','delay','lanes','authority','updated','start','end'];
+   const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+   const csv=[cols.join(','),...rows.map(r=>cols.map(c=>quote(r[c])).join(','))].join('\r\n');
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='victoria-road-news.csv';a.click();URL.revokeObjectURL(url);
+ });
+ load(1,false);
+ setInterval(()=>{if(!document.hidden&&!state.loading)load(1,false);},60000);
 })();
 </script>
 </body>
