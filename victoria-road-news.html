@@ -86,6 +86,48 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
   <p class="muted" id="road-feed-note">The feed displays records returned by the government API. Some records may be duplicated across related impact locations. Always verify urgent travel conditions in VicTraffic.</p>
 </section>
 
+
+<section class="section" id="api-guide">
+  <div class="section-head"><div><span class="tag green">How the live service works</span><h2>🔐 API key, data and security explained</h2><p class="muted">A plain-English guide to where the road information comes from and how ConfigKit retrieves it.</p></div></div>
+  <div class="grid">
+    <article class="card">
+      <div class="icon">🔑</div><h3>What your API key does</h3>
+      <p>The Transport Victoria API key identifies ConfigKit's request to the Transport Victoria Open Data API. The backend sends it in the <strong>KeyID</strong> request header so the API can recognise and authorise the request.</p>
+      <p>The key is a service credential for API access. It is not a road alert, a live location tracker, a government approval, or a key that visitors need to sign in.</p>
+    </article>
+    <article class="card">
+      <div class="icon">🛡️</div><h3>How ConfigKit protects it</h3>
+      <p>The key is stored as a Supabase Edge Function secret named <code>TRANSPORT_VIC_KEY_ID</code>. The browser calls ConfigKit's public guest endpoint; the Edge Function adds the KeyID header when it contacts Transport Victoria.</p>
+      <p>The key should never be placed in this page's HTML, JavaScript, a public GitHub file, or a visitor's browser. If it is ever exposed, rotate it through the official provider portal and update the server secret.</p>
+    </article>
+    <article class="card">
+      <div class="icon">🔄</div><h3>How information reaches this page</h3>
+      <p>Transport Victoria provides the road-disruption datasets. ConfigKit's server requests planned and unplanned records, then returns the results to this page for searching, filtering, sorting and CSV export.</p>
+      <p>Guest access means visitors do not need a ConfigKit account or the API key. It does not mean the API key is public.</p>
+    </article>
+    <article class="card">
+      <div class="icon">⏱️</div><h3>Update timing and limits</h3>
+      <p>The unplanned-disruptions dataset has an approximately 60-second refresh target. Planned roadworks have an approximately 30-minute refresh target. The page's refresh timer cannot make the government source publish new data sooner.</p>
+      <p>Records are paginated. The loaded total is the number retrieved so far, not necessarily the total number of records in the entire government dataset.</p>
+    </article>
+  </div>
+  <div class="notice">
+    <strong>How to read the numbers</strong>
+    A count of <b>0 unplanned</b> means the API returned zero unplanned records in that retrieved result at the time shown. It does not prove that every road is clear. Check VicTraffic and emergency warnings for current travel decisions. A planned record can remain listed well ahead of its scheduled work dates.
+  </div>
+  <div class="card">
+    <h3>What the road-record details mean</h3>
+    <div class="grid">
+      <div><strong>Road and suburb</strong><p>The road name and the location label supplied with the record.</p></div>
+      <div><strong>Status</strong><p>Whether the record is marked active, pending/upcoming, or another status by the source.</p></div>
+      <div><strong>Event type</strong><p>The kind of disruption or work, such as roadworks or another reported event.</p></div>
+      <div><strong>Traffic impact</strong><p>Lane closures, affected directions, changed speed limits and expected delays when supplied.</p></div>
+      <div><strong>Updated time</strong><p>When the source says the record was last updated. It may not be the start time of the disruption.</p></div>
+      <div><strong>Missing or unknown values</strong><p>Some fields may be blank or marked unknown when the source does not provide them.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="alerts">
 <div class="section-head"><div><span class="tag green">Near real-time government dataset</span><h2>🚨 Unplanned road disruptions</h2><p class="muted">Crashes, hazards, flooding, fires, road damage, emergency works and unexpected closures.</p></div><a href="https://opendata.transport.vic.gov.au/dataset/unplanned-disruptions-road" target="_blank" rel="noopener">Dataset details ↗</a></div>
 <div class="grid">
