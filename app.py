@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-560-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-610-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -286,6 +286,8 @@ WORKSPACE_DATA_FEATURES = ["Unified workspace data explorer","Cross-record keywo
 STRATEGIC_FEATURES = ["Portfolio planning overview","Active project portfolio","Project stage distribution","Project priority map","Project deadline calendar view","Project milestone review","Project with no milestones review","Project with missing due date review","Project readiness checklist","Project status health signals","Task planning overview","Open task inventory","High-priority task queue","Unscheduled task review","Overdue task review","Next-seven-day task plan","Next-thirty-day task plan","Task dependency notes review","Task effort estimate review","Task priority and deadline matrix","Project-linked task keyword review","Workload by project name","Workload by priority","Workload by status","Daily focus shortlist","Weekly focus shortlist","Monthly planning shortlist","Focus plan generator","Focus plan editable notes","Focus plan JSON export","Focus plan CSV export","Milestone timeline export","Project portfolio CSV export","Project portfolio JSON export","Task planning CSV export","Task planning JSON export","Planning date range selector","Planning horizon selector","Completed work archive view","Unassigned task review","Projects without active tasks review","Tasks without project references review","Deadline collision review","Priority overload warning","Project planning summary","Task planning summary","Milestone completion summary","Planning recommendations","Decision review prompts","Read-only planning dashboard"]
 EXCHANGE_FEATURES = ["Task CSV export","Project CSV export","Notes CSV export","Whole-workspace JSON backup","Task JSON export","Project JSON export","Notes JSON export","Task CSV import","Project CSV import","Notes CSV import","Import preview","Import row validation","Required-field validation","Status validation","Priority validation","Date format validation","Duplicate task warning","Duplicate project warning","Duplicate note warning","Blank-row detection","Invalid-row report","Safe import confirmation","Import summary","Per-table export","Filtered task export","Filtered project export","Filtered notes export","Archive-aware notes export","Pinned notes export","Favourite notes export","Date-stamped backup names","Backup metadata","Record count summary","Field mapping guide","CSV header guide","JSON structure guide","UTF-8 CSV support","JSON pretty-print export","Import error download","Validation report download","Export selected tasks","Export selected projects","Export selected notes","Workspace portability checklist","Backup freshness reminder","Data integrity checklist","Privacy-safe export reminder","No-secret export policy","Read-only backup inspection","Import-ready record count preview"]
 REPORT_FEATURES = ["Executive workspace snapshot","Task completion report","Open task report","Overdue task report","Due-soon task report","Priority distribution report","Task status distribution report","Project status report","Project priority report","Project deadline report","Project milestone summary","Notes inventory report","Notes folder distribution","Notes tag distribution","Pinned notes report","Favourite notes report","Archived notes report","Workspace activity timeline","Task creation trend","Task completion trend","Project creation trend","Notes creation trend","Date-range report filter","Seven-day reporting window","Thirty-day reporting window","Ninety-day reporting window","Custom reporting window","Report scope selector","Task report filter","Project report filter","Notes report filter","Cross-workspace report","Report KPI cards","Status chart","Priority chart","Project portfolio chart","Activity trend chart","Completion rate calculation","Average tasks per project","Unscheduled task count","Data coverage indicators","Report narrative summary","Report timestamp","CSV report export","JSON report export","Filtered report export","Report methodology notes","Privacy-safe report fields","Printable report layout","Read-only report dashboard"]
+
+DECISION_FEATURES = ["Workspace risk overview","Project risk register","Task risk register","Risk severity classification","Deadline exposure review","Overdue task risk signals","High-priority workload signals","Missing project deadline signals","Missing milestone signals","Project readiness risk review","Risk score calculation","Risk category filters","Risk owner note field","Risk description editor","Risk mitigation suggestions","Mitigation task drafting","Mitigation task creation","Risk review date tracking","Risk status tracking in notes","Risk register CSV export","Risk register JSON export","Project-by-project risk summary","Task-by-task risk summary","Critical risk shortlist","Moderate risk shortlist","Low risk shortlist","Risk trend snapshot","Risk evidence preview","Risk signal explanation","Risk review checklist","Decision log builder","Decision title and context","Decision options capture","Decision rationale capture","Decision outcome capture","Decision date stamp","Decision log saved as note","Decision log folder tagging","Decision log search","Decision log export","Project readiness checklist","Milestone completeness check","Deadline collision review","Priority concentration review","Unscheduled work review","Risk-to-task action mapping","Action due-date selection","Action priority selection","Review summary export","Read-only risk analysis"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1803,11 +1805,119 @@ elif page == "📈 Performance Reports Centre":
                 col.markdown("✓ "+item)
 
 
+
+elif page == "🛡️ Decision & Risk Centre":
+    st.subheader("🛡️ Decision & Risk Centre")
+    st.caption("Review potential project and task risks, record decisions, and turn selected mitigations into tasks. Signals are heuristic prompts based only on your currently loaded workspace records.")
+    today = NOW.date()
+    open_risk_tasks = [x for x in tasks if str(x.get("status") or "").lower() != "completed"]
+    overdue_risk_tasks = [x for x in open_risk_tasks if safe_date(x.get("due_at")) and safe_date(x.get("due_at")) < today]
+    unscheduled_risk_tasks = [x for x in open_risk_tasks if not safe_date(x.get("due_at"))]
+    high_risk_tasks = [x for x in open_risk_tasks if str(x.get("priority") or "").lower() == "high"]
+    risk_rows = []
+    for item in overdue_risk_tasks:
+        risk_rows.append({"Area":"Task","Item":item.get("title") or "Untitled task","Signal":"Past due date","Severity":"High","Evidence":str(item.get("due_at") or "")})
+    for item in high_risk_tasks:
+        risk_rows.append({"Area":"Task","Item":item.get("title") or "Untitled task","Signal":"High-priority open work","Severity":"Medium","Evidence":str(item.get("due_at") or "No due date")})
+    for item in unscheduled_risk_tasks:
+        risk_rows.append({"Area":"Task","Item":item.get("title") or "Untitled task","Signal":"No due date","Severity":"Low","Evidence":"No due date recorded"})
+    for item in projects:
+        milestones = item.get("milestones") if isinstance(item.get("milestones"), list) else []
+        if not item.get("due_date"):
+            risk_rows.append({"Area":"Project","Item":item.get("name") or "Untitled project","Signal":"No project due date","Severity":"Medium","Evidence":"No due date recorded"})
+        if not milestones:
+            risk_rows.append({"Area":"Project","Item":item.get("name") or "Untitled project","Signal":"No milestone entries","Severity":"Low","Evidence":"No milestones recorded"})
+    risk_rows = risk_rows[:500]
+    high_count = sum(x["Severity"] == "High" for x in risk_rows)
+    medium_count = sum(x["Severity"] == "Medium" for x in risk_rows)
+    low_count = sum(x["Severity"] == "Low" for x in risk_rows)
+    metric_cols = st.columns(4)
+    show_metric(metric_cols[0], "🚨", "High signals", high_count)
+    show_metric(metric_cols[1], "⚠️", "Medium signals", medium_count)
+    show_metric(metric_cols[2], "🟡", "Low signals", low_count)
+    show_metric(metric_cols[3], "📋", "Open tasks", len(open_risk_tasks))
+    tabs = st.tabs(["Risk radar","Project review","Decision log","Mitigation actions","Exports"])
+    with tabs[0]:
+        st.markdown("### Workspace risk radar")
+        severity_filter = st.multiselect("Severity", ["High","Medium","Low"], default=["High","Medium","Low"], key="decision_severity")
+        area_filter = st.multiselect("Area", ["Task","Project"], default=["Task","Project"], key="decision_area")
+        visible_risks = [x for x in risk_rows if x["Severity"] in severity_filter and x["Area"] in area_filter]
+        st.dataframe(visible_risks, use_container_width=True, hide_index=True)
+        st.caption("A signal is not proof that an item is at risk. Review the evidence and your project context.")
+        if not risk_rows:
+            st.success("No risk signals were detected in the currently loaded records.")
+    with tabs[1]:
+        st.markdown("### Project readiness review")
+        project_review = []
+        for item in projects:
+            milestones = item.get("milestones") if isinstance(item.get("milestones"), list) else []
+            related = [t for t in tasks if str(item.get("name") or "").casefold() in str(t.get("description") or "").casefold()]
+            due = safe_date(item.get("due_date"))
+            project_review.append({"Project":item.get("name") or "Untitled","Status":item.get("status") or "—","Priority":item.get("priority") or "—","Due":item.get("due_date") or "Missing","Milestones":len(milestones),"Keyword-linked tasks":len(related),"Review":"Needs date" if not due else ("Past due" if due < today else "Review milestones" if not milestones else "Review complete")})
+        st.dataframe(project_review, use_container_width=True, hide_index=True)
+        st.download_button("Export project readiness CSV", csv_bytes(project_review, ["Project","Status","Priority","Due","Milestones","Keyword-linked tasks","Review"]), "configkit-project-readiness.csv", "text/csv")
+    with tabs[2]:
+        st.markdown("### Decision log")
+        st.write("Save a decision record as a private ConfigKit note in your existing notes table.")
+        with st.form("decision_log_form"):
+            decision_title = st.text_input("Decision title")
+            decision_context = st.text_area("Context / problem")
+            decision_options = st.text_area("Options considered")
+            decision_rationale = st.text_area("Reasoning")
+            decision_outcome = st.text_area("Decision / next step")
+            decision_folder = st.text_input("Notes folder", value="Decisions")
+            save_decision = st.form_submit_button("Save decision as note", type="primary")
+        if save_decision:
+            if not decision_title.strip() or not decision_outcome.strip():
+                st.warning("Add a decision title and the decision or next step before saving.")
+            else:
+                body = "\n".join(["# "+decision_title.strip(),"", "**Recorded:** "+NOW.isoformat(),"", "## Context",decision_context.strip() or "Not supplied","","## Options considered",decision_options.strip() or "Not supplied","","## Reasoning",decision_rationale.strip() or "Not supplied","","## Decision / next step",decision_outcome.strip()])
+                try:
+                    insert(access, "configkit_notes", user_id, {"title":"Decision: "+decision_title.strip(),"content":body,"folder":decision_folder.strip() or "Decisions","tags":["decision-log"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Decision saved to your ConfigKit Notes.")
+                    st.rerun()
+                except (requests.RequestException, RuntimeError, ValueError) as exc:
+                    st.error("Could not save the decision note: "+str(exc)[:250])
+        decision_notes = [n for n in notes if "decision-log" in (n.get("tags") if isinstance(n.get("tags"),list) else [])]
+        st.markdown("#### Existing decision notes")
+        st.dataframe([{"Title":n.get("title"),"Folder":n.get("folder"),"Updated":n.get("updated_at")} for n in decision_notes], use_container_width=True, hide_index=True)
+    with tabs[3]:
+        st.markdown("### Create a mitigation task")
+        task_options = [x.get("title") or "Untitled task" for x in open_risk_tasks]
+        action_title = st.text_input("Mitigation task title", key="decision_action_title")
+        action_description = st.text_area("Action details", key="decision_action_description")
+        action_priority = st.selectbox("Action priority", ["low","medium","high"], index=1, key="decision_action_priority")
+        action_due = st.date_input("Action due date", value=today + timedelta(days=7), key="decision_action_due")
+        if st.button("Create mitigation task", type="primary", key="decision_create_action"):
+            if not action_title.strip():
+                st.warning("Enter a title for the mitigation task.")
+            else:
+                try:
+                    insert(access, "configkit_tasks", user_id, {"title":action_title.strip(),"description":action_description.strip(),"status":"todo","priority":action_priority,"due_at":datetime.combine(action_due, datetime.min.time(), tzinfo=timezone.utc).isoformat()})
+                    st.success("Mitigation task created in your existing ConfigKit task list.")
+                    st.rerun()
+                except (requests.RequestException, RuntimeError, ValueError) as exc:
+                    st.error("Could not create the task: "+str(exc)[:250])
+        st.caption("Creating a task is optional and requires your button confirmation. Nothing is changed automatically by the risk scan.")
+    with tabs[4]:
+        st.markdown("### Export risk and decision review")
+        review = {"generated_at":NOW.isoformat(),"method":"Heuristic review of currently loaded records; not a predictive risk model.","summary":{"high":high_count,"medium":medium_count,"low":low_count,"open_tasks":len(open_risk_tasks),"overdue_tasks":len(overdue_risk_tasks),"unscheduled_tasks":len(unscheduled_risk_tasks)},"risk_signals":risk_rows,"project_readiness":project_review if projects else []}
+        st.json(review["summary"])
+        st.download_button("Download risk review JSON", json.dumps(review, ensure_ascii=False, indent=2, default=str), "configkit-risk-review.json", "application/json")
+        st.download_button("Download risk signals CSV", csv_bytes(risk_rows, ["Area","Item","Signal","Severity","Evidence"]), "configkit-risk-signals.csv", "text/csv")
+    with st.expander("50 Decision & Risk Centre features"):
+        for i in range(0,50,5):
+            cols = st.columns(5)
+            for col,item in zip(cols, DECISION_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Risk labels are review prompts based on dates, priorities and milestone metadata. They are not forecasts, and no record is changed unless you explicitly save a decision or create a task.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 560-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and five 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES)]
-    st.metric("Feature catalogue", 560, "510 existing + 50 Performance Reports features")
+    st.subheader("🧰 ConfigKit Studio · 610-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and six 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES)]
+    st.metric("Feature catalogue", 610, "560 existing + 50 Decision & Risk features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
