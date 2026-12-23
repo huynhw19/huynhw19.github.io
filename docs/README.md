@@ -287,3 +287,25 @@ The repository no longer includes the standalone Streamlit setup guide or the Gi
 
 ### Policy maintenance
 Read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms of Service](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html) together. These pages describe intended practices and service boundaries; they are not a substitute for legal advice or a verification of every live provider setting.
+
+## Platform and trust refresh — 23 December 2026
+
+### Nova AI workspace
+Nova combines Chat, Work and Ideas in one workspace. Guest drafts remain local to the browser; signed-in workspace records use the configured Supabase account flow. AI replies depend on the existing Supabase AI function and its provider configuration. Review generated content and do not submit passwords, recovery codes, student records or confidential material.
+
+- [Open Nova](https://huynhw19.github.io/nova.html)
+- [Nova source page](../nova.html)
+
+### Search and OAuth administration
+- [Universal Search](https://huynhw19.github.io/universal-search.html) discovers public ConfigKit destinations and supported account-permitted results. It is not a global scan of private files.
+- [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) is the separate external web, image and news search experience; provider quotas and availability apply.
+- [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) is an owner-only administration surface, not a public developer portal.
+
+### Download and release accuracy
+The Downloads page distinguishes project version metadata from actual installer assets. Only treat an installer as available when the corresponding asset is present in the official GitHub Release. The website remains the primary browser experience.
+
+### Repository maintenance
+The standalone Streamlit setup guide and the GitHub Codespaces devcontainer that automatically launched a local Streamlit server are being removed. The deployed Streamlit app source and dependency manifest are retained because they are deployment inputs for the separately hosted workspace. Never commit OAuth secrets, Streamlit secrets files, service-role keys or personal access tokens.
+
+### Policy maintenance
+Read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms of Service](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html) together. These pages describe intended practices and service boundaries; they are not a substitute for legal advice or a verification of every live provider setting.
