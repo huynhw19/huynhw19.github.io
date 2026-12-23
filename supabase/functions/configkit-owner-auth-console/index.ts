@@ -99,6 +99,26 @@ Deno.serve(async (req: Request) => {
     try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
     const action = String(input?.action || "");
 
+    // Read-only safety posture check: verifies the current owner session and whether a
+    // Management API token is stored, without returning the token or calling the Management API.
+    if (action === "security_posture") {
+      const { data: storedToken, error: tokenError } = await admin.rpc("configkit_owner_console_get_management_token");
+      if (tokenError) throw tokenError;
+      return reply(200, {
+        success: true,
+        checks: [
+          { id: "owner_identity", status: "pass", detail: "Supabase Auth verified the signed-in owner." },
+          { id: "jwt_validation", status: "pass", detail: "The request passed the Edge Function JWT validation and owner identity check." },
+          { id: "origin", status: origin === SITE_ORIGIN ? "pass" : "warning", detail: origin === SITE_ORIGIN ? "Request origin matches the ConfigKit site." : "Origin was not supplied or did not match the ConfigKit site." },
+          { id: "server_secrets", status: service ? "pass" : "fail", detail: service ? "Required server-side Supabase credential is configured; its value was not exposed." : "Required server-side credential is missing." },
+          { id: "management_token", status: storedToken ? "pass" : "warning", detail: storedToken ? "A Management API token is stored in Vault. Its validity and scopes were not tested." : "No Management API token was found in Vault." }
+        ],
+        management_api_called: false,
+        mutations_performed: false,
+        secrets_returned: false
+      });
+    }
+
     if (action === "vault_list") {
       const { data, error } = await ownerClient.rpc("configkit_owner_secret_vault_list");
       if (error) throw error;
