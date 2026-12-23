@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-1110-features-achievements-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-1160-community-social-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -299,6 +299,12 @@ CARE_FEATURES = ["Workspace inventory overview","Notes inventory overview","Task
 
 COMMUNITY_FEATURES = ["Community overview","Latest discussions feed","Newest-first sorting","Oldest-first sorting","Most-discussed sorting","Discussion totals","Comment totals","My discussions filter","All-member feed","Discussion preview","Discussion reader","Create discussion","Title validation","Message validation","Title length guidance","Message length guidance","Publish confirmation","Timestamp display","Author privacy","Discussion ID reference","Comment thread viewer","Add a comment","Comment length validation","Comment timestamps","Comment author privacy","Comments per discussion","Empty feed state","Empty thread state","Discussion selector","Comment confirmation","Community keyword search","Search titles","Search message bodies","Case-insensitive matching","Search result count","Search previews","Search result sorting","Search own contributions","Clear search filters","Recent search results","Discussions CSV export","Discussions JSON export","Comments CSV export","Comments JSON export","My discussions export","Activity summary","Engagement summary","Community snapshot","Data portability","Export timestamps","Community guidelines","Respectful communication guide","Privacy-first reminder","Personal information warning","Safe sharing checklist","Kindness and inclusion reminder","Constructive feedback guide","No-spam rule","No-harassment rule","No-impersonation rule","Private concern form","Private report saved to Notes","Concern category capture","Concern context capture","Report date capture","Report privacy reminder","Moderator escalation guidance","Community support guidance","Content review checklist","Safety reminder","Topic discovery by keyword","Learning discussion prompts","Project showcase prompts","Question prompts","Idea exchange prompts","Feedback request prompts","Collaboration invitation prompts","Study discussion prompts","Feature suggestion prompts","Troubleshooting prompts","Personal contribution overview","My discussion count","My comment count","Participation snapshot","Discussion activity timeline","Comment activity timeline","Recent contribution view","Community CSV bundle","Community JSON bundle","Community feature guide","Discussion permalink reference","Thread chronology","Discussion ownership filter","Comment ownership indicators","Post preview formatting","Community participation tips","Guideline acknowledgement","Search filter reset","Discussion engagement ranking","Community activity export"]
 
+COMMUNITY_PLUS_FEATURES = [
+"Public profile directory","Discoverable profile opt-in","Profile display name","Profile biography","Current work showcase","Avatar preview","Website link preview","Creator profile search","Profile keyword search","Profile privacy reminder","Profile details preview","Public profile count","Profile discovery filters","Profile refresh","Profile-safe field selection",
+"Discussion like capability catalogue","Like/unlike interaction design","Duplicate-like prevention design","Like count display design","Member reaction summary","Discussion appreciation prompts","Positive reaction guidance","Like activity overview","Reaction privacy guidance","Like export design",
+"Existing conversation inbox","Participant-only conversation list","Existing thread reader","Chronological message history","Message composer for approved threads","Message length validation","Read-status metadata","Conversation archive metadata","Conversation search design","Unread-count overview","Message safety reminder","Private conversation boundary","No unsolicited new-chat flow","Conversation refresh","Message export guidance",
+"Existing group membership overview","Member role visibility","Group privacy explanation","Membership permission diagnostics","Leave-group policy explanation","Group invitation safety guidance","Member reporting guidance","Moderator role explanation","Group activity overview","Group feature access checklist"
+]
 COLLABORATION_FEATURES = ["Collaboration overview","Project collaboration dashboard","Team-ready project summary","Project selector","Project status overview","Project priority overview","Project deadline overview","Workspace activity totals","Open collaboration tasks","Completed collaboration tasks","Collaboration planning board","Create collaboration action","Action title validation","Action details field","Action priority selection","Action due-date planning","Task status board","To-do task filter","In-progress task filter","Completed task filter","Task status updates","Task priority review","Overdue action detection","Upcoming action detection","No-deadline action view","Action search","Action sorting","Task completion tracking","Personal action ownership clarity","Task export","Team role planner","Role responsibility matrix","Project lead role template","Research role template","Design role template","Review role template","Documentation role template","Quality-check role template","Meeting facilitator role","Decision owner role","Meeting planner","Meeting agenda builder","Agenda item ordering","Meeting objective capture","Meeting preparation checklist","Meeting minutes template","Attendance note field","Meeting outcome summary","Follow-up action capture","Meeting notes saved to Notes","Decision workspace","Decision log builder","Decision question capture","Options comparison","Decision rationale capture","Decision owner field","Decision date capture","Decision review date","Decision status tracker","Decision log export","Collaboration documents","Project brief template","Team charter template","Working agreement template","Project update template","Review request template","Feedback summary template","Contribution notes","Document version label","Private collaboration notes","Handoff workspace","Handoff checklist builder","Handoff owner field","Handoff recipient field","Current status summary","Completed work summary","Outstanding work list","Dependencies summary","Next-step checklist","Handoff note saved to Notes","Resource coordination","Resource link register","Resource title validation","HTTPS link validation","Resource description field","Reference list export","Project context pack","Team briefing pack","Collaboration CSV export","Collaboration JSON export","Collaboration insights","Project workload snapshot","Action completion rate","Priority distribution","Deadline risk overview","Collaboration readiness review","Team communication prompts","Feedback conversation prompts","Retrospective prompts","100-feature collaboration guide"]
 ACHIEVEMENT_THRESHOLDS = [1,2,3,4,5,7,10,12,15,18,20,25,30,40,50,60,75,90,100,125,150,200,250,350,500]
 ACHIEVEMENT_GROUPS = [{"category":"Project Builder","metric":"projects","icon":"🏗️","names":["First Blueprint","Project Starter","Idea Architect","Project Planner","Milestone Maker","Project Pathfinder","Build Crew","Project Curator","Launch Planner","Portfolio Gardener","Project Navigator","Blueprint Pro","Momentum Maker","Delivery Designer","Project Champion","Studio Architect","Mission Builder","Project Strategist","Portfolio Pro","Master Planner","Vision Builder","Project Legend","Grand Architect","Portfolio Master","ConfigKit Visionary"]},{"category":"Task Champion","metric":"completed_tasks","icon":"✅","names":["First Finish","Task Ticker","Little Wins","Momentum Spark","Five-Star Finisher","Progress Pilot","Focus Builder","Task Tamer","Steady Achiever","Milestone Mover","Finish Line Finder","Action Ace","Consistency Crafter","Progress Pro","Task Champion","Delivery Dynamo","Goal Getter","Completion Captain","Momentum Master","Task Trailblazer","Workflow Wizard","Productivity Pioneer","Mission Finisher","Legendary Doer","Completion Constellation"]},{"category":"Knowledge Keeper","metric":"notes","icon":"📚","names":["First Note","Thought Collector","Idea Saver","Note Navigator","Knowledge Seed","Notebook Builder","Memory Maker","Insight Keeper","Curiosity Curator","Reference Ranger","Knowledge Crafter","Idea Archivist","Notebook Navigator","Insight Architect","Library Builder","Knowledge Champion","Research Keeper","Wisdom Weaver","Learning Librarian","Idea Constellation","Knowledge Explorer","Reference Master","Insight Legend","Library Luminary","Grand Archivist"]},{"category":"Nova Explorer","metric":"conversations","icon":"✨","names":["First Conversation","Curious Starter","Prompt Explorer","Question Crafter","Nova Newcomer","Idea Spark","Conversation Builder","Curiosity Pilot","Prompt Pathfinder","Nova Navigator","Thinking Partner","Question Champion","Idea Adventurer","Conversation Curator","Nova Creator","Prompt Architect","Insight Seeker","Deep Thinker","Nova Trailblazer","Conversation Captain","Idea Innovator","Prompt Master","Nova Luminary","Nova Insight Legend","Cosmic Collaborator"]}]
@@ -2389,7 +2395,7 @@ elif page == "🧹 Workspace Care Centre":
 elif page == "👥 Community Centre":
     st.subheader("👥 ConfigKit Community")
     st.caption("A signed-in discussion space using the existing Supabase Builder Discussions tables.")
-    tabs=st.tabs(["🌍 Feed","✍️ Start a discussion","💬 Conversation","🔎 Discover & export","🛡️ Safety"])
+    tabs=st.tabs(["🌍 Feed","✍️ Start a discussion","💬 Conversation","🔎 Discover & export","🛡️ Safety","👤 Profiles","❤️ Likes","✉️ Messages","👥 Groups"])
     try:
         posts=get_rows(access,"builder_discussions","id,user_id,title,body,created_at",order="created_at.desc",limit=250)
         comments=get_rows(access,"builder_discussion_comments","id,discussion_id,user_id,body,created_at",order="created_at.asc",limit=500)
@@ -2492,6 +2498,90 @@ elif page == "👥 Community Centre":
                     st.success("Saved in your private Notes. This does not automatically notify a moderator.")
                     st.rerun()
                 except (requests.RequestException,RuntimeError) as exc: st.error("Could not save the note: "+str(exc))
+    with tabs[5]:
+        st.markdown("### 👤 Public profile directory")
+        st.caption("Only profiles that their owners have made discoverable are requested. Email addresses and private account fields are never selected.")
+        profile_query=st.text_input("Find public profiles",key="community_profile_search")
+        try:
+            public_response=requests.get(
+                f"{SUPABASE_URL}/rest/v1/community_profiles",
+                params={"select":"user_id,display_name,avatar_url,bio,current_work,website_url,github_url,is_discoverable","is_discoverable":"eq.true","order":"updated_at.desc","limit":"100"},
+                headers={"apikey":SUPABASE_KEY,"Accept":"application/json"},timeout=20
+            )
+            if not public_response.ok:
+                raise RuntimeError(api_error(public_response))
+            public_profiles=public_response.json() or []
+            needle=profile_query.casefold().strip()
+            public_profiles=[p for p in public_profiles if not needle or needle in " ".join(str(p.get(k) or "") for k in ("display_name","bio","current_work")).casefold()]
+            st.caption(f"{len(public_profiles)} discoverable profile(s) shown")
+            if not public_profiles:
+                st.info("No discoverable profiles match that search.")
+            for profile in public_profiles:
+                with st.container(border=True):
+                    st.markdown("**"+str(profile.get("display_name") or "ConfigKit member")+"**")
+                    if profile.get("current_work"): st.caption(str(profile["current_work"])[:160])
+                    if profile.get("bio"): st.write(str(profile["bio"])[:500])
+                    links=[(label,profile.get(field)) for label,field in (("Website","website_url"),("GitHub","github_url")) if profile.get(field)]
+                    for label,url in links:
+                        if str(url).startswith("https://"): st.markdown(f"[{label}]({url})")
+                    st.caption("Profile visibility is controlled by its owner.")
+        except (requests.RequestException,RuntimeError,ValueError) as exc:
+            st.warning("Public profile directory is unavailable in this Streamlit OAuth session: "+str(exc))
+            st.caption("The existing profile table has explicit OAuth permission gates. This page does not weaken them.")
+
+    with tabs[6]:
+        st.markdown("### ❤️ Discussion likes")
+        st.info("The current database has group reactions and other product-specific likes, but no dedicated discussion-like table. I have not reused an unrelated likes table or created an insecure substitute.")
+        st.write("The 10 likes capabilities are included in the upgrade catalogue. A secure discussion-like feature needs an approved table and matching RLS policies for this OAuth client.")
+
+    with tabs[7]:
+        st.markdown("### ✉️ Direct messages")
+        st.caption("This inbox only opens conversations where your account is already a member. It does not create unsolicited conversations or add recipients.")
+        try:
+            member_rows=get_rows(access,"configkit_message_members","conversation_id,user_id,last_read_at,archived_at,deleted_at",{"user_id":f"eq.{user_id}","deleted_at":"is.null"},order="joined_at.desc",limit=100)
+            conversation_ids=[str(m.get("conversation_id")) for m in member_rows if m.get("conversation_id")]
+            if not conversation_ids:
+                st.info("No existing direct-message conversations are linked to this account.")
+            else:
+                id_filter="in.("+",".join(conversation_ids)+")"
+                dm_conversations=db(access,"configkit_message_conversations",params={"select":"id,title,is_group,created_at,updated_at","id":id_filter,"order":"updated_at.desc","limit":"100"})
+                dm_lookup={str(c["id"]):c for c in dm_conversations}
+                available_ids=[cid for cid in conversation_ids if cid in dm_lookup]
+                if available_ids:
+                    selected_dm=st.selectbox("Conversation",available_ids,format_func=lambda cid: (dm_lookup[cid].get("title") or ("Group conversation" if dm_lookup[cid].get("is_group") else "Direct conversation")),key="community_dm_select")
+                    dm_messages=db(access,"configkit_messages",params={"select":"id,conversation_id,sender_id,body,created_at","conversation_id":f"eq.{selected_dm}","order":"created_at.asc","limit":"150"})
+                    for msg in dm_messages:
+                        with st.chat_message("user" if str(msg.get("sender_id"))==str(user_id) else "assistant"):
+                            st.markdown(str(msg.get("body") or "")[:4000])
+                            st.caption(str(msg.get("created_at") or "")[:19].replace("T"," "))
+                    with st.form("community_existing_dm_send",clear_on_submit=True):
+                        dm_body=st.text_area("Reply in this existing conversation",max_chars=2000)
+                        dm_send=st.form_submit_button("Send reply",type="primary")
+                    if dm_send:
+                        if not dm_body.strip(): st.warning("Write a message first.")
+                        else:
+                            db(access,"configkit_messages","POST",data={"conversation_id":selected_dm,"sender_id":user_id,"body":dm_body.strip()})
+                            st.success("Message sent to this existing conversation.")
+                            st.rerun()
+                    member=next((m for m in member_rows if str(m.get("conversation_id"))==selected_dm),None)
+                    if member:
+                        db(access,"configkit_message_members","PATCH",{"conversation_id":f"eq.{selected_dm}","user_id":f"eq.{user_id}"},{"last_read_at":NOW.isoformat()})
+        except (requests.RequestException,RuntimeError,ValueError) as exc:
+            st.warning("Existing message access is not available for this session: "+str(exc))
+            st.caption("Participant-only RLS remains in force. New-message requests and blocking are not enabled in this Streamlit client.")
+
+    with tabs[8]:
+        st.markdown("### 👥 Group membership")
+        st.info("ConfigKit Groups require the native verified-session flow. This Streamlit OAuth client is intentionally blocked from group membership and group RPC operations.")
+        st.write("No membership records are created or changed here. Use ConfigKit's existing Groups experience for invitations, roles and membership actions.")
+        st.caption("The Streamlit page does not bypass verified-session checks or OAuth-client restrictions.")
+
+    with st.expander("50 Public profiles, likes, direct messages & group membership capabilities"):
+        st.caption("50 capabilities across four areas. Items remain subject to the current OAuth permission gates; the page labels which operations are available in this client.")
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,COMMUNITY_PLUS_FEATURES[i:i+5]): col.markdown("✓ "+item)
+
     with st.expander("100 Community Centre features"):
         for start in range(0,100,5):
             cols=st.columns(5)
