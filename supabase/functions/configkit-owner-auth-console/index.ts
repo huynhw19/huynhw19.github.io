@@ -465,6 +465,36 @@ Deno.serve(async (req: Request) => {
     if (patError) throw patError;
     if (!pat) return reply(409, { error: "Connect a scoped Supabase Management API token first." });
 
+    if (action === "management_diagnostics") {
+      const checks = await Promise.all([
+        (async () => {
+          try {
+            const result = await managementRequest(pat, "functions");
+            const items = Array.isArray(result) ? result : result?.functions || [];
+            return { id: "edge_functions_read", label: "Edge Functions — Read", status: "available", detail: "Supabase returned " + items.length + " function(s)." };
+          } catch (error) {
+            const status = Number((error as any)?.status);
+            return { id: "edge_functions_read", label: "Edge Functions — Read", status: status === 403 ? "permission_missing" : "error", detail: safeMessage(error) };
+          }
+        })(),
+        (async () => {
+          try {
+            const result = await managementRequest(pat, "secrets");
+            const items = Array.isArray(result) ? result : [];
+            return { id: "edge_function_secrets_read", label: "Edge Function Secrets — Read", status: "available", detail: "Supabase returned " + items.length + " secret name(s). Values are not exposed." };
+          } catch (error) {
+            const status = Number((error as any)?.status);
+            return { id: "edge_function_secrets_read", label: "Edge Function Secrets — Read", status: status === 403 ? "permission_missing" : "error", detail: safeMessage(error) };
+          }
+        })()
+      ]);
+      return reply(200, {
+        success: true,
+        checks,
+        publish_permission: "Edge Functions — Read-write is required for deploy, update and delete. This read-only diagnostic does not make a deployment."
+      });
+    }
+
     const authHookTypes = ["before_user_created","after_user_created","custom_access_token","send_email","send_sms","mfa_verification_attempt","password_verification_attempt"];
     const authHookField = (type: string, field: string) => "hook_" + type + "_" + field;
     if (action === "auth_hooks" || action === "save_auth_hook" || action === "delete_auth_hook") {
