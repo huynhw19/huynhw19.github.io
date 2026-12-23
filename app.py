@@ -2500,39 +2500,50 @@ elif page == "👥 Community Centre":
                 except (requests.RequestException,RuntimeError) as exc: st.error("Could not save the note: "+str(exc))
     with tabs[5]:
         st.markdown("### 👤 Public profile directory")
-        st.caption("Only profiles that their owners have made discoverable are requested. Email addresses and private account fields are never selected.")
+        st.caption("Only owner-approved discoverable profiles are shown. Private account fields and email addresses are never requested.")
         profile_query=st.text_input("Find public profiles",key="community_profile_search")
+        public_profiles=[]
         try:
-            public_response=requests.get(
-                f"{SUPABASE_URL}/rest/v1/community_profiles",
-                params={"select":"user_id,display_name,avatar_url,bio,current_work,website_url,github_url,is_discoverable","is_discoverable":"eq.true","order":"updated_at.desc","limit":"100"},
-                headers={"apikey":SUPABASE_KEY,"Accept":"application/json"},timeout=20
-            )
-            if not public_response.ok:
-                raise RuntimeError(api_error(public_response))
-            public_profiles=public_response.json() or []
+            public_profiles=db(access,"community_profiles","user_id,display_name,avatar_url,bio,current_work,website_url,github_url,is_discoverable",{"is_discoverable":"eq.true"},order="updated_at.desc",limit=100)
             needle=profile_query.casefold().strip()
             public_profiles=[p for p in public_profiles if not needle or needle in " ".join(str(p.get(k) or "") for k in ("display_name","bio","current_work")).casefold()]
             st.caption(f"{len(public_profiles)} discoverable profile(s) shown")
-            if not public_profiles:
-                st.info("No discoverable profiles match that search.")
+            if not public_profiles: st.info("No discoverable profiles match that search.")
             for profile in public_profiles:
                 with st.container(border=True):
                     st.markdown("**"+str(profile.get("display_name") or "ConfigKit member")+"**")
                     if profile.get("current_work"): st.caption(str(profile["current_work"])[:160])
                     if profile.get("bio"): st.write(str(profile["bio"])[:500])
-                    links=[(label,profile.get(field)) for label,field in (("Website","website_url"),("GitHub","github_url")) if profile.get(field)]
-                    for label,url in links:
-                        if str(url).startswith("https://"): st.markdown(f"[{label}]({url})")
+                    for label,field in (("Website","website_url"),("GitHub","github_url")):
+                        url=profile.get(field)
+                        if url and str(url).startswith("https://"): st.markdown(f"[{label}]({url})")
                     st.caption("Profile visibility is controlled by its owner.")
         except (requests.RequestException,RuntimeError,ValueError) as exc:
-            st.warning("Public profile directory is unavailable in this Streamlit OAuth session: "+str(exc))
-            st.caption("The existing profile table has explicit OAuth permission gates. This page does not weaken them.")
+            st.warning("Public profile directory unavailable: "+str(exc))
+            st.caption("The profile:read permission and owner discoverability setting are required.")
 
     with tabs[6]:
         st.markdown("### ❤️ Discussion likes")
-        st.info("The current database has group reactions and other product-specific likes, but no dedicated discussion-like table. I have not reused an unrelated likes table or created an insecure substitute.")
-        st.write("The 10 likes capabilities are included in the upgrade catalogue. A secure discussion-like feature needs an approved table and matching RLS policies for this OAuth client.")
+        st.caption("You can like or unlike each discussion once. Your personal like list is private.")
+        try:
+            my_likes=db(access,"community_discussion_likes","id,discussion_id,created_at",{"user_id":f"eq.{user_id}"},order="created_at.desc",limit=500)
+            liked_ids={str(x.get("discussion_id")):x for x in my_likes}
+            if not posts: st.info("Start a discussion before adding likes.")
+            else:
+                choice=st.selectbox("Choose a discussion",posts,format_func=lambda p:(p.get("title") or "Untitled")[:100],key="community_like_post")
+                pid=str(choice["id"])
+                if pid in liked_ids:
+                    st.success("You liked this discussion.")
+                    if st.button("Unlike discussion",key="community_unlike"):
+                        db(access,"community_discussion_likes","DELETE",{"id":f"eq.{liked_ids[pid]['id']}","user_id":f"eq.{user_id}"})
+                        st.rerun()
+                elif st.button("❤️ Like discussion",key="community_like"):
+                    db(access,"community_discussion_likes","POST",data={"discussion_id":pid,"user_id":user_id})
+                    st.success("Your like was saved.")
+                    st.rerun()
+            st.caption(f"You have liked {len(my_likes)} discussion(s).")
+        except (requests.RequestException,RuntimeError,ValueError) as exc:
+            st.warning("Likes are unavailable in this session. Sign out and back in to refresh Community permissions. "+str(exc))
 
     with tabs[7]:
         st.markdown("### ✉️ Direct messages")
@@ -2567,8 +2578,66 @@ elif page == "👥 Community Centre":
                     if member:
                         db(access,"configkit_message_members","PATCH",{"conversation_id":f"eq.{selected_dm}","user_id":f"eq.{user_id}"},{"last_read_at":NOW.isoformat()})
         except (requests.RequestException,RuntimeError,ValueError) as exc:
-            st.warning("Existing message access is not available for this session: "+str(exc))
-            st.caption("Participant-only RLS remains in force. New-message requests and blocking are not enabled in this Streamlit client.")
+            st.warning("Existing message access is not available: "+str(exc))
+            st.caption("Participant-only RLS remains in force.")
+
+        st.divider()
+        st.markdown("#### Message requests")
+        st.caption("Requests go only to discoverable profiles. Recipients must approve them; acceptance does not automatically open a conversation.")
+        try:
+            incoming=db(access,"community_message_requests","id,sender_id,message_preview,status,created_at",{"recipient_id":f"eq.{user_id}","status":"eq.pending"},order="created_at.desc",limit=50)
+            if not incoming: st.caption("No pending message requests.")
+            for req in incoming:
+                with st.container(border=True):
+                    st.write((req.get("message_preview") or "Message request")[:500])
+                    st.caption("From member ID: "+str(req.get("sender_id")))
+                    ra,rb=st.columns(2)
+                    if ra.button("Accept request",key="accept_req_"+req["id"]):
+                        db(access,"community_message_requests","PATCH",{"id":f"eq.{req['id']}","recipient_id":f"eq.{user_id}","status":"eq.pending"},{"status":"accepted","responded_at":NOW.isoformat()})
+                        st.success("Request accepted. Use the approved ConfigKit messaging flow to start a conversation.")
+                        st.rerun()
+                    if rb.button("Decline",key="decline_req_"+req["id"]):
+                        db(access,"community_message_requests","PATCH",{"id":f"eq.{req['id']}","recipient_id":f"eq.{user_id}","status":"eq.pending"},{"status":"declined","responded_at":NOW.isoformat()})
+                        st.rerun()
+            send_profiles=[p for p in public_profiles if str(p.get("user_id"))!=str(user_id)]
+            if send_profiles:
+                with st.form("community_message_request_form",clear_on_submit=True):
+                    recipient=st.selectbox("Request a conversation with",send_profiles,format_func=lambda p:p.get("display_name") or "ConfigKit member")
+                    preview=st.text_area("Short introduction",max_chars=500)
+                    send_req=st.form_submit_button("Send message request")
+                if send_req:
+                    if not preview.strip(): st.warning("Add a short introduction first.")
+                    else:
+                        db(access,"community_message_requests","POST",data={"sender_id":user_id,"recipient_id":recipient["user_id"],"message_preview":preview.strip(),"status":"pending"})
+                        st.success("Request sent. The recipient must approve it before a conversation can begin.")
+                        st.rerun()
+            else: st.caption("No other discoverable profiles are available for message requests.")
+        except (requests.RequestException,RuntimeError,ValueError) as exc:
+            st.warning("Message requests unavailable. Sign out and back in to refresh permissions. "+str(exc))
+
+        st.divider()
+        st.markdown("#### Blocked members")
+        try:
+            blocks=db(access,"community_user_blocks","id,blocked_id,created_at",{"blocker_id":f"eq.{user_id}"},order="created_at.desc",limit=100)
+            if blocks:
+                for block in blocks:
+                    c1,c2=st.columns([4,1])
+                    c1.caption("Blocked member: "+str(block.get("blocked_id")))
+                    if c2.button("Unblock",key="unblock_"+block["id"]):
+                        db(access,"community_user_blocks","DELETE",{"id":f"eq.{block['id']}","blocker_id":f"eq.{user_id}"})
+                        st.rerun()
+            else: st.caption("You have not blocked anyone.")
+            block_profiles=[p for p in public_profiles if str(p.get("user_id"))!=str(user_id)]
+            if block_profiles:
+                with st.form("community_block_member_form"):
+                    block_target=st.selectbox("Block a member",block_profiles,format_func=lambda p:p.get("display_name") or "ConfigKit member")
+                    block_submit=st.form_submit_button("Block member")
+                if block_submit:
+                    db(access,"community_user_blocks","POST",data={"blocker_id":user_id,"blocked_id":block_target["user_id"]})
+                    st.success("Member blocked. New message requests between you are prevented.")
+                    st.rerun()
+        except (requests.RequestException,RuntimeError,ValueError) as exc:
+            st.warning("Block controls unavailable: "+str(exc))
 
     with tabs[8]:
         st.markdown("### 👥 Group membership")
