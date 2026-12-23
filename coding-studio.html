@@ -1045,7 +1045,7 @@ async function publishWebsite(){
   const slug=projectName.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
   if(!slug)throw new Error('Give your website a name using letters or numbers first.');
   if(!files['index.html'])throw new Error('Your project needs an index.html homepage.');
-  const safeFiles=Object.entries(files).filter(([name])=>/\\.(html|css|txt)$/i.test(name)&&!name.startsWith('.')&&!name.includes('..')).map(([name,content])=>({name,content:name.toLowerCase()==='index.html'?publishedHtml():String(content||'')}));
+  const safeFiles=Object.entries(files).filter(([name])=>/\.(html|css|txt)$/i.test(name)&&!name.startsWith('.')&&!name.includes('..')).map(([name,content])=>({name,content:name.toLowerCase()==='index.html'?publishedHtml():String(content||'')}));
   if(!safeFiles.some(file=>file.name.toLowerCase()==='index.html'))throw new Error('The index.html homepage is missing.');
   const count=safeFiles.length;
   if(!confirm('Publish “'+projectName+'” publicly to ConfigKit GitHub Pages? Anyone on the internet may view it. Do not include personal, private or account information. JavaScript and active embedded content will be removed for safety.'))return;
