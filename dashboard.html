@@ -2360,7 +2360,7 @@
  <div class="dashboard-launch-toolbar"><div><span class="eyebrow">37 QUICK LAUNCHERS</span><h2 id="dashboard-feature-title">Your ConfigKit feature dashboard</h2><p class="muted">Jump straight into your tools. Search the list to find a feature quickly.</p></div><input id="dashboard-feature-search" type="search" placeholder="Search dashboard features…" aria-label="Search dashboard features"></div>
  <div class="dashboard-launch-count" id="dashboard-feature-count" aria-live="polite">Showing 37 features</div>
  <div class="dashboard-launch-grid" id="dashboard-feature-grid">
-<a class="dashboard-launch-card oauth-studio-launch" href="oauth-app-studio.html"><span class="dashboard-launch-number">✦ NEW · OAUTH</span><strong>🔑 OAuth App Studio</strong><span>Register and manage OAuth applications, app details and consent experiences.</span><b>✦ Open OAuth Studio →</b></a>
+<a class="dashboard-launch-card oauth-studio-launch" data-owner-only="true" hidden href="oauth-app-studio.html"><span class="dashboard-launch-number">✦ NEW · OAUTH</span><strong>🔑 OAuth App Studio</strong><span>Register and manage OAuth applications, app details and consent experiences.</span><b>✦ Open OAuth Studio →</b></a>
 
 <a class="dashboard-launch-card" href="command-center.html"><span class="dashboard-launch-number">00</span><strong>ConfigKit Command Center</strong><span>Type a command, run it and see the result. 40 features.</span><b>Run command →</b></a>
 <a class="dashboard-launch-card" href="https://huynhw19appio-iap6wmv63y7hlcvlqohbzw.streamlit.app/" target="_blank" rel="noopener noreferrer"><span class="dashboard-launch-number">34</span><strong>ConfigKit Streamlit</strong><span>Open your ConfigKit Streamlit workspace in a new tab.</span><b>Launch Streamlit ↗</b></a>
@@ -2403,7 +2403,23 @@
  </div>
 </section>
 <script>
-(()=>{const input=document.getElementById('dashboard-feature-search');const grid=document.getElementById('dashboard-feature-grid');const count=document.getElementById('dashboard-feature-count');if(!input||!grid||!count)return;const cards=[...grid.querySelectorAll('.dashboard-launch-card')];input.addEventListener('input',()=>{const term=input.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(card=>{const match=!term||card.textContent.toLocaleLowerCase().includes(term);card.hidden=!match;if(match)shown++;});count.textContent='Showing '+shown+' of '+cards.length+' features';});})();
+(async()=>{
+ const input=document.getElementById('dashboard-feature-search'),grid=document.getElementById('dashboard-feature-grid'),count=document.getElementById('dashboard-feature-count');
+ if(!input||!grid||!count)return;
+ const OWNER='dc7d85d3-e40c-4002-87ea-8df7f904a3ed';
+ const cards=[...grid.querySelectorAll('.dashboard-launch-card')];
+ const ownerCard=grid.querySelector('[data-owner-only="true"]');
+ let isOwner=false;
+ try{
+  const cfg=window.CONFIGKIT_AUTH||{};
+  const db=cfg.getClient?cfg.getClient():(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}}):null);
+  if(db){const {data,error}=await db.auth.getUser();isOwner=!error&&data.user?.id===OWNER;}
+ }catch(e){isOwner=false;}
+ if(ownerCard&&isOwner)ownerCard.hidden=false;
+ const visibleCards=()=>cards.filter(card=>!card.dataset.ownerOnly||isOwner);
+ const filter=()=>{const term=input.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(card=>{const allowed=!card.dataset.ownerOnly||isOwner;const match=allowed&&(!term||card.textContent.toLocaleLowerCase().includes(term));card.hidden=!match;if(match)shown++;});count.textContent='Showing '+shown+' features';};
+ input.addEventListener('input',filter);filter();
+})();
 </script>
 
 <script src="configkit-widgets.js?v=20261213-fix1" defer></script>
