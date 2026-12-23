@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create and manage ConfigKit OAuth 2.1 applications and custom consent screens.">
+<meta name="robots" content="noindex,nofollow">
+<title>OAuth App Studio — ConfigKit</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#66736d;--line:#e2e9e4;--paper:#f5f8f5;--white:#fff;--green:#226b51;--deep:#174b39;--mint:#e8f4ed;--gold:#fff5d8;--gold-line:#e8c65b;--red:#a12e2e;--shadow:0 12px 32px rgba(23,35,31,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--green)}button,input,textarea,select{font:inherit}button{border:1px solid var(--line);border-radius:.7rem;background:#fff;padding:.65rem .9rem;color:var(--ink);font-weight:700;cursor:pointer}button.primary{background:linear-gradient(120deg,#ffe89a,#eab83e,#fff0ad);border-color:#d6a52d;color:#513600;box-shadow:0 3px 0 #b77d10}button.green{background:var(--deep);border-color:var(--deep);color:#fff}button.danger{color:var(--red);border-color:#e4c7c7}button:disabled{opacity:.5;cursor:not-allowed}input,textarea,select{width:100%;border:1px solid #cbd8cf;border-radius:.65rem;padding:.7rem .8rem;background:#fff;color:var(--ink)}textarea{min-height:100px;resize:vertical}header{background:#fff;border-bottom:1px solid var(--line);padding:.8rem max(1rem,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:900;color:var(--ink);text-decoration:none;font-size:1.08rem}.toplinks{display:flex;gap:.9rem;flex-wrap:wrap}.wrap{max-width:1180px;margin:auto;padding:1.25rem}.hero,.panel,.card{background:#fff;border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}.hero{padding:1.35rem;margin-bottom:1rem;background:linear-gradient(125deg,#fff,#fff9e8 45%,#eff9f2)}.eyebrow{display:inline-block;background:var(--mint);color:var(--deep);font-size:.78rem;font-weight:850;letter-spacing:.06em;padding:.25rem .65rem;border-radius:99px}.hero h1{font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.1;margin:.55rem 0}.muted{color:var(--muted)}.small{font-size:.86rem}.status{padding:.8rem 1rem;border-radius:.7rem;background:#edf4ef;color:var(--deep);margin:.8rem 0}.status.warn{background:#fff5dc;color:#80530d}.status.error{background:#fff0f0;color:var(--red)}.panel{padding:1.1rem;margin:1rem 0}.panel h2{margin:.1rem 0 .35rem}.toolbar{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}.toolbar>*{max-width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem}.card{padding:1rem;box-shadow:none;min-width:0}.card h3{margin:.1rem 0 .35rem;font-size:1rem}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.field{display:grid;gap:.35rem;min-width:0}.field label{font-weight:750}.full{grid-column:1/-1}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:.45rem}.check{display:flex;align-items:flex-start;gap:.55rem;padding:.55rem .65rem;border:1px solid var(--line);border-radius:.65rem;background:#fff}.check input{width:auto;margin:.2rem 0 0;flex:none}.check span{font-size:.9rem}.preview{border:1px solid var(--gold-line);background:linear-gradient(135deg,#fffdf6,#fff);border-radius:1rem;padding:1rem}.preview-logo{width:52px;height:52px;border-radius:14px;object-fit:contain;background:#f3f6f3;border:1px solid var(--line)}.app-card{border:1px solid var(--line);border-radius:.9rem;padding:1rem;background:#fff;min-width:0}.app-card h3{margin:.1rem 0}.meta{display:grid;grid-template-columns:125px minmax(0,1fr);gap:.35rem .7rem;font-size:.88rem;margin:.65rem 0}.meta b{color:var(--muted)}.mono{font: .82rem ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.pill{display:inline-block;padding:.16rem .55rem;border-radius:99px;background:var(--mint);color:var(--deep);font-size:.76rem;font-weight:800}.pill.warn{background:#fff2d4;color:#87580b}.pill.gray{background:#f0f2f0;color:#59645e}.secret{border:1px solid #e7c25a;background:#fff9e6;padding:1rem;border-radius:.8rem}.secret input{font-family:ui-monospace,monospace}.feature-group{margin:1rem 0}.feature-group h3{margin:.15rem 0 .55rem}.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.45rem}.feature{background:#f8faf8;border:1px solid var(--line);border-radius:.65rem;padding:.55rem .7rem;font-size:.88rem}.endpoint{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.endpoint:last-child{border:0}.hidden{display:none!important}.muted-box{background:#f5f7f5;border:1px solid var(--line);padding:.75rem;border-radius:.7rem}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.right{margin-left:auto}
+@media(max-width:700px){.wrap{padding:.85rem}.field-grid{grid-template-columns:1fr}.full{grid-column:auto}.meta{grid-template-columns:1fr;gap:.1rem}.right{margin-left:0}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="dashboard.html">✦ ConfigKit · OAuth App Studio</a><nav class="toplinks"><a href="dashboard.html">Dashboard</a><a href="supabase-auth.html">Supabase Control</a><a href="connected-apps.html">Connected apps</a></nav></header>
+<main class="wrap">
+<section class="hero">
+<span class="eyebrow">SUPABASE OAUTH 2.1 · PUBLIC BETA</span>
+<h1>Build apps. Explain access. Let users choose.</h1>
+<p class="muted">Register OAuth clients with Supabase Auth, design a clear consent message, and manage the apps connected to ConfigKit. The OAuth server issues tokens; ConfigKit's existing Row Level Security still controls data access.</p>
+<div id="page-status" class="status" role="status" aria-live="polite">Checking your ConfigKit owner session…</div>
+<div class="toolbar"><button class="green" id="refresh-all" type="button">Refresh Studio</button><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/oauth-server" target="_blank" rel="noopener"><button type="button">Open Supabase OAuth Server</button></a></div>
+</section>
+
+<section class="panel" id="server-panel">
+<h2>1. OAuth Server beta status</h2>
+<p class="muted">ConfigKit uses the existing Supabase project. Dynamic client registration remains disabled so unknown apps cannot register themselves.</p>
+<div class="grid">
+ <article class="card"><h3>Server status</h3><div id="server-state" class="status warn">Checking discovery…</div><p class="small muted" id="server-detail">OAuth discovery is checked directly against your project.</p></article>
+ <article class="card"><h3>Setup</h3><p class="small muted">The enable action sets the consent route to <span class="mono">/oauth-consent.html</span> and keeps dynamic registration off. It requires the existing Management API connection with Auth config write permission.</p><div class="toolbar"><button class="primary" id="enable-server" type="button">Enable / configure OAuth beta</button><button id="check-server" type="button">Check again</button></div></article>
+</div>
+<div id="endpoint-list" class="card hidden" style="margin-top:.8rem"><h3>OAuth endpoints</h3><div id="endpoint-items"></div></div>
+</section>
+
+<section class="panel" id="app-editor">
+<h2 id="form-title">2. Create an OAuth app</h2>
+<p class="muted" id="form-help">Use exact HTTPS callback URLs. Public clients are recommended for browser and mobile apps; confidential clients are for server-side applications.</p>
+<div id="edit-notice" class="status warn hidden">Editing consent metadata only. The registered OAuth client name and redirect URIs are fixed by Supabase; create a replacement client to change those values.</div>
+<form id="app-form">
+<div class="field-grid">
+ <div class="field" id="name-field"><label for="app-name">Application name</label><input id="app-name" maxlength="80" minlength="2" required placeholder="My ConfigKit integration"></div>
+ <div class="field"><label for="app-type">Client type</label><select id="app-type"><option value="public">Public · PKCE · no secret</option><option value="confidential">Confidential · server-side</option></select></div>
+ <div class="field full" id="redirect-field"><label for="app-redirects">Exact redirect URIs · one per line</label><textarea id="app-redirects" required placeholder="https://example.com/auth/callback"></textarea><span class="small muted">HTTPS only. No wildcards, credentials or fragments. Register every callback exactly as it appears in your app.</span></div>
+ <div class="field"><label for="app-description">App description</label><input id="app-description" maxlength="2000" placeholder="What does this application do?"></div>
+ <div class="field"><label for="app-homepage">Homepage URL</label><input id="app-homepage" type="url" placeholder="https://example.com"></div>
+ <div class="field"><label for="app-environment">Environment</label><select id="app-environment"><option value="development">Development</option><option value="staging">Staging</option><option value="production" selected>Production</option></select></div>
+ <div class="field"><label for="app-logo">Logo URL · optional</label><input id="app-logo" type="url" placeholder="https://example.com/logo.png"></div>
+ <div class="field"><label for="app-privacy">Privacy policy URL · optional</label><input id="app-privacy" type="url" placeholder="https://example.com/privacy"></div>
+ <div class="field"><label for="app-terms">Terms URL · optional</label><input id="app-terms" type="url" placeholder="https://example.com/terms"></div>
+ <div class="field full"><label for="app-consent">Consent message shown to users</label><textarea id="app-consent" minlength="20" maxlength="1200" required>This application is requesting access to your ConfigKit account. Review the requested permissions before approving. You can cancel at any time.</textarea><span class="small muted">20–1,200 characters. Explain why the app needs access in plain language.</span></div>
+ <div class="field full"><label>OpenID Connect scopes</label><div class="checks">
+  <label class="check"><input type="checkbox" name="scope" value="openid" checked><span><b>openid</b><br><small>Sign-in identity</small></span></label>
+  <label class="check"><input type="checkbox" name="scope" value="email" checked><span><b>email</b><br><small>Email address</small></span></label>
+  <label class="check"><input type="checkbox" name="scope" value="profile" checked><span><b>profile</b><br><small>Basic profile information</small></span></label>
+  <label class="check"><input type="checkbox" name="scope" value="phone"><span><b>phone</b><br><small>Phone information, if available</small></span></label>
+ </div><span class="small muted">Scopes are shown on the consent screen. Only request what the app actually needs.</span></div>
+ <div class="field full"><label>Optional ConfigKit permissions</label><div class="checks" id="permission-checks">
+  <label class="check"><input type="checkbox" name="permission" value="account:email:read"><span>Read account email</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="profile:read"><span>Read profile</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="mail:read"><span>Read mail</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="mail:send"><span>Send mail</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="drive:metadata:read"><span>Read Drive metadata</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="xml:read"><span>Read XML files</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="xml:write"><span>Write XML files</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="apps:read"><span>Read app directory</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="apps:manage"><span>Manage app records</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="tools:read"><span>Read tools</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="tools:manage"><span>Manage tools</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="forms:read"><span>Read forms</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="achievements:read"><span>Read achievements</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="community:likes:write"><span>Create community likes</span></label>
+  <label class="check"><input type="checkbox" name="permission" value="community:messages:request"><span>Request community messages</span></label>
+ </div><span class="small muted">These ConfigKit permission claims are separate from OIDC scopes. RLS and server-side checks must enforce each permission; selecting a checkbox does not bypass them.</span></div>
+</div>
+<div class="toolbar"><button class="primary" id="save-app" type="submit">Create OAuth app</button><button id="clear-form" type="button">Clear form</button><button id="cancel-edit" type="button" class="hidden">Cancel edit</button></div>
+</form>
+<div class="preview" style="margin-top:1rem">
+ <div class="small muted">LIVE CONSENT MESSAGE PREVIEW</div>
+ <div class="toolbar"><img id="preview-logo" class="preview-logo" src="configkit-favicon.svg" alt="Application logo"><div><b id="preview-name">Your application</b><div class="small muted" id="preview-description">Application description</div></div></div>
+ <p id="preview-message">This application is requesting access to your ConfigKit account. Review the requested permissions before approving. You can cancel at any time.</p>
+ <div class="small muted" id="preview-scopes">openid · email · profile</div>
+ <div class="toolbar"><button type="button" disabled>Cancel</button><button type="button" class="primary" disabled>Approve access</button></div>
+</div>
+</section>
+
+<section class="panel">
+<div class="toolbar"><div><h2 style="margin:0">3. Registered OAuth apps</h2><p class="small muted" style="margin:.2rem 0">Native Supabase clients plus their ConfigKit consent metadata.</p></div><input id="app-search" type="search" placeholder="Search apps…" style="max-width:280px"></div>
+<div class="toolbar"><select id="app-filter" style="max-width:210px"><option value="all">All apps</option><option value="studio">Created in OAuth App Studio</option><option value="existing">Existing registrations</option><option value="public">Public clients</option><option value="confidential">Confidential clients</option></select><span class="small muted" id="app-count">Not loaded</span></div>
+<div id="app-list" class="grid"><div class="card muted">Verify owner access to load OAuth apps.</div></div>
+<div id="secret-panel" class="secret hidden" style="margin-top:1rem">
+ <h3>Confidential client secret · shown once</h3>
+ <p class="small">Copy this value now and store it in your own server-side secret manager. ConfigKit has also stored an encrypted copy in Supabase Vault. This value will not be saved in browser storage or shown again here.</p>
+ <div class="toolbar"><input id="created-secret" type="password" readonly autocomplete="off"><button type="button" id="toggle-secret">Show</button><button type="button" id="copy-secret">Copy secret</button></div>
+ <button type="button" id="dismiss-secret">I have stored the secret</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>4. OAuth endpoints and developer tools</h2>
+<div class="grid">
+ <article class="card"><h3>Protocol endpoints</h3><div id="endpoint-summary" class="small muted">Enable the OAuth Server beta to load live endpoints.</div><div class="toolbar"><button id="copy-discovery" type="button">Copy discovery URL</button><button id="copy-authorize" type="button">Copy authorize URL</button></div></article>
+ <article class="card"><h3>Starter authorization request</h3><p class="small muted">A reference URL template. Replace the placeholders with your registered client ID, exact redirect URI, state and S256 PKCE challenge.</p><pre class="mono" id="authorize-template" style="white-space:pre-wrap;overflow-wrap:anywhere">/auth/v1/oauth/authorize?response_type=code&amp;client_id=YOUR_CLIENT_ID&amp;redirect_uri=YOUR_EXACT_REDIRECT_URI&amp;scope=openid%20email%20profile&amp;state=RANDOM_STATE&amp;code_challenge=YOUR_S256_CHALLENGE&amp;code_challenge_method=S256</pre><button id="copy-template" type="button">Copy template</button></article>
+ <article class="card"><h3>Security checklist</h3><ul class="small"><li>Use Authorization Code + PKCE.</li><li>Use HTTPS and exact callback URLs.</li><li>Never put confidential secrets in browser code.</li><li>Keep dynamic registration disabled unless you have a reviewed need.</li><li>Use client_id in RLS policies where appropriate.</li><li>Request the smallest possible set of scopes.</li></ul></article>
+</div>
+<p class="small muted">Supabase references: <a href="https://supabase.com/docs/guides/auth/oauth-server" target="_blank" rel="noopener">OAuth 2.1 Server</a> · <a href="https://supabase.com/docs/guides/auth/oauth-server/oauth-flows" target="_blank" rel="noopener">OAuth flows</a> · <a href="https://supabase.com/docs/guides/auth/oauth-server/token-security" target="_blank" rel="noopener">Token security and RLS</a> · <a href="https://supabase.com/docs/guides/auth/oauth-server/getting-started" target="_blank" rel="noopener">Getting started</a></p>
+</section>
+
+<section class="panel">
+<h2>5. The 30-feature catalogue</h2>
+<p class="muted">Five groups of six, with the operational actions connected to the Supabase OAuth Server beta.</p>
+<div class="feature-group"><h3>App registration & identity</h3><div class="feature-list">
+<div class="feature">01 · Create native OAuth clients</div><div class="feature">02 · Public and confidential client types</div><div class="feature">03 · App name and description metadata</div><div class="feature">04 · Development, staging and production labels</div><div class="feature">05 · Multiple exact redirect URIs</div><div class="feature">06 · OIDC scope selection</div>
+</div></div>
+<div class="feature-group"><h3>Consent experience</h3><div class="feature-list">
+<div class="feature">07 · Custom consent message per app</div><div class="feature">08 · Live consent preview</div><div class="feature">09 · Optional app logo</div><div class="feature">10 · Homepage, privacy and terms links</div><div class="feature">11 · Plain-language scope explanations</div><div class="feature">12 · ConfigKit-specific permission summary</div>
+</div></div>
+<div class="feature-group"><h3>Secure client lifecycle</h3><div class="feature-list">
+<div class="feature">13 · Server-side native client registration</div><div class="feature">14 · One-time confidential secret display</div><div class="feature">15 · Encrypted secret storage in Supabase Vault</div><div class="feature">16 · Owner-only app management</div><div class="feature">17 · Edit consent metadata without changing client IDs</div><div class="feature">18 · Typed client-ID deletion confirmation</div>
+</div></div>
+<div class="feature-group"><h3>OAuth server operations</h3><div class="feature-list">
+<div class="feature">19 · Enable/configure Supabase OAuth beta</div><div class="feature">20 · Live OAuth discovery health check</div><div class="feature">21 · Authorization endpoint visibility</div><div class="feature">22 · Token endpoint visibility</div><div class="feature">23 · UserInfo and JWKS endpoint visibility</div><div class="feature">24 · Dynamic registration kept disabled</div>
+</div></div>
+<div class="feature-group"><h3>Developer workflow & visibility</h3><div class="feature-list">
+<div class="feature">25 · Search and filter registered apps</div><div class="feature">26 · Copy client IDs</div><div class="feature">27 · Export safe app metadata as JSON</div><div class="feature">28 · PKCE authorization URL template</div><div class="feature">29 · Security checklist and RLS guidance</div><div class="feature">30 · Audit events for create, update and delete</div>
+</div></div>
+</section>
+</main>
+<script src="auth-config.js?v=oauth-studio-20261223"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const OWNER="dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
+ const cfg=window.CONFIGKIT_AUTH||{};
+ const db=cfg.getClient?cfg.getClient():null;
+ let apps=[],serverState=null,editingId="";
+ const setStatus=(message,type="")=>{const el=$("page-status");el.textContent=message;el.className="status"+(type?" "+type:"");};
+ const show=(el,on)=>el.classList.toggle("hidden",!on);
+ const call=async(action,extra={})=>{
+  if(!db)throw new Error("ConfigKit authentication is unavailable.");
+  const {data,error}=await db.functions.invoke("configkit-owner-auth-console",{body:{action,...extra}});
+  if(error){let message=data?.error||data?.message||error.message||"Request failed";try{const body=await error.context?.clone?.().json();message=body?.error||body?.message||message;}catch{}throw new Error(message);}
+  if(data?.error||data?.success===false)throw new Error(data.error||"Request failed.");
+  return data||{};
+ };
+ const safeUrl=value=>{const v=String(value||"").trim();if(!v)return null;const u=new URL(v);if(u.protocol!=="https:"||u.username||u.password||u.hash)throw new Error("URLs must use HTTPS and cannot contain credentials or fragments.");return v;};
+ const selected=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>x.value);
+ const setSelected=(name,values)=>document.querySelectorAll('input[name="'+name+'"]').forEach(x=>x.checked=(values||[]).includes(x.value));
+ const readMetadata=()=>({
+  description:$("app-description").value.trim(),
+  homepage_url:$("app-homepage").value.trim()||null,
+  logo_url:$("app-logo").value.trim()||null,
+  privacy_url:$("app-privacy").value.trim()||null,
+  terms_url:$("app-terms").value.trim()||null,
+  consent_message:$("app-consent").value.trim(),
+  scopes:selected("scope"),
+  requested_permissions:selected("permission"),
+  environment:$("app-environment").value
+ });
+ const readCreate=()=>({
+  name:$("app-name").value.trim(),
+  client_type:$("app-type").value,
+  redirect_uris:$("app-redirects").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),
+  ...readMetadata()
+ });
+ const resetForm=()=>{
+  editingId="";$("app-form").reset();$("app-type").value="public";$("app-environment").value="production";
+  setSelected("scope",["openid","email","profile"]);setSelected("permission",[]);
+  $("app-consent").value="This application is requesting access to your ConfigKit account. Review the requested permissions before approving. You can cancel at any time.";
+  $("form-title").textContent="2. Create an OAuth app";$("form-help").textContent="Use exact HTTPS callback URLs. Public clients are recommended for browser and mobile apps; confidential clients are for server-side applications.";
+  $("save-app").textContent="Create OAuth app";show($("cancel-edit"),false);show($("edit-notice"),false);
+  $("name-field").classList.remove("hidden");$("redirect-field").classList.remove("hidden");$("app-type").disabled=false;
+  updatePreview();
+ };
+ const updatePreview=()=>{
+  $("preview-name").textContent=$("app-name").value.trim()||"Your application";
+  $("preview-description").textContent=$("app-description").value.trim()||"Application description";
+  $("preview-message").textContent=$("app-consent").value.trim()||"Your consent message will appear here.";
+  const logo=$("app-logo").value.trim();$("preview-logo").src=logo||"configkit-favicon.svg";
+  $("preview-scopes").textContent=(selected("scope").join(" · ")||"No OIDC scopes selected")+" · "+selected("permission").length+" ConfigKit permission(s)";
+ };
+ ["app-name","app-description","app-consent","app-logo","app-homepage","app-privacy","app-terms","app-environment","app-redirects","app-type"].forEach(id=>$(id).addEventListener("input",updatePreview));
+ document.querySelectorAll('input[name="scope"],input[name="permission"]').forEach(x=>x.addEventListener("change",updatePreview));
+ const copy=async text=>{await navigator.clipboard.writeText(String(text));};
+ const renderEndpoints=()=>{
+  const d=serverState?.discovery||{};
+  const items=[["Authorization",d.authorization_endpoint],["Token",d.token_endpoint],["UserInfo",d.userinfo_endpoint],["JWKS",d.jwks_uri],["Issuer",d.issuer]];
+  $("endpoint-items").replaceChildren();
+  items.forEach(([label,value])=>{if(!value)return;const row=document.createElement("div");row.className="endpoint";const left=document.createElement("div");left.innerHTML="<b></b><div class='mono'></div>";left.querySelector("b").textContent=label;left.querySelector(".mono").textContent=value;const btn=document.createElement("button");btn.type="button";btn.textContent="Copy";btn.addEventListener("click",()=>copy(value).then(()=>setStatus(label+" endpoint copied.")));row.append(left,btn);$("endpoint-items").append(row);});
+  $("endpoint-summary").textContent=d.authorization_endpoint?"Live discovery is available. The issuer and OAuth endpoints are listed above.":"No live OAuth discovery document is available yet.";
+  $("copy-discovery").disabled=!serverState?.enabled;$("copy-authorize").disabled=!d.authorization_endpoint;
+  $("copy-discovery").onclick=()=>copy(cfg.supabaseUrl+"/.well-known/oauth-authorization-server/auth/v1").then(()=>setStatus("Discovery URL copied."));
+  $("copy-authorize").onclick=()=>copy(d.authorization_endpoint).then(()=>setStatus("Authorization endpoint copied."));
+  $("copy-template").onclick=()=>copy($("authorize-template").textContent).then(()=>setStatus("PKCE authorization template copied."));
+  show($("endpoint-list"),!!serverState?.enabled);
+ };
+ const loadServer=async()=>{
+  const data=await call("oauth_server_status");serverState=data;
+  $("server-state").textContent=data.enabled?"OAuth Server beta is enabled":"OAuth Server beta is not enabled";
+  $("server-state").className="status "+(data.enabled?"":"warn");
+  $("server-detail").textContent=data.enabled?"Supabase discovery is responding. Dynamic client registration remains disabled.":"Enable the beta with the button below. ConfigKit will configure the consent path and verify discovery.";
+  $("enable-server").textContent=data.enabled?"Re-apply consent path":"Enable OAuth Server beta";
+  renderEndpoints();
+ };
+ const exportApp=app=>{
+  const safe={name:app.name,description:app.description,homepage_url:app.homepage_url,client_id:app.provider_client_id,client_type:app.client_type,redirect_uris:app.redirect_uris,scopes:app.scopes,requested_permissions:app.requested_permissions,environment:app.environment,consent_message:app.consent_message,privacy_url:app.privacy_url,terms_url:app.terms_url};
+  const blob=new Blob([JSON.stringify(safe,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(app.name||"oauth-app").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";a.click();URL.revokeObjectURL(url);
+ };
+ const renderApps=()=>{
+  const query=$("app-search").value.trim().toLowerCase(),filter=$("app-filter").value;
+  const list=apps.filter(app=>{
+   const text=[app.name,app.description,app.provider_client_id,app.client_type,app.environment].join(" ").toLowerCase();
+   if(query&&!text.includes(query))return false;
+   if(filter==="studio"&&!app.studio_managed)return false;
+   if(filter==="existing"&&app.studio_managed)return false;
+   if(filter==="public"&&app.client_type!=="public")return false;
+   if(filter==="confidential"&&app.client_type!=="confidential")return false;
+   return true;
+  });
+  $("app-count").textContent=list.length+" shown · "+apps.length+" registered";
+  $("app-list").replaceChildren();
+  if(!list.length){const empty=document.createElement("div");empty.className="card muted";empty.textContent="No matching OAuth apps. Create one above or change the filter."; $("app-list").append(empty);return;}
+  list.forEach(app=>{
+   const card=document.createElement("article");card.className="app-card";
+   const title=document.createElement("h3");title.textContent=app.name;
+   const pill=document.createElement("span");pill.className="pill";pill.textContent=app.client_type||"client";
+   const owner=document.createElement("span");owner.className="pill "+(app.studio_managed?"":"gray");owner.textContent=app.studio_managed?"Studio managed":"Existing registration";
+   const id=document.createElement("div");id.className="mono";id.textContent=app.provider_client_id||"No native client ID";
+   const meta=document.createElement("div");meta.className="meta";
+   [["Environment",app.environment||"—"],["Status",app.status||"—"],["Redirect URIs",(app.redirect_uris||[]).join("\n")||"—"],["OIDC scopes",(app.scopes||[]).join(", ")||"—"],["ConfigKit permissions",(app.requested_permissions||[]).join(", ")||"None"],["Secret",app.secret_available?"Encrypted in Vault":"No confidential secret"]].forEach(pair=>{const b=document.createElement("b");b.textContent=pair[0];const v=document.createElement("span");v.textContent=pair[1];meta.append(b,v);});
+   const actions=document.createElement("div");actions.className="actions";
+   const copyId=document.createElement("button");copyId.type="button";copyId.textContent="Copy client ID";copyId.addEventListener("click",()=>copy(app.provider_client_id||"").then(()=>setStatus("Client ID copied.")));
+   const exportBtn=document.createElement("button");exportBtn.type="button";exportBtn.textContent="Export safe JSON";exportBtn.addEventListener("click",()=>exportApp(app));
+   actions.append(copyId,exportBtn);
+   if(app.studio_managed){
+    const edit=document.createElement("button");edit.type="button";edit.textContent="Edit consent";edit.addEventListener("click",()=>beginEdit(app));actions.append(edit);
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete app";del.addEventListener("click",()=>deleteApp(app));actions.append(del);
+   }
+   card.append(title,pill,owner,id,meta,actions);$("app-list").append(card);
+  });
+ };
+ const loadApps=async()=>{const data=await call("oauth_studio_list");apps=data.apps||[];renderApps();if(data.client_error)setStatus("The app registry loaded, but Supabase's native client list returned: "+data.client_error,"warn");};
+ const beginEdit=app=>{
+  if(!app.studio_managed)return;
+  editingId=app.id;$("form-title").textContent="Edit consent metadata · "+app.name;$("form-help").textContent="The native client ID and redirect URI list stay unchanged. Only consent metadata and requested permission claims are updated.";
+  $("app-name").value=app.name;$("app-type").value=app.client_type;$("app-redirects").value=(app.redirect_uris||[]).join("\n");
+  $("app-description").value=app.description||"";$("app-homepage").value=app.homepage_url||"";$("app-logo").value=app.logo_url||"";
+  $("app-privacy").value=app.privacy_url||"";$("app-terms").value=app.terms_url||"";$("app-consent").value=app.consent_message||"";
+  $("app-environment").value=app.environment||"production";setSelected("scope",app.scopes||[]);setSelected("permission",app.requested_permissions||[]);
+  $("app-name").disabled=true;$("app-type").disabled=true;$("app-redirects").disabled=true;
+  $("name-field").classList.add("hidden");$("redirect-field").classList.add("hidden");show($("edit-notice"),true);show($("cancel-edit"),true);$("save-app").textContent="Save consent changes";updatePreview();$("app-editor").scrollIntoView({behavior:"smooth"});
+ };
+ const deleteApp=async app=>{
+  const ok=window.confirm("HIGH RISK: Delete "+app.name+" from the Supabase OAuth Server? Existing authorizations and tokens for this client may stop working. This cannot be undone.");
+  if(!ok)return;
+  const typed=window.prompt("Type this exact OAuth client ID to confirm deletion:\n"+app.provider_client_id);
+  if(typed!==app.provider_client_id){setStatus("Client ID confirmation did not match. Nothing was deleted.","warn");return;}
+  try{await call("oauth_app_delete",{id:app.id,confirm_client_id:typed});setStatus("Deleted "+app.name+" and verified the owner-managed record was removed.");await loadApps();}
+  catch(e){setStatus(e.message,"error");}
+ };
+ $("app-search").addEventListener("input",renderApps);$("app-filter").addEventListener("change",renderApps);
+ $("refresh-all").addEventListener("click",async()=>{try{setStatus("Refreshing OAuth Server status and app registry…");await Promise.all([loadServer(),loadApps()]);setStatus("OAuth App Studio refreshed.");}catch(e){setStatus(e.message,"error");}});
+ $("check-server").addEventListener("click",async()=>{try{await loadServer();setStatus("OAuth Server status checked.");}catch(e){setStatus(e.message,"error");}});
+ $("enable-server").addEventListener("click",async()=>{
+  const phrase=window.prompt("This enables Supabase OAuth 2.1 Server beta and configures /oauth-consent.html. Dynamic registration will remain disabled.\n\nType ENABLE OAUTH SERVER to continue.");
+  if(phrase!=="ENABLE OAUTH SERVER"){setStatus("No OAuth server settings were changed.","warn");return;}
+  try{setStatus("Configuring Supabase OAuth Server beta…");const result=await call("oauth_server_enable",{confirm_phrase:phrase});setStatus(result.enabled?"OAuth Server beta is enabled and discovery has been verified.":"Configuration was submitted but needs review.","");await loadServer();}
+  catch(e){setStatus(e.message,"error");}
+ });
+ $("app-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{
+   const meta=readMetadata();safeUrl(meta.homepage_url);safeUrl(meta.logo_url);safeUrl(meta.privacy_url);safeUrl(meta.terms_url);
+   if(editingId){
+    const result=await call("oauth_app_update",{id:editingId,...meta});setStatus("Consent metadata saved for "+(result.app?.name||"your app")+".");resetForm();await loadApps();return;
+   }
+   const form=readCreate();
+   if(!form.name||form.name.length<2)throw new Error("Enter an application name.");
+   if(!form.redirect_uris.length)throw new Error("Add at least one exact HTTPS redirect URI.");
+   form.redirect_uris.forEach(uri=>{const u=new URL(uri);if(u.protocol!=="https:"||u.username||u.password||u.hash||uri.includes("*"))throw new Error("Every redirect URI must be an exact HTTPS URL without wildcards, credentials or fragments.");});
+   if(!form.scopes.length)throw new Error("Select at least one OIDC scope.");
+   if(form.consent_message.length<20)throw new Error("Consent message must contain at least 20 characters.");
+   $("save-app").disabled=true;setStatus("Registering native OAuth client and saving consent metadata…");
+   const result=await call("oauth_app_create",form);
+   if(result.client_secret){$("created-secret").value=result.client_secret;show($("secret-panel"),true);$("created-secret").type="password";$("toggle-secret").textContent="Show";}
+   setStatus("OAuth app created. Client ID: "+result.app.provider_client_id+(result.secret_shown_once?" · confidential secret shown once below.":""));
+   resetForm();await loadApps();
+  }catch(e){setStatus(e.message,"error");}
+  finally{$("save-app").disabled=false;}
+ });
+ $("clear-form").addEventListener("click",resetForm);$("cancel-edit").addEventListener("click",resetForm);
+ $("toggle-secret").addEventListener("click",()=>{$("created-secret").type=$("created-secret").type==="password"?"text":"password";$("toggle-secret").textContent=$("created-secret").type==="password"?"Show":"Hide";});
+ $("copy-secret").addEventListener("click",()=>copy($("created-secret").value).then(()=>setStatus("Confidential client secret copied. Store it securely now.")));
+ $("dismiss-secret").addEventListener("click",()=>{$("created-secret").value="";show($("secret-panel"),false);});
+ const userResult=await db.auth.getUser();
+ if(userResult.error||!userResult.data?.user){const next="oauth-app-studio.html";window.location.replace("login.html?next="+encodeURIComponent(next));return;}
+ if(userResult.data.user.id!==OWNER){setStatus("Access denied. OAuth App Studio is restricted to the verified ConfigKit owner.","error");$("app-editor").hidden=true;return;}
+ try{setStatus("Owner verified. Loading OAuth Server status and registered apps…");await Promise.all([loadServer(),loadApps()]);setStatus("Owner verified. OAuth App Studio is ready.");}
+ catch(e){setStatus(e.message,"error");}
+ updatePreview();
+})();
+</script>
+</body>
+</html>
