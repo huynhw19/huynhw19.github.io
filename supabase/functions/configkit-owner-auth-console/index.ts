@@ -508,10 +508,16 @@ Deno.serve(async (req: Request) => {
           }
         })()
       ]);
+      checks.push({
+        id: "edge_functions_write",
+        label: "Edge Functions — Read-write",
+        status: "not_tested",
+        detail: "Not tested: the diagnostic is intentionally read-only. Successful list/read requests do not prove or disprove write access. The actual publish/update response is the authoritative permission check."
+      });
       return reply(200, {
         success: true,
         checks,
-        publish_permission: "Edge Functions — Read-write is required for deploy, update and delete. This read-only diagnostic does not make a deployment."
+        publish_permission: "Read checks passed where shown. Write access has not been tested; this diagnostic does not publish, update or delete anything. Do not change a full-access token based on this message alone. A real publish/update will confirm write access and surface Supabase's exact response."
       });
     }
 
