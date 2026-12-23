@@ -2722,7 +2722,7 @@ elif page == "👥 Community Centre":
         profile_query=st.text_input("Find public profiles",key="community_profile_search")
         public_profiles=[]
         try:
-            public_profiles=db(access,"community_profiles","user_id,display_name,avatar_url,bio,current_work,website_url,github_url,is_discoverable",{"is_discoverable":"eq.true"},order="updated_at.desc",limit=100)
+            public_profiles=db(access,"community_profiles",params={"select":"user_id,display_name,avatar_url,bio,current_work,website_url,github_url,is_discoverable","is_discoverable":"eq.true","order":"updated_at.desc","limit":"100"})
             needle=profile_query.casefold().strip()
             public_profiles=[p for p in public_profiles if not needle or needle in " ".join(str(p.get(k) or "") for k in ("display_name","bio","current_work")).casefold()]
             st.caption(f"{len(public_profiles)} discoverable profile(s) shown")
