@@ -2255,6 +2255,7 @@ elif page == "🔍 Review & Retrospective Centre":
 elif page == "🧹 Workspace Care Centre":
     st.subheader("🧹 Workspace Care Centre")
     st.caption("A non-destructive workspace health check and organizer. Review records before making individual metadata changes; nothing is bulk-deleted.")
+    today=NOW.date()
     care_tabs=st.tabs(["Workspace audit","Notes organizer","Task tidy-up","Project housekeeping","Cleanup report"])
     def care_norm(value):
         return " ".join(str(value or "").casefold().split())
