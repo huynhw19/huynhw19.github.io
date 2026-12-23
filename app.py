@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-710-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-760-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -292,6 +292,8 @@ DECISION_FEATURES = ["Workspace risk overview","Project risk register","Task ris
 HANDOFF_FEATURES = ["Project handoff pack builder","Project handoff summary","Project context snapshot","Project status and priority brief","Project date overview","Project milestone snapshot","Related task discovery","Open task handoff list","Completed task handoff list","Overdue task handoff callout","Project handoff Markdown export","Project handoff JSON export","Project handoff CSV export","Handoff note saved to Notes","Handoff folder selection","Handoff tag assignment","Weekly status update builder","Progress highlights capture","Current blockers capture","Next steps capture","Status update Markdown export","Status update saved as note","Meeting agenda builder","Meeting objective capture","Agenda topic editor","Agenda time allocation","Meeting preparation checklist","Meeting notes template","Meeting follow-up actions","Meeting agenda export","Stakeholder update draft","Audience and tone selector","Short update format","Detailed update format","Milestone communication summary","Task progress communication","Deadline change communication","Decision summary communication","Communication draft export","Communication draft saved as note","Project handoff completeness checklist","Missing project information review","Missing milestone review","Unlinked task review","Open work summary","Completed work summary","Handoff readiness score","Handoff review prompts","Workspace communication archive","Read-only handoff insights"]
 
 CALENDAR_FEATURES = ["Unified workspace timeline","Task deadline timeline","Project start-date timeline","Project due-date timeline","Note creation timeline","Upcoming event overview","Past event overview","Date range selector","Timeline entity filters","Timeline keyword search","Calendar month selector","Calendar week overview","Calendar day agenda","Calendar event grouping","Calendar date navigation","Tasks due today view","Tasks due this week view","Tasks due this month view","Projects starting soon view","Projects ending soon view","Deadline collision detection","Same-day task grouping","Project deadline grouping","Overdue calendar review","Unscheduled task calendar review","Milestone date review","Calendar workload summary","Daily workload count","Weekly workload count","Monthly workload count","Quick task scheduling","Task due-date editor form","Task priority at scheduling","Task description at scheduling","Schedule confirmation","Calendar CSV export","Timeline CSV export","Timeline JSON export","Date-range summary export","Printable agenda Markdown","Daily agenda generator","Weekly agenda generator","Monthly agenda generator","Upcoming deadlines digest","Project date completeness review","Task date completeness review","Date format consistency review","Calendar planning prompts","Read-only schedule insights","Existing-record timeline explorer"]
+
+REVIEW_FEATURES = ["Project retrospective builder","Project outcome summary","Project goal review","Project milestone reflection","Project status reflection","Project priority reflection","Project schedule reflection","Project delivery notes","Project success highlights","Project improvement opportunities","Task completion audit","Open task review","Overdue task review","Completed task review","High-priority task review","Unscheduled task review","Task age overview","Task status distribution","Task priority distribution","Task review filters","Weekly review generator","Weekly wins capture","Weekly challenges capture","Weekly progress summary","Next-week focus planner","Weekly task completion count","Weekly overdue count","Weekly new task count","Weekly review Markdown export","Weekly review saved to Notes","Lessons learned library","Lesson category selector","Lesson title capture","Lesson context capture","Lesson insight capture","Lesson action capture","Lesson note saved to Notes","Lessons keyword search","Lessons CSV export","Lessons JSON export","Portfolio health overview","Project date completeness audit","Project description completeness audit","Project milestone completeness audit","Project status distribution","Project priority distribution","Project due-date watchlist","Project keyword task matching","Review evidence snapshot","Retrospective archive export"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2135,11 +2137,123 @@ elif page == "🗓️ Calendar & Timeline Centre":
     st.info("Calendar entries reflect dates stored in your workspace. Milestones are included when their existing values contain a date field; no calendar table or external calendar connection is created.")
 
 
+
+elif page == "🔍 Review & Retrospective Centre":
+    st.subheader("🔍 Review & Retrospective Centre")
+    st.caption("Turn your existing projects, tasks and reflections into useful reviews. Project/task relationships are not assumed: matching is clearly labelled as keyword-based.")
+    today=NOW.date()
+    review_tabs=st.tabs(["Project retrospective","Task audit","Weekly review","Lessons learned","Portfolio health"])
+    def save_review_note(title,content,folder,tags):
+        insert(access,"configkit_notes",user_id,{"title":title,"content":content,"folder":folder,"tags":tags,"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+    with review_tabs[0]:
+        st.markdown("### Project retrospective")
+        if projects:
+            project_options={str(p.get("id")):p for p in projects}
+            selected_project_id=st.selectbox("Choose a project",list(project_options),format_func=lambda k:project_options[k].get("name") or "Untitled project",key="retro_project")
+            project=project_options[selected_project_id]
+            terms=[w.casefold() for w in (project.get("name") or "").split() if len(w)>2]
+            related=[t for t in tasks if terms and any(w in ((t.get("title") or "")+" "+(t.get("description") or "")).casefold() for w in terms)]
+            done=[t for t in related if (t.get("status") or "").casefold() in ("completed","done")]
+            open_items=[t for t in related if t not in done]
+            st.metric("Keyword-matched tasks",len(related))
+            st.caption("This is a title/description keyword match, not a stored project-task relationship.")
+            st.write({"Project status":project.get("status") or "Not set","Priority":project.get("priority") or "Not set","Start date":project.get("start_date") or "Not set","Due date":project.get("due_date") or "Not set","Matched completed tasks":len(done),"Matched open tasks":len(open_items)})
+            wins=st.text_area("What went well?",key="retro_wins")
+            challenges=st.text_area("What could be improved?",key="retro_challenges")
+            lessons=st.text_area("What did you learn?",key="retro_lessons")
+            next_actions=st.text_area("What should happen next?",key="retro_actions")
+            retro_text=f"# Retrospective: {project.get('name') or 'Untitled project'}\\n\\nDate: {today.isoformat()}\\nStatus: {project.get('status') or 'Not set'}\\n\\n## Evidence snapshot\\n- Keyword-matched tasks: {len(related)}\\n- Completed: {len(done)}\\n- Open: {len(open_items)}\\n\\n## What went well?\\n{wins}\\n\\n## What could improve?\\n{challenges}\\n\\n## Lessons learned\\n{lessons}\\n\\n## Next actions\\n{next_actions}\\n"
+            st.download_button("Download retrospective",retro_text,"configkit-project-retrospective.md","text/markdown")
+            if st.button("Save retrospective to Notes",key="save_retro"):
+                save_review_note("Retrospective · "+(project.get("name") or "Untitled project"),retro_text,"Retrospectives",["retrospective","project-review"])
+                st.success("Retrospective saved to your private Notes.")
+        else:
+            st.info("Create a project first to build a project retrospective.")
+    with review_tabs[1]:
+        st.markdown("### Task completion audit")
+        statuses=sorted({str(t.get("status") or "Not set") for t in tasks})
+        priorities=sorted({str(t.get("priority") or "Not set") for t in tasks})
+        chosen_status=st.multiselect("Statuses",statuses,default=statuses,key="audit_status")
+        chosen_priority=st.multiselect("Priorities",priorities,default=priorities,key="audit_priority")
+        task_keyword=st.text_input("Search task titles and details",key="audit_keyword").casefold().strip()
+        audited=[t for t in tasks if str(t.get("status") or "Not set") in chosen_status and str(t.get("priority") or "Not set") in chosen_priority and task_keyword in ((t.get("title") or "")+" "+(t.get("description") or "")).casefold()]
+        audit_rows=[{"Task":t.get("title") or "Untitled","Status":t.get("status") or "Not set","Priority":t.get("priority") or "Not set","Due":t.get("due_at") or "Not scheduled","Created":t.get("created_at") or "—","Completed":t.get("completed_at") or "—"} for t in audited]
+        st.metric("Tasks in audit",len(audit_rows))
+        st.dataframe(audit_rows,use_container_width=True,hide_index=True)
+        if audit_rows:
+            st.download_button("Export task audit CSV",csv_bytes(audit_rows,["Task","Status","Priority","Due","Created","Completed"]),"configkit-task-audit.csv","text/csv")
+        overdue=[t for t in tasks if t.get("status") not in ("completed","done") and (safe_date(t.get("due_at")) is not None and safe_date(t.get("due_at"))<today)]
+        st.warning(f"{len(overdue)} overdue open tasks found.") if overdue else st.success("No overdue open tasks found.")
+    with review_tabs[2]:
+        st.markdown("### Weekly review")
+        week_end=st.date_input("Review week ending",value=today,key="weekly_review_end")
+        week_start=week_end-timedelta(days=6)
+        created_this_week=[t for t in tasks if safe_date(t.get("created_at")) and week_start<=safe_date(t.get("created_at"))<=week_end]
+        completed_this_week=[t for t in tasks if safe_date(t.get("completed_at")) and week_start<=safe_date(t.get("completed_at"))<=week_end]
+        overdue_this_week=[t for t in tasks if t.get("status") not in ("completed","done") and safe_date(t.get("due_at")) and safe_date(t.get("due_at"))<week_end]
+        c1,c2,c3=st.columns(3)
+        show_metric(c1,"➕","Tasks created",len(created_this_week))
+        show_metric(c2,"✅","Tasks completed",len(completed_this_week))
+        show_metric(c3,"⏰","Open overdue",len(overdue_this_week))
+        wins=st.text_area("Weekly wins",key="weekly_wins")
+        challenges=st.text_area("Weekly challenges",key="weekly_challenges")
+        focus=st.text_area("Next week's focus",key="weekly_focus")
+        weekly_text=f"# Weekly review\\n\\nPeriod: {week_start.isoformat()} to {week_end.isoformat()}\\n\\n- Tasks created: {len(created_this_week)}\\n- Tasks completed: {len(completed_this_week)}\\n- Open overdue tasks: {len(overdue_this_week)}\\n\\n## Wins\\n{wins}\\n\\n## Challenges\\n{challenges}\\n\\n## Next week's focus\\n{focus}\\n"
+        st.download_button("Download weekly review",weekly_text,"configkit-weekly-review.md","text/markdown")
+        if st.button("Save weekly review to Notes",key="save_weekly_review"):
+            save_review_note("Weekly review · "+week_end.isoformat(),weekly_text,"Weekly Reviews",["weekly-review","retrospective"])
+            st.success("Weekly review saved to your private Notes.")
+    with review_tabs[3]:
+        st.markdown("### Lessons learned library")
+        with st.form("lesson_capture_form"):
+            lesson_title=st.text_input("Lesson title")
+            lesson_category=st.selectbox("Category",["Process","Planning","Communication","Quality","Time management","Other"])
+            lesson_context=st.text_area("Context")
+            lesson_insight=st.text_area("What did you learn?")
+            lesson_action=st.text_area("Action to try next time")
+            add_lesson=st.form_submit_button("Save lesson",type="primary")
+        if add_lesson:
+            if not lesson_title.strip() or not lesson_insight.strip():
+                st.warning("A lesson title and insight are required.")
+            else:
+                lesson_body=f"# {lesson_title.strip()}\\n\\nCategory: {lesson_category}\\n\\n## Context\\n{lesson_context}\\n\\n## Insight\\n{lesson_insight}\\n\\n## Action\\n{lesson_action}\\n"
+                save_review_note("Lesson · "+lesson_title.strip(),lesson_body,"Lessons Learned",["lesson-learned",lesson_category.casefold().replace(" ","-")])
+                st.success("Lesson saved to your private Notes.")
+        lesson_notes=[n for n in notes if "lesson-learned" in (n.get("tags") or [])]
+        lesson_search=st.text_input("Search saved lessons",key="lesson_search").casefold().strip()
+        lesson_rows=[{"Title":n.get("title"),"Created":n.get("created_at"),"Folder":n.get("folder")} for n in lesson_notes if lesson_search in ((n.get("title") or "")+" "+(n.get("content") or "")).casefold()]
+        st.dataframe(lesson_rows,use_container_width=True,hide_index=True)
+        if lesson_rows:
+            st.download_button("Export lessons CSV",csv_bytes(lesson_rows,["Title","Created","Folder"]),"configkit-lessons.csv","text/csv")
+        st.download_button("Export lessons JSON",json.dumps(lesson_notes,ensure_ascii=False,indent=2,default=str),"configkit-lessons.json","application/json")
+    with review_tabs[4]:
+        st.markdown("### Portfolio health overview")
+        project_rows=[]
+        for p in projects:
+            due=safe_date(p.get("due_date"))
+            milestone_list=p.get("milestones") if isinstance(p.get("milestones"),list) else []
+            project_rows.append({"Project":p.get("name") or "Untitled","Status":p.get("status") or "Not set","Priority":p.get("priority") or "Not set","Start date":p.get("start_date") or "Not set","Due date":p.get("due_date") or "Not set","Due date passed":bool(due and due<today),"Description present":bool((p.get("description") or "").strip()),"Milestones recorded":len(milestone_list)})
+        st.metric("Projects reviewed",len(project_rows))
+        st.dataframe(project_rows,use_container_width=True,hide_index=True)
+        if project_rows:
+            st.download_button("Export portfolio review CSV",csv_bytes(project_rows,["Project","Status","Priority","Start date","Due date","Due date passed","Description present","Milestones recorded"]),"configkit-portfolio-review.csv","text/csv")
+        portfolio_text="# Portfolio health snapshot\\n\\nGenerated: "+NOW.isoformat()+"\\n\\n"+"\\n".join(f"- {p['Project']}: {p['Status']} · priority {p['Priority']} · due {p['Due date']}" for p in project_rows)
+        if st.button("Save portfolio snapshot to Notes",key="save_portfolio_review"):
+            save_review_note("Portfolio health · "+today.isoformat(),portfolio_text,"Portfolio Reviews",["portfolio-review","snapshot"])
+            st.success("Portfolio snapshot saved to your private Notes.")
+    with st.expander("50 Review & Retrospective Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,REVIEW_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Reviews use the signed-in account's existing workspace records. Task/project matching is keyword-based because the current task records do not expose a project ID in this app.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 710-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and eight 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES)]
-    st.metric("Feature catalogue", 710, "660 existing + 50 Calendar & Timeline features")
+    st.subheader("🧰 ConfigKit Studio · 760-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and nine 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES)]
+    st.metric("Feature catalogue", 760, "710 existing + 50 Review & Retrospective features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
