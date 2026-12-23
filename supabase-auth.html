@@ -904,7 +904,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       renderErrorInspector();
     }catch(error){
       const message=String(error?.message||error);
-      const guidance=/HTTP 429/.test(message)?" This is temporary rate limiting, not a token-permission failure. Wait for the reset window, then refresh.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
+      const guidance=/HTTP 429/.test(message)?" Supabase has temporarily throttled Analytics Logs. ConfigKit keeps the rest of Supabase Control available; no token change is needed.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
       root.replaceChildren(node("div","Could not load Supabase errors: "+message+guidance,"empty"));throw error;
     }
   }
@@ -935,7 +935,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       table.append(body);wrap.append(table);root.append(wrap);
     }catch(error){
       const message=String(error?.message||error);
-      const guidance=/HTTP 429/.test(message)?" This is temporary rate limiting, not a token-permission failure. Wait for the reset window, then refresh.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
+      const guidance=/HTTP 429/.test(message)?" Supabase has temporarily throttled Analytics Logs. ConfigKit keeps the rest of Supabase Control available; no token change is needed.":/HTTP 403/.test(message)?" Check the token's Analytics logs (read) permission.":"";
       root.replaceChildren(node("div","Could not load authentication errors: "+message+guidance,"empty"));
       throw error;
     }
