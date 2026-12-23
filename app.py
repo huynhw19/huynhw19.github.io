@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-1160-community-social-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-1200-workspace-intelligence-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🤝 Collaboration Centre", "🏆 Achievements Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "👥 Community Centre", "🤝 Collaboration Centre", "🏆 Achievements Centre", "🧠 Workspace Intelligence Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -313,6 +313,13 @@ ACHIEVEMENTS = [
     for group in ACHIEVEMENT_GROUPS for index, name in enumerate(group["names"])
 ]
 ACHIEVEMENT_FEATURES = [item["name"] for item in ACHIEVEMENTS]
+WORKSPACE_INTELLIGENCE_FEATURES = [
+    "Live workspace briefing","Task completion intelligence","Overdue work radar","Upcoming deadline radar","High-priority focus queue","Project health signals","Milestone completion insights","Knowledge library pulse",
+    "Unified cross-workspace search","Search scope selector","Task title and detail matching","Project name and brief matching","Note title and content matching","Nova conversation title discovery","Keyword-linked work suggestions","Search result preview",
+    "Daily focus horizon","Seven-day focus horizon","Thirty-day planning horizon","Priority-first task ordering","Deadline-first task ordering","Overdue-first task ordering","Unscheduled task review","Daily workload distribution",
+    "Duplicate task title scan","Duplicate project name scan","Duplicate note title scan","Empty note content scan","Missing project brief scan","Unscheduled open-task scan","Stale open-task scan","Workspace completeness score",
+    "Daily intelligence brief","Weekly intelligence brief","Project intelligence brief","Filtered result CSV export","Workspace intelligence JSON export","Save private brief to Notes","Actionable recommendation summary","Read-only analysis safeguards"
+]
 
 
 if page == "🏠 Personal Dashboard":
@@ -2392,6 +2399,201 @@ elif page == "🧹 Workspace Care Centre":
 
 
 
+elif page == "🧠 Workspace Intelligence Centre":
+    st.subheader("🧠 Workspace Intelligence Centre")
+    st.caption("A private, read-first intelligence layer over your existing Projects, Tasks, Notes and Nova conversation titles. It analyses records already loaded for your signed-in account.")
+    today = NOW.date()
+    active_tasks = [t for t in tasks if str(t.get("status") or "").casefold() not in ("completed","done","archived")]
+    completed_tasks = [t for t in tasks if str(t.get("status") or "").casefold() in ("completed","done")]
+    overdue_tasks = [t for t in active_tasks if safe_date(t.get("due_at")) and safe_date(t.get("due_at")) < today]
+    upcoming_tasks = [t for t in active_tasks if safe_date(t.get("due_at")) and today <= safe_date(t.get("due_at")) <= today + timedelta(days=7)]
+    high_priority_tasks = [t for t in active_tasks if str(t.get("priority") or "").casefold() == "high"]
+    at_risk_projects = [p for p in projects if p.get("status") != "completed" and safe_date(p.get("due_date")) and safe_date(p.get("due_date")) < today]
+    milestone_total = sum(len(p.get("milestones") or []) for p in projects if isinstance(p.get("milestones"),list))
+    milestone_done = sum(sum(1 for m in (p.get("milestones") or []) if isinstance(m,dict) and m.get("done")) for p in projects if isinstance(p.get("milestones"),list))
+    completion_rate = round(100 * len(completed_tasks) / len(tasks)) if tasks else 0
+    intel_tabs = st.tabs(["📡 Briefing","🔎 Discovery","🎯 Focus planner","🧹 Quality scan","📝 Brief & exports"])
+    with intel_tabs[0]:
+        st.markdown("### Your workspace at a glance")
+        metric_cols = st.columns(4)
+        show_metric(metric_cols[0],"☑️","Open tasks",len(active_tasks))
+        show_metric(metric_cols[1],"✅","Completed",len(completed_tasks))
+        show_metric(metric_cols[2],"⚠️","Overdue",len(overdue_tasks))
+        show_metric(metric_cols[3],"📁","Projects",len(projects))
+        st.progress(completion_rate/100,text=f"Task completion · {completion_rate}%")
+        radar_a,radar_b,radar_c = st.columns(3)
+        show_metric(radar_a,"⏳","Due in 7 days",len(upcoming_tasks))
+        show_metric(radar_b,"🔥","High priority",len(high_priority_tasks))
+        show_metric(radar_c,"🚧","Past-due projects",len(at_risk_projects))
+        st.markdown("#### Priority signals")
+        signals=[]
+        if overdue_tasks: signals.append({"Signal":"Overdue tasks","Count":len(overdue_tasks),"Suggested review":"Review due dates and decide the next action."})
+        if upcoming_tasks: signals.append({"Signal":"Tasks due within 7 days","Count":len(upcoming_tasks),"Suggested review":"Check capacity and sequence upcoming work."})
+        if high_priority_tasks: signals.append({"Signal":"High-priority open tasks","Count":len(high_priority_tasks),"Suggested review":"Choose the most important manageable next step."})
+        if at_risk_projects: signals.append({"Signal":"Projects past target date","Count":len(at_risk_projects),"Suggested review":"Update the project status or target date if appropriate."})
+        if not signals: signals.append({"Signal":"No urgent signals detected","Count":0,"Suggested review":"Keep your workspace up to date."})
+        st.dataframe(signals,use_container_width=True,hide_index=True)
+        st.markdown("#### Milestone pulse")
+        st.metric("Recorded milestones",f"{milestone_done} / {milestone_total}",f"{round(100*milestone_done/milestone_total) if milestone_total else 0}% completed" if milestone_total else "No milestones recorded")
+        st.caption("Signals are simple indicators from your records, not predictions or guarantees.")
+    with intel_tabs[1]:
+        st.markdown("### Search across your workspace")
+        query = st.text_input("Search tasks, projects, notes and Nova conversation titles",key="intel_search")
+        scope = st.multiselect("Search areas",["Tasks","Projects","Notes","Nova conversations"],default=["Tasks","Projects","Notes","Nova conversations"],key="intel_scope")
+        records=[]
+        if "Tasks" in scope:
+            for item in tasks:
+                hay=" ".join(str(item.get(k) or "") for k in ("title","description","status","priority"))
+                records.append({"Type":"Task","Title":item.get("title") or "Untitled task","Status":item.get("status") or "Not set","Updated":item.get("updated_at") or item.get("created_at"),"Preview":str(item.get("description") or "")[:180],"Search":hay})
+        if "Projects" in scope:
+            for item in projects:
+                hay=" ".join(str(item.get(k) or "") for k in ("name","client_name","description","status","priority"))
+                records.append({"Type":"Project","Title":item.get("name") or "Untitled project","Status":item.get("status") or "Not set","Updated":item.get("updated_at") or item.get("created_at"),"Preview":str(item.get("description") or "")[:180],"Search":hay})
+        if "Notes" in scope:
+            for item in notes:
+                hay=" ".join([str(item.get("title") or ""),str(item.get("content") or ""),str(item.get("folder") or ""), " ".join(item.get("tags") or []) if isinstance(item.get("tags"),list) else str(item.get("tags") or "")])
+                records.append({"Type":"Note","Title":item.get("title") or "Untitled note","Status":item.get("folder") or "No folder","Updated":item.get("updated_at") or item.get("created_at"),"Preview":str(item.get("content") or "")[:180],"Search":hay})
+        if "Nova conversations" in scope:
+            for item in conversations:
+                hay=str(item.get("title") or "")
+                records.append({"Type":"Nova","Title":item.get("title") or "Untitled conversation","Status":"Pinned" if item.get("is_pinned") else "Conversation","Updated":item.get("updated_at") or item.get("created_at"),"Preview":"Saved Nova conversation title","Search":hay})
+        matched=[r for r in records if query.strip().casefold() in r["Search"].casefold()] if query.strip() else records
+        st.caption(f"{len(matched)} matching record(s) · {len(records)} searched")
+        display=[{k:v for k,v in r.items() if k!="Search"} for r in matched]
+        if display: st.dataframe(display,use_container_width=True,hide_index=True)
+        else: st.info("No matching records. Try a shorter keyword or another search area.")
+        if matched:
+            st.download_button("Download search results CSV",csv_bytes(display,["Type","Title","Status","Updated","Preview"]),"configkit-intelligence-search.csv","text/csv")
+    with intel_tabs[2]:
+        st.markdown("### Build a manageable focus queue")
+        horizon=st.selectbox("Planning horizon",["Today","Next 7 days","Next 30 days","All open tasks"],index=1,key="intel_horizon")
+        order=st.selectbox("Sort focus queue",["Overdue first","Due date first","High priority first","Recently updated"],key="intel_order")
+        no_due=st.checkbox("Include tasks without a due date",value=True,key="intel_no_due")
+        days={"Today":0,"Next 7 days":7,"Next 30 days":30,"All open tasks":36500}[horizon]
+        focus=[]
+        for task in active_tasks:
+            due=safe_date(task.get("due_at"))
+            if due is None:
+                if no_due: focus.append(task)
+            elif due <= today+timedelta(days=days):
+                focus.append(task)
+        def intel_sort_key(task):
+            due=safe_date(task.get("due_at"))
+            due_key=due or date.max
+            priority={"high":0,"medium":1,"low":2}.get(str(task.get("priority") or "").casefold(),3)
+            updated=str(task.get("updated_at") or task.get("created_at") or "")
+            if order=="High priority first": return (priority,due_key)
+            if order=="Recently updated": return (updated,priority)
+            if order=="Due date first": return (due_key,priority)
+            return (0 if due and due<today else 1,due_key,priority)
+        focus=sorted(focus,key=intel_sort_key)
+        focus_rows=[{"Task":t.get("title") or "Untitled","Priority":t.get("priority") or "Not set","Status":t.get("status") or "Not set","Due":t.get("due_at") or "No due date","Overdue":bool(safe_date(t.get("due_at")) and safe_date(t.get("due_at"))<today)} for t in focus]
+        st.metric("Tasks in this focus queue",len(focus))
+        if focus_rows: st.dataframe(focus_rows,use_container_width=True,hide_index=True)
+        else: st.info("No tasks match this focus horizon.")
+        if focus_rows:
+            st.download_button("Export focus queue CSV",csv_bytes(focus_rows,["Task","Priority","Status","Due","Overdue"]),"configkit-focus-queue.csv","text/csv")
+        day_counts={}
+        for task in focus:
+            due=safe_date(task.get("due_at"))
+            label=due.isoformat() if due else "Unscheduled"
+            day_counts[label]=day_counts.get(label,0)+1
+        st.markdown("#### Workload by due date")
+        st.dataframe([{"Due date":k,"Tasks":v} for k,v in sorted(day_counts.items())],use_container_width=True,hide_index=True)
+    with intel_tabs[3]:
+        st.markdown("### Read-only workspace quality scan")
+        def intel_norm(value):
+            return " ".join(str(value or "").casefold().split())
+        def intel_dupes(rows,key):
+            grouped={}
+            for row in rows:
+                val=intel_norm(row.get(key))
+                if val: grouped.setdefault(val,[]).append(row)
+            return [{"Value":items[0].get(key),"Count":len(items)} for items in grouped.values() if len(items)>1]
+        note_dupes=intel_dupes(notes,"title")
+        task_dupes=intel_dupes(tasks,"title")
+        project_dupes=intel_dupes(projects,"name")
+        empty_notes=[n for n in notes if not str(n.get("content") or "").strip()]
+        missing_briefs=[p for p in projects if not str(p.get("description") or "").strip()]
+        unscheduled=[t for t in active_tasks if not safe_date(t.get("due_at"))]
+        stale_cutoff=today-timedelta(days=30)
+        stale=[t for t in active_tasks if safe_date(t.get("updated_at") or t.get("created_at")) and safe_date(t.get("updated_at") or t.get("created_at"))<stale_cutoff]
+        checks=[
+            {"Check":"Duplicate task titles","Records":len(task_dupes),"Status":"Review" if task_dupes else "Clear"},
+            {"Check":"Duplicate project names","Records":len(project_dupes),"Status":"Review" if project_dupes else "Clear"},
+            {"Check":"Duplicate note titles","Records":len(note_dupes),"Status":"Review" if note_dupes else "Clear"},
+            {"Check":"Empty note content","Records":len(empty_notes),"Status":"Review" if empty_notes else "Clear"},
+            {"Check":"Projects missing a description","Records":len(missing_briefs),"Status":"Review" if missing_briefs else "Clear"},
+            {"Check":"Open tasks without a due date","Records":len(unscheduled),"Status":"Review" if unscheduled else "Clear"},
+            {"Check":"Open tasks not updated in 30+ days","Records":len(stale),"Status":"Review" if stale else "Clear"},
+        ]
+        issue_count=sum(x["Records"] for x in checks)
+        quality_score=max(0,100-min(100,issue_count*4))
+        st.metric("Workspace completeness indicator",f"{quality_score}/100","Based on seven simple metadata checks")
+        st.dataframe(checks,use_container_width=True,hide_index=True)
+        st.caption("This is a lightweight checklist score, not a security rating. Nothing is changed or deleted.")
+        if task_dupes or project_dupes or note_dupes:
+            st.markdown("#### Duplicate title groups")
+            st.json({"tasks":task_dupes,"projects":project_dupes,"notes":note_dupes})
+    with intel_tabs[4]:
+        st.markdown("### Generate a private intelligence brief")
+        brief_kind=st.selectbox("Brief type",["Daily briefing","Weekly briefing","Project briefing"],key="intel_brief_kind")
+        project_choice=None
+        if brief_kind=="Project briefing" and projects:
+            project_choice=st.selectbox("Choose project",projects,format_func=lambda p:p.get("name") or "Untitled project",key="intel_brief_project")
+        elif brief_kind=="Project briefing":
+            st.info("Create a project before generating a project briefing.")
+        brief_title=brief_kind+" · "+today.isoformat()
+        brief_lines=[
+            "# "+brief_title,
+            "",
+            "Generated: "+NOW.isoformat(),
+            "",
+            "## Workspace summary",
+            f"- Projects: {len(projects)}",
+            f"- Tasks: {len(tasks)}",
+            f"- Open tasks: {len(active_tasks)}",
+            f"- Completed tasks: {len(completed_tasks)}",
+            f"- Completion rate: {completion_rate}%",
+            f"- Notes: {len(notes)}",
+            f"- Nova conversations: {len(conversations)}",
+            "",
+            "## Attention items",
+            f"- Overdue tasks: {len(overdue_tasks)}",
+            f"- Tasks due in the next 7 days: {len(upcoming_tasks)}",
+            f"- High-priority open tasks: {len(high_priority_tasks)}",
+            f"- Projects past target date: {len(at_risk_projects)}",
+            "",
+            "## Suggested review",
+            "- Choose one manageable high-priority task.",
+            "- Review overdue work and update dates only when appropriate.",
+            "- Check upcoming deadlines against your available time.",
+            "- Keep project descriptions and notes organised."
+        ]
+        if project_choice:
+            p=project_choice
+            related=[t for t in tasks if intel_norm(p.get("name")) and intel_norm(p.get("name")) in intel_norm(t.get("title")+" "+t.get("description"))]
+            brief_lines.extend(["","## Selected project",f"- Name: {p.get('name')}","- Status: "+str(p.get("status") or "Not set"),"- Priority: "+str(p.get("priority") or "Not set"),"- Due: "+str(p.get("due_date") or "Not set"),f"- Keyword-related tasks: {len(related)}"])
+            brief_lines.extend(["- Related task: "+str(t.get("title") or "Untitled") for t in related[:30]])
+        brief_text="\n".join(brief_lines)
+        st.text_area("Brief preview",brief_text,height=320,key="intel_brief_preview")
+        snapshot={"generated_at":NOW.isoformat(),"brief_type":brief_kind,"summary":{"projects":len(projects),"tasks":len(tasks),"open_tasks":len(active_tasks),"completed_tasks":len(completed_tasks),"completion_rate":completion_rate,"notes":len(notes),"nova_conversations":len(conversations),"overdue_tasks":len(overdue_tasks),"due_next_7_days":len(upcoming_tasks),"high_priority_open_tasks":len(high_priority_tasks),"past_due_projects":len(at_risk_projects)},"brief_markdown":brief_text}
+        st.download_button("Download intelligence brief (Markdown)",brief_text,"configkit-intelligence-brief.md","text/markdown")
+        st.download_button("Download intelligence snapshot (JSON)",json.dumps(snapshot,ensure_ascii=False,indent=2,default=str),"configkit-intelligence-snapshot.json","application/json")
+        if st.button("Save private intelligence brief to Notes",type="primary",key="intel_save_brief"):
+            try:
+                insert(access,"configkit_notes",user_id,{"title":brief_title,"content":brief_text,"folder":"Workspace Intelligence","tags":["workspace-intelligence",brief_kind.casefold().replace(" ","-")],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                st.success("Your private intelligence brief was saved to existing ConfigKit Notes.")
+                st.rerun()
+            except (requests.RequestException,RuntimeError) as exc:
+                st.error("Could not save the brief: "+str(exc))
+    with st.expander("40 Workspace Intelligence features"):
+        for start in range(0,len(WORKSPACE_INTELLIGENCE_FEATURES),5):
+            cols=st.columns(5)
+            for col,item in zip(cols,WORKSPACE_INTELLIGENCE_FEATURES[start:start+5]):
+                col.markdown("✓ "+item)
+    st.info("This centre is read-first. Saving a brief creates one private Note. It does not create tables, alter group membership, or change existing records.")
+
 elif page == "👥 Community Centre":
     st.subheader("👥 ConfigKit Community")
     st.caption("A signed-in discussion space using the existing Supabase Builder Discussions tables.")
@@ -2960,11 +3162,11 @@ elif page == "🏆 Achievements Centre":
     st.caption("Achievements are personal milestones, not a ranking. Counts use your existing user-scoped Projects, Tasks, Notes and Nova Conversations records.")
 
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 1160-feature guide")
-    st.write("A quick index of the original Studio capabilities plus the Community Social Upgrade, existing Community Centre, Collaboration Centre and Achievements Centre.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES), ("👥 Community Social Upgrade", COMMUNITY_PLUS_FEATURES), ("🤝 Collaboration Centre", COLLABORATION_FEATURES), ("🏆 Achievements Centre", ACHIEVEMENT_FEATURES)]
-    st.metric("Feature catalogue", 1160, "1110 existing + 50 Community Social")
-    st.caption("Community Social adds 50 catalogue capabilities. Existing Supabase tables and RLS policies are preserved.")
+    st.subheader("🧰 ConfigKit Studio · 1200-feature guide")
+    st.write("A quick index of the ConfigKit Studio capabilities, including the Community Social Upgrade, Collaboration, Achievements and Workspace Intelligence Centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES), ("👥 Community Centre", COMMUNITY_FEATURES), ("👥 Community Social Upgrade", COMMUNITY_PLUS_FEATURES), ("🤝 Collaboration Centre", COLLABORATION_FEATURES), ("🏆 Achievements Centre", ACHIEVEMENT_FEATURES), ("🧠 Workspace Intelligence Centre", WORKSPACE_INTELLIGENCE_FEATURES)]
+    st.metric("Feature catalogue", 1200, "1160 existing + 40 Workspace Intelligence")
+    st.caption("The latest 40-feature Workspace Intelligence Centre uses existing Supabase records and Notes; no new tables or API keys were added.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
