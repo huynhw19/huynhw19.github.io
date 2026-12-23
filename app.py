@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-760-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-810-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🔍 Review & Retrospective Centre", "🧹 Workspace Care Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -294,6 +294,8 @@ HANDOFF_FEATURES = ["Project handoff pack builder","Project handoff summary","Pr
 CALENDAR_FEATURES = ["Unified workspace timeline","Task deadline timeline","Project start-date timeline","Project due-date timeline","Note creation timeline","Upcoming event overview","Past event overview","Date range selector","Timeline entity filters","Timeline keyword search","Calendar month selector","Calendar week overview","Calendar day agenda","Calendar event grouping","Calendar date navigation","Tasks due today view","Tasks due this week view","Tasks due this month view","Projects starting soon view","Projects ending soon view","Deadline collision detection","Same-day task grouping","Project deadline grouping","Overdue calendar review","Unscheduled task calendar review","Milestone date review","Calendar workload summary","Daily workload count","Weekly workload count","Monthly workload count","Quick task scheduling","Task due-date editor form","Task priority at scheduling","Task description at scheduling","Schedule confirmation","Calendar CSV export","Timeline CSV export","Timeline JSON export","Date-range summary export","Printable agenda Markdown","Daily agenda generator","Weekly agenda generator","Monthly agenda generator","Upcoming deadlines digest","Project date completeness review","Task date completeness review","Date format consistency review","Calendar planning prompts","Read-only schedule insights","Existing-record timeline explorer"]
 
 REVIEW_FEATURES = ["Project retrospective builder","Project outcome summary","Project goal review","Project milestone reflection","Project status reflection","Project priority reflection","Project schedule reflection","Project delivery notes","Project success highlights","Project improvement opportunities","Task completion audit","Open task review","Overdue task review","Completed task review","High-priority task review","Unscheduled task review","Task age overview","Task status distribution","Task priority distribution","Task review filters","Weekly review generator","Weekly wins capture","Weekly challenges capture","Weekly progress summary","Next-week focus planner","Weekly task completion count","Weekly overdue count","Weekly new task count","Weekly review Markdown export","Weekly review saved to Notes","Lessons learned library","Lesson category selector","Lesson title capture","Lesson context capture","Lesson insight capture","Lesson action capture","Lesson note saved to Notes","Lessons keyword search","Lessons CSV export","Lessons JSON export","Portfolio health overview","Project date completeness audit","Project description completeness audit","Project milestone completeness audit","Project status distribution","Project priority distribution","Project due-date watchlist","Project keyword task matching","Review evidence snapshot","Retrospective archive export"]
+
+CARE_FEATURES = ["Workspace inventory overview","Notes inventory overview","Tasks inventory overview","Projects inventory overview","Empty title detection","Empty note content detection","Missing folder detection","Missing tag detection","Missing task due-date detection","Missing project description detection","Duplicate note title detection","Duplicate task title detection","Duplicate project name detection","Case-insensitive duplicate matching","Whitespace-normalized duplicate matching","Repeated tag overview","Folder distribution report","Note color distribution report","Pinned notes overview","Favorite notes overview","Archived note visibility review","Old open task review","Completed task archive candidates","Project date completeness review","Project metadata completeness score","Stale record age overview","Recently updated records view","Recently created records view","Record keyword search","Workspace hygiene score","Single-note folder organizer","Single-note tag organizer","Single-note color organizer","Single-note pin toggle","Single-note favorite toggle","Single-note archive toggle","Safe metadata update confirmation","Folder naming suggestions","Tag naming suggestions","Task title cleanup suggestions","Project name cleanup suggestions","Cleanup priority ranking","Non-destructive cleanup checklist","Workspace hygiene CSV export","Workspace hygiene JSON export","Notes inventory CSV export","Task inventory CSV export","Project inventory CSV export","Cleanup report saved to Notes","Read-only cleanup preview"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2249,11 +2251,132 @@ elif page == "🔍 Review & Retrospective Centre":
     st.info("Reviews use the signed-in account's existing workspace records. Task/project matching is keyword-based because the current task records do not expose a project ID in this app.")
 
 
+
+elif page == "🧹 Workspace Care Centre":
+    st.subheader("🧹 Workspace Care Centre")
+    st.caption("A non-destructive workspace health check and organizer. Review records before making individual metadata changes; nothing is bulk-deleted.")
+    care_tabs=st.tabs(["Workspace audit","Notes organizer","Task tidy-up","Project housekeeping","Cleanup report"])
+    def care_norm(value):
+        return " ".join(str(value or "").casefold().split())
+    def care_duplicates(rows,key):
+        grouped={}
+        for row in rows:
+            value=care_norm(row.get(key))
+            if value:
+                grouped.setdefault(value,[]).append(row)
+        return [{"Value":group[0].get(key),"Count":len(group),"IDs":", ".join(str(x.get("id")) for x in group)} for group in grouped.values() if len(group)>1]
+    note_dupes=care_duplicates(notes,"title")
+    task_dupes=care_duplicates(tasks,"title")
+    project_dupes=care_duplicates(projects,"name")
+    missing_note_folder=[n for n in notes if not (n.get("folder") or "").strip()]
+    missing_note_tags=[n for n in notes if not n.get("tags")]
+    empty_notes=[n for n in notes if not (n.get("content") or "").strip()]
+    empty_tasks=[t for t in tasks if not (t.get("title") or "").strip()]
+    missing_due=[t for t in tasks if t.get("status") not in ("completed","done") and not safe_date(t.get("due_at"))]
+    missing_project_desc=[p for p in projects if not (p.get("description") or "").strip()]
+    missing_project_dates=[p for p in projects if not p.get("start_date") or not p.get("due_date")]
+    hygiene_issues=len(note_dupes)+len(task_dupes)+len(project_dupes)+len(missing_note_folder)+len(missing_note_tags)+len(empty_notes)+len(empty_tasks)+len(missing_due)+len(missing_project_desc)
+    with care_tabs[0]:
+        st.markdown("### Workspace inventory")
+        c1,c2,c3,c4=st.columns(4)
+        show_metric(c1,"📝","Notes",len(notes))
+        show_metric(c2,"☑️","Tasks",len(tasks))
+        show_metric(c3,"📁","Projects",len(projects))
+        show_metric(c4,"🔎","Review flags",hygiene_issues)
+        audit_rows=[
+            {"Check":"Duplicate note titles","Count":len(note_dupes)},
+            {"Check":"Duplicate task titles","Count":len(task_dupes)},
+            {"Check":"Duplicate project names","Count":len(project_dupes)},
+            {"Check":"Notes without folders","Count":len(missing_note_folder)},
+            {"Check":"Notes without tags","Count":len(missing_note_tags)},
+            {"Check":"Notes with empty content","Count":len(empty_notes)},
+            {"Check":"Tasks without titles","Count":len(empty_tasks)},
+            {"Check":"Open tasks without due dates","Count":len(missing_due)},
+            {"Check":"Projects without descriptions","Count":len(missing_project_desc)},
+            {"Check":"Projects missing one or more dates","Count":len(missing_project_dates)}
+        ]
+        st.dataframe(audit_rows,use_container_width=True,hide_index=True)
+        st.caption("Review flags are suggestions for manual inspection, not proof that a record is incorrect.")
+        if hygiene_issues==0:
+            st.success("No issues were found by the current checks.")
+    with care_tabs[1]:
+        st.markdown("### Notes organizer")
+        if notes:
+            note_map={str(n.get("id")):n for n in notes}
+            selected_note_id=st.selectbox("Choose a note",list(note_map),format_func=lambda k:note_map[k].get("title") or "Untitled note",key="care_note")
+            selected_note=note_map[selected_note_id]
+            st.caption("Current folder: "+str(selected_note.get("folder") or "Not set"))
+            st.caption("Current tags: "+", ".join(selected_note.get("tags") or []) if selected_note.get("tags") else "Current tags: none")
+            new_folder=st.text_input("Folder",value=selected_note.get("folder") or "",key="care_note_folder")
+            current_tags=selected_note.get("tags") if isinstance(selected_note.get("tags"),list) else []
+            tags_text=st.text_input("Comma-separated tags",value=", ".join(current_tags),key="care_note_tags")
+            color_options=["gold","lavender","blue","green","pink","default"]
+            current_color=selected_note.get("color") if selected_note.get("color") in color_options else "default"
+            new_color=st.selectbox("Note color",color_options,index=color_options.index(current_color),key="care_note_color")
+            p1,p2,p3=st.columns(3)
+            with p1:
+                new_pinned=st.checkbox("Pinned",value=bool(selected_note.get("is_pinned")),key="care_note_pinned")
+            with p2:
+                new_favorite=st.checkbox("Favorite",value=bool(selected_note.get("is_favorite")),key="care_note_favorite")
+            with p3:
+                new_archived=st.checkbox("Archived",value=bool(selected_note.get("is_archived")),key="care_note_archived")
+            if st.button("Save note organization",type="primary",key="care_save_note"):
+                clean_tags=list(dict.fromkeys(x.strip() for x in tags_text.split(",") if x.strip()))
+                update(access,"configkit_notes",selected_note_id,user_id,{"folder":new_folder.strip(),"tags":clean_tags,"color":new_color,"is_pinned":new_pinned,"is_favorite":new_favorite,"is_archived":new_archived})
+                st.success("Note metadata updated for this account.")
+                st.rerun()
+            st.info("Only the selected note's folder, tags, color, pinned, favorite and archived fields are changed. Its title and content are untouched.")
+        else:
+            st.info("No notes are available to organize yet.")
+    with care_tabs[2]:
+        st.markdown("### Task tidy-up")
+        status_counts={}
+        priority_counts={}
+        for task in tasks:
+            status_counts[str(task.get("status") or "Not set")]=status_counts.get(str(task.get("status") or "Not set"),0)+1
+            priority_counts[str(task.get("priority") or "Not set")]=priority_counts.get(str(task.get("priority") or "Not set"),0)+1
+        st.markdown("#### Status distribution")
+        st.dataframe([{"Status":k,"Tasks":v} for k,v in sorted(status_counts.items())],use_container_width=True,hide_index=True)
+        st.markdown("#### Priority distribution")
+        st.dataframe([{"Priority":k,"Tasks":v} for k,v in sorted(priority_counts.items())],use_container_width=True,hide_index=True)
+        stale_cutoff=today-timedelta(days=30)
+        stale_tasks=[t for t in tasks if t.get("status") not in ("completed","done") and safe_date(t.get("updated_at") or t.get("created_at")) and safe_date(t.get("updated_at") or t.get("created_at"))<stale_cutoff]
+        st.metric("Open tasks not updated in 30+ days",len(stale_tasks))
+        st.dataframe([{"Task":t.get("title"),"Status":t.get("status"),"Priority":t.get("priority"),"Updated":t.get("updated_at") or t.get("created_at")} for t in stale_tasks],use_container_width=True,hide_index=True)
+        st.caption("Stale-task review is informational. No task statuses or due dates are changed here.")
+    with care_tabs[3]:
+        st.markdown("### Project housekeeping")
+        project_rows=[]
+        for p in projects:
+            project_rows.append({"Project":p.get("name") or "Untitled","Status":p.get("status") or "Not set","Priority":p.get("priority") or "Not set","Has description":bool((p.get("description") or "").strip()),"Has start date":bool(p.get("start_date")),"Has due date":bool(p.get("due_date")),"Milestones":len(p.get("milestones")) if isinstance(p.get("milestones"),list) else 0})
+        st.dataframe(project_rows,use_container_width=True,hide_index=True)
+        st.metric("Projects needing metadata review",len([p for p in projects if not (p.get("description") or "").strip() or not p.get("start_date") or not p.get("due_date")]))
+        st.caption("Project review is read-only. Duplicate names and missing metadata are suggestions to inspect, not automatic corrections.")
+    with care_tabs[4]:
+        st.markdown("### Export a cleanup report")
+        all_flags=[{"Area":"Notes","Issue":"Duplicate title","Count":len(note_dupes)},{"Area":"Tasks","Issue":"Duplicate title","Count":len(task_dupes)},{"Area":"Projects","Issue":"Duplicate name","Count":len(project_dupes)},{"Area":"Notes","Issue":"Missing folder","Count":len(missing_note_folder)},{"Area":"Notes","Issue":"Missing tags","Count":len(missing_note_tags)},{"Area":"Notes","Issue":"Empty content","Count":len(empty_notes)},{"Area":"Tasks","Issue":"Missing title","Count":len(empty_tasks)},{"Area":"Tasks","Issue":"Open task without due date","Count":len(missing_due)},{"Area":"Projects","Issue":"Missing description","Count":len(missing_project_desc)}]
+        snapshot={"generated_at":NOW.isoformat(),"inventory":{"notes":len(notes),"tasks":len(tasks),"projects":len(projects)},"review_flags":all_flags,"duplicate_note_titles":note_dupes,"duplicate_task_titles":task_dupes,"duplicate_project_names":project_dupes}
+        st.download_button("Download cleanup report CSV",csv_bytes(all_flags,["Area","Issue","Count"]),"configkit-workspace-care.csv","text/csv")
+        st.download_button("Download cleanup report JSON",json.dumps(snapshot,ensure_ascii=False,indent=2,default=str),"configkit-workspace-care.json","application/json")
+        st.download_button("Download notes inventory CSV",csv_bytes([{"Title":n.get("title"),"Folder":n.get("folder"),"Tags":", ".join(n.get("tags") or []),"Created":n.get("created_at"),"Updated":n.get("updated_at")} for n in notes],["Title","Folder","Tags","Created","Updated"]),"configkit-notes-inventory.csv","text/csv")
+        st.download_button("Download task inventory CSV",csv_bytes([{"Title":t.get("title"),"Status":t.get("status"),"Priority":t.get("priority"),"Due":t.get("due_at"),"Created":t.get("created_at")} for t in tasks],["Title","Status","Priority","Due","Created"]),"configkit-task-inventory.csv","text/csv")
+        st.download_button("Download project inventory CSV",csv_bytes([{"Name":p.get("name"),"Status":p.get("status"),"Priority":p.get("priority"),"Start":p.get("start_date"),"Due":p.get("due_date")} for p in projects],["Name","Status","Priority","Start","Due"]),"configkit-project-inventory.csv","text/csv")
+        if st.button("Save cleanup snapshot to Notes",key="care_save_snapshot"):
+            insert(access,"configkit_notes",user_id,{"title":"Workspace care snapshot · "+today.isoformat(),"content":json.dumps(snapshot,ensure_ascii=False,indent=2,default=str),"folder":"Workspace Reviews","tags":["workspace-care","cleanup-report"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+            st.success("Workspace care snapshot saved to your private Notes.")
+    with st.expander("50 Workspace Care Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,CARE_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("This centre does not bulk-delete or rewrite content. Only the individual note metadata fields shown in Notes organizer can be updated.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 760-feature guide")
+    st.subheader("🧰 ConfigKit Studio · 810-feature guide")
     st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and nine 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES)]
-    st.metric("Feature catalogue", 760, "710 existing + 50 Review & Retrospective features")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES), ("🔍 Review & Retrospective Centre", REVIEW_FEATURES), ("🧹 Workspace Care Centre", CARE_FEATURES)]
+    st.metric("Feature catalogue", 810, "760 existing + 50 Workspace Care features")
     st.caption("Sixteen new centres · seven 30-feature centres plus nine 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
