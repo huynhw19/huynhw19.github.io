@@ -45,14 +45,14 @@
 
 <section class="panel" id="api-directory">
 <h2>DeveloperVic API integration centre</h2>
-<p class="muted">These nine APIs were selected in your DeveloperVic screen. This directory tracks the selection and provides related public dataset discovery. It does not claim that all nine APIs are already making live API calls.</p>
+<p class="muted">API catalogue candidates for future connections. These are not treated as approved selections or live API connections. ConfigKit checks the official catalogue and discovers related public datasets while each API’s endpoint, access approval and authentication are verified.</p>
 <div class="statusline"><span class="dot" id="apiKeyDot"></span><b id="apiKeyStatus">Checking server-side credential status…</b><span class="muted" id="apiDirectoryStatus">Loading API directory…</span></div>
 <div class="agency-grid" id="apiGrid"></div>
 <div class="panel" style="margin-top:14px;box-shadow:none">
  <div class="statusline"><b id="apiResultTitle">Choose an API</b><span class="muted" id="apiResultStatus">Related public dataset discovery</span></div>
  <div class="agency-results" id="apiResults"><div class="empty">Select an API to discover related public datasets.</div></div>
 </div>
-<p class="muted" style="font-size:.8rem">DeveloperVic documents authentication separately for each API. The stored key is never returned to the browser. Before direct calls are enabled, confirm whether that API expects an API key, OAuth 2.0, or Basic authentication and use its documented header and endpoint.</p>
+<p class="muted" style="font-size:.8rem">DeveloperVic lists API-specific access approvals, authentication methods and rate limits. A credential-presence check only confirms that a secret exists in Supabase; it does not prove that the key is valid or authorised for every API. Secrets remain server-side. <a href="https://www.developer.vic.gov.au/api-catalogue" target="_blank" rel="noopener">Review the official API catalogue ↗</a> · <a href="https://www.developer.vic.gov.au/help" target="_blank" rel="noopener">Read the official access guide ↗</a>.</p>
 </section>
 <section class="panel" id="features"><h2>100 Watchtower capabilities</h2><p class="muted">50 existing dashboard features plus 50 expansion capabilities for the government-data workspace. Some expansion items depend on each API’s published schema and authentication approval.</p><div class="feature-grid" id="featureGrid"></div></section>
 <footer class="footer"><b>ConfigKit Government Watchtower</b><p>Independent public-information viewer. Data attribution: Transport Victoria Open Data Portal, subject to its published licence. Verify important travel or emergency information with official sources. For emergencies in Australia, call 000.</p><a href="index.html">← Back to ConfigKit</a></footer></main>
@@ -156,15 +156,15 @@ document.addEventListener("click",function(e){var b=e.target.closest(".agencySea
 renderAgencySections();
 
 var selectedApis=[
- {name:"ABS Labour Force API",version:"1.0.0",topic:"labour force employment unemployment participation rates",state:"Selected in DeveloperVic",auth:"Check the API-specific authentication instructions"},
- {name:"DataVic CKAN API",version:"1.2.0",topic:"Victorian Government open datasets CKAN catalogue",state:"Selected in DeveloperVic",auth:"Public catalogue discovery is available without this key"},
- {name:"DataVic Open Data API",version:"2.1.0",topic:"Victorian open data datasets metadata",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"},
- {name:"DeveloperVic Catalogue API",version:"1.0.0",topic:"DeveloperVic public API catalogue government APIs",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"},
- {name:"Environment Monitoring API",version:"1.0.0",topic:"EPA Victoria environment monitoring air quality notices forecasts",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"},
- {name:"GTFS-R Trip Updates, Service Alerts and Vehicle Positions API",version:"1.0.0",topic:"public transport GTFS realtime trip updates service alerts vehicle positions",state:"Selected in DeveloperVic",auth:"Check the documented transport feed subscription and authentication"},
- {name:"Museums Victoria Collections API",version:"1.0.0",topic:"Museums Victoria collections zoology geology history technology",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"},
- {name:"Popular Baby Names Victoria API",version:"1.0.0",topic:"Victoria popular baby names births statistics",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"},
- {name:"Victorian Government - Important Dates API",version:"2.0.0",topic:"Victoria public holidays school terms important dates",state:"Selected in DeveloperVic",auth:"Verify the API-specific endpoint and authentication"}
+ {name:"ABS Labour Force API",version:"1.0.0",topic:"labour force employment unemployment participation rates",state:"Candidate · not connected",auth:"Endpoint and access approval not verified"},
+ {name:"DataVic CKAN API",version:"1.2.0",topic:"Victorian Government open datasets CKAN catalogue",state:"Public catalogue search active",auth:"ConfigKit currently uses the public CKAN package_search route"},
+ {name:"DataVic Open Data API",version:"2.1.0",topic:"Victorian open data datasets metadata",state:"Candidate · not connected",auth:"Official docs specify an API key; endpoint and key acceptance need testing"},
+ {name:"DeveloperVic Catalogue API",version:"1.0.0",topic:"DeveloperVic public API catalogue government APIs",state:"Candidate · not connected",auth:"Catalogue page is available; API endpoint and auth need verification"},
+ {name:"Environment Monitoring API",version:"1.0.0",topic:"EPA Victoria environment monitoring air quality notices forecasts",state:"Candidate · not connected",auth:"Endpoint, auth method and approval need verification"},
+ {name:"GTFS-R Trip Updates, Service Alerts and Vehicle Positions API",version:"1.0.0",topic:"public transport GTFS realtime trip updates service alerts vehicle positions",state:"Candidate · not connected",auth:"Feed access and KeyID requirements need verification"},
+ {name:"Museums Victoria Collections API",version:"1.0.0",topic:"Museums Victoria collections zoology geology history technology",state:"Candidate · not connected",auth:"Endpoint and access approval need verification"},
+ {name:"Popular Baby Names Victoria API",version:"1.0.0",topic:"Victoria popular baby names births statistics",state:"Candidate · not connected",auth:"Endpoint and access approval need verification"},
+ {name:"Victorian Government - Important Dates API",version:"2.0.0",topic:"Victoria public holidays school terms important dates",state:"Candidate · not connected",auth:"Endpoint and access approval need verification"}
 ];
 function renderApiDirectory(){
  $("apiDirectoryStatus").textContent=selectedApis.length+" selected API entries";
@@ -175,7 +175,7 @@ async function checkApiKey(){
   var r=await fetch(API,{method:"GET",headers:{"Accept":"application/json"}});
   var d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Health check failed");
   $("apiKeyDot").className="dot "+(d.developerVicCredentialConfigured?"ok":"");
-  $("apiKeyStatus").textContent=d.developerVicCredentialConfigured?"DeveloperVic credential is present in Supabase":"DeveloperVic credential was not detected in Supabase";
+  $("apiKeyStatus").textContent=d.developerVicCredentialConfigured?"Credential secret is present · validity not tested":"Credential secret not detected in Supabase";
   $("apiDirectoryStatus").textContent="Backend v"+d.version+" · "+(d.access||"guest")+" access";
  }catch(e){$("apiKeyStatus").textContent="Could not verify server credential status";$("apiDirectoryStatus").textContent=e.message}
 }
