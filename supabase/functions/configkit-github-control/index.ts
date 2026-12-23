@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { parseHTML } from "npm:linkedom@0.18.12";
 
 const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
 const API = "https://api.github.com";
@@ -144,6 +145,69 @@ function cleanSegment(value: unknown, label: string, max = 100) {
   return text;
 }
 function repoPath(owner: string, repo: string) { return "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo); }
+
+function safeCss(value: string) {
+  const css = String(value || "");
+  if (css.length > 250000 || /@import|url\\s*\\(|expression\\s*\\(|javascript:|behavior\\s*:|-moz-binding/i.test(css)) {
+    throw new Error("Styles contain a blocked external resource or unsafe CSS feature.");
+  }
+  return css;
+}
+function safeHref(value: string) {
+  const v = String(value || "").trim();
+  if (!v || v.startsWith("#") || v.startsWith("./") || v.startsWith("../") || v.startsWith("/") || !/^[a-z][a-z0-9+.-]*:/i.test(v)) return true;
+  return /^(https:|mailto:|tel:)/i.test(v);
+}
+function sanitizePublishedHtml(source: string, css: string) {
+  if (source.length > 250000) throw new Error("Each HTML page must be smaller than 250 KB.");
+  const { document } = parseHTML(source);
+  const blocked = new Set(["script","iframe","frame","frameset","object","embed","form","input","button","textarea","select","option","svg","math","canvas","video","audio","source","track","base","link","portal","template"]);
+  const allowed = new Set(["a","abbr","article","aside","b","blockquote","br","caption","code","dd","div","dl","dt","em","figcaption","figure","footer","h1","h2","h3","h4","h5","h6","header","hr","i","img","li","main","nav","ol","p","pre","section","small","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
+  for (const node of Array.from(document.querySelectorAll("*")) as any[]) {
+    const tag = String(node.tagName || "").toLowerCase();
+    if (blocked.has(tag) || !allowed.has(tag)) { node.remove(); continue; }
+    for (const attr of Array.from(node.attributes || []) as any[]) {
+      const name = String(attr.name || "").toLowerCase();
+      const value = String(attr.value || "");
+      if (name.startsWith("on") || name === "srcdoc" || name === "formaction" || name === "contenteditable" || name === "autofocus") { node.removeAttribute(attr.name); continue; }
+      if (name === "style") {
+        try { node.setAttribute("style", safeCss(value)); } catch { node.removeAttribute("style"); }
+        continue;
+      }
+      if (name === "href" && !safeHref(value)) { node.removeAttribute(attr.name); continue; }
+      if (name === "src" && !safeHref(value)) { node.removeAttribute(attr.name); continue; }
+      if (!(["id","class","title","lang","dir","role","href","src","alt","width","height","loading","decoding","colspan","rowspan","scope","datetime","target","rel","style"].includes(name) || name.startsWith("aria-") || name.startsWith("data-"))) {
+        node.removeAttribute(attr.name);
+      }
+    }
+    if (tag === "a" && node.getAttribute("target") === "_blank") node.setAttribute("rel", "noopener noreferrer");
+    if (tag === "img") {
+      const src = node.getAttribute("src") || "";
+      if (!src || !safeHref(src)) node.remove();
+      else { node.setAttribute("loading","lazy"); node.setAttribute("decoding","async"); }
+    }
+  }
+  let html = document.documentElement;
+  if (!html) throw new Error("Could not parse the HTML page.");
+  let head = document.head;
+  if (!head) { head = document.createElement("head"); html.insertBefore(head, html.firstChild); }
+  let body = document.body;
+  if (!body) { body = document.createElement("body"); html.appendChild(body); }
+  for (const meta of Array.from(head.querySelectorAll("meta[http-equiv],meta[http-equiv]")) as any[]) meta.remove();
+  const title = head.querySelector("title") || document.createElement("title");
+  if (!title.parentNode) head.appendChild(title);
+  if (!title.textContent?.trim()) title.textContent = "Made with ConfigKit";
+  const style = document.createElement("style");
+  style.textContent = safeCss(css) + "\\n" + Array.from(head.querySelectorAll("style")).map((n:any)=>safeCss(n.textContent || "")).join("\\n");
+  for (const old of Array.from(head.querySelectorAll("style")) as any[]) old.remove();
+  head.appendChild(style);
+  const csp = document.createElement("meta");
+  csp.setAttribute("http-equiv","Content-Security-Policy");
+  csp.setAttribute("content","default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src https: data:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+  head.appendChild(csp);
+  return "<!doctype html>\\n" + document.toString();
+}
+
 function requiredText(value: unknown, label: string, max = 5000) {
   const text = String(value || "").trim();
   if (!text || text.length > max) throw new Error(label + " is required (maximum " + max + " characters).");
@@ -306,6 +370,67 @@ Deno.serve(async (req: Request) => {
         const decoded = atob(String(file.content || "").replace(/\s/g, ""));
         const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0));
         result = { name: file.name, path: file.path, sha: file.sha, size: file.size, content: new TextDecoder().decode(bytes) };
+        break;
+      }
+
+      case "publish_site": {
+        const slug = cleanSegment(input.slug, "site name", 60).toLowerCase();
+        if (!/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/.test(slug) || ["admin","api","assets","configkit","dashboard","kids-zone","login","published-sites"].includes(slug)) throw new Error("Choose a different site name using letters, numbers and hyphens.");
+        if (!Array.isArray(input.files) || input.files.length < 1 || input.files.length > 20) throw new Error("Publish between 1 and 20 website files.");
+        const prefix = "published-sites/" + slug + "/";
+        const prepared: { path: string; content: string }[] = [];
+        let totalBytes = 0;
+        let css = "";
+        for (const entry of input.files) {
+          const name = String(entry?.name || "").trim();
+          if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(name) || name.startsWith(".") || name.includes("..")) throw new Error("Invalid website file name: " + name);
+          const ext = name.split(".").pop()?.toLowerCase() || "";
+          if (!["html","css","txt"].includes(ext)) throw new Error("Only HTML, CSS and TXT files can be published to this shared ConfigKit Pages origin. JavaScript and active content are blocked for safety.");
+          const content = String(entry?.content ?? "");
+          if (content.length > 250000) throw new Error(name + " exceeds the 250 KB file limit.");
+          totalBytes += new TextEncoder().encode(content).length;
+          if (totalBytes > 1000000) throw new Error("The complete website must be smaller than 1 MB.");
+          if (ext === "css") css = safeCss(content);
+          prepared.push({ path: name, content });
+        }
+        if (!prepared.some(file => file.path.toLowerCase() === "index.html")) throw new Error("Your website needs an index.html homepage.");
+        const finalFiles = prepared.map(file => ({
+          path: prefix + file.path,
+          content: file.path.toLowerCase().endsWith(".html") ? sanitizePublishedHtml(file.content, css) : file.path.toLowerCase().endsWith(".css") ? safeCss(file.content) : file.content
+        }));
+        const repository = await gh(base, token);
+        const branch = "main";
+        const ref = await gh(base + "/git/ref/heads/" + branch, token);
+        const parentSha = ref.object?.sha;
+        if (!parentSha) throw new Error("Could not resolve the main branch commit.");
+        const commitData = await gh(base + "/git/commits/" + encodeURIComponent(parentSha), token);
+        const currentTree = await gh(base + "/git/trees/" + encodeURIComponent(commitData.tree?.sha), token);
+        if (currentTree.truncated) throw new Error("GitHub's repository tree is truncated; publishing is paused for safety.");
+        const markerPath = prefix + ".configkit-published";
+        const existing = (currentTree.tree || []).filter((item:any) => item.type === "blob" && String(item.path).startsWith(prefix));
+        if (existing.length) {
+          const marker = existing.find((item:any) => item.path === markerPath);
+          if (!marker) throw new Error("That site address is already in use by another repository folder. Choose a new site name.");
+          const markerBlob = await gh(base + "/git/blobs/" + encodeURIComponent(marker.sha), token);
+          const markerText = atob(String(markerBlob.content || "").replace(/\\s/g,""));
+          if (markerText !== "ConfigKit published site\\n") throw new Error("The existing folder is not a verified ConfigKit-published site. Choose another name.");
+        }
+        const blobs = await Promise.all(finalFiles.map(async file => {
+          const blob = await gh(base + "/git/blobs", token, "POST", { content: file.content, encoding: "utf-8" });
+          return { path: file.path, mode: "100644", type: "blob", sha: blob.sha };
+        }));
+        const markerBlob = await gh(base + "/git/blobs", token, "POST", { content: "ConfigKit published site\\n", encoding: "utf-8" });
+        blobs.push({ path: markerPath, mode: "100644", type: "blob", sha: markerBlob.sha });
+        const newPaths = new Set(blobs.map(item => item.path));
+        const removals = existing.filter((item:any) => !newPaths.has(item.path)).map((item:any) => ({ path: item.path, sha: null }));
+        const tree = await gh(base + "/git/trees", token, "POST", { base_tree: commitData.tree.sha, tree: [...blobs, ...removals] });
+        const commit = await gh(base + "/git/commits", token, "POST", {
+          message: "Publish ConfigKit website: " + slug,
+          tree: tree.sha,
+          parents: [parentSha]
+        });
+        await gh(base + "/git/refs/heads/" + branch, token, "PATCH", { sha: commit.sha, force: false });
+        result = { slug, url: "https://huynhw19.github.io/" + prefix, commit: commit.sha, files: finalFiles.length, public: true, javascript_enabled: false };
         break;
       }
       case "save_file": {
