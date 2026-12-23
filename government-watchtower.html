@@ -55,6 +55,22 @@
 <p class="muted" style="font-size:.8rem">DeveloperVic lists API-specific access approvals, authentication methods and rate limits. A credential-presence check only confirms that a secret exists in Supabase; it does not prove that the key is valid or authorised for every API. Secrets remain server-side. <a href="https://www.developer.vic.gov.au/api-catalogue" target="_blank" rel="noopener">Review the official API catalogue ↗</a> · <a href="https://www.developer.vic.gov.au/help" target="_blank" rel="noopener">Read the official access guide ↗</a>.</p>
 </section>
 <section class="panel" id="features"><h2>50 Watchtower features</h2><p class="muted">A searchable guide to the 50 core features in this public-information workspace. Live road feeds and DataVic discovery are available; the nine API directory entries remain clearly labelled until their direct endpoints and access are verified.</p><div class="agency-toolbar"><input id="featureFilter" type="search" placeholder="Search the 50 features…" aria-label="Search Watchtower features"><span class="pill" id="featureCount">50 features</span></div><div class="feature-grid" id="featureGrid"></div></section>
+<section class="panel" id="expansion50">
+<h2>Public Intelligence Expansion · 50 modules</h2>
+<p class="muted">Explore public Victorian Government datasets without adding API keys. Each module searches the existing DataVic public catalogue through ConfigKit's existing Supabase function. Results are dataset records, not guaranteed live feeds. Bookmarks and notes stay in this browser.</p>
+<div class="agency-toolbar"><input id="expansionFilter" type="search" placeholder="Search all 50 modules…" aria-label="Search expansion modules"><select id="expansionCategory" aria-label="Filter module category"><option value="all">All categories</option><option>Transport Intelligence</option><option>Environment & Community</option><option>Government Transparency</option><option>Data Intelligence</option><option>Watchtower Command Centre</option></select><span class="pill" id="expansionCount">50 modules</span></div>
+<div class="feature-grid" id="expansionGrid"></div>
+<div class="panel" style="margin-top:14px;box-shadow:none">
+<div class="statusline"><b id="expansionResultTitle">Dataset discovery workspace</b><span class="muted" id="expansionResultStatus">Choose a module to search public datasets</span></div>
+<div class="actions"><button class="btn mini" id="expansionExport">Export results CSV</button><button class="btn mini" id="expansionBrief">Create daily briefing</button><button class="btn mini" id="expansionClear">Clear results</button></div>
+<div id="expansionResults" class="agency-results"><div class="empty">No dataset search yet. Choose any module above.</div></div>
+</div>
+<div class="panel" style="margin-top:14px;box-shadow:none">
+<div class="statusline"><b>Saved research collection</b><span class="muted" id="expansionSavedCount">0 saved</span></div>
+<div id="expansionSaved" class="agency-results"><div class="empty">No saved research topics yet.</div></div>
+</div>
+<p class="muted" style="font-size:.8rem">No new API keys are used. Existing DataVic public catalogue discovery is used through the current Government Watchtower Edge Function. Emergency information, public transport status, weather and other time-sensitive matters should always be checked with the relevant official service.</p>
+</section>
 <footer class="footer"><b>ConfigKit Government Watchtower</b><p>Independent public-information viewer. Data attribution: Transport Victoria Open Data Portal, subject to its published licence. Verify important travel or emergency information with official sources. For emergencies in Australia, call 000.</p><a href="index.html">← Back to ConfigKit</a></footer></main>
 <script>
 (function(){"use strict";
@@ -205,6 +221,66 @@ function renderFeatures(){
 }
 $("featureFilter").addEventListener("input",renderFeatures);
 renderFeatures();
+var expansionTopics=[["Transport Intelligence","Public transport service notices","public transport service disruptions notices Victoria"],["Transport Intelligence","Train and tram service information","Victoria train tram service information timetable"],["Transport Intelligence","Roadworks calendar","planned road works Victoria roadworks"],["Transport Intelligence","Bridge and tunnel project tracker","bridge tunnel road infrastructure projects Victoria"],["Transport Intelligence","Traffic incident map datasets","traffic incidents road closures Victoria map"],["Transport Intelligence","Public transport accessibility","public transport accessibility stations stops Victoria"],["Transport Intelligence","Road closure history","road closures history Victoria transport"],["Transport Intelligence","Commuter information dashboard","commuter travel transport Victoria"],["Transport Intelligence","Transport project progress","transport infrastructure project progress Victoria"],["Transport Intelligence","Travel information bookmarks","transport travel information Victoria"],["Environment & Community","Environmental dataset explorer","environment Victoria datasets monitoring"],["Environment & Community","Air-quality dataset directory","air quality monitoring Victoria"],["Environment & Community","Water monitoring dataset directory","water quality monitoring Victoria rivers"],["Environment & Community","Parks and reserves explorer","parks reserves public land Victoria"],["Environment & Community","Native wildlife information","native wildlife threatened species Victoria"],["Environment & Community","Waste and recycling information","waste recycling landfill Victoria"],["Environment & Community","Community facility directory","community facilities Victoria"],["Environment & Community","Local council dataset explorer","local government council datasets Victoria"],["Environment & Community","Public space projects","public open space projects Victoria"],["Environment & Community","Environmental report library","environment reports Victoria"],["Government Transparency","Government budget explorer","Victorian budget expenditure revenue"],["Government Transparency","Public spending dataset explorer","government spending expenditure Victoria"],["Government Transparency","Government department directory","Victorian government departments agencies"],["Government Transparency","Public consultation tracker","public consultation Victoria government"],["Government Transparency","Policy announcement archive","Victorian government policy announcements"],["Government Transparency","Parliamentary information links","Victorian parliament bills committee reports"],["Government Transparency","Government project tracker","Victorian government projects infrastructure"],["Government Transparency","Public procurement dataset explorer","Victorian government procurement contracts"],["Government Transparency","Government report library","Victorian government annual reports publications"],["Government Transparency","Important dates calendar","Victoria public holidays school terms important dates"],["Data Intelligence","Dataset comparison","Victorian open datasets metadata comparison"],["Data Intelligence","Dataset freshness checker","Victorian datasets metadata modified date"],["Data Intelligence","Publisher comparison","Victorian government dataset publishers organisations"],["Data Intelligence","Dataset change history","Victorian open data dataset update history"],["Data Intelligence","Downloadable dataset reports","Victorian open data datasets CSV downloads"],["Data Intelligence","CSV previewer datasets","Victorian government CSV datasets"],["Data Intelligence","JSON dataset directory","Victorian government JSON datasets"],["Data Intelligence","Dataset keyword alerts","Victorian open data dataset topics"],["Data Intelligence","Saved research collections","Victorian government open data research collections"],["Data Intelligence","Public data statistics dashboard","Victoria population economy statistics datasets"],["Watchtower Command Centre","Source reliability indicators","Victorian government official data source metadata"],["Watchtower Command Centre","Data freshness warnings","Victorian government dataset metadata modified"],["Watchtower Command Centre","Broken-link checker directory","Victorian government open data portal links"],["Watchtower Command Centre","Source availability monitor","Victorian government public data portal"],["Watchtower Command Centre","Incident timeline datasets","Victoria public incidents timeline datasets"],["Watchtower Command Centre","Daily intelligence summary sources","Victoria government daily news reports data"],["Watchtower Command Centre","Printable daily briefing sources","Victorian government daily briefing datasets"],["Watchtower Command Centre","Watchlist dashboard","Victoria government datasets transport environment"],["Watchtower Command Centre","Custom dashboard research topics","Victorian government public datasets dashboard"],["Watchtower Command Centre","Public-source verification checklist","Victorian government open data source publisher licence"]];
+var expansionResults=[];
+function renderExpansion(){
+ var q=$("expansionFilter").value.toLowerCase().trim(),cat=$("expansionCategory").value;
+ var rows=expansionTopics.map(function(t,i){return {t:t,i:i}}).filter(function(x){return (cat==="all"||x.t[0]===cat)&&(!q||x.t.join(" ").toLowerCase().includes(q))});
+ $("expansionCount").textContent=rows.length+" of 50 modules";
+ $("expansionGrid").innerHTML=rows.map(function(x){return '<article class="agency-card"><div class="meta"><span class="tag">'+esc(x.t[0])+'</span></div><h3>'+String(x.i+1).padStart(2,"0")+'. '+esc(x.t[1])+'</h3><button class="btn mini expansionSearch" data-index="'+x.i+'">Explore public datasets ↗</button><button class="btn mini expansionSave" data-index="'+x.i+'">☆ Save topic</button></article>'}).join("");
+}
+function renderExpansionSaved(){
+ var a=JSON.parse(localStorage.getItem("ck_watchtower_research")||"[]");
+ $("expansionSavedCount").textContent=a.length+" saved";
+ $("expansionSaved").innerHTML=a.length?a.map(function(x,i){return '<div class="saved-row"><span>'+esc(x.title)+'<br><small>'+esc(x.category)+'</small></span><button class="btn mini expansionOpenSaved" data-index="'+i+'">Search</button><button class="btn mini expansionRemoveSaved" data-index="'+i+'">Remove</button></div>'}).join(""):'<div class="empty">No saved research topics yet.</div>';
+}
+function saveExpansion(i){
+ var t=expansionTopics[i];if(!t)return;
+ var a=JSON.parse(localStorage.getItem("ck_watchtower_research")||"[]");
+ if(!a.some(function(x){return x.title===t[1]}))a.unshift({category:t[0],title:t[1],query:t[2]});
+ localStorage.setItem("ck_watchtower_research",JSON.stringify(a.slice(0,50)));renderExpansionSaved();
+}
+async function runExpansion(i){
+ var t=expansionTopics[i];if(!t)return;
+ $("expansionResultTitle").textContent=t[1];
+ $("expansionResultStatus").textContent="Searching DataVic public catalogue…";
+ $("expansionResults").innerHTML='<div class="empty">Searching public datasets…</div>';
+ try{
+  var r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"discover",query:t[2]})});
+  var d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Public catalogue search failed");
+  expansionResults=d.results||[];
+  $("expansionResultStatus").textContent=expansionResults.length+" datasets · "+(d.cached?"cached":"fresh catalogue search");
+  $("expansionResults").innerHTML=expansionResults.length?expansionResults.map(function(x){
+   var org=x.organization&&x.organization.title||"Victorian Government publisher";
+   var link=x.url||("https://discover.data.vic.gov.au/dataset/"+encodeURIComponent(x.name||x.id||""));
+   return '<article class="dataset-card"><h4>'+esc(x.title||"Untitled dataset")+'</h4><p>'+esc((x.notes||"No summary supplied by publisher.").slice(0,600))+'</p><div class="meta"><span class="tag">'+esc(org)+'</span>'+(x.metadata_modified?'<span class="tag">Updated '+esc(String(x.metadata_modified).slice(0,10))+'</span>':"")+(x.license_title?'<span class="tag">'+esc(x.license_title)+'</span>':"")+'</div><a href="'+esc(link)+'" target="_blank" rel="noopener">Open official dataset record ↗</a></article>';
+  }).join(""):'<div class="empty">No matching datasets returned. Try a related module or the official DataVic catalogue.</div>';
+ }catch(e){expansionResults=[];$("expansionResultStatus").textContent="Catalogue search unavailable";$("expansionResults").innerHTML='<div class="empty">'+esc(e.message)+'<br><a href="https://discover.data.vic.gov.au/" target="_blank" rel="noopener">Open official DataVic catalogue ↗</a></div>'}
+}
+function exportExpansion(){
+ if(!expansionResults.length){$("expansionResultStatus").textContent="Run a dataset search before exporting.";return}
+ var keys=["title","name","notes","metadata_modified","license_title","id"],rows=[keys.join(",")].concat(expansionResults.map(function(x){return keys.map(function(k){return '"'+String(x[k]||"").replace(/"/g,'""')+'"'}).join(",")})),blob=new Blob([rows.join("\r\n")],{type:"text/csv"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="watchtower-public-datasets.csv";a.click();URL.revokeObjectURL(url);
+}
+function createBrief(){
+ var title=$("expansionResultTitle").textContent;
+ var lines=["CONFIGKIT GOVERNMENT WATCHTOWER — DAILY RESEARCH BRIEF","Generated: "+new Date().toLocaleString(),"Topic: "+title,"Public catalogue matches: "+expansionResults.length,"","These are DataVic catalogue records, not confirmation of live operational status."];
+ expansionResults.forEach(function(x,i){lines.push((i+1)+". "+(x.title||x.name||"Untitled dataset"),"Publisher: "+(x.organization&&x.organization.title||"Not supplied"),"Updated: "+(x.metadata_modified||"Not supplied"),"Licence: "+(x.license_title||"Not supplied"),"Record: "+(x.url||"https://discover.data.vic.gov.au/"),"")});
+ var blob=new Blob([lines.join("\n")],{type:"text/plain"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="watchtower-daily-briefing.txt";a.click();URL.revokeObjectURL(url);
+}
+$("expansionFilter").addEventListener("input",renderExpansion);
+$("expansionCategory").addEventListener("change",renderExpansion);
+$("expansionExport").onclick=exportExpansion;
+$("expansionBrief").onclick=createBrief;
+$("expansionClear").onclick=function(){expansionResults=[];$("expansionResultTitle").textContent="Dataset discovery workspace";$("expansionResultStatus").textContent="Results cleared";$("expansionResults").innerHTML='<div class="empty">Choose a module to search public datasets.</div>'};
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.classList.contains("expansionSearch"))runExpansion(Number(b.dataset.index));
+ if(b.classList.contains("expansionSave"))saveExpansion(Number(b.dataset.index));
+ if(b.classList.contains("expansionRemoveSaved")){var a=JSON.parse(localStorage.getItem("ck_watchtower_research")||"[]");a.splice(Number(b.dataset.index),1);localStorage.setItem("ck_watchtower_research",JSON.stringify(a));renderExpansionSaved()}
+ if(b.classList.contains("expansionOpenSaved")){var a=JSON.parse(localStorage.getItem("ck_watchtower_research")||"[]"),x=a[Number(b.dataset.index)];if(x){var i=expansionTopics.findIndex(function(t){return t[1]===x.title});if(i>=0)runExpansion(i)}}
+});
+renderExpansion();renderExpansionSaved();
+
 saved();history();refresh();setInterval(function(){timer--;if(timer<=0)refresh();$("refreshTimer").textContent="Auto-refresh in "+timer+"s"},1000);
 })();
 </script></body></html>
