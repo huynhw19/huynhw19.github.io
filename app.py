@@ -2744,7 +2744,7 @@ elif page == "👥 Community Centre":
         st.markdown("### ❤️ Discussion likes")
         st.caption("You can like or unlike each discussion once. Your personal like list is private.")
         try:
-            my_likes=db(access,"community_discussion_likes","id,discussion_id,created_at",{"user_id":f"eq.{user_id}"},order="created_at.desc",limit=500)
+            my_likes=db(access,"community_discussion_likes",params={"select":"id,discussion_id,created_at","user_id":f"eq.{user_id}","order":"created_at.desc","limit":"500"})
             liked_ids={str(x.get("discussion_id")):x for x in my_likes}
             if not posts: st.info("Start a discussion before adding likes.")
             else:
@@ -2803,7 +2803,7 @@ elif page == "👥 Community Centre":
         st.markdown("#### Message requests")
         st.caption("Requests go only to discoverable profiles. Recipients must approve them; acceptance does not automatically open a conversation.")
         try:
-            incoming=db(access,"community_message_requests","id,sender_id,message_preview,status,created_at",{"recipient_id":f"eq.{user_id}","status":"eq.pending"},order="created_at.desc",limit=50)
+            incoming=db(access,"community_message_requests",params={"select":"id,sender_id,message_preview,status,created_at","recipient_id":f"eq.{user_id}","status":"eq.pending","order":"created_at.desc","limit":"50"})
             if not incoming: st.caption("No pending message requests.")
             for req in incoming:
                 with st.container(border=True):
@@ -2836,7 +2836,7 @@ elif page == "👥 Community Centre":
         st.divider()
         st.markdown("#### Blocked members")
         try:
-            blocks=db(access,"community_user_blocks","id,blocked_id,created_at",{"blocker_id":f"eq.{user_id}"},order="created_at.desc",limit=100)
+            blocks=db(access,"community_user_blocks",params={"select":"id,blocked_id,created_at","blocker_id":f"eq.{user_id}","order":"created_at.desc","limit":"100"})
             if blocks:
                 for block in blocks:
                     c1,c2=st.columns([4,1])
