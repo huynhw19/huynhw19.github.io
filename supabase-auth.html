@@ -70,12 +70,12 @@
 <label class="small"><input id="error-inspector-group" type="checkbox" checked style="width:auto"> Group repeated errors</label>
 </div>
 <div id="error-inspector-summary" class="small muted"></div>
-<div id="error-log-list" class="empty">Connect the Management API to load recent errors.</div>
+<div id="error-log-list" class="empty">Logs are loaded only when you open or refresh Error Inspector, to avoid unnecessary Analytics API usage.</div>
 </article>
 <article class="item-card" style="margin-top:.8rem">
 <div class="toolbar"><h3 style="margin:0">Authentication Error Log</h3><button type="button" id="refresh-auth-error-log">Refresh auth errors</button></div>
 <p class="small muted">Recent Supabase Auth warnings and errors from the auth_logs stream (last 24 hours, up to 50 entries). Includes OAuth, token, callback and sign-in endpoint details when Supabase records them. This is a read-only view of the original logs.</p>
-<div id="auth-error-log-list" class="empty">Connect the Management API to load authentication errors.</div>
+<div id="auth-error-log-list" class="empty">Authentication logs are loaded only when you open or refresh this panel.</div>
 </article>
 <div class="cards" style="margin-top:.8rem">
 <article class="item-card"><h3>Project Health Centre</h3><p class="small muted">Live checks for database, Auth, Storage, Edge Functions and recent errors.</p><button type="button" data-go="health">Open Health Centre</button></article><article class="item-card"><h3>Secrets Vault</h3><p class="small muted">Owner-only encrypted secrets with reveal, copy, update and delete controls.</p><button type="button" data-go="vault">Open Secrets Vault</button></article><article class="item-card"><h3>Authentication</h3><p class="small muted">Users, email templates, OAuth providers, Auth Hooks and project Auth settings.</p><button type="button" data-go="users">Open authentication</button></article>
@@ -708,7 +708,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
   }
   async function refreshAll(){
     status("Loading Supabase Auth and Edge Function information…");
-    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadAuthHooks(),loadProjectAuthSettings(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadErrorLogs(),loadAuthErrorLogs(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
+    const results=await Promise.allSettled([loadUsers(),loadAuthConfig(),loadAuthHooks(),loadProjectAuthSettings(),loadFunctions(),loadSecrets(),loadProjectOverview(),loadProjectHealth(),loadVaultSecrets(),loadStorageBuckets(),loadSecurityControl(),loadBackups()]);
     const failed=results.filter(x=>x.status==="rejected");
     if(failed.length)status("Some sections could not load: "+failed.map(x=>x.reason?.message||"Unknown error").join(" · "),"warn");
     else status("Supabase owner console is connected and refreshed.");
