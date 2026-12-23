@@ -3,6 +3,20 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 // Owner-only control plane; keep the signed-in owner check and JWT verification enabled.
 const OWNER_ID = "dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
 const PROJECT_REF = "gwhqnqzzlgslwgijkkpt";
+
+// Serialize analytics requests to avoid bursts during dashboard startup and refresh.
+let analyticsQueue: Promise<void> = Promise.resolve();
+let analyticsLastRequestAt = 0;
+async function waitForAnalyticsSlot() {
+  let release!: () => void;
+  const previous = analyticsQueue;
+  analyticsQueue = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  const waitMs = Math.max(0, 1500 - (Date.now() - analyticsLastRequestAt));
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+  analyticsLastRequestAt = Date.now();
+  release();
+}
 const SITE_ORIGIN = "https://huynhw19.github.io";
 const cors = {
   "Access-Control-Allow-Origin": SITE_ORIGIN,
@@ -24,6 +38,7 @@ function safeMessage(value: unknown) {
 }
 
 async function managementRequest(token: string, path: string, init: RequestInit = {}) {
+  if (/^analytics\/endpoints\/logs(?:\?|$)/i.test(path)) await waitForAnalyticsSlot();
   const response = await fetch("https://api.supabase.com/v1/projects/" + PROJECT_REF + "/" + path, {
     ...init,
     headers: {
@@ -40,7 +55,13 @@ async function managementRequest(token: string, path: string, init: RequestInit 
     const detail = data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + status);
     const lowerPath = path.toLowerCase();
     let hint = "";
-    if (status === 403 && (lowerPath === "functions" || lowerPath.startsWith("functions/"))) {
+    if (status === 429) {
+      const reset = Number(response.headers.get("X-RateLimit-Reset") || response.headers.get("Retry-After") || 0);
+      const wait = Number.isFinite(reset) && reset > 0 ? Math.ceil(reset) : 60;
+      hint = " This is temporary Management API rate limiting, not a permissions failure. Wait about " + wait + " seconds before refreshing. ConfigKit spaces out analytics-log requests to reduce bursts.";
+    } else if (status === 403 && lowerPath.startsWith("analytics/endpoints/logs")) {
+      hint = " The server denied Analytics Logs access (HTTP 403). Check that the token has Analytics logs (read) permission.";
+    } else if (status === 403 && (lowerPath === "functions" || lowerPath.startsWith("functions/"))) {
       hint = " This token needs Edge Functions permission. Reading requires Read; publishing/updating requires Read-write.";
     } else if (status === 403 && lowerPath === "secrets") {
       hint = " This token needs Edge Function Secrets permission with Read access to list secret names.";
@@ -48,7 +69,7 @@ async function managementRequest(token: string, path: string, init: RequestInit 
       hint = " The stored Management API token may have expired or been revoked. Replace it in ConfigKit's secure token connection; do not paste it into chat.";
     }
     const error = new Error("Supabase Management API " + path + " failed (HTTP " + status + "): " + String(detail).slice(0, 500) + hint);
-    Object.assign(error, { status, code: "MANAGEMENT_API_HTTP_" + status, path });
+    Object.assign(error, { status, code: "MANAGEMENT_API_HTTP_" + status, path, retryAfter: status === 429 ? (response.headers.get("X-RateLimit-Reset") || response.headers.get("Retry-After") || "60") : null });
     throw error;
   }
   return data;
