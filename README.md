@@ -10,7 +10,7 @@
 >
 > Premium-quality design, free-first tools, privacy-aware defaults and local-first experiences where practical.
 
-[**Open ConfigKit**](https://huynhw19.github.io/) · [**Offline Studio**](https://huynhw19.github.io/offline-studio.html) · [**Universal Search**](https://huynhw19.github.io/universal-search.html) · [**Official Wiki**](https://huynhw19.github.io/wiki.html) · [**Upgrade Roadmap**](https://huynhw19.github.io/roadmap.html)
+[**🚀 Launch ConfigKit**](https://huynhw19.github.io/) · [**🌈 Explore Workspaces**](https://huynhw19.github.io/dashboard.html) · [**🔎 Universal Search**](https://huynhw19.github.io/universal-search.html) · [**📚 Resources Library**](docs/README.md) · [**👑 Official Wiki**](https://huynhw19.github.io/wiki.html) · [**🗺️ Roadmap**](https://huynhw19.github.io/roadmap.html)
 
 </div>
 
@@ -53,7 +53,11 @@ Build and review Apple configuration profiles, organise your work, explore learn
 | Install or download | [Downloads](https://huynhw19.github.io/downloads.html) |
 | Learn how the project works | [Technology](#️-technology) |
 | Set up the backend | [Backend and deployment](#backend-and-deployment-setup) |
-| Find a guide | [Documentation index](docs/README.md) |
+| Find guides, tutorials and references | [📚 Resources Library](docs/README.md) |
+| Browse every feature and workspace | [Official Wiki](https://huynhw19.github.io/wiki.html) |
+| Use AI chat, work planning and ideas | [Nova](https://huynhw19.github.io/nova.html) |
+| Manage OAuth apps (authorised owner only) | [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) |
+| Review privacy, terms and cookie choices | [Trust & policies](#-privacy-accounts-and-trust) |
 | See what's next | [Upgrade roadmap](https://huynhw19.github.io/roadmap.html) |
 | Contribute or report a bug | [Contributing](#-contributing) |
 
@@ -81,6 +85,117 @@ ConfigKit is a browser-based collection of tools and workspaces. It brings toget
 The project is designed to work as a static website with browser-side JavaScript and Supabase-backed services for features that need accounts or shared data.
 
 > **Start here:** Visit [huynhw19.github.io](https://huynhw19.github.io/), create an account if you want to use account-based features, confirm your email when prompted, and open your dashboard.
+
+## 👑 How ConfigKit works — from opening the site to using a workspace
+
+ConfigKit is designed as one connected platform with different workspaces for different jobs. You do not need to install a separate application for every tool: open the website, choose a workspace, and use the features available to your session.
+
+### 1. The website and interface
+
+- **GitHub Pages** serves the public website files, including HTML pages, CSS styles, images and browser JavaScript.
+- Each workspace has its own page and interface, while shared navigation helps you move between the homepage, dashboard, Wiki and tools.
+- Many lightweight tools run directly in your browser. Some local-first tools can keep draft content in browser storage or let you export it.
+- Responsive layouts are intended to work across desktop, tablet and mobile browsers. Actual support can vary by browser and device.
+
+### 2. Guest use and signed-in accounts
+
+- **Guests** can browse public pages and use features that are deliberately available without an account. Local drafts remain in the current browser where the feature is designed that way.
+- **Signed-in members** can access account-based workspaces after completing the configured sign-in and verification steps.
+- Authentication establishes who is signed in; it does not automatically grant access to every record. Each feature must still apply its own permissions.
+- Security options may include email verification, passkeys, multi-factor authentication and session/device controls, depending on the account configuration.
+
+### 3. Supabase: the account and data layer
+
+ConfigKit uses the existing Supabase project for its account-backed services:
+
+- **Authentication** manages supported sign-in and session flows.
+- **PostgreSQL** stores structured records such as notes, projects, tasks and feature-specific data.
+- **Row Level Security (RLS)** policies are intended to restrict private records to their authorised owners or permitted members.
+- **Supabase Storage** holds supported private files and media. Signed or expiring links are used for selected sharing workflows.
+- **Realtime** can refresh supported collaborative areas when records change.
+- **Database migrations** describe schema and policy changes. Review them before applying changes to a live project.
+
+A public browser key is not a substitute for authorization. Sensitive operations must be checked by database policies or trusted server-side code. Never place service-role keys, private API keys, OAuth client secrets, signing keys or recovery codes in public website files.
+
+### 4. Edge Functions and connected services
+
+Some operations should not run with privileged credentials in a visitor's browser. ConfigKit uses Supabase Edge Functions for selected server-side workflows, such as protected administration and integrations. A function should verify the caller, validate its input, enforce permissions and return only the information the caller is allowed to receive.
+
+Connected providers have their own availability, terms, quotas and limits. For example, external web/image/news search uses its configured provider and may consume provider credits. Optional analytics is separate from essential account operation. A link to an external service does not mean that a full API integration is active.
+
+### 5. How a typical private save works
+
+1. You sign in and open a supported workspace.
+2. The page obtains the current authenticated session.
+3. The app sends the requested operation to Supabase using that session.
+4. Supabase checks the table permissions and RLS policies, or a protected Edge Function checks the request on the server.
+5. If allowed, the record is saved and the page refreshes its view. Supported collaborative pages may receive updates through Realtime.
+6. If the account lacks permission or the service is unavailable, the operation should fail safely and show an error rather than bypassing access controls.
+
+Not every tool follows this exact flow: a local-only calculator, a browser draft, a public page and a private cloud document have different storage and network requirements.
+
+### 6. Search, Nova and OAuth
+
+- **Universal Search** discovers ConfigKit pages and supported account-permitted content. It is not a crawler that can read every private file.
+- **ConfigKit Search** is a separate external web, image and news search feature. Its provider and quota limits apply.
+- **Nova** brings AI-assisted Chat, Work and Ideas into one workspace. AI requests depend on the configured server-side function and provider; review generated output and do not submit passwords, recovery codes, student records or confidential information.
+- **OAuth App Studio** is an owner-only administration workspace. A hidden interface is not a security boundary by itself: privileged backend actions must enforce owner authorization. OAuth server readiness must be checked in the live project.
+
+### 7. Deployment and release flow
+
+- A source change is committed to the GitHub repository.
+- GitHub Actions may run checks and deployment workflows.
+- GitHub Pages publishes the website when its deployment workflow succeeds.
+- Supabase schema migrations and Edge Function deployments are separate operations; a Pages deployment does not automatically apply them.
+- Desktop packages are separate build artifacts. A version in `package.json` does not mean an installer has been built or published.
+
+Always check the relevant workflow, Supabase function status and GitHub Release assets before describing a change as live.
+
+### 8. Free-first design and practical limits
+
+ConfigKit aims to keep its core experience free-first and avoid requiring a paid subscription for ordinary platform use. However, external providers, hosting plans, storage capacity, search credits, bandwidth and optional services may impose limits or costs. “Free-first” does not mean unlimited third-party usage, unlimited storage or guaranteed uptime.
+
+### 9. Privacy and safe use
+
+Private workspace data should remain protected by authentication, server authorization and RLS. Avoid placing student information or sensitive personal content in analytics, public posts or external AI/search requests. Review configuration profiles before installing them, use trusted sources, and keep independent backups of important files.
+
+For full details, read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms of Service](https://huynhw19.github.io/terms.html), [Cookie Choices](https://huynhw19.github.io/cookies.html) and [Security Policy](SECURITY.md).
+
+> **In one sentence:** GitHub Pages delivers the interface, browser code runs the client-side tools, Supabase provides configured account/data services, and protected Edge Functions handle selected server-side operations — with permissions checked at the data or server boundary.
+
+## 📚 ConfigKit Resources Library — your VIP starting point
+
+Use this section as the central directory for learning, building, troubleshooting and following the project. The links below point to existing ConfigKit pages and repository guides; availability and access requirements are determined by each destination.
+
+| Resource | What it is for |
+|---|---|
+| [🌐 ConfigKit Homepage](https://huynhw19.github.io/) | Start here, explore public features and find the main entry points. |
+| [📊 Dashboard](https://huynhw19.github.io/dashboard.html) | Open your signed-in workspace and account-enabled tools. |
+| [📚 Official Wiki & Help Centre](https://huynhw19.github.io/wiki.html) | Maintainer-managed feature explanations, help topics and navigation. |
+| [📖 Documentation Index](docs/README.md) | Browse the repository's technical guides, feature references and setup notes. |
+| [🧭 Complete User Guide](https://huynhw19.github.io/complete-guide.html) | Longer user-facing tour of ConfigKit features. |
+| [🔎 Universal Search](https://huynhw19.github.io/universal-search.html) | Find ConfigKit destinations and supported permitted content. |
+| [🌍 ConfigKit Search](https://huynhw19.github.io/configkit-search.html) | Search external web pages, images and news through the configured provider. |
+| [🤖 Nova AI](https://huynhw19.github.io/nova.html) | AI-assisted Chat, Work and Ideas, subject to provider configuration. |
+| [🧑‍💻 Developer Dashboard](https://huynhw19.github.io/developer-dashboard.html) | Developer-facing tools and resources, subject to account permissions. |
+| [🔐 OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) | Owner-only OAuth app and provider administration. |
+| [🧩 Integrations Directory](https://huynhw19.github.io/integrations.html) | Understand core services, optional integrations and external links. |
+| [⬇️ Downloads](https://huynhw19.github.io/downloads.html) | Check published installers and platform download notes. |
+| [🗺️ Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) | Follow shipped, building, planned and exploring work. |
+| [📡 Status Centre](https://huynhw19.github.io/status.html) | Run supported checks for selected public pages; not a historical uptime guarantee. |
+| [🆘 Support Centre](https://huynhw19.github.io/support.html) | Find help and support information. |
+| [👤 Account Guide](https://huynhw19.github.io/account-docs.html) | Learn about account setup and security controls. |
+| [🔒 Privacy Policy](https://huynhw19.github.io/privacy.html) | Understand data handling and privacy boundaries. |
+| [🍪 Cookie Choices](https://huynhw19.github.io/cookies.html) | Review optional browser storage and analytics choices. |
+| [⚖️ Terms of Service](https://huynhw19.github.io/terms.html) | Read service terms and feature limitations. |
+| [📜 MIT License](LICENSE) | Read the open-source license and friendly explanation. |
+| [🛡️ Security Policy](SECURITY.md) | Learn how to report security concerns responsibly. |
+| [🐞 Report a bug](https://github.com/Huynhw19/Huynhw19.github.io/issues/new?template=bug_report.md) | Submit a reproducible issue without including secrets or personal data. |
+| [💡 Suggest a feature](https://github.com/Huynhw19/Huynhw19.github.io/issues/new?template=feature_request.md) | Propose an improvement or new capability. |
+| [📦 GitHub Releases](https://github.com/huynhw19/huynhw19.github.io/releases) | Check actual release assets and published version notes. |
+| [🧑‍💻 Source Repository](https://github.com/huynhw19/huynhw19.github.io) | Review source files, commits, workflows and contribution history. |
+
+**Recommended path:** Homepage → Dashboard → Wiki → Resources Library → the workspace you need. If you are developing ConfigKit, start with the Documentation Index, Platform Guide and the relevant feature guide before changing code.
 
 ## 📥 Download ConfigKit
 
