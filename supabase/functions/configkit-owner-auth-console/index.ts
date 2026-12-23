@@ -35,7 +35,22 @@ async function managementRequest(token: string, path: string, init: RequestInit 
   const raw = await response.text();
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
-  if (!response.ok || data?.error) throw new Error(data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + response.status));
+  if (!response.ok || data?.error) {
+    const status = response.status || 502;
+    const detail = data?.message || (typeof data?.error === "string" ? data.error : data?.error?.message) || ("Management API returned HTTP " + status);
+    const lowerPath = path.toLowerCase();
+    let hint = "";
+    if (status === 403 && (lowerPath === "functions" || lowerPath.startsWith("functions/"))) {
+      hint = " This token needs Edge Functions permission. Reading requires Read; publishing/updating requires Read-write.";
+    } else if (status === 403 && lowerPath === "secrets") {
+      hint = " This token needs Edge Function Secrets permission with Read access to list secret names.";
+    } else if (status === 401) {
+      hint = " The stored Management API token may have expired or been revoked. Replace it in ConfigKit's secure token connection; do not paste it into chat.";
+    }
+    const error = new Error("Supabase Management API " + path + " failed (HTTP " + status + "): " + String(detail).slice(0, 500) + hint);
+    Object.assign(error, { status, code: "MANAGEMENT_API_HTTP_" + status, path });
+    throw error;
+  }
   return data;
 }
 
@@ -46,7 +61,12 @@ async function managementRootRequest(token: string, path: string) {
   const raw = await response.text();
   let data: any = null;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
-  if (!response.ok) throw new Error(data?.message || data?.error || ("Management API returned HTTP " + response.status));
+  if (!response.ok) {
+    const status = response.status || 502;
+    const error = new Error("Supabase Management API " + path + " failed (HTTP " + status + "): " + String(data?.message || data?.error || "Request failed").slice(0, 500));
+    Object.assign(error, { status, code: "MANAGEMENT_API_HTTP_" + status, path });
+    throw error;
+  }
   return data;
 }
 
@@ -923,7 +943,12 @@ Deno.serve(async (req: Request) => {
         return reply(200, { success: true, updated: true, version: after.version, status: after.status, verify_jwt: after.verify_jwt, source_commit: sourceCommit });
         } catch (updateError) {
           const detail = updateError instanceof Error ? updateError.message : String(updateError);
-          return reply(502, { success: false, error: "Edge Function update failed: " + detail.slice(0, 700) });
+          const status = Number((updateError as any)?.status);
+          return reply(Number.isInteger(status) && status >= 400 && status <= 599 ? status : 502, {
+            success: false, error: "Edge Function update failed: " + detail.slice(0, 700),
+            code: (updateError as any)?.code || "EDGE_FUNCTION_UPDATE_FAILED",
+            permission_hint: status === 403 ? "Grant this token Edge Functions Read and Read-write permissions, then reconnect it in the secure token panel." : null
+          });
         }
       }
 
@@ -1092,6 +1117,12 @@ Deno.serve(async (req: Request) => {
     }
     return reply(400, { success: false, error: "Unknown action. Refresh ConfigKit Supabase Control and try again.", action: action || null });
   } catch (error) {
-    return reply(500, { error: safeMessage(error) });
+    const status = Number((error as any)?.status);
+    const safeStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+    return reply(safeStatus, {
+      error: safeMessage(error),
+      code: (error as any)?.code || (safeStatus === 500 ? "OWNER_CONSOLE_INTERNAL_ERROR" : "MANAGEMENT_API_ERROR"),
+      permission_hint: safeStatus === 403 ? "Check the scoped Management API token permissions for the requested Supabase resource." : null
+    });
   }
 });
