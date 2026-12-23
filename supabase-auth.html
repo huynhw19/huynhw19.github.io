@@ -362,7 +362,18 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 <h2>Edge Functions</h2><p class="muted">Read deployed function metadata and source, create new functions, edit and publish versions, and delete functions with a typed-name confirmation. The owner-console function is protected.</p><p class="small muted">All management requests are owner-verified server-side. JWT verification stays enabled by default and reviewed updates preserve the current setting.</p>
 <div class="toolbar"><input id="function-search" type="search" placeholder="Search function name or status…"><button type="button" id="refresh-functions">Refresh functions</button><button type="button" id="diagnose-edge-access">Diagnose permissions</button></div>
 <div id="edge-permission-diagnostics" class="item-card" style="margin:.7rem 0" hidden aria-live="polite"></div>
-<p class="small muted">If the diagnostic reports missing permissions, create or replace the stored Management API token with <strong>Edge Functions: Read + Read-write</strong> and <strong>Edge Function Secrets: Read</strong>. Store it only in the secure token panel. Never paste a personal access token into chat.</p>
+<p class="small muted">Read access is confirmed separately for Edge Functions and Edge Function Secrets. To create, publish, update or delete functions, the stored Management API token must also have <strong>Edge Functions: Read-write</strong>. The read-only diagnostic cannot prove write access without performing a real change; publishing will report the exact permission error if that scope is missing. Store tokens only in the secure token panel. Never paste a personal access token into chat.</p>
+<div class="item-card" style="margin:.8rem 0">
+<h3>Edge Functions Power Centre — 30 features</h3>
+<p class="small muted">Five groups of six management capabilities. Actions remain protected by owner verification, scoped Management API permissions and confirmation checks.</p>
+<div class="cards">
+<div class="item-card"><h4>1. Discover &amp; inspect</h4><ul class="small"><li>List deployed functions</li><li>Search by function name</li><li>Filter by deployment status</li><li>View live version numbers</li><li>Inspect JWT verification state</li><li>Read deployed source files</li></ul></div>
+<div class="item-card"><h4>2. Create &amp; publish</h4><ul class="small"><li>Create a new function</li><li>Validate function slugs</li><li>Edit function source</li><li>Confirm publishable-key guard</li><li>Require Edge Functions Read-write</li><li>Show exact publish API errors</li></ul></div>
+<div class="item-card"><h4>3. Update &amp; verify</h4><ul class="small"><li>Load latest GitHub source</li><li>Pin immutable commit SHA</li><li>Check current live version</li><li>Detect version conflicts</li><li>Preserve JWT verification</li><li>Verify new ACTIVE version</li></ul></div>
+<div class="item-card"><h4>4. Safety &amp; recovery</h4><ul class="small"><li>Owner-only server checks</li><li>Protect owner-console function</li><li>Typed-name delete confirmation</li><li>Require expected live version</li><li>Block unsafe local imports</li><li>Reject oversized source uploads</li></ul></div>
+<div class="item-card"><h4>5. Operations &amp; visibility</h4><ul class="small"><li>Refresh function inventory</li><li>Diagnose Functions Read</li><li>Diagnose Secrets Read</li><li>Explain Read-write requirement</li><li>Copy function source</li><li>Show deployment and refresh results</li></ul></div>
+</div>
+</div>
 <div id="functions-list" class="table-wrap"><div class="empty">Connect the Management API to list functions.</div></div>
 <div class="item-card" style="margin-top:1rem;border-color:#cfe3d6">
 <h3>Kids Messages — targeted update</h3>
