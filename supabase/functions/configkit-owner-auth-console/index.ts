@@ -66,7 +66,7 @@ async function managementRequestUncached(token: string, path: string, init: Requ
 }
 
 async function managementRequest(token: string, path: string, init: RequestInit = {}) {
-  const isAnalyticsRead = /^analytics\/endpoints\/logs(?:\\?|$)/i.test(path) && (!init.method || init.method === "GET");
+  const isAnalyticsRead = /^analytics\/endpoints\/logs(?:\?|$)/i.test(path) && (!init.method || init.method === "GET");
   if (!isAnalyticsRead) return managementRequestUncached(token, path, init);
   const cached = analyticsCache.get(path);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
