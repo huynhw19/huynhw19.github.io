@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-610-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-660-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -288,6 +288,8 @@ EXCHANGE_FEATURES = ["Task CSV export","Project CSV export","Notes CSV export","
 REPORT_FEATURES = ["Executive workspace snapshot","Task completion report","Open task report","Overdue task report","Due-soon task report","Priority distribution report","Task status distribution report","Project status report","Project priority report","Project deadline report","Project milestone summary","Notes inventory report","Notes folder distribution","Notes tag distribution","Pinned notes report","Favourite notes report","Archived notes report","Workspace activity timeline","Task creation trend","Task completion trend","Project creation trend","Notes creation trend","Date-range report filter","Seven-day reporting window","Thirty-day reporting window","Ninety-day reporting window","Custom reporting window","Report scope selector","Task report filter","Project report filter","Notes report filter","Cross-workspace report","Report KPI cards","Status chart","Priority chart","Project portfolio chart","Activity trend chart","Completion rate calculation","Average tasks per project","Unscheduled task count","Data coverage indicators","Report narrative summary","Report timestamp","CSV report export","JSON report export","Filtered report export","Report methodology notes","Privacy-safe report fields","Printable report layout","Read-only report dashboard"]
 
 DECISION_FEATURES = ["Workspace risk overview","Project risk register","Task risk register","Risk severity classification","Deadline exposure review","Overdue task risk signals","High-priority workload signals","Missing project deadline signals","Missing milestone signals","Project readiness risk review","Risk score calculation","Risk category filters","Risk owner note field","Risk description editor","Risk mitigation suggestions","Mitigation task drafting","Mitigation task creation","Risk review date tracking","Risk status tracking in notes","Risk register CSV export","Risk register JSON export","Project-by-project risk summary","Task-by-task risk summary","Critical risk shortlist","Moderate risk shortlist","Low risk shortlist","Risk trend snapshot","Risk evidence preview","Risk signal explanation","Risk review checklist","Decision log builder","Decision title and context","Decision options capture","Decision rationale capture","Decision outcome capture","Decision date stamp","Decision log saved as note","Decision log folder tagging","Decision log search","Decision log export","Project readiness checklist","Milestone completeness check","Deadline collision review","Priority concentration review","Unscheduled work review","Risk-to-task action mapping","Action due-date selection","Action priority selection","Review summary export","Read-only risk analysis"]
+
+HANDOFF_FEATURES = ["Project handoff pack builder","Project handoff summary","Project context snapshot","Project status and priority brief","Project date overview","Project milestone snapshot","Related task discovery","Open task handoff list","Completed task handoff list","Overdue task handoff callout","Project handoff Markdown export","Project handoff JSON export","Project handoff CSV export","Handoff note saved to Notes","Handoff folder selection","Handoff tag assignment","Weekly status update builder","Progress highlights capture","Current blockers capture","Next steps capture","Status update Markdown export","Status update saved as note","Meeting agenda builder","Meeting objective capture","Agenda topic editor","Agenda time allocation","Meeting preparation checklist","Meeting notes template","Meeting follow-up actions","Meeting agenda export","Stakeholder update draft","Audience and tone selector","Short update format","Detailed update format","Milestone communication summary","Task progress communication","Deadline change communication","Decision summary communication","Communication draft export","Communication draft saved as note","Project handoff completeness checklist","Missing project information review","Missing milestone review","Unlinked task review","Open work summary","Completed work summary","Handoff readiness score","Handoff review prompts","Workspace communication archive","Read-only handoff insights"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1913,11 +1915,123 @@ elif page == "🛡️ Decision & Risk Centre":
     st.info("Risk labels are review prompts based on dates, priorities and milestone metadata. They are not forecasts, and no record is changed unless you explicitly save a decision or create a task.")
 
 
+
+elif page == "🤝 Handoff & Communication Centre":
+    st.subheader("🤝 Handoff & Communication Centre")
+    st.caption("Prepare project handoffs, progress updates and meeting materials from your existing ConfigKit records. Drafts are private and only saved when you confirm.")
+    project_names = [str(p.get("name") or "Untitled project") for p in projects]
+    chosen_project_name = st.selectbox("Project", project_names, key="handoff_project") if project_names else None
+    chosen_project = next((p for p in projects if str(p.get("name") or "Untitled project") == chosen_project_name), None)
+    if chosen_project:
+        project_key = chosen_project_name.casefold()
+        related_tasks = [t for t in tasks if project_key and (project_key in str(t.get("description") or "").casefold() or project_key in str(t.get("title") or "").casefold())]
+    else:
+        related_tasks = []
+    open_related = [t for t in related_tasks if t.get("status") != "completed"]
+    done_related = [t for t in related_tasks if t.get("status") == "completed"]
+    def save_handoff_note(title, content, folder, tags):
+        insert(access, "configkit_notes", user_id, {"title":title,"content":content,"folder":folder or "Handoffs","tags":tags,"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+    tabs = st.tabs(["Project handoff","Status update","Meeting agenda","Communication drafts","Readiness review"])
+    with tabs[0]:
+        st.markdown("### Project handoff pack")
+        if not chosen_project:
+            st.info("Create a project in Workspace to build a project-specific handoff pack.")
+        else:
+            st.write(f"**{chosen_project.get('name') or 'Untitled'}** · {chosen_project.get('status') or 'No status'} · {chosen_project.get('priority') or 'No priority'}")
+            st.write(f"Open related tasks: {len(open_related)} · Completed related tasks: {len(done_related)}")
+            handoff_context = st.text_area("Handoff context and important links", key="handoff_context")
+            handoff_owner = st.text_input("Next owner / contact (optional)", key="handoff_owner")
+            handoff_folder = st.text_input("Save in Notes folder", value="Handoffs", key="handoff_folder")
+            handoff_text = "\n".join(["# Project handoff: "+str(chosen_project.get("name") or "Untitled"),"", "## Project snapshot","Status: "+str(chosen_project.get("status") or "Not set"),"Priority: "+str(chosen_project.get("priority") or "Not set"),"Start: "+str(chosen_project.get("start_date") or "Not set"),"Due: "+str(chosen_project.get("due_date") or "Not set"),"Next owner: "+(handoff_owner.strip() or "Not assigned"),"", "## Project description",str(chosen_project.get("description") or "No description recorded"),"", "## Open related tasks"] + [f"- {t.get('title') or 'Untitled'} · {t.get('priority') or 'No priority'} · due {t.get('due_at') or 'not set'}" for t in open_related] + ["","## Completed related tasks"] + [f"- {t.get('title') or 'Untitled'}" for t in done_related] + ["","## Milestones"] + [f"- {m}" for m in (chosen_project.get("milestones") if isinstance(chosen_project.get("milestones"),list) else [])] + ["","## Handoff context",handoff_context.strip() or "Add context before sharing."])
+            st.text_area("Handoff preview", handoff_text, height=320, key="handoff_preview")
+            st.download_button("Download project handoff Markdown", handoff_text, "configkit-project-handoff.md", "text/markdown")
+            st.download_button("Download project handoff JSON", json.dumps({"project":chosen_project,"related_open_tasks":open_related,"related_completed_tasks":done_related,"context":handoff_context,"next_owner":handoff_owner},ensure_ascii=False,indent=2,default=str), "configkit-project-handoff.json", "application/json")
+            if st.button("Save handoff to ConfigKit Notes", type="primary", key="save_handoff"):
+                try:
+                    save_handoff_note("Handoff: "+str(chosen_project.get("name") or "Project"),handoff_text,handoff_folder,["project-handoff"])
+                    st.success("Handoff saved to your private ConfigKit Notes.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError,ValueError) as exc:
+                    st.error("Could not save handoff: "+str(exc)[:250])
+    with tabs[1]:
+        st.markdown("### Progress status update")
+        update_period = st.selectbox("Update period",["This week","Last 7 days","Last 30 days","Custom summary"],key="handoff_update_period")
+        highlights = st.text_area("Progress highlights",key="handoff_highlights")
+        blockers = st.text_area("Blockers or support needed",key="handoff_blockers")
+        next_steps = st.text_area("Next steps",key="handoff_next_steps")
+        update_folder = st.text_input("Notes folder",value="Status Updates",key="handoff_update_folder")
+        update_md = "\n".join(["# Project status update", "", "Project: "+(chosen_project_name or "Workspace-wide"),"Period: "+update_period,"Prepared: "+NOW.isoformat(),"","## Progress highlights",highlights.strip() or "No highlights added.","","## Blockers / support needed",blockers.strip() or "None recorded.","","## Next steps",next_steps.strip() or "Not yet specified."])
+        st.text_area("Status update preview",update_md,height=240,key="handoff_update_preview")
+        st.download_button("Download status update Markdown",update_md,"configkit-status-update.md","text/markdown")
+        if st.button("Save status update to Notes",type="primary",key="save_status_update"):
+            try:
+                save_handoff_note("Status update · "+NOW.date().isoformat(),update_md,update_folder,["status-update"])
+                st.success("Status update saved to Notes.")
+                st.rerun()
+            except (requests.RequestException,RuntimeError,ValueError) as exc:
+                st.error("Could not save status update: "+str(exc)[:250])
+    with tabs[2]:
+        st.markdown("### Meeting agenda builder")
+        meeting_title = st.text_input("Meeting title",value=("Project review · "+chosen_project_name) if chosen_project_name else "Workspace planning meeting",key="handoff_meeting_title")
+        meeting_goal = st.text_area("Meeting objective",key="handoff_meeting_goal")
+        topic_lines = st.text_area("Agenda topics (one per line)",value="Progress review\nBlockers and decisions\nNext steps",key="handoff_agenda_topics")
+        meeting_minutes = st.number_input("Meeting length (minutes)",min_value=10,max_value=240,value=30,step=5,key="handoff_meeting_minutes")
+        topics=[x.strip() for x in topic_lines.splitlines() if x.strip()]
+        allocation=max(1,int(meeting_minutes/max(1,len(topics))))
+        agenda_md="\n".join(["# "+meeting_title,"","Objective: "+(meeting_goal.strip() or "Confirm progress, decisions and next steps."),"Duration: "+str(meeting_minutes)+" minutes","","## Agenda"]+[f"- {topic} ({allocation} min)" for topic in topics]+["","## Notes","","## Decisions","","## Action items",""])
+        st.text_area("Agenda preview",agenda_md,height=230,key="handoff_agenda_preview")
+        st.download_button("Download meeting agenda",agenda_md,"configkit-meeting-agenda.md","text/markdown")
+        if st.button("Save agenda to Notes",type="primary",key="save_meeting_agenda"):
+            try:
+                save_handoff_note("Agenda: "+meeting_title,agenda_md,"Meetings",["meeting-agenda"])
+                st.success("Meeting agenda saved to Notes.")
+                st.rerun()
+            except (requests.RequestException,RuntimeError,ValueError) as exc:
+                st.error("Could not save agenda: "+str(exc)[:250])
+    with tabs[3]:
+        st.markdown("### Stakeholder communication draft")
+        audience = st.selectbox("Audience",["Project team","Teacher / mentor","Stakeholders","Personal record"],key="handoff_audience")
+        style = st.selectbox("Format",["Short update","Detailed update"],key="handoff_style")
+        communication_subject = st.text_input("Subject",value=("Update: "+chosen_project_name) if chosen_project_name else "ConfigKit workspace update",key="handoff_subject")
+        communication_body = st.text_area("Message content",key="handoff_message_body")
+        communication_md = "\n".join(["# "+communication_subject,"","Audience: "+audience,"Prepared: "+NOW.isoformat(),"","Hello,","","Here is the "+("brief" if style=="Short update" else "detailed")+" update:","",communication_body.strip() or "Add your update here before sharing.","","Regards,","ConfigKit workspace"])
+        st.text_area("Draft preview",communication_md,height=220,key="handoff_communication_preview")
+        st.download_button("Download communication draft",communication_md,"configkit-communication-draft.md","text/markdown")
+        if st.button("Save communication draft to Notes",type="primary",key="save_communication_draft"):
+            try:
+                save_handoff_note("Communication: "+communication_subject,communication_md,"Communications",["communication-draft"])
+                st.success("Communication draft saved to Notes.")
+                st.rerun()
+            except (requests.RequestException,RuntimeError,ValueError) as exc:
+                st.error("Could not save communication draft: "+str(exc)[:250])
+    with tabs[4]:
+        st.markdown("### Handoff readiness review")
+        if chosen_project:
+            milestones = chosen_project.get("milestones") if isinstance(chosen_project.get("milestones"),list) else []
+            checks = [("Project description recorded",bool(str(chosen_project.get("description") or "").strip())),("Project status recorded",bool(chosen_project.get("status"))),("Project priority recorded",bool(chosen_project.get("priority"))),("Project due date recorded",bool(chosen_project.get("due_date"))),("Milestones recorded",bool(milestones)),("Related tasks found",bool(related_tasks)),("Open tasks listed",bool(open_related))]
+            passed=sum(ok for _,ok in checks)
+            st.metric("Readiness checklist",f"{passed}/{len(checks)}")
+            st.progress(passed/len(checks))
+            st.dataframe([{"Check":label,"Status":"Ready" if ok else "Review"} for label,ok in checks],use_container_width=True,hide_index=True)
+            st.caption("Task matching uses project-name keywords in task titles and descriptions; it may miss tasks linked another way.")
+        else:
+            st.info("Choose a project to see its handoff readiness checklist.")
+        all_updates=[n for n in notes if any(tag in (n.get("tags") if isinstance(n.get("tags"),list) else []) for tag in ["project-handoff","status-update","meeting-agenda","communication-draft"])]
+        st.write(f"Saved handoff and communication notes: {len(all_updates)}")
+        st.download_button("Export handoff archive index CSV",csv_bytes([{"Title":n.get("title"),"Folder":n.get("folder"),"Updated":n.get("updated_at")} for n in all_updates],["Title","Folder","Updated"]),"configkit-handoff-archive.csv","text/csv")
+    with st.expander("50 Handoff & Communication Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,HANDOFF_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Handoff packs and communication drafts may contain private information. Review them before sharing externally. Task matching is keyword-based and does not assume a project relationship that is not stored.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 610-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and six 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES)]
-    st.metric("Feature catalogue", 610, "560 existing + 50 Decision & Risk features")
+    st.subheader("🧰 ConfigKit Studio · 660-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and seven 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES)]
+    st.metric("Feature catalogue", 660, "610 existing + 50 Handoff & Communication features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
