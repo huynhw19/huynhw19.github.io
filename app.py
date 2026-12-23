@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-250-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-280-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -815,6 +815,185 @@ elif page == "🚀 Project Mission Control":
             cols=st.columns(5)
             for col,item in zip(cols,PROJECT_FEATURES[i:i+5]): col.markdown("✓ "+item)
 
+
+elif page == "⚙️ Automation & Workflow Centre":
+    st.subheader("⚙️ Automation & Workflow Centre")
+    st.caption("Build reusable checklists and launch task workflows using your existing ConfigKit Notes, Tasks and Projects. Workflows run when you choose to launch them; nothing runs in the background.")
+    workflow_notes = [n for n in notes if (n.get("folder") or "").casefold() == "workflow templates" and not n.get("is_archived")]
+    templates = []
+    for item in workflow_notes:
+        try:
+            payload = json.loads(item.get("content") or "{}")
+            steps = payload.get("steps", []) if isinstance(payload, dict) else []
+            if isinstance(steps, list):
+                templates.append({"id":item["id"],"title":item.get("title") or "Untitled workflow","steps":[str(x).strip() for x in steps if str(x).strip()],"note":item})
+        except (ValueError, TypeError):
+            continue
+    active_tasks = [t for t in tasks if t.get("status") != "completed"]
+    overdue_work = [t for t in active_tasks if safe_date(t.get("due_at")) and safe_date(t.get("due_at")) < date.today()]
+    w1,w2,w3,w4 = st.columns(4)
+    show_metric(w1,"🧩","Saved workflows",len(templates))
+    show_metric(w2,"☑️","Open tasks",len(active_tasks))
+    show_metric(w3,"⚠️","Overdue",len(overdue_work))
+    show_metric(w4,"📁","Projects",len(projects))
+    workflow_tabs = st.tabs(["Launch workflow","Build templates","Task control","Insights & exports"])
+    with workflow_tabs[0]:
+        st.markdown("### 🚀 Launch a saved workflow")
+        if templates:
+            template_labels = {f'{x["title"]} · {len(x["steps"])} steps · {x["id"][:7]}':x for x in templates}
+            chosen_label = st.selectbox("Choose a workflow",list(template_labels),key="workflow_launch_choice")
+            chosen_template = template_labels[chosen_label]
+            project_names = ["No project label"] + [p.get("name","") for p in projects]
+            selected_project = st.selectbox("Optional project label",project_names,key="workflow_project_label")
+            launch_priority = st.selectbox("Default task priority",["low","medium","high"],index=1,key="workflow_launch_priority")
+            launch_due = st.date_input("Optional shared due date",value=None,key="workflow_launch_due")
+            st.write("### Checklist preview")
+            for idx,step in enumerate(chosen_template["steps"],1):
+                st.write(f"{idx}. {step}")
+            valid_steps = bool(chosen_template["steps"]) and len(chosen_template["steps"]) <= 50
+            if st.button("▶ Launch workflow as tasks",type="primary",disabled=not valid_steps,use_container_width=True):
+                total_steps = len(chosen_template["steps"])
+                for idx,step in enumerate(chosen_template["steps"],1):
+                    description = f'Workflow: {chosen_template["title"]}\nStep: {idx}/{total_steps}'
+                    if selected_project != "No project label":
+                        description += f'\nProject: {selected_project}'
+                    due_value = datetime.combine(launch_due,datetime.min.time(),tzinfo=timezone.utc).isoformat() if launch_due else None
+                    values = {"title":step,"description":description,"status":"todo","priority":launch_priority}
+                    if due_value:
+                        values["due_at"] = due_value
+                    insert(access,"configkit_tasks",user_id,values)
+                st.success(f"Launched {total_steps} task(s) from {chosen_template['title']}.")
+                st.rerun()
+        else:
+            st.info("Create your first reusable workflow in the Build templates tab.")
+        st.markdown("### Quick-start actions")
+        qa1,qa2 = st.columns(2)
+        with qa1:
+            with st.form("workflow_quick_task",clear_on_submit=True):
+                quick_title = st.text_input("Quick task title")
+                quick_priority = st.selectbox("Priority",["low","medium","high"],index=1,key="workflow_quick_priority")
+                if st.form_submit_button("Create quick task"):
+                    if quick_title.strip():
+                        insert(access,"configkit_tasks",user_id,{"title":quick_title.strip(),"description":"Created from Automation & Workflow Centre","status":"todo","priority":quick_priority})
+                        st.rerun()
+                    st.warning("Enter a task title.")
+        with qa2:
+            note_options = {f'{n.get("title","Untitled")} · {n["id"][:7]}':n for n in notes if (n.get("folder") or "").casefold() != "workflow templates" and not n.get("is_archived")}
+            if note_options:
+                chosen_note_label = st.selectbox("Convert a saved note",list(note_options),key="workflow_note_to_task")
+                if st.button("Turn note into task",key="workflow_convert_note"):
+                    chosen_note = note_options[chosen_note_label]
+                    insert(access,"configkit_tasks",user_id,{"title":chosen_note.get("title") or "Follow up on note","description":(chosen_note.get("content") or "")[:4000],"status":"todo","priority":"medium"})
+                    st.success("Created a task from the selected note.")
+                    st.rerun()
+            else:
+                st.caption("Save a note in Workspace or Knowledge Centre to convert it into a task.")
+    with workflow_tabs[1]:
+        st.markdown("### 🛠️ Create a reusable workflow")
+        with st.form("workflow_template_create",clear_on_submit=True):
+            template_title = st.text_input("Workflow name",placeholder="e.g. Weekly project review")
+            template_steps_raw = st.text_area("Checklist steps — one per line",height=180,placeholder="Review open tasks\nCheck upcoming deadlines\nUpdate project progress")
+            if st.form_submit_button("Save workflow template",type="primary"):
+                clean_steps = [line.strip() for line in template_steps_raw.splitlines() if line.strip()]
+                if not template_title.strip():
+                    st.warning("Add a workflow name.")
+                elif not clean_steps:
+                    st.warning("Add at least one checklist step.")
+                elif len(clean_steps) > 50:
+                    st.warning("A workflow can contain up to 50 steps.")
+                elif len({x.casefold() for x in clean_steps}) != len(clean_steps):
+                    st.warning("Remove duplicate steps before saving.")
+                else:
+                    insert(access,"configkit_notes",user_id,{"title":template_title.strip(),"content":json.dumps({"version":1,"steps":clean_steps},ensure_ascii=False,indent=2),"folder":"Workflow Templates","tags":["workflow-template","automation"],"color":"gold","is_pinned":False,"is_favorite":False,"is_archived":False})
+                    st.success("Workflow template saved in your existing Notes table.")
+                    st.rerun()
+        if templates:
+            st.markdown("### Your saved templates")
+            for template in templates:
+                with st.expander(template["title"]+" · "+str(len(template["steps"]))+" steps"):
+                    edited_steps = st.text_area("Edit steps",value="\n".join(template["steps"]),key="workflow_edit_steps_"+template["id"],height=120)
+                    a,b,c = st.columns(3)
+                    with a:
+                        if st.button("Save changes",key="workflow_save_"+template["id"]):
+                            revised = [x.strip() for x in edited_steps.splitlines() if x.strip()]
+                            if not revised or len(revised)>50 or len({x.casefold() for x in revised})!=len(revised):
+                                st.error("Use 1–50 non-duplicate steps.")
+                            else:
+                                update(access,"configkit_notes",template["id"],user_id,{"content":json.dumps({"version":1,"steps":revised},ensure_ascii=False,indent=2),"updated_at":datetime.now(timezone.utc).isoformat()})
+                                st.rerun()
+                    with b:
+                        if st.button("Duplicate",key="workflow_duplicate_"+template["id"]):
+                            insert(access,"configkit_notes",user_id,{"title":template["title"]+" (copy)","content":json.dumps({"version":1,"steps":template["steps"]},ensure_ascii=False,indent=2),"folder":"Workflow Templates","tags":["workflow-template","automation"],"color":"gold"})
+                            st.rerun()
+                    with c:
+                        if st.button("Archive",key="workflow_archive_"+template["id"]):
+                            update(access,"configkit_notes",template["id"],user_id,{"is_archived":True})
+                            st.rerun()
+                    st.download_button("Export template JSON",json.dumps({"title":template["title"],"steps":template["steps"]},indent=2),"workflow-template.json","application/json",key="workflow_template_export_"+template["id"])
+        st.caption("Templates are saved as structured notes in the existing configkit_notes table — no new table is created.")
+    with workflow_tabs[2]:
+        st.markdown("### ☑️ Task control")
+        task_query = st.text_input("Search tasks and workflow labels",key="workflow_task_search")
+        task_status_filter = st.selectbox("Status",["All","todo","in_progress","completed"],key="workflow_task_status")
+        task_priority_filter = st.selectbox("Priority",["All","low","medium","high"],key="workflow_task_priority")
+        task_rows = [t for t in tasks if (not task_query or task_query.casefold() in (t.get("title","")+" "+(t.get("description") or "")).casefold()) and (task_status_filter=="All" or t.get("status")==task_status_filter) and (task_priority_filter=="All" or t.get("priority")==task_priority_filter)]
+        task_rows.sort(key=lambda t:({"high":0,"medium":1,"low":2}.get(t.get("priority"),3),safe_date(t.get("due_at")) or date.max,t.get("title","").casefold()))
+        st.caption(f"Showing {len(task_rows)} of {len(tasks)} tasks, ordered by priority and due date.")
+        for task in task_rows[:40]:
+            with st.container(border=True):
+                st.markdown("**"+task.get("title","Untitled task")+"**")
+                description = task.get("description") or ""
+                if "Workflow:" in description:
+                    st.caption(description.replace("\n"," · "))
+                else:
+                    st.caption(task.get("priority","medium")+" priority · "+task.get("status","todo"))
+                if st.button("Mark complete" if task.get("status")!="completed" else "Reopen",key="workflow_toggle_"+task["id"]):
+                    done = task.get("status")!="completed"
+                    update(access,"configkit_tasks",task["id"],user_id,{"status":"completed" if done else "todo","completed_at":datetime.now(timezone.utc).isoformat() if done else None})
+                    st.rerun()
+        st.markdown("### Bulk update")
+        selectable = {f'{t.get("title","Untitled")} · {t["id"][:7]}':t for t in task_rows}
+        if selectable:
+            selected_labels = st.multiselect("Select tasks",list(selectable),key="workflow_bulk_selected")
+            bulk_status = st.selectbox("Set status",["todo","in_progress","completed"],key="workflow_bulk_status")
+            bulk_priority = st.selectbox("Set priority",["Keep current","low","medium","high"],key="workflow_bulk_priority")
+            if st.button("Apply bulk update",disabled=not selected_labels,key="workflow_bulk_apply"):
+                for label in selected_labels:
+                    task = selectable[label]
+                    values = {"status":bulk_status,"completed_at":datetime.now(timezone.utc).isoformat() if bulk_status=="completed" else None}
+                    if bulk_priority != "Keep current":
+                        values["priority"] = bulk_priority
+                    update(access,"configkit_tasks",task["id"],user_id,values)
+                st.success(f"Updated {len(selected_labels)} task(s).")
+                st.rerun()
+        else:
+            st.info("No tasks match these filters.")
+    with workflow_tabs[3]:
+        st.markdown("### 📊 Workflow insights")
+        workflow_tasks = [t for t in tasks if "Workflow:" in (t.get("description") or "")]
+        completed_workflow = [t for t in workflow_tasks if t.get("status")=="completed"]
+        done_count = sum(t.get("status")=="completed" for t in tasks)
+        st.metric("Workflow-generated tasks",len(workflow_tasks))
+        st.metric("Workflow task completion",f'{round(len(completed_workflow)/len(workflow_tasks)*100) if workflow_tasks else 0}%',f'{len(completed_workflow)} of {len(workflow_tasks)}')
+        st.metric("All-task completion",f'{round(done_count/len(tasks)*100) if tasks else 0}%',f'{done_count} of {len(tasks)}')
+        project_labels = sorted({line[9:].strip() for t in workflow_tasks for line in (t.get("description") or "").splitlines() if line.startswith("Project: ")})
+        if project_labels:
+            st.markdown("#### Project labels in workflow tasks")
+            for label in project_labels:
+                count = sum(1 for t in workflow_tasks if f"Project: {label}" in (t.get("description") or ""))
+                st.write(f"📁 {label} · {count} task(s)")
+        st.download_button("Export workflow tasks CSV",csv_bytes(workflow_tasks,["id","title","description","status","priority","due_at","completed_at","created_at"]),"configkit-workflow-tasks.csv","text/csv")
+        st.download_button("Export all tasks JSON",json.dumps(tasks,indent=2,default=str),"configkit-all-tasks.json","application/json")
+        st.download_button("Export workflow templates JSON",json.dumps([{"title":x["title"],"steps":x["steps"]} for x in templates],indent=2),"configkit-workflow-templates.json","application/json")
+        st.info("This centre creates and organises work in your existing Supabase tables. It does not schedule background jobs, send notifications or run recurring tasks automatically.")
+    WORKFLOW_FEATURES = ["Workflow template builder","Reusable checklist templates","Save templates in existing Notes","Launch workflow into tasks","Workflow task labels","Optional project labels","Shared due-date option","Default priority selection","Quick task creation","Convert note to task","Template preview","Template validation","Duplicate workflow templates","Edit workflow steps","Archive templates","Export template JSON","Task search","Task status filter","Task priority filter","Priority-based sorting","Due-date sorting","Task completion toggle","Reopen completed tasks","Bulk task selection","Bulk status update","Bulk priority update","Workflow task grouping","Workflow completion insights","Project label summaries","Workflow CSV export","Full task JSON export"]
+    with st.expander("30 Automation & Workflow Centre features"):
+        for i in range(0,30,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,WORKFLOW_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+
+
 elif page == "🪄 Nova AI Power Tools":
     st.subheader("🪄 Nova AI Power Tools")
     st.caption("A focused toolbox using the existing ConfigKit Nova Edge Function and your existing conversation/message tables.")
@@ -990,11 +1169,11 @@ elif page == "🔐 Account & Session Centre":
             for col,item in zip(cols,ACCOUNT_FEATURES[i:i+5]): col.markdown("✓ "+item)
 
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 250-feature guide")
-    st.write("A quick index of the original Studio capabilities plus five new centres, each with a 30-feature inventory.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES)]
-    st.metric("Feature catalogue", 250, "100 original + 150 new across five centres")
-    st.caption("Five new centres · 30 features each · all backed by your existing Supabase tables and Nova Edge Function.")
+    st.subheader("🧰 ConfigKit Studio · 280-feature guide")
+    st.write("A quick index of the original Studio capabilities plus six new centres, each with a 30-feature inventory.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES)]
+    st.metric("Feature catalogue", 280, "100 original + 180 new across six centres")
+    st.caption("Six new centres · 30 features each · all backed by your existing Supabase tables and Nova Edge Function.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
             for start in range(0, len(items), 5):
