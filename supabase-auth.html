@@ -363,7 +363,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
 <h2>Edge Functions</h2><p class="muted">Read deployed function metadata and source, create new functions, edit and publish versions, and delete functions with a typed-name confirmation. The owner-console function is protected.</p><p class="small muted">All management requests are owner-verified server-side. JWT verification stays enabled by default and reviewed updates preserve the current setting.</p>
 <div class="toolbar"><input id="function-search" type="search" placeholder="Search function name or status…"><button type="button" id="refresh-functions">Refresh functions</button><button type="button" id="diagnose-edge-access">Diagnose permissions</button></div>
 <div id="edge-permission-diagnostics" class="item-card" style="margin:.7rem 0" hidden aria-live="polite"></div>
-<p class="small muted">Read access is confirmed separately for Edge Functions and Edge Function Secrets. To create, publish, update or delete functions, the stored Management API token must also have <strong>Edge Functions: Read-write</strong>. The read-only diagnostic cannot prove write access without performing a real change; publishing will report the exact permission error if that scope is missing. Store tokens only in the secure token panel. Never paste a personal access token into chat.</p>
+<p class="small muted">The diagnostic checks Edge Functions Read and Edge Function Secrets Read separately. It deliberately does not perform a write test. Write access is shown as “Not tested” until a real publish/update is attempted; do not replace a full-access token just because this read-only check cannot verify writes. Supabase's actual publish response will confirm access or return the precise permission error. Store tokens only in the secure token panel. Never paste a personal access token into chat.</p>
 <div class="item-card" style="margin:.8rem 0">
 <h3>Edge Functions Power Centre — 30 features</h3>
 <p class="small muted">Five groups of six management capabilities. Actions remain protected by owner verification, scoped Management API permissions and confirmation checks.</p>
@@ -1294,7 +1294,7 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
         };
         status("Diagnosing Edge Functions permissions before updating…");
         const permissionReport=await updateCall("management_diagnostics");
-        const missingPermissions=(permissionReport.checks||[]).filter(item=>item.status!=="available");
+        const missingPermissions=(permissionReport.checks||[]).filter(item=>item.status==="permission_missing"||item.status==="error");
         if(missingPermissions.length){
           const details=missingPermissions.map(item=>item.label+": "+item.detail).join(" • ");
           throw new Error("Update stopped before deployment. Fix the Management API permissions first: "+details+". Required for publishing: Edge Functions Read + Read-write. Secret-name listing also needs Edge Function Secrets Read. Reconnect the token securely; no function was changed.");
@@ -1768,14 +1768,14 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
       root.append(title);
       (result.checks||[]).forEach(check=>{
         const row=node("p",undefined,"small");
-        const state=check.status==="available"?"✓":check.status==="permission_missing"?"⚠":"!";
+        const state=check.status==="available"?"✓":check.status==="not_tested"?"—":check.status==="permission_missing"?"⚠":"!";
         row.append(node("strong",state+" "+check.label+": "),document.createTextNode(check.detail||check.status));
         root.append(row);
       });
       root.append(node("p",result.publish_permission||"Edge Functions Read-write is required for publishing."));
-      const missing=(result.checks||[]).some(x=>x.status!=="available");
+      const missing=(result.checks||[]).some(x=>x.status==="permission_missing"||x.status==="error");
       if(missing)root.append(node("p","Action: create or replace the stored token with the missing resource permissions, then reconnect it in the secure token panel. Do not share the token in chat.","small"));
-      status(missing?"Permission diagnostic found an access issue. See the details in Edge Functions.":"Both read permissions are available. Edge Function publishing additionally requires Edge Functions Read-write.","warn");
+      status(missing?"Permission diagnostic found an access issue. See the details in Edge Functions.":"Read checks passed. Write access has not been tested; publishing will verify it without requiring you to replace a full-access token.","success");
     }catch(error){root.textContent="Diagnostic failed: "+(error.message||String(error));status(root.textContent,"error");}
     finally{button.disabled=false;}
   });
