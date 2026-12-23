@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-660-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-710-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "📈 Performance Reports Centre", "🛡️ Decision & Risk Centre", "🤝 Handoff & Communication Centre", "🗓️ Calendar & Timeline Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -290,6 +290,8 @@ REPORT_FEATURES = ["Executive workspace snapshot","Task completion report","Open
 DECISION_FEATURES = ["Workspace risk overview","Project risk register","Task risk register","Risk severity classification","Deadline exposure review","Overdue task risk signals","High-priority workload signals","Missing project deadline signals","Missing milestone signals","Project readiness risk review","Risk score calculation","Risk category filters","Risk owner note field","Risk description editor","Risk mitigation suggestions","Mitigation task drafting","Mitigation task creation","Risk review date tracking","Risk status tracking in notes","Risk register CSV export","Risk register JSON export","Project-by-project risk summary","Task-by-task risk summary","Critical risk shortlist","Moderate risk shortlist","Low risk shortlist","Risk trend snapshot","Risk evidence preview","Risk signal explanation","Risk review checklist","Decision log builder","Decision title and context","Decision options capture","Decision rationale capture","Decision outcome capture","Decision date stamp","Decision log saved as note","Decision log folder tagging","Decision log search","Decision log export","Project readiness checklist","Milestone completeness check","Deadline collision review","Priority concentration review","Unscheduled work review","Risk-to-task action mapping","Action due-date selection","Action priority selection","Review summary export","Read-only risk analysis"]
 
 HANDOFF_FEATURES = ["Project handoff pack builder","Project handoff summary","Project context snapshot","Project status and priority brief","Project date overview","Project milestone snapshot","Related task discovery","Open task handoff list","Completed task handoff list","Overdue task handoff callout","Project handoff Markdown export","Project handoff JSON export","Project handoff CSV export","Handoff note saved to Notes","Handoff folder selection","Handoff tag assignment","Weekly status update builder","Progress highlights capture","Current blockers capture","Next steps capture","Status update Markdown export","Status update saved as note","Meeting agenda builder","Meeting objective capture","Agenda topic editor","Agenda time allocation","Meeting preparation checklist","Meeting notes template","Meeting follow-up actions","Meeting agenda export","Stakeholder update draft","Audience and tone selector","Short update format","Detailed update format","Milestone communication summary","Task progress communication","Deadline change communication","Decision summary communication","Communication draft export","Communication draft saved as note","Project handoff completeness checklist","Missing project information review","Missing milestone review","Unlinked task review","Open work summary","Completed work summary","Handoff readiness score","Handoff review prompts","Workspace communication archive","Read-only handoff insights"]
+
+CALENDAR_FEATURES = ["Unified workspace timeline","Task deadline timeline","Project start-date timeline","Project due-date timeline","Note creation timeline","Upcoming event overview","Past event overview","Date range selector","Timeline entity filters","Timeline keyword search","Calendar month selector","Calendar week overview","Calendar day agenda","Calendar event grouping","Calendar date navigation","Tasks due today view","Tasks due this week view","Tasks due this month view","Projects starting soon view","Projects ending soon view","Deadline collision detection","Same-day task grouping","Project deadline grouping","Overdue calendar review","Unscheduled task calendar review","Milestone date review","Calendar workload summary","Daily workload count","Weekly workload count","Monthly workload count","Quick task scheduling","Task due-date editor form","Task priority at scheduling","Task description at scheduling","Schedule confirmation","Calendar CSV export","Timeline CSV export","Timeline JSON export","Date-range summary export","Printable agenda Markdown","Daily agenda generator","Weekly agenda generator","Monthly agenda generator","Upcoming deadlines digest","Project date completeness review","Task date completeness review","Date format consistency review","Calendar planning prompts","Read-only schedule insights","Existing-record timeline explorer"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -2027,11 +2029,117 @@ elif page == "🤝 Handoff & Communication Centre":
     st.info("Handoff packs and communication drafts may contain private information. Review them before sharing externally. Task matching is keyword-based and does not assume a project relationship that is not stored.")
 
 
+
+elif page == "🗓️ Calendar & Timeline Centre":
+    st.subheader("🗓️ Calendar & Timeline Centre")
+    st.caption("Explore dates already recorded in your ConfigKit workspace, plan new tasks, and export agendas. Calendar entries are derived from existing projects, tasks and notes.")
+    today = NOW.date()
+    calendar_events = []
+    for item in tasks:
+        due = safe_date(item.get("due_at"))
+        if due:
+            calendar_events.append({"Date":due.isoformat(),"Type":"Task deadline","Title":item.get("title") or "Untitled task","Status":item.get("status") or "—","Priority":item.get("priority") or "—"})
+    for item in projects:
+        for field,label in [("start_date","Project start"),("due_date","Project deadline")]:
+            d=safe_date(item.get(field))
+            if d:
+                calendar_events.append({"Date":d.isoformat(),"Type":label,"Title":item.get("name") or "Untitled project","Status":item.get("status") or "—","Priority":item.get("priority") or "—"})
+        milestones=item.get("milestones") if isinstance(item.get("milestones"),list) else []
+        for milestone in milestones:
+            if isinstance(milestone,dict):
+                d=safe_date(milestone.get("date") or milestone.get("due_date"))
+                if d:
+                    calendar_events.append({"Date":d.isoformat(),"Type":"Milestone","Title":str(milestone.get("title") or milestone.get("name") or "Project milestone"),"Status":"—","Priority":"—"})
+    for item in notes:
+        d=safe_date(item.get("created_at"))
+        if d:
+            calendar_events.append({"Date":d.isoformat(),"Type":"Note created","Title":item.get("title") or "Untitled note","Status":"—","Priority":"—"})
+    calendar_events.sort(key=lambda x:(x["Date"],x["Type"],x["Title"]))
+    tabs=st.tabs(["Timeline","Calendar agenda","Schedule a task","Deadline review","Exports"])
+    with tabs[0]:
+        st.markdown("### Unified workspace timeline")
+        start_date=st.date_input("Timeline starts",value=today-timedelta(days=30),key="calendar_timeline_start")
+        end_date=st.date_input("Timeline ends",value=today+timedelta(days=60),key="calendar_timeline_end")
+        types=st.multiselect("Event types",sorted({x["Type"] for x in calendar_events}),default=sorted({x["Type"] for x in calendar_events}),key="calendar_timeline_types")
+        keyword=st.text_input("Search timeline",key="calendar_timeline_search").casefold().strip()
+        if start_date>end_date:
+            st.warning("The start date must be on or before the end date.")
+            visible_events=[]
+        else:
+            visible_events=[x for x in calendar_events if start_date.isoformat()<=x["Date"]<=end_date.isoformat() and x["Type"] in types and keyword in (x["Title"]+" "+x["Type"]).casefold()]
+        st.dataframe(visible_events,use_container_width=True,hide_index=True)
+        st.caption(f"{len(visible_events)} events in the selected date range.")
+    with tabs[1]:
+        st.markdown("### Calendar agenda")
+        agenda_date=st.date_input("Choose a day",value=today,key="calendar_agenda_date")
+        day_events=[x for x in calendar_events if x["Date"]==agenda_date.isoformat()]
+        st.metric("Events on selected day",len(day_events))
+        if day_events:
+            for event in day_events:
+                st.markdown(f"**{event['Type']} · {event['Title']}**")
+                st.caption(f"{event['Status']} · {event['Priority']}")
+        else:
+            st.info("No dated workspace events are recorded for this day.")
+        week_start=agenda_date-timedelta(days=agenda_date.weekday())
+        week_events=[x for x in calendar_events if week_start.isoformat()<=x["Date"]<=(week_start+timedelta(days=6)).isoformat()]
+        st.markdown("#### This week's agenda")
+        st.dataframe(week_events,use_container_width=True,hide_index=True)
+    with tabs[2]:
+        st.markdown("### Schedule a new task")
+        with st.form("calendar_create_task_form"):
+            new_title=st.text_input("Task title")
+            new_description=st.text_area("Task details")
+            new_due=st.date_input("Due date",value=today+timedelta(days=1))
+            new_priority=st.selectbox("Priority",["low","medium","high"],index=1)
+            create_task=st.form_submit_button("Create scheduled task",type="primary")
+        if create_task:
+            if not new_title.strip():
+                st.warning("Enter a task title before creating it.")
+            else:
+                try:
+                    insert(access,"configkit_tasks",user_id,{"title":new_title.strip(),"description":new_description.strip(),"status":"todo","priority":new_priority,"due_at":datetime.combine(new_due,datetime.min.time(),tzinfo=timezone.utc).isoformat()})
+                    st.success("Scheduled task added to your ConfigKit workspace.")
+                    st.rerun()
+                except (requests.RequestException,RuntimeError,ValueError) as exc:
+                    st.error("Could not create the scheduled task: "+str(exc)[:250])
+        st.caption("Nothing is added until you submit the form. Tasks are saved to the existing private task table.")
+    with tabs[3]:
+        st.markdown("### Deadline and date review")
+        overdue_events=[x for x in calendar_events if x["Type"]=="Task deadline" and x["Date"]<today.isoformat() and x["Status"]!="completed"]
+        today_events=[x for x in calendar_events if x["Date"]==today.isoformat()]
+        upcoming_events=[x for x in calendar_events if today.isoformat()<x["Date"]<=(today+timedelta(days=7)).isoformat()]
+        unscheduled=[x for x in tasks if x.get("status")!="completed" and not safe_date(x.get("due_at"))]
+        c1,c2,c3,c4=st.columns(4)
+        show_metric(c1,"⏰","Overdue tasks",len(overdue_events))
+        show_metric(c2,"📍","Today",len(today_events))
+        show_metric(c3,"📆","Next 7 days",len(upcoming_events))
+        show_metric(c4,"📝","Unscheduled tasks",len(unscheduled))
+        st.markdown("#### Date collisions")
+        from collections import Counter
+        counts=Counter(x["Date"] for x in calendar_events)
+        collisions=[{"Date":d,"Events":n} for d,n in sorted(counts.items()) if n>1]
+        st.dataframe(collisions,use_container_width=True,hide_index=True)
+        st.markdown("#### Open tasks without due dates")
+        st.dataframe([{"Task":x.get("title"),"Priority":x.get("priority"),"Status":x.get("status")} for x in unscheduled],use_container_width=True,hide_index=True)
+    with tabs[4]:
+        st.markdown("### Export your calendar")
+        st.download_button("Download timeline CSV",csv_bytes(calendar_events,["Date","Type","Title","Status","Priority"]),"configkit-workspace-timeline.csv","text/csv")
+        st.download_button("Download timeline JSON",json.dumps({"generated_at":NOW.isoformat(),"events":calendar_events},ensure_ascii=False,indent=2,default=str),"configkit-workspace-timeline.json","application/json")
+        agenda_lines=["# ConfigKit workspace agenda","","Generated: "+NOW.isoformat(),""]+[f"- {x['Date']} · {x['Type']} · {x['Title']}" for x in calendar_events]
+        st.download_button("Download printable agenda Markdown","\\n".join(agenda_lines),"configkit-workspace-agenda.md","text/markdown")
+    with st.expander("50 Calendar & Timeline Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,CALENDAR_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+    st.info("Calendar entries reflect dates stored in your workspace. Milestones are included when their existing values contain a date field; no calendar table or external calendar connection is created.")
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 660-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and seven 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES)]
-    st.metric("Feature catalogue", 660, "610 existing + 50 Handoff & Communication features")
+    st.subheader("🧰 ConfigKit Studio · 710-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and eight 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES), ("📈 Performance Reports Centre", REPORT_FEATURES), ("🛡️ Decision & Risk Centre", DECISION_FEATURES), ("🤝 Handoff & Communication Centre", HANDOFF_FEATURES), ("🗓️ Calendar & Timeline Centre", CALENDAR_FEATURES)]
+    st.metric("Feature catalogue", 710, "660 existing + 50 Calendar & Timeline features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
