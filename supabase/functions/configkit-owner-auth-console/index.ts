@@ -68,18 +68,20 @@ async function managementRequestUncached(token: string, path: string, init: Requ
 async function managementRequest(token: string, path: string, init: RequestInit = {}) {
   const isAnalyticsRead = /^analytics\/endpoints\/logs(?:\?|$)/i.test(path) && (!init.method || init.method === "GET");
   if (!isAnalyticsRead) return managementRequestUncached(token, path, init);
-  const cached = analyticsCache.get(path);
+  const query = path.includes("?") ? new URLSearchParams(path.slice(path.indexOf("?") + 1)) : new URLSearchParams();
+  const cacheKey = query.get("sql") || path;
+  const cached = analyticsCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
-  const existing = analyticsInflight.get(path);
+  const existing = analyticsInflight.get(cacheKey);
   if (existing) return await existing;
   const request = managementRequestUncached(token, path, init).then((data) => {
-    analyticsCache.set(path, { data, expiresAt: Date.now() + ANALYTICS_CACHE_TTL_MS });
+    analyticsCache.set(cacheKey, { data, expiresAt: Date.now() + ANALYTICS_CACHE_TTL_MS });
     return data;
   }).catch((error) => {
     if (Number((error as any)?.status) === 429 && cached) return cached.data;
     throw error;
-  }).finally(() => analyticsInflight.delete(path));
-  analyticsInflight.set(path, request);
+  }).finally(() => analyticsInflight.delete(cacheKey));
+  analyticsInflight.set(cacheKey, request);
   return await request;
 }
 
