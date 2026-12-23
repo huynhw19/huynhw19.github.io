@@ -19,7 +19,22 @@ The workflow deploys the repository's root folder. Do not put secrets or private
 
 ## Publishing a site made in Coding Studio
 
-The Studio's **Publish website** button exports a ready-to-deploy `index.html`. Review it, then replace/add the website files in the repository root and commit them to `main`. The workflow automatically deploys the new version. The editor currently does not write user project files directly to GitHub; that would require an authenticated publishing integration.
+The **Publish to GitHub Pages** button uses ConfigKit's existing, owner-authenticated GitHub App integration to publish a site into the same repository, without replacing the ConfigKit homepage.
+
+1. Sign in with the ConfigKit owner account.
+2. In Coding Studio → Website Studio, give the project a name and make sure it contains `index.html`.
+3. Choose **Publish to GitHub Pages** and confirm the public-publishing warning.
+4. ConfigKit commits the website into `published-sites/<site-name>/` on `main`.
+5. The live address is `https://huynhw19.github.io/published-sites/<site-name>/`.
+6. The existing `Deploy ConfigKit to GitHub Pages` workflow deploys the repository update. Check Actions for the completed run if the address is not available immediately.
+
+The publisher accepts up to 20 HTML, CSS and TXT files, with a 250 KB per-file and 1 MB total limit. It requires an `index.html` homepage. Re-publishing the same site name updates only a folder previously created by ConfigKit's publisher; it will not overwrite an unrelated folder.
+
+### Shared-origin safety
+
+Published pages share the `huynhw19.github.io` origin with ConfigKit. To protect ConfigKit accounts and visitors, the server sanitizes HTML, applies a restrictive Content Security Policy, blocks scripts, JavaScript files, forms, iframes and active embedded content, and rejects CSS that loads external resources. This means published websites are static; interactive JavaScript features are not executed. External HTTPS images and ordinary links can still be used.
+
+GitHub Pages content is public. Never publish names, email addresses, student details, account data, private files, secrets, or other personal information. The publishing action is owner-only; other users can still export their project files for a separate hosting destination.
 
 ## Custom domains
 
