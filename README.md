@@ -766,15 +766,3 @@ ConfigKit's current platform map includes **Nova** for AI-assisted chat, work pl
 - [Downloads](https://huynhw19.github.io/downloads.html) distinguishes the desktop project version from installer assets actually published in GitHub Releases.
 
 **Accuracy note:** A source-code commit is not proof of a live deployment. AI responses, external search, account sync, OAuth server functions, storage capacity and downloadable installers depend on the relevant configuration, permissions, provider limits and published assets. Check each feature's live page and status before relying on it. ConfigKit remains free-first, but does not promise unlimited third-party quotas or unlimited storage.
-
-## ✨ Platform refresh — 23 December 2026
-
-ConfigKit's current platform map includes **Nova** for AI-assisted chat, work planning and idea capture; **Universal Search** for discovering public ConfigKit destinations and account-permitted records; and the **OAuth App Studio** for owner-only OAuth provider administration.
-
-- [Nova — Chat, Work & Ideas](https://huynhw19.github.io/nova.html): guests can explore a local draft; signed-in members can use the configured AI workflow and private Supabase-backed workspace.
-- [Universal Search](https://huynhw19.github.io/universal-search.html): public catalogue discovery is separate from authenticated, permission-filtered workspace results.
-- [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html): owner-only administration; this is not a public app-registration console.
-- [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html) explain data handling, provider boundaries and optional browser choices.
-- [Downloads](https://huynhw19.github.io/downloads.html) distinguishes the desktop project version from installer assets actually published in GitHub Releases.
-
-**Accuracy note:** A source-code commit is not proof of a live deployment. AI responses, external search, account sync, OAuth server functions, storage capacity and downloadable installers depend on the relevant configuration, permissions, provider limits and published assets. Check each feature's live page and status before relying on it. ConfigKit remains free-first, but does not promise unlimited third-party quotas or unlimited storage.
