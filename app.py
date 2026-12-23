@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "auth-refresh-2026-12-22-1"
+DEPLOYMENT_REVISION = "configkit-250-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -741,9 +741,10 @@ elif page == "🚀 Project Mission Control":
                     desc=st.text_area("Description",value=p.get("description") or "")
                     stat=st.selectbox("Status",["planning","active","on_hold","completed"],index=["planning","active","on_hold","completed"].index(p["status"]))
                     pr=st.selectbox("Priority",["low","medium","high"],index=["low","medium","high"].index(p["priority"]))
+                    start_date=st.date_input("Start date",value=safe_date(p.get("start_date")),key="mission_start_"+p["id"])
                     due=st.date_input("Due date",value=safe_date(p.get("due_date")),key="mission_due_"+p["id"])
                     if st.form_submit_button("Save project"):
-                        update(access,"configkit_projects",p["id"],user_id,{"name":name.strip(),"description":desc.strip(),"status":stat,"priority":pr,"due_date":due.isoformat() if due else None,"updated_at":datetime.now(timezone.utc).isoformat()})
+                        update(access,"configkit_projects",p["id"],user_id,{"name":name.strip(),"description":desc.strip(),"status":stat,"priority":pr,"start_date":start_date.isoformat() if start_date else None,"due_date":due.isoformat() if due else None,"updated_at":datetime.now(timezone.utc).isoformat()})
                         st.rerun()
     with ptab[1]:
         choices={p["name"]:p for p in projects}
@@ -758,6 +759,11 @@ elif page == "🚀 Project Mission Control":
                 a,b=st.columns([.8,.2])
                 with a: st.write(("✅ " if done else "▫️ ")+str(label))
                 with b:
+                    if isinstance(m,dict) and st.button("✓" if done else "Mark done",key="toggle_milestone_"+project["id"]+"_"+str(idx)):
+                        revised=[dict(x) if isinstance(x,dict) else {"title":str(x),"done":False} for x in milestones]
+                        revised[idx]["done"]=not done
+                        update(access,"configkit_projects",project["id"],user_id,{"milestones":revised})
+                        st.rerun()
                     if st.button("Remove",key="remove_milestone_"+project["id"]+"_"+str(idx)):
                         update(access,"configkit_projects",project["id"],user_id,{"milestones":[x for j,x in enumerate(milestones) if j!=idx]})
                         st.rerun()
@@ -956,7 +962,18 @@ elif page == "🔐 Account & Session Centre":
     st.download_button("Download my projects (CSV)",csv_bytes(projects,["id","name","description","status","priority","due_date"]),"my-configkit-projects.csv","text/csv")
     st.download_button("Download my notes (CSV)",csv_bytes(notes,["id","title","content","folder","tags","created_at"]),"my-configkit-notes.csv","text/csv")
     st.markdown("### Sign-out controls")
-    st.info("Use the Account security controls in the sidebar to sign out on this device or request sign-out across all devices.")
+    with st.expander("Open sign-out controls"):
+        if st.button("Sign out of this device",type="primary",key="centre_local_logout"):
+            st.logout()
+        st.warning("Signing out everywhere ends ConfigKit sessions across your devices. Existing access tokens may remain usable until they expire.")
+        confirm_everywhere=st.checkbox("I understand — sign out everywhere",key="centre_confirm_everywhere")
+        if st.button("Sign out of all devices",disabled=not confirm_everywhere,key="centre_global_logout"):
+            try:
+                logout_response=requests.post(f"{SUPABASE_URL}/auth/v1/logout",params={"scope":"global"},headers={"apikey":SUPABASE_KEY,"Authorization":f"Bearer {access}"},timeout=20)
+                if logout_response.ok or logout_response.status_code in (401,403,404): st.logout()
+                else: st.error("Supabase could not confirm global sign-out: "+api_error(logout_response))
+            except requests.RequestException:
+                st.error("Could not contact Supabase. Global sign-out was not confirmed.")
     st.markdown("### Security checklist")
     checks=["Use ConfigKit OAuth rather than sharing credentials","Keep your access token private","Never paste passwords or recovery codes into Nova","Use a trusted device only when appropriate","Sign out on shared devices","Review downloaded files before sharing","Keep project and note content appropriate for your workspace","Reconnect if the session expires"]
     for item in checks: st.write("✓ "+item)
