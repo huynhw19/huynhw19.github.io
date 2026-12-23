@@ -148,7 +148,7 @@ function repoPath(owner: string, repo: string) { return "/repos/" + encodeURICom
 
 function safeCss(value: string) {
   const css = String(value || "");
-  if (css.length > 250000 || /@import|url\\s*\\(|expression\\s*\\(|javascript:|behavior\\s*:|-moz-binding/i.test(css)) {
+  if (css.length > 250000 || /@import|url\s*\(|expression\s*\(|javascript:|behavior\s*:/i.test(css) || /-moz-binding/i.test(css)) {
     throw new Error("Styles contain a blocked external resource or unsafe CSS feature.");
   }
   return css;
