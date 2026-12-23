@@ -48,10 +48,32 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
 .live-foot{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem}
 @media(prefers-reduced-motion:no-preference){.road-card{animation:rise .22s ease-out}@keyframes rise{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
 
+
+/* Victoria Road News 2.0 */
+.intel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}
+.intel-card{padding:1rem;border:1px solid var(--line);border-radius:1rem;background:#fff;box-shadow:var(--shadow);min-width:0}
+.intel-card h3{margin:.15rem 0 .6rem}
+#road-map{height:440px;border:1px solid var(--line);border-radius:1rem;z-index:1;background:#edf2f8}
+.map-note,.intel-note{font-size:.85rem;color:var(--muted)}
+.intel-list{display:grid;gap:.55rem;max-height:340px;overflow:auto}
+.intel-row{padding:.65rem .75rem;border:1px solid var(--line);border-radius:.7rem;background:#fbfcff}
+.intel-row strong{display:block}
+.intel-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.65rem 0}
+.intel-actions button,.save-road-btn{border:1px solid #cbd5e5;border-radius:.65rem;padding:.5rem .7rem;background:#f7f8fc;color:var(--navy);font:inherit;font-weight:700;cursor:pointer}
+.save-road-btn{margin-top:.55rem}
+.intel-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.6rem}
+.intel-kpi{padding:.75rem;border-radius:.8rem;background:#f1f4fb}
+.intel-kpi b{display:block;font-size:1.45rem;color:var(--navy)}
+.intel-kpi span{font-size:.8rem;color:var(--muted)}
+#alert-keywords{width:min(100%,420px);min-height:42px;padding:.6rem;border:1px solid var(--line);border-radius:.7rem;font:inherit}
+@media(max-width:600px){#road-map{height:340px}}
+
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
-<header><div class="wrap nav"><a class="brand" href="index.html">🌈 ConfigKit</a><nav class="navlinks" aria-label="Main navigation"><a href="#alerts">Road alerts</a><a href="#works">Roadworks</a><a href="#government">Government news</a><a href="#sources">Official sources</a><a href="index.html">ConfigKit home</a></nav></div></header>
+<header><div class="wrap nav"><a class="brand" href="index.html">🌈 ConfigKit</a><nav class="navlinks" aria-label="Main navigation"><a href="#intelligence-centre">Intelligence Centre</a><a href="#live-news">Live feed</a><a href="#alerts">Road alerts</a><a href="#works">Roadworks</a><a href="#government">Government news</a><a href="#sources">Official sources</a><a href="index.html">ConfigKit home</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <span class="eyebrow">🇦🇺 Free public information · Guest access</span>
@@ -86,6 +108,35 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
   <p class="muted" id="road-feed-note">The feed displays records returned by the government API. Some records may be duplicated across related impact locations. Always verify urgent travel conditions in VicTraffic.</p>
 </section>
 
+
+
+<section class="section" id="intelligence-centre">
+  <div class="section-head"><div><span class="tag gold">✨ ConfigKit 2.0 upgrade</span><h2>🗺️ Victorian Road Intelligence Centre</h2><p class="muted">Explore map locations, road impacts, works dates, saved roads, local alerts and reporting tools. Saved items and history stay in this browser.</p></div></div>
+  <div class="intel-card">
+    <h3>🗺️ Interactive road map</h3>
+    <div id="road-map" role="region" aria-label="Map of road disruption records"></div>
+    <p class="map-note">Map markers and lines appear when the official record includes geographic coordinates. Map tiles are provided by OpenStreetMap. Always confirm current conditions with VicTraffic.</p>
+  </div>
+  <div class="intel-card" style="margin-top:1rem">
+    <h3>📊 Road statistics</h3>
+    <div class="intel-kpis" id="intel-kpis"><div class="intel-kpi"><b>—</b><span>Waiting for feed</span></div></div>
+    <div class="intel-grid" style="margin-top:.8rem">
+      <div><strong>Top suburbs</strong><div class="intel-list" id="top-suburbs"></div></div>
+      <div><strong>Event types</strong><div class="intel-list" id="top-types"></div></div>
+    </div>
+  </div>
+  <div class="intel-grid" style="margin-top:1rem">
+    <div class="intel-card"><h3>⭐ Saved roads & suburbs</h3><p class="intel-note">Save a road from its feed card. Your list is stored only in this browser.</p><div class="intel-list" id="saved-roads"><p class="muted">No saved roads yet.</p></div></div>
+    <div class="intel-card"><h3>🔔 Optional browser alerts</h3><p class="intel-note">Choose keywords or suburbs. Alerts work only while this page is open and the browser supports notifications. No email or push subscription is created.</p><input id="alert-keywords" type="text" placeholder="e.g. Monash Freeway, Bundoora"><div class="intel-actions"><button class="live-btn" id="enable-road-alerts" type="button">Enable browser alerts</button><button class="live-btn" id="disable-road-alerts" type="button">Pause alerts</button></div><div class="intel-note" id="alert-status">Alerts are off.</div></div>
+    <div class="intel-card"><h3>🕘 Incident history</h3><p class="intel-note">A local record of changes noticed by this browser between refreshes. It is not the government's complete historical archive.</p><div class="intel-list" id="incident-history"><p class="muted">History will appear after feed updates.</p></div></div>
+    <div class="intel-card"><h3>📅 Roadworks calendar</h3><p class="intel-note">Planned works with dates supplied by the official feed.</p><div class="intel-list" id="works-calendar"><p class="muted">Waiting for planned works.</p></div></div>
+  </div>
+  <div class="intel-grid" style="margin-top:1rem">
+    <div class="intel-card"><h3>🚌 Public transport impacts</h3><p class="intel-note">Shows bus, tram and route impacts only when included in the source record.</p><div class="intel-list" id="transport-impacts"><p class="muted">Waiting for records.</p></div></div>
+    <div class="intel-card"><h3>📄 Reports Centre</h3><p>Generate a printable snapshot of the records currently loaded and filtered.</p><div class="intel-actions"><button class="live-btn" id="print-road-report" type="button">Print / save PDF report</button><button class="live-btn" id="export-summary" type="button">Export summary CSV</button></div><p class="intel-note">The existing full filtered CSV export remains available above.</p></div>
+    <div class="intel-card"><h3>🚨 Emergency information</h3><p>For emergency warnings and incidents, check official Victorian emergency information directly. This ConfigKit page is not an emergency alert service.</p><p><a href="https://emergency.vic.gov.au/" target="_blank" rel="noopener">Open VicEmergency ↗</a></p><p><a href="https://traffic.vicroads.vic.gov.au/" target="_blank" rel="noopener">Open official VicTraffic ↗</a></p><strong>Immediate danger: call 000.</strong></div>
+  </div>
+</section>
 
 <section class="section" id="api-guide">
   <div class="section-head"><div><span class="tag green">How the live service works</span><h2>🔐 API key, data and security explained</h2><p class="muted">A plain-English guide to where the road information comes from and how ConfigKit retrieves it.</p></div></div>
@@ -195,7 +246,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
  }
  function normalize(f,feed){
    const p=props(f),impact=p.impact||{},duration=p.duration||{},ref=p.reference||{};
-   return {raw:f,feed,id:val(p,'id','eventId','impactId')||Math.random().toString(36).slice(2),road:val(p,'closedRoadName','declaredRoadName','roadName','road'),suburb:val(p,'startIntersectionLocality','locality','suburb')||val(ref,'startIntersectionLocality','localGovernmentArea','locality'),endSuburb:val(p,'endIntersectionLocality')||val(ref,'endIntersectionLocality'),type:val(p,'eventType','eventSubType','type')|| (feed==='planned'?'Planned works':'Road disruption'),status:String(val(p,'status','eventLocationStatus')||'Unknown'),description:val(p,'description','publicAdvice','advice','socialMedia','comments'),updated:val(p,'lastUpdated','updated','modified','created'),start:val(duration,'start')||val(p,'startTime','start'),end:val(duration,'end')||val(p,'endTime','end'),direction:val(impact,'direction')||val(p,'direction'),impact:val(impact,'impactType')||val(p,'impactType'),delay:val(impact,'delay')||val(p,'delay'),lanes:val(impact,'numberLanesImpacted')||val(p,'numberLanesImpacted'),speed:val(impact,'speedLimitOnSite'),authority:val(ref,'roadAuthority','localGovernmentArea')||val(p,'localGovernmentArea','roadAuthority'),url:val(p,'weblinkURL','url'),geometry:f?.geometry||f?.geometries||null};
+   return {raw:f,feed,id:val(p,'id','eventId','impactId')||Math.random().toString(36).slice(2),road:val(p,'closedRoadName','declaredRoadName','roadName','road'),suburb:val(p,'startIntersectionLocality','locality','suburb')||val(ref,'startIntersectionLocality','localGovernmentArea','locality'),endSuburb:val(p,'endIntersectionLocality')||val(ref,'endIntersectionLocality'),type:val(p,'eventType','eventSubType','type')|| (feed==='planned'?'Planned works':'Road disruption'),status:String(val(p,'status','eventLocationStatus')||'Unknown'),description:val(p,'description','publicAdvice','advice','socialMedia','comments'),updated:val(p,'lastUpdated','updated','modified','created'),start:val(duration,'start')||val(p,'startTime','start'),end:val(duration,'end')||val(p,'endTime','end'),direction:val(impact,'direction')||val(p,'direction'),impact:val(impact,'impactType')||val(p,'impactType'),delay:val(impact,'delay')||val(p,'delay'),lanes:val(impact,'numberLanesImpacted')||val(p,'numberLanesImpacted'),speed:val(impact,'speedLimitOnSite'),authority:val(ref,'roadAuthority','localGovernmentArea')||val(p,'localGovernmentArea','roadAuthority'),url:val(p,'weblinkURL','url'),geometry:f?.geometry||f?.geometries||p?.geometry||null,latitude:val(p,'latitude','lat','startLatitude'),longitude:val(p,'longitude','lng','startLongitude'),transport:val(p,'publicTransport','publicTransportImpact','affectedPublicTransport','busRoutes','tramRoutes','routeNumbers','affectedRoutes'),transportAdvice:val(p,'publicTransportAdvice','transportAdvice','busRouteImpact','tramRouteImpact')};
  }
  function flatten(payload,feed){
    let list=asFeatures(payload);
@@ -209,7 +260,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
    const location=[r.road,r.suburb].filter(Boolean).join(' · ')||'Location details not supplied';
    const desc=r.description||'The agency has not supplied a public description for this record.';
    const details=[['Record ID',r.id],['Feed',r.feed==='planned'?'Planned works':'Unplanned disruption'],['Road authority / area',r.authority],['Direction',r.direction],['Impact',r.impact],['Expected delay',r.delay],['Lanes impacted',r.lanes],['Speed limit on site',r.speed],['Start',dateText(r.start)],['Expected end',dateText(r.end)],['Last updated',dateText(r.updated)],['Nearby intersection',r.endSuburb]];
-   return '<article class="road-card"><div class="road-meta"><span class="road-pill">'+(r.feed==='planned'?'Planned works':'Unplanned incident')+'</span><span class="road-pill '+statusClass(r.status)+'">'+esc(statusLabel)+'</span><span>'+esc(r.type)+'</span></div><h3>'+esc(location)+'</h3><p>'+esc(desc)+'</p><div class="road-meta"><span>Updated: '+esc(dateText(r.updated))+'</span>'+(r.direction?'<span>· '+esc(r.direction)+'</span>':'')+(r.delay?'<span>· Delay: '+esc(r.delay)+'</span>':'')+'</div><details class="road-detail"><summary>Full incident details</summary><dl>'+details.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Official incident information ↗</a>':'')+'</details></article>';
+   return '<article class="road-card"><div class="road-meta"><span class="road-pill">'+(r.feed==='planned'?'Planned works':'Unplanned incident')+'</span><span class="road-pill '+statusClass(r.status)+'">'+esc(statusLabel)+'</span><span>'+esc(r.type)+'</span></div><h3>'+esc(location)+'</h3><p>'+esc(desc)+'</p><div class="road-meta"><span>Updated: '+esc(dateText(r.updated))+'</span>'+(r.direction?'<span>· '+esc(r.direction)+'</span>':'')+(r.delay?'<span>· Delay: '+esc(r.delay)+'</span>':'')+'</div><details class="road-detail"><summary>Full incident details</summary><dl>'+details.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Official incident information ↗</a>':'')+'</details><button class="save-road-btn" type="button" data-save-road="'+esc(r.id)+'">☆ Save road / suburb</button></article>';
  }
  function filtered(){
    const q=$('road-search').value.trim().toLowerCase(),feed=$('road-feed-filter').value,status=$('road-status-filter').value,type=$('road-type-filter').value;
@@ -222,6 +273,55 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
    rows.sort((a,b)=>sort==='road'?a.road.localeCompare(b.road):sort==='suburb'?a.suburb.localeCompare(b.suburb):sort==='type'?a.type.localeCompare(b.type):new Date(b.updated||0)-new Date(a.updated||0));
    return rows;
  }
+
+ const localRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
+ const localWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}};
+ let savedRoads=localRead('ck_vrn_saved_roads',[]);
+ let alertEnabled=false,alertBaseline=new Set(),mapInstance=null,mapLayer=null;
+ function coordsFor(r){
+   const out=[];
+   const walk=c=>{if(!Array.isArray(c))return;if(c.length>=2&&Number.isFinite(Number(c[0]))&&Number.isFinite(Number(c[1]))&&!Array.isArray(c[0])){const lng=Number(c[0]),lat=Number(c[1]);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)out.push([lat,lng]);}else c.forEach(walk);};
+   if(r.geometry?.coordinates)walk(r.geometry.coordinates);
+   else if(r.latitude!==''&&r.longitude!==''){const lat=Number(r.latitude),lng=Number(r.longitude);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)out.push([lat,lng]);}
+   return out;
+ }
+ function mapRoads(rows){
+   const el=$('road-map');if(!el||!window.L)return;
+   if(!mapInstance){mapInstance=L.map(el).setView([-37.8136,144.9631],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(mapInstance);mapLayer=L.featureGroup().addTo(mapInstance);}
+   mapLayer.clearLayers();let bounds=[];
+   rows.slice(0,350).forEach(r=>{const pts=coordsFor(r);if(!pts.length)return;const title=esc([r.road,r.suburb].filter(Boolean).join(' · ')||r.type);const popup='<strong>'+title+'</strong><br>'+esc(r.type)+' · '+esc(r.status)+'<br>'+esc(r.description||'No public description supplied');if(r.geometry?.type==='Point'||pts.length===1)L.marker(pts[0]).bindPopup(popup).addTo(mapLayer);else L.polyline(pts,{weight:5,opacity:.75}).bindPopup(popup).addTo(mapLayer);bounds.push(...pts);});
+   if(bounds.length)mapInstance.fitBounds(bounds,{padding:[24,24],maxZoom:13});else el.innerHTML='<div class="live-empty">The currently loaded feed has no usable coordinates. Search and filters still work; check official VicTraffic for a geographic view.</div>';
+   setTimeout(()=>mapInstance?.invalidateSize(),120);
+ }
+ function renderIntelligence(rows){
+   const active=rows.filter(r=>/active/i.test(r.status)&&!/inactive/i.test(r.status)).length;
+   const planned=rows.filter(r=>r.feed==='planned').length;
+   const suburbs=new Map(),types=new Map();
+   rows.forEach(r=>{if(r.suburb)suburbs.set(r.suburb,(suburbs.get(r.suburb)||0)+1);if(r.type)types.set(r.type,(types.get(r.type)||0)+1);});
+   const top=(m)=>[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,7);
+   $('intel-kpis').innerHTML=[['Loaded records',rows.length],['Active records',active],['Planned works',planned],['Suburbs represented',suburbs.size]].map(([k,v])=>'<div class="intel-kpi"><b>'+v+'</b><span>'+k+'</span></div>').join('');
+   $('top-suburbs').innerHTML=top(suburbs).map(([k,v])=>'<div class="intel-row">'+esc(k)+' <strong>'+v+' records</strong></div>').join('')||'<p class="muted">No suburb names supplied.</p>';
+   $('top-types').innerHTML=top(types).map(([k,v])=>'<div class="intel-row">'+esc(k)+' <strong>'+v+' records</strong></div>').join('')||'<p class="muted">No event types supplied.</p>';
+   $('saved-roads').innerHTML=savedRoads.length?savedRoads.map((r,i)=>'<div class="intel-row"><strong>'+esc(r.label)+'</strong><button class="save-road-btn" data-remove-saved="'+i+'">Remove</button></div>').join(''):'<p class="muted">No saved roads yet.</p>';
+   const history=localRead('ck_vrn_history',[]);
+   $('incident-history').innerHTML=history.length?history.slice(0,18).map(h=>'<div class="intel-row"><strong>'+esc(h.label)+'</strong><span class="intel-note">'+esc(h.note)+' · '+esc(dateText(h.at))+'</span></div>').join(''):'<p class="muted">No changes recorded yet.</p>';
+   const works=rows.filter(r=>r.feed==='planned').sort((a,b)=>new Date(a.start||'2999-01-01')-new Date(b.start||'2999-01-01')).slice(0,25);
+   $('works-calendar').innerHTML=works.length?works.map(r=>'<div class="intel-row"><strong>'+esc(r.road||r.type)+' · '+esc(r.suburb||'Location not supplied')+'</strong><span class="intel-note">'+esc(dateText(r.start))+' → '+esc(dateText(r.end))+'</span></div>').join(''):'<p class="muted">No planned works in the currently loaded records.</p>';
+   const transit=rows.filter(r=>r.transport||r.transportAdvice).slice(0,30);
+   $('transport-impacts').innerHTML=transit.length?transit.map(r=>'<div class="intel-row"><strong>'+esc(r.road||r.type)+'</strong><span>'+esc(r.transport||r.transportAdvice)+'</span></div>').join(''):'<p class="muted">No public-transport impacts are supplied in the currently loaded records.</p>';
+   mapRoads(rows);
+ }
+ function recordHistory(rows){
+   const old=localRead('ck_vrn_last_snapshot',{}),history=localRead('ck_vrn_history',[]);
+   const now=new Date().toISOString(),next={};
+   rows.forEach(r=>{const id=String(r.id);const signature=String(r.status)+'|'+String(r.updated)+'|'+String(r.description);next[id]=signature;if(old[id]&&old[id]!==signature){history.unshift({label:[r.road,r.suburb].filter(Boolean).join(' · ')||r.type,note:'Record changed: '+r.status,at:now});}});
+   localWrite('ck_vrn_last_snapshot',next);localWrite('ck_vrn_history',history.slice(0,200));
+   if(alertEnabled&&'Notification'in window&&Notification.permission==='granted'){
+     rows.forEach(r=>{if(!alertBaseline.has(String(r.id))&&(/active/i.test(r.status))){const q=$('alert-keywords').value.trim().toLowerCase();const hay=[r.road,r.suburb,r.description].join(' ').toLowerCase();if(!q||q.split(',').some(t=>hay.includes(t.trim())))new Notification('Victoria Road News: '+(r.road||r.type),{body:r.suburb+' · '+r.status});}});
+   }
+   alertBaseline=new Set(rows.map(r=>String(r.id)));
+ }
+
  function render(){
    const rows=filtered(),shown=rows.slice(0,state.visible);
    $('road-results').innerHTML=shown.length?shown.map(displayRoad).join(''):'<div class="live-empty">No road records match these filters. Clear filters or load another page.</div>';
@@ -231,6 +331,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
    $('road-page-note').textContent='API page '+state.page+' · maximum '+state.limit+' records per page';
    const u=state.records.filter(r=>r.feed==='unplanned').length,p=state.records.filter(r=>r.feed==='planned').length;
    $('road-stats').innerHTML='<span class="live-stat">🚨 '+u+' unplanned</span><span class="live-stat">🏗️ '+p+' planned</span><span class="live-stat">📚 '+state.records.length+' loaded</span><span class="live-stat">🕒 '+(state.lastLoaded?dateText(state.lastLoaded):'Not refreshed')+'</span>';
+   renderIntelligence(rows);
    const types=[...new Set(state.records.map(r=>r.type).filter(Boolean))].sort();
    const current=$('road-type-filter').value;
    $('road-type-filter').innerHTML='<option value="all">All event types</option>'+types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
@@ -246,7 +347,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
      const next=[];
      for(const name of ['unplanned','planned'])if(json.feeds?.[name])next.push(...flatten(json.feeds[name],name));
      if(!next.length&&json.errors&&!Object.keys(json.feeds||{}).length)throw new Error(Object.values(json.errors).join(' · ')||'No road records were returned.');
-     state.records=append?state.records.concat(next):next;state.page=page;state.lastLoaded=json.generatedAt||new Date().toISOString();state.errors=json.errors||{};
+     state.records=append?state.records.concat(next):next;state.page=page;state.lastLoaded=json.generatedAt||new Date().toISOString();state.errors=json.errors||{};recordHistory(state.records);
      const total=Object.values(json.feeds||{}).reduce((n,d)=>n+Number(d?.total||d?.totalRecords||0),0);
      state.hasMore=next.length>=state.limit || Boolean(Object.values(json.feeds||{}).some(d=>d?.hasMoreRecords===true||d?.has_more===true)) || (total>state.records.length);
      render();
@@ -261,6 +362,23 @@ header{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blu
  $('refresh-roads').addEventListener('click',()=>load(1,false));
  $('load-more-roads').addEventListener('click',()=>{if(filtered().length>state.visible){state.visible+=25;render();}else load(state.page+1,true);});
  $('clear-road-filters').addEventListener('click',()=>{['road-search','road-feed-filter','road-status-filter','road-type-filter'].forEach(id=>$(id).value=id==='road-search'?'':'all');$('road-sort').value='updated';state.visible=25;render();});
+ document.addEventListener('click',e=>{
+   const save=e.target.closest('[data-save-road]');if(save){const r=state.records.find(x=>String(x.id)===save.dataset.saveRoad);if(r&&!savedRoads.some(x=>x.id===String(r.id))){savedRoads.push({id:String(r.id),label:[r.road,r.suburb].filter(Boolean).join(' · ')||r.type});localWrite('ck_vrn_saved_roads',savedRoads);render();}return;}
+   const remove=e.target.closest('[data-remove-saved]');if(remove){savedRoads.splice(Number(remove.dataset.removeSaved),1);localWrite('ck_vrn_saved_roads',savedRoads);render();return;}
+ });
+ $('enable-road-alerts').addEventListener('click',async()=>{
+   if(!('Notification'in window)){$('alert-status').textContent='This browser does not support notifications.';return;}
+   const permission=await Notification.requestPermission();alertEnabled=permission==='granted';alertBaseline=new Set(state.records.map(r=>String(r.id)));
+   $('alert-status').textContent=alertEnabled?'Alerts enabled while this page remains open.':'Notification permission was not granted.';
+ });
+ $('disable-road-alerts').addEventListener('click',()=>{alertEnabled=false;$('alert-status').textContent='Alerts paused.';});
+ $('print-road-report').addEventListener('click',()=>window.print());
+ $('export-summary').addEventListener('click',()=>{
+   const rows=filtered(),cols=['feed','id','status','type','road','suburb','description','direction','impact','delay','lanes','transport','updated','start','end'];
+   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+   const csv=[cols.join(','),...rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n');
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='victoria-road-news-summary.csv';a.click();URL.revokeObjectURL(url);
+ });
  $('export-roads').addEventListener('click',()=>{
    const rows=filtered(),cols=['feed','id','status','type','road','suburb','description','direction','impact','delay','lanes','authority','updated','start','end'];
    const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
