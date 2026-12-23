@@ -162,7 +162,7 @@ function sanitizePublishedHtml(source: string, css: string) {
   if (source.length > 250000) throw new Error("Each HTML page must be smaller than 250 KB.");
   const { document } = parseHTML(source);
   const blocked = new Set(["script","iframe","frame","frameset","object","embed","form","input","button","textarea","select","option","svg","math","canvas","video","audio","source","track","base","link","portal","template"]);
-  const allowed = new Set(["a","abbr","article","aside","b","blockquote","br","caption","code","dd","div","dl","dt","em","figcaption","figure","footer","h1","h2","h3","h4","h5","h6","header","hr","i","img","li","main","nav","ol","p","pre","section","small","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
+  const allowed = new Set(["a","abbr","article","aside","b","blockquote","br","caption","code","dd","div","dl","dt","em","figcaption","figure","footer","h1","h2","h3","h4","h5","h6","header","hr","i","img","li","main","nav","ol","p","pre","section","small","span","strong","style","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
   for (const node of Array.from(document.querySelectorAll("*")) as any[]) {
     const tag = String(node.tagName || "").toLowerCase();
     if (blocked.has(tag) || !allowed.has(tag)) { node.remove(); continue; }
@@ -197,6 +197,8 @@ function sanitizePublishedHtml(source: string, css: string) {
   const title = head.querySelector("title") || document.createElement("title");
   if (!title.parentNode) head.appendChild(title);
   if (!title.textContent?.trim()) title.textContent = "Made with ConfigKit";
+  const charset = document.createElement("meta"); charset.setAttribute("charset","utf-8"); head.prepend(charset);
+  const viewport = document.createElement("meta"); viewport.setAttribute("name","viewport"); viewport.setAttribute("content","width=device-width,initial-scale=1"); head.appendChild(viewport);
   const style = document.createElement("style");
   style.textContent = safeCss(css) + "\\n" + Array.from(head.querySelectorAll("style")).map((n:any)=>safeCss(n.textContent || "")).join("\\n");
   for (const old of Array.from(head.querySelectorAll("style")) as any[]) old.remove();
