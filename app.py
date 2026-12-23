@@ -2572,7 +2572,7 @@ elif page == "🧠 Workspace Intelligence Centre":
         ]
         if project_choice:
             p=project_choice
-            related=[t for t in tasks if intel_norm(p.get("name")) and intel_norm(p.get("name")) in intel_norm(t.get("title")+" "+t.get("description"))]
+            related=[t for t in tasks if intel_norm(p.get("name")) and intel_norm(p.get("name")) in intel_norm(str(t.get("title") or "")+" "+str(t.get("description") or ""))]
             brief_lines.extend(["","## Selected project",f"- Name: {p.get('name')}","- Status: "+str(p.get("status") or "Not set"),"- Priority: "+str(p.get("priority") or "Not set"),"- Due: "+str(p.get("due_date") or "Not set"),f"- Keyword-related tasks: {len(related)}"])
             brief_lines.extend(["- Related task: "+str(t.get("title") or "Untitled") for t in related[:30]])
         brief_text="\n".join(brief_lines)
