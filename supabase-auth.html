@@ -1270,7 +1270,14 @@ supabase db dump --db-url "[DATABASE_CONNECTION_STRING]" -f data.sql --use-copy 
           if(data?.error||data?.success===false)throw new Error(action+": "+(data.error||data.message||"Request failed."));
           return data||{};
         };
-        status("Refreshing the live function version and JWT setting…");
+        status("Diagnosing Edge Functions permissions before updating…");
+        const permissionReport=await updateCall("management_diagnostics");
+        const missingPermissions=(permissionReport.checks||[]).filter(item=>item.status!=="available");
+        if(missingPermissions.length){
+          const details=missingPermissions.map(item=>item.label+": "+item.detail).join(" • ");
+          throw new Error("Update stopped before deployment. Fix the Management API permissions first: "+details+". Required for publishing: Edge Functions Read + Read-write. Secret-name listing also needs Edge Function Secrets Read. Reconnect the token securely; no function was changed.");
+        }
+        status("Permissions passed. Refreshing the live function version and JWT setting…");
         const freshList=await updateCall("functions");
         functions=freshList.functions||[];
         renderFunctions();
