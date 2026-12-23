@@ -185,7 +185,7 @@
  document.querySelectorAll('input[name="scope"],input[name="permission"]').forEach(x=>x.addEventListener("change",updatePreview));
  const copy=async text=>{await navigator.clipboard.writeText(String(text));};
  const renderEndpoints=()=>{
-  const d=serverState?.discovery||{};
+  const d={authorization_endpoint:serverState?.authorization_url,token_endpoint:serverState?.token_url,userinfo_endpoint:serverState?.userinfo_url,jwks_uri:serverState?.jwks_uri,issuer:serverState?.issuer};
   const items=[["Authorization",d.authorization_endpoint],["Token",d.token_endpoint],["UserInfo",d.userinfo_endpoint],["JWKS",d.jwks_uri],["Issuer",d.issuer]];
   $("endpoint-items").replaceChildren();
   items.forEach(([label,value])=>{if(!value)return;const row=document.createElement("div");row.className="endpoint";const left=document.createElement("div");left.innerHTML="<b></b><div class='mono'></div>";left.querySelector("b").textContent=label;left.querySelector(".mono").textContent=value;const btn=document.createElement("button");btn.type="button";btn.textContent="Copy";btn.addEventListener("click",()=>copy(value).then(()=>setStatus(label+" endpoint copied.")));row.append(left,btn);$("endpoint-items").append(row);});
