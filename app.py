@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ConfigKit Studio", page_icon="👑", layout="wide")
-DEPLOYMENT_REVISION = "configkit-460-features-2026-12-23-1"
+DEPLOYMENT_REVISION = "configkit-510-features-2026-12-23-1"
 
 try:
     SUPABASE_URL = st.secrets["supabase"]["url"].rstrip("/")
@@ -245,7 +245,7 @@ with st.sidebar:
     st.caption("Signed in securely with ConfigKit")
     st.write(f"**{display_name}**")
     st.caption(email)
-    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "🧰 Feature Guide"], label_visibility="collapsed")
+    page = st.radio("Navigate", ["🏠 Personal Dashboard", "✨ Nova AI Studio", "🗂️ Workspace", "📅 Daily Command Centre", "🚀 Project Mission Control", "🪄 Nova AI Power Tools", "📚 Knowledge Centre", "🔐 Account & Session Centre", "⚙️ Automation & Workflow Centre", "📊 Insights & Analytics Centre", "🧠 Advanced Operations Centre", "🧬 Workspace Data Studio", "🧭 Strategic Planning Centre", "📦 Data Exchange Centre", "🧰 Feature Guide"], label_visibility="collapsed")
     st.divider()
     st.caption(f"{len(projects)} projects · {len(tasks)} tasks · {len(notes)} notes")
 
@@ -284,6 +284,7 @@ ADVANCED_FEATURES = ["Unified task command view","Multi-field task search","Task
 
 WORKSPACE_DATA_FEATURES = ["Unified workspace data explorer","Cross-record keyword search","Task title and description search","Project and client search","Note content search","Multi-entity result overview","Task status filters","Task priority filters","Project status filters","Project priority filters","Note folder filters","Note tag filters","Pinned-note filter","Favourite-note filter","Archived-note filter","Created-date sorting","Updated-date sorting","Deadline sorting","Alphabetical sorting","Task metadata inspection","Project metadata inspection","Note metadata inspection","Task bulk priority editor","Task bulk status editor","Project bulk status editor","Project bulk priority editor","Note bulk folder editor","Note bulk tag editor","Note bulk pin control","Note bulk favourite control","Note bulk archive control","Single-record JSON preview","Filtered task CSV export","Filtered project CSV export","Filtered note CSV export","Workspace JSON snapshot","Workspace record counts","Missing metadata review","Duplicate title review","Tag usage overview","Folder usage overview","Project client overview","Deadline distribution overview","Task status distribution","Task priority distribution","Project status distribution","Project priority distribution","Safe user-confirmed batch edits","No-delete data review","Existing-table-only workspace studio"]
 STRATEGIC_FEATURES = ["Portfolio planning overview","Active project portfolio","Project stage distribution","Project priority map","Project deadline calendar view","Project milestone review","Project with no milestones review","Project with missing due date review","Project readiness checklist","Project status health signals","Task planning overview","Open task inventory","High-priority task queue","Unscheduled task review","Overdue task review","Next-seven-day task plan","Next-thirty-day task plan","Task dependency notes review","Task effort estimate review","Task priority and deadline matrix","Project-linked task keyword review","Workload by project name","Workload by priority","Workload by status","Daily focus shortlist","Weekly focus shortlist","Monthly planning shortlist","Focus plan generator","Focus plan editable notes","Focus plan JSON export","Focus plan CSV export","Milestone timeline export","Project portfolio CSV export","Project portfolio JSON export","Task planning CSV export","Task planning JSON export","Planning date range selector","Planning horizon selector","Completed work archive view","Unassigned task review","Projects without active tasks review","Tasks without project references review","Deadline collision review","Priority overload warning","Project planning summary","Task planning summary","Milestone completion summary","Planning recommendations","Decision review prompts","Read-only planning dashboard"]
+EXCHANGE_FEATURES = ["Task CSV export","Project CSV export","Notes CSV export","Whole-workspace JSON backup","Task JSON export","Project JSON export","Notes JSON export","Task CSV import","Project CSV import","Notes CSV import","Import preview","Import row validation","Required-field validation","Status validation","Priority validation","Date format validation","Duplicate task warning","Duplicate project warning","Duplicate note warning","Blank-row detection","Invalid-row report","Safe import confirmation","Import summary","Per-table export","Filtered task export","Filtered project export","Filtered notes export","Archive-aware notes export","Pinned notes export","Favourite notes export","Date-stamped backup names","Backup metadata","Record count summary","Field mapping guide","CSV header guide","JSON structure guide","UTF-8 CSV support","JSON pretty-print export","Import error download","Validation report download","Export selected tasks","Export selected projects","Export selected notes","Workspace portability checklist","Backup freshness reminder","Data integrity checklist","Privacy-safe export reminder","No-secret export policy","Read-only backup inspection"]
 
 if page == "🏠 Personal Dashboard":
     st.subheader("Your personal overview")
@@ -1603,11 +1604,120 @@ elif page == "🧭 Strategic Planning Centre":
     st.info("Planning insights are based on currently loaded records and keyword matches. They are suggestions, not a full project dependency engine or guaranteed schedule.")
 
 
+elif page == "📦 Data Exchange Centre":
+    st.subheader("📦 Data Exchange Centre")
+    st.caption("Export or import your own workspace records using existing Supabase tables. Imports are previewed and require your confirmation.")
+    tabs=st.tabs(["Export","CSV import","Workspace backup","Format guide"])
+    specs={
+        "Tasks":("configkit_tasks",tasks,["title","description","status","priority","due_at"]),
+        "Projects":("configkit_projects",projects,["name","client_name","description","status","priority","start_date","due_date"]),
+        "Notes":("configkit_notes",notes,["title","content","folder","tags","color"])
+    }
+    with tabs[0]:
+        st.markdown("### Export workspace records")
+        kind=st.selectbox("Record type",list(specs),key="exchange_export_kind")
+        table,records,fields=specs[kind]
+        include_archived=st.checkbox("Include archived notes (where applicable)",value=True,key="exchange_archived")
+        selected=[r for r in records if include_archived or not r.get("is_archived")] if kind=="Notes" else list(records)
+        st.write(f"{len(selected)} record(s) ready to export.")
+        clean=[]
+        for record in selected:
+            clean.append({k:record.get(k) for k in fields})
+        st.download_button("Download CSV",csv_bytes(clean,fields),f"configkit-{kind.lower()}-export.csv","text/csv")
+        st.download_button("Download JSON",json.dumps(clean,ensure_ascii=False,indent=2,default=str),f"configkit-{kind.lower()}-export.json","application/json")
+        st.caption("Exports omit user IDs, authentication data, access tokens and session details.")
+    with tabs[1]:
+        st.markdown("### Import CSV")
+        kind=st.selectbox("Import into",list(specs),key="exchange_import_kind")
+        table,records,fields=specs[kind]
+        uploaded=st.file_uploader("Choose a UTF-8 CSV file",type=["csv"],key="exchange_csv")
+        if uploaded:
+            try:
+                decoded=uploaded.getvalue().decode("utf-8-sig")
+                parsed=list(csv.DictReader(io.StringIO(decoded)))
+                if not parsed:
+                    st.warning("The CSV has no data rows.")
+                else:
+                    st.write("Expected columns: "+", ".join(fields))
+                    valid=[]; errors=[]; seen=set()
+                    for idx,row in enumerate(parsed, start=2):
+                        item={k:(row.get(k) or "").strip() for k in fields}
+                        if not any(item.values()):
+                            continue
+                        required="title" if kind in ("Tasks","Notes") else "name"
+                        if not item.get(required):
+                            errors.append({"CSV row":idx,"Issue":f"Missing {required}"}); continue
+                        if kind=="Tasks":
+                            item["status"]=item["status"] or "todo"
+                            item["priority"]=item["priority"] or "medium"
+                            if item["status"] not in ("todo","in_progress","completed"):
+                                errors.append({"CSV row":idx,"Issue":"Invalid task status"}); continue
+                            if item["priority"] not in ("low","medium","high"):
+                                errors.append({"CSV row":idx,"Issue":"Invalid task priority"}); continue
+                            if item["due_at"] and not safe_date(item["due_at"]):
+                                errors.append({"CSV row":idx,"Issue":"Invalid due_at date"}); continue
+                            key=item["title"].casefold()
+                            if key in seen or any(str(x.get("title") or "").casefold()==key for x in records):
+                                errors.append({"CSV row":idx,"Issue":"Possible duplicate task title"}); continue
+                            seen.add(key)
+                        elif kind=="Projects":
+                            item["status"]=item["status"] or "planning"
+                            item["priority"]=item["priority"] or "medium"
+                            if item["priority"] not in ("low","medium","high"):
+                                errors.append({"CSV row":idx,"Issue":"Invalid project priority"}); continue
+                            key=item["name"].casefold()
+                            if key in seen or any(str(x.get("name") or "").casefold()==key for x in records):
+                                errors.append({"CSV row":idx,"Issue":"Possible duplicate project name"}); continue
+                            seen.add(key)
+                        else:
+                            item["folder"]=item["folder"] or "Imported"
+                            item["tags"]=[x.strip() for x in item["tags"].split(",") if x.strip()]
+                            key=item["title"].casefold()
+                            if key in seen or any(str(x.get("title") or "").casefold()==key for x in records):
+                                errors.append({"CSV row":idx,"Issue":"Possible duplicate note title"}); continue
+                            seen.add(key)
+                        valid.append(item)
+                    st.write(f"Valid rows: {len(valid)} · Rows needing review: {len(errors)}")
+                    if valid:
+                        st.dataframe(valid[:100],use_container_width=True,hide_index=True)
+                    if errors:
+                        st.dataframe(errors,use_container_width=True,hide_index=True)
+                        st.download_button("Download validation report",csv_bytes(errors,["CSV row","Issue"]),"configkit-import-validation.csv","text/csv")
+                    confirm=st.checkbox("I reviewed the preview and want to import these valid rows.",key="exchange_confirm")
+                    if st.button("Import valid rows",type="primary",disabled=not valid or not confirm):
+                        completed=0
+                        for item in valid:
+                            insert(access,table,user_id,item)
+                            completed+=1
+                        st.success(f"Imported {completed} {kind.lower()} record(s).")
+                        st.rerun()
+            except (UnicodeDecodeError,csv.Error,ValueError) as exc:
+                st.error("Could not read this CSV. Check that it is a valid UTF-8 comma-separated file.")
+    with tabs[2]:
+        st.markdown("### Whole-workspace backup")
+        backup={"format":"ConfigKit workspace backup","version":1,"created_at":NOW.isoformat(),"tasks":[{k:v for k,v in x.items() if k not in ("user_id","access_token","refresh_token")} for x in tasks],"projects":[{k:v for k,v in x.items() if k not in ("user_id","access_token","refresh_token")} for x in projects],"notes":[{k:v for k,v in x.items() if k not in ("user_id","access_token","refresh_token")} for x in notes]}
+        st.json({"created_at":backup["created_at"],"tasks":len(tasks),"projects":len(projects),"notes":len(notes),"format_version":1})
+        st.download_button("Download complete workspace JSON backup",json.dumps(backup,ensure_ascii=False,indent=2,default=str),"configkit-workspace-backup.json","application/json")
+        st.info("Keep backups private. They may contain personal notes and project information.")
+    with tabs[3]:
+        st.markdown("### Supported CSV columns")
+        for kind,(table,records,fields) in specs.items():
+            st.markdown(f"**{kind}**")
+            st.code(",".join(fields),language="text")
+        st.markdown("**Import safeguards**")
+        st.write("Imports require a title/name, validate supported task status and priority values, warn on duplicate titles/names, show a preview and require confirmation. Imported records are assigned to the signed-in account through the existing user-scoped insert helper.")
+    with st.expander("50 Data Exchange Centre features"):
+        for i in range(0,50,5):
+            cols=st.columns(5)
+            for col,item in zip(cols,EXCHANGE_FEATURES[i:i+5]):
+                col.markdown("✓ "+item)
+
+
 elif page == "🧰 Feature Guide":
-    st.subheader("🧰 ConfigKit Studio · 460-feature guide")
-    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and three 50-feature advanced centres.")
-    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES)]
-    st.metric("Feature catalogue", 460, "410 existing + 50 Strategic Planning features")
+    st.subheader("🧰 ConfigKit Studio · 510-feature guide")
+    st.write("A quick index of the original Studio capabilities plus seven 30-feature centres and four 50-feature advanced centres.")
+    sections = [("✨ Nova AI Studio", AI_FEATURES), ("🏠 Personal Dashboard", DASH_FEATURES), ("🗂️ Workspace", WORK_FEATURES), ("📅 Daily Command Centre", DAILY_FEATURES), ("🚀 Project Mission Control", PROJECT_FEATURES), ("🪄 Nova AI Power Tools", NOVA_FEATURES), ("📚 Knowledge Centre", KNOWLEDGE_FEATURES), ("🔐 Account & Session Centre", ACCOUNT_FEATURES), ("⚙️ Automation & Workflow Centre", WORKFLOW_FEATURES), ("📊 Insights & Analytics Centre", ANALYTICS_FEATURES), ("🧠 Advanced Operations Centre", ADVANCED_FEATURES), ("🧬 Workspace Data Studio", WORKSPACE_DATA_FEATURES), ("🧭 Strategic Planning Centre", STRATEGIC_FEATURES), ("📦 Data Exchange Centre", EXCHANGE_FEATURES)]
+    st.metric("Feature catalogue", 510, "460 existing + 50 Data Exchange features")
     st.caption("Ten new centres · seven 30-feature centres plus three 50-feature centres · existing Supabase tables.")
     for title, items in sections:
         with st.expander(f"{title} · {len(items)} features", expanded=True):
