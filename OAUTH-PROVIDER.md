@@ -51,51 +51,9 @@ https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth/authorize?client_id=YOUR_
 
 The user signs in to ConfigKit if needed, reviews and approves/denies the request, then returns to the registered callback with an authorization code or OAuth error. The client exchanges the code at the token endpoint using its PKCE verifier and, for confidential clients, client authentication.
 
-## Streamlit: Sign in with ConfigKit (OIDC)
+## Integration-specific setup
 
-Streamlit's `st.login()` requires an OpenID Connect provider; it does not support a generic OAuth-only provider. ConfigKit's Supabase OAuth 2.1 server supplies OIDC discovery, authorization, token and UserInfo endpoints.
-
-1. Open [ConfigKit OAuth Apps](https://huynhw19.github.io/oauth-apps.html).
-2. Register your Streamlit application as a **Confidential** client (Streamlit is a server-side app and needs a client secret).
-3. Add the exact HTTPS callback URL: `https://YOUR-STREAMLIT-APP/oauth2callback`.
-4. Select only `openid`, `email` and `profile` scopes. Submit for review.
-5. After ConfigKit owner approval, reveal the client ID and secret. The secret is stored in Supabase Vault; keep it in Streamlit's secrets manager, never source control.
-
-Example `.streamlit/secrets.toml` (replace placeholders and generate a unique strong cookie secret):
-
-```toml
-[auth]
-redirect_uri = "https://YOUR-STREAMLIT-APP/oauth2callback"
-cookie_secret = "GENERATE-A-LONG-RANDOM-SECRET"
-
-[auth.configkit]
-client_id = "YOUR_APPROVED_CONFIGKIT_CLIENT_ID"
-client_secret = "YOUR_APPROVED_CONFIGKIT_CLIENT_SECRET"
-server_metadata_url = "https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/.well-known/openid-configuration"
-```
-
-Example Streamlit app:
-
-```python
-import streamlit as st
-
-if not st.user.is_logged_in:
-    st.button(
-        "Continue with ConfigKit",
-        on_click=st.login,
-        args=("configkit",),
-    )
-    st.stop()
-
-st.success(f"Signed in as {st.user.get('email', 'ConfigKit user')}")
-
-if st.button("Sign out"):
-    st.logout()
-```
-
-Install the authentication extra with `pip install streamlit[auth]`. Streamlit defaults to OIDC scopes `openid profile email`. This example uses identity only; access tokens are not exposed by default. Do not expose tokens unless the app has a separate reviewed requirement to call APIs on the user's behalf. Signing out of Streamlit clears its local identity cookie; users can revoke the ConfigKit grant from [Connected apps](https://huynhw19.github.io/connected-apps.html).
-
-**Before testing:** the ConfigKit Supabase OAuth 2.1 server must be enabled in Authentication → OAuth Server, the authorization path must be `/oauth-consent.html`, and the Streamlit callback URI must exactly match the registered URI. Verify the live OIDC discovery document before sharing the integration.
+The repository's Streamlit deployment uses its own hosting configuration and secret manager. Streamlit-specific setup instructions are intentionally maintained outside this general OAuth provider guide. Do not commit Streamlit secrets, OAuth client secrets or provider tokens.
 
 ## 3. User grant management
 
