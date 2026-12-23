@@ -160,6 +160,7 @@
  }
  async function watchFriendPresence(friend){
    if(presenceChannels.has(friend.friendship_id))return;
+   try{await child.realtime.setAuth();}catch(_){setFriendPresence(friend.friendship_id,'unavailable');return;}
    const channel=child.channel('kids-presence:'+friend.friendship_id,{config:{private:true}});
    channel.on('presence',{event:'sync'},()=>syncFriendPresence(friend,channel));
    presenceChannels.set(friend.friendship_id,channel);
@@ -182,6 +183,7 @@
  }
  document.addEventListener('visibilitychange',()=>{void updateOwnPresence();});
  window.addEventListener('pagehide',()=>{for(const channel of presenceChannels.values()){void channel.untrack();}});
+ window.addEventListener('pageshow',()=>{void updateOwnPresence();});
  async function loadFriends(){
    const {data,error}=await child.rpc('kids_my_friends');
    const holder=document.getElementById('friends');holder.replaceChildren();
