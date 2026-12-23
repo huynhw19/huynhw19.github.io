@@ -346,7 +346,9 @@ jobs:
                 el.classList.contains('blocklyTreeSelected') || el.getAttribute('aria-selected') === 'true'
               );
               const flyoutBlock = page.locator('.blocklyFlyout .blocklyDraggable:visible').first();
-              if (!selected) {
+              // Blockly can retain the selected row while its flyout is hidden after host moves.
+              const flyoutAlreadyVisible = await flyoutBlock.isVisible().catch(() => false);
+              if (!selected || !flyoutAlreadyVisible) {
                 await category.scrollIntoViewIfNeeded();
                 await category.click({ force: true });
               }
