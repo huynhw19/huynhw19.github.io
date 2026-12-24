@@ -521,11 +521,13 @@
 <button type="button" id="owner-command-security">Security alerts</button>
 <button type="button" id="owner-command-audit">Owner activity log</button>
 <button type="button" id="owner-command-db">Database inventory</button>
+<button type="button" id="owner-command-db-health">Database health</button>
+<button type="button" id="owner-command-security-audit">Supabase security audit</button>
 <button type="button" id="owner-command-site-check">Website checks</button>
 <button type="button" id="owner-command-backup">Backup readiness</button>
 </div><pre id="owner-command-operations-output" class="owner-command-feedback" style="white-space:pre-wrap;max-height:360px;overflow:auto">Choose an operation to run a live check.</pre></article>
 <details class="owner-command-box" open><summary><strong>Explore all 100 features</strong> <span id="owner-command-feature-count">100 of 100</span></summary><div id="owner-command-feature-grid" class="owner-command-feature-grid"></div></details>
-<p class="muted">Scope note: the catalogue describes the full 100-feature target. Live monitor data and existing shortcuts are connected; repairs, backups and security scans are not represented as completed operations.</p></section><div class="ops-suite" data-ops-suite="smoke">
+<p class="muted">Scope note: the catalogue describes the full 100-feature target. Live monitor, GitHub operations, database health, and read-only RLS/function-permission checks are connected. Findings are diagnostic only; repairs and managed backup/restore remain unconnected.</p></section><div class="ops-suite" data-ops-suite="smoke">
  <div class="ops-suite-head"><div><span class="eyebrow">50 FEATURES · EXPANDED CONTROL CENTRE</span><h3>Smoke Test Intelligence</h3><p>A detailed testing console for workflow health, parallel job results, failure evidence, reports and diagnostics. The dashboard reads GitHub Actions through the existing authenticated Supabase Edge Function; it does not claim to run tests itself.</p></div><strong class="ops-suite-total">50 FEATURES</strong></div>
  <div class="ops-summary" data-ops-summary aria-live="polite"><span>Reading live activity…</span></div>
  <div class="ops-toolbar">
@@ -2282,6 +2284,18 @@
                 const sql="select schemaname, tablename, rowsecurity from pg_tables where schemaname = 'public' order by tablename limit 250";
                 const {data,error}=await client.functions.invoke('configkit-owner-sql-runner',{body:{mode:'read',sql}});
                 if(error)throw error;if(!data?.success)throw new Error(data?.error||'Database inventory query failed');return data.result;
+              });
+              bindOp('owner-command-db-health','Supabase database health snapshot',async()=>{
+                const sql="select current_database() as database_name, pg_database_size(current_database()) as database_bytes, (select count(*) from pg_tables where schemaname='public') as public_tables, (select count(*) from pg_tables where schemaname='public' and rowsecurity) as rls_enabled_tables, (select count(*) from pg_tables where schemaname='public' and not rowsecurity) as rls_disabled_tables";
+                const {data,error}=await client.functions.invoke('configkit-owner-sql-runner',{body:{mode:'read',sql}});
+                if(error)throw error;if(!data?.success)throw new Error(data?.error||'Database health query failed');return data.result;
+              });
+              bindOp('owner-command-security-audit','Supabase RLS and SECURITY DEFINER audit',async()=>{
+                const rlsSql="select schemaname, tablename, rowsecurity from pg_tables where schemaname='public' and not rowsecurity order by tablename limit 250";
+                const functionSql="select n.nspname as schema_name, p.proname as function_name, pg_get_function_identity_arguments(p.oid) as arguments from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon',p.oid,'EXECUTE') order by p.proname limit 250";
+                const runRead=async(sql)=>{const {data,error}=await client.functions.invoke('configkit-owner-sql-runner',{body:{mode:'read',sql}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Security audit query failed');return data.result;};
+                const [tables,functions]=await Promise.all([runRead(rlsSql),runRead(functionSql)]);
+                return {rls_disabled_public_tables:tables,public_security_definer_functions_executable_by_anon:functions,notice:'Read-only checks only. Review each finding before changing permissions or function security.'};
               });
               bindOp('owner-command-site-check','ConfigKit website route checks',async()=>{
                 const routes=['/','/dashboard.html','/downloads.html','/wiki.html','/status.html'];
