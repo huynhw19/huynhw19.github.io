@@ -29,6 +29,11 @@
     <div class="toolbar"><strong id="count">Loading codes…</strong><input id="filter" type="search" placeholder="Search codes or labels" aria-label="Search promo codes"></div>
     <div id="promo-list" class="promo-list"><p class="muted">Loading…</p></div>
   </section>
+<section class="panel" id="account-assistance-panel">
+<h2>🆘 Account assistance requests</h2><p class="muted">Private owner-only queue. Account changes and deletions are not performed automatically.</p>
+<div class="toolbar"><strong id="assistance-count">Checking owner access…</strong><button id="assistance-refresh" type="button">Refresh requests</button></div>
+<div id="assistance-list" class="promo-list"><p class="muted">Loading…</p></div>
+</section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-config.js?v=auth-activity-20261205"></script>
@@ -79,6 +84,27 @@
   }).catch(e=>status(e.message||"Could not verify your session.",true));
 })();
 </script>
-  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
+  <script>
+(()=>{const OWNER="dc7d85d3-e40c-4002-87ea-8df7f904a3ed",URL="https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-account-assistance",cfg=window.CONFIGKIT_AUTH||{},$=id=>document.getElementById(id);const list=$("assistance-list");if(!list)return;
+if(!window.supabase?.createClient||!cfg.supabaseUrl||!cfg.supabaseAnonKey){$("assistance-count").textContent="Authentication unavailable";return}
+const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+let session=null,rows=[];
+const labels={ban_appeal:"Ban appeal",lost_email:"Lost email",account_delete:"Account deletion",password_help:"Password help",account_locked:"Locked account",mfa_help:"MFA help",passkey_help:"Passkey help",security_concern:"Security concern",profile_update:"Profile update",other:"Other"};
+async function api(action,extra={}){const r=await fetch(URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Owner request failed");return d}
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
+function render(){list.replaceChildren();$("assistance-count").textContent=rows.length+" requests · "+rows.filter(x=>x.status==="pending").length+" pending";
+if(!rows.length){list.append(el("p","No account assistance requests yet.","muted"));return}
+for(const row of rows){const card=el("article",undefined,"promo"),info=el("div"),title=el("strong",(labels[row.request_type]||row.request_type)+" · "+row.full_name),meta=el("p","Account: "+row.account_email+" · "+new Date(row.created_at).toLocaleString(),"meta");info.append(title,meta,el("p",row.reason),row.optional_details?el("p","Additional: "+row.optional_details):document.createTextNode(""));if(row.trusted_email)info.append(el("p","Verified trusted email: "+row.trusted_email+" (review ownership before changing account email).","meta"));if(row.acknowledgement)info.append(el("p","Deletion acknowledgement confirmed.","meta"));if(row.email_verified)info.append(el("p","Trusted email OTP verified.","meta"));
+const controls=el("div",undefined,"promo-actions"),select=document.createElement("select");["pending","in_review","approved","declined","completed"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v.replace("_"," ");o.selected=row.status===v;select.append(o)});select.setAttribute("aria-label","Request status");
+const note=document.createElement("input");note.placeholder="Private owner note";note.value=row.owner_note||"";note.setAttribute("aria-label","Private owner note");note.style.maxWidth="220px";
+const save=el("button","Save review");save.type="button";save.addEventListener("click",async()=>{save.disabled=true;try{await api("owner_update",{id:row.id,status:select.value,owner_note:note.value});await load();}catch(e){$("assistance-count").textContent=e.message;}finally{save.disabled=false;}});
+controls.append(select,note,save);card.append(info,controls);list.append(card)}
+}
+async function load(){const d=await api("owner_list");rows=d.requests||[];render()}
+$("assistance-refresh").addEventListener("click",()=>load().catch(e=>$("assistance-count").textContent=e.message));
+client.auth.getSession().then(async({data,error})=>{if(error)throw error;session=data.session;if(!session?.user||session.user.id!==OWNER){$("assistance-count").textContent="Owner access required";list.replaceChildren(el("p","Sign in with the verified owner account to view requests.","muted"));return}await load()}).catch(e=>$("assistance-count").textContent=e.message||"Could not verify owner session");
+})();
+</script>
+<script src="/cookie-consent.js?v=global-loader-1" defer></script>
 </body>
 </html>
