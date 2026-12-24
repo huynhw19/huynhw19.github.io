@@ -337,21 +337,18 @@ jobs:
             }, null, { timeout: 10000 });
             await page.waitForTimeout(250);
             async function dragFirstSidebarBlock(hostSelector, categoryName) {
-              const category = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel').filter({ hasText: categoryName }).first();
+              const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
+              const category = labels.filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
-              const categoryRow = category.locator("xpath=..");
-              // Blockly toggles the flyout closed when its already-selected category is clicked.
-              // Check the actual selected row rather than blindly clicking and closing it.
-              const selected = await categoryRow.evaluate(el =>
-                el.classList.contains('blocklyTreeSelected') || el.getAttribute('aria-selected') === 'true'
-              );
-              const flyoutBlock = page.locator('.blocklyFlyout .blocklyDraggable:visible').first();
-              // Blockly can retain the selected row while its flyout is hidden after host moves.
-              const flyoutAlreadyVisible = await flyoutBlock.isVisible().catch(() => false);
-              if (!selected || !flyoutAlreadyVisible) {
-                await category.scrollIntoViewIfNeeded();
-                await category.click({ force: true });
-              }
+              const alternate = labels.filter({ hasText: 'Logic' }).first();
+              // Moving the shared Blockly workspace between editor hosts can leave a
+              // previously selected category with its flyout closed. Toggle through a
+              // known different category before opening the target category.
+              await alternate.scrollIntoViewIfNeeded();
+              await alternate.click({ force: true });
+              await category.scrollIntoViewIfNeeded();
+              await category.click({ force: true });
+              const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
               await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
               const sourceBox = await flyoutBlock.boundingBox();
               const workspaceBox = await page.locator(hostSelector + ' #blocklyDiv .blocklySvg').boundingBox();
