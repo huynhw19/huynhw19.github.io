@@ -208,6 +208,8 @@
     .repo-error-panel{margin-top:1rem;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#fbfcfb}.repo-error-list{display:grid;gap:.65rem}.repo-error-entry{padding:.8rem;border:1px solid #e7caca;border-left:4px solid #c62828;border-radius:.65rem;background:#fff;overflow-wrap:anywhere}.repo-error-entry strong,.repo-error-entry small{display:block}.repo-error-entry small{color:var(--muted)}.repo-error-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;background:#f7f8f7;padding:.7rem;border-radius:.5rem;font-size:.8rem}
   
     .smoke-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0}.smoke-status-grid>div{padding:.8rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface,#fff);display:grid;gap:.2rem}.smoke-status-grid strong{font-size:1.45rem}.smoke-status-grid span{font-size:.82rem;color:var(--muted)}.smoke-control-toolbar{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0}.smoke-test-warning{padding:.8rem 1rem;margin:.7rem 0;border:1px solid #e8c77b;border-left:4px solid #c58a16;border-radius:.65rem;background:#fff9e9;color:#694b0a}.smoke-test-warning[data-kind="danger"]{border-color:#e3a5a5;border-left-color:#c62828;background:#fff3f3;color:#8b1d1d}.smoke-test-warning[data-kind="success"]{border-color:#a7d5b1;border-left-color:#16803c;background:#f1fbf3;color:#14532d}@media(max-width:650px){.smoke-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    .smoke-run-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}.smoke-run-actions button{font-size:.85rem}.smoke-run-actions button:disabled{opacity:.55;cursor:not-allowed}.smoke-test-state.cancelled{border-left:4px solid #8b8798;padding-left:.65rem}.smoke-test-state.pending{border-left:4px solid #c58a16;padding-left:.65rem}
 </style>
   <link rel="stylesheet" href="brand.css?v=2">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -436,6 +438,7 @@
         <div class="smoke-control-toolbar">
           <button type="button" id="smoke-test-refresh">↻ Refresh status</button>
           <button type="button" id="smoke-test-start">▶ Run smoke test now</button>
+          <button type="button" id="smoke-test-rerun-all" disabled>↻ Re-run all jobs</button>
           <button type="button" id="smoke-test-cancel" disabled>■ Cancel active workflow</button>
         </div>
         <p id="smoke-test-control-status" class="smoke-test-meta" role="status" aria-live="polite"></p>
@@ -1694,6 +1697,7 @@
             const smokeControlStatus = document.getElementById('smoke-test-control-status');
             const smokeStartButton = document.getElementById('smoke-test-start');
             const smokeCancelButton = document.getElementById('smoke-test-cancel');
+            const smokeRerunAllButton = document.getElementById('smoke-test-rerun-all');
             let smokeControlBusy = false;
             const setSmokeWarning = (message, kind='warning') => { smokeWarning.hidden=!message;smokeWarning.dataset.kind=kind;smokeWarning.textContent=message||''; };
             const updateSmokeCounters = () => {
@@ -1704,14 +1708,17 @@
               document.getElementById('smoke-status-failed').textContent=counts.failed;
               document.getElementById('smoke-status-cancelled').textContent=counts.cancelled;
               smokeCancelButton.disabled=smokeControlBusy||counts.running===0;
+              const latestCompleted=smokeRuns.find(run=>run.status==='completed');
+              smokeRerunAllButton.disabled=smokeControlBusy||!latestCompleted;
             };
             let smokeRuns = [];
             let smokeJobs = {};
             const smokeStatus = run => run.status === 'pending' ? 'Pending — waiting to start'
               : run.status !== 'completed' ? (run.status === 'queued' ? 'Queued — waiting for a runner' : 'Running — in progress')
               : run.conclusion === 'success' ? 'Success'
+              : run.conclusion === 'cancelled' ? 'Cancelled'
               : 'Failed — ' + (run.conclusion || 'unknown');
-            const smokeClass = run => run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+            const smokeClass = run => run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : run.conclusion === 'cancelled' ? 'cancelled' : 'failed';
             const smokeErrorAdvice = message => {
               const value = String(message || '').toLowerCase();
               if (/timeout|timed out|waiting for|exceeded/.test(value)) return 'A required page, control, network response or execution did not finish before the test timeout. Check the referenced selector/action and browser console, then correct the slow or missing operation.';
@@ -1772,6 +1779,12 @@
                 link.rel = 'noopener';
                 link.textContent = 'Open smoke test run';
                 links.append(link);
+                const runActions=document.createElement('div');runActions.className='smoke-run-actions';
+                const rerunButton=document.createElement('button');rerunButton.type='button';rerunButton.textContent='↻ Re-run all jobs';rerunButton.disabled=run.status!=='completed';
+                rerunButton.addEventListener('click',()=>rerunSmokeRun(run));
+                const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.textContent='■ Cancel workflow';cancelButton.disabled=run.status==='completed';
+                cancelButton.addEventListener('click',()=>cancelSmokeRun(run));
+                runActions.append(rerunButton,cancelButton);
                 const details = document.createElement('pre');
                 details.className = 'deployment-error-details';
                 details.hidden = true;
@@ -1795,7 +1808,7 @@
                   }
                   details.textContent = lines.join('\n');
                 });
-                item.append(title, status, meta, commit, links, button, details);
+                item.append(title, status, meta, commit, links, runActions, button, details);
                 smokeList.append(item);
               }
             };
@@ -1906,7 +1919,41 @@
                 smokeMeta.textContent = 'The status snapshot could not be loaded; this does not indicate a failed smoke test.';
               }
             };
+            const rerunSmokeRun = async run => {
+              if(smokeControlBusy||!run||run.status!=='completed')return;
+              if(!confirm('Re-run ALL jobs in workflow run #'+run.run_number+'? GitHub will create a new attempt for this run.'))return;
+              smokeControlBusy=true;smokeStartButton.disabled=true;smokeCancelButton.disabled=true;smokeRerunAllButton.disabled=true;
+              smokeControlStatus.textContent='Requesting re-run of all jobs for run #'+run.run_number+'…';
+              try{
+                await invokeConfigKitGithubControl({action:'rerun_workflow',run_id:run.id});
+                smokeControlStatus.textContent='GitHub accepted the re-run request for #'+run.run_number+'. Refreshing status…';
+                setSmokeWarning('Re-run requested for workflow #'+run.run_number+'. The new attempt may take a moment to appear.','warning');
+                await new Promise(resolve=>setTimeout(resolve,1200));await refreshSmokeTest();
+              }catch(error){
+                smokeControlStatus.textContent='Re-run failed: '+(error.message||String(error));
+                setSmokeWarning('Could not re-run all jobs. Check Actions write permission and the workflow run state. '+(error.message||String(error)),'danger');
+              }finally{smokeControlBusy=false;smokeStartButton.disabled=false;updateSmokeCounters();renderSmokeRuns();}
+            };
+            const cancelSmokeRun = async run => {
+              if(smokeControlBusy||!run||run.status==='completed')return;
+              if(!confirm('Cancel workflow run #'+run.run_number+'? Remaining jobs will be stopped.'))return;
+              smokeControlBusy=true;smokeStartButton.disabled=true;smokeCancelButton.disabled=true;smokeRerunAllButton.disabled=true;
+              smokeControlStatus.textContent='Requesting cancellation of run #'+run.run_number+'…';
+              try{
+                await invokeConfigKitGithubControl({action:'cancel_workflow',run_id:run.id});
+                smokeControlStatus.textContent='Cancellation accepted for run #'+run.run_number+'. Refreshing status…';
+                setSmokeWarning('Cancellation requested for workflow #'+run.run_number+'. GitHub may take a moment to finish stopping its jobs.','warning');
+                await new Promise(resolve=>setTimeout(resolve,1000));await refreshSmokeTest();
+              }catch(error){
+                smokeControlStatus.textContent='Cancellation failed: '+(error.message||String(error));
+                setSmokeWarning('Could not cancel workflow. It may have completed already, or Actions write permission may be missing. '+(error.message||String(error)),'danger');
+              }finally{smokeControlBusy=false;smokeStartButton.disabled=false;updateSmokeCounters();renderSmokeRuns();}
+            };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
+            smokeRerunAllButton.addEventListener('click',async()=>{
+              const latestCompleted=smokeRuns.find(run=>run.status==='completed');
+              if(latestCompleted)await rerunSmokeRun(latestCompleted);
+            });
             smokeStartButton.addEventListener('click',async()=>{
               if(smokeControlBusy)return;
               const active=smokeRuns.find(run=>run.status!=='completed'&&['queued','in_progress','requested','waiting','pending'].includes(run.status));
