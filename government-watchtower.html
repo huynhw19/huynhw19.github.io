@@ -15,7 +15,33 @@
 @media(max-width:850px){.agency-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.agency-grid{grid-template-columns:1fr}}
 
-</style></head><body><header class="top"><div class="wrap topin"><a class="brand" href="index.html">✦ ConfigKit / Government Watchtower</a><nav><a href="#live">Live data</a><a href="#sources">Official sources</a><a href="#saved">Saved</a><a href="#api-directory">API integrations</a><a href="#features">100 capabilities</a><a href="index.html">Homepage</a></nav></div></header><main class="wrap">
+
+/* VIP Government Watchtower phone directory */
+.phone-vip{background:linear-gradient(135deg,#fff8dc 0%,#fff 42%,#f2edff 100%);border:1px solid #e7c76a;position:relative;overflow:hidden}
+.phone-vip:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#f5c542,#f9e8a1,#9c75e8,#61b7d8,#f5c542)}
+.phone-vip h2{background:linear-gradient(90deg,#8a5a00,#b17b08,#7250b8);background-clip:text;color:transparent}
+.phone-tools{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+.phone-tools input,.phone-tools select{flex:1;min-width:180px;padding:10px 12px;border:1px solid #dfcf9b;border-radius:11px;font:inherit;background:#fff}
+.phone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.phone-card{background:#fff;border:1px solid #eadba9;border-radius:15px;padding:14px;box-shadow:0 8px 22px rgba(92,69,18,.08)}
+.phone-card h3{font-size:1rem;margin:0 0 5px;color:#29395b}
+.phone-card p{font-size:.84rem;color:#64718a;margin:4px 0 10px}
+.phone-number{display:inline-block;font-size:1.35rem;font-weight:900;letter-spacing:.02em;color:#7250b8;margin:3px 0 9px}
+.phone-card .phone-actions{display:flex;gap:7px;flex-wrap:wrap}
+.phone-card a,.phone-card button{font-size:.8rem}
+.phone-emergency{border:2px solid #c83e3e;background:linear-gradient(145deg,#fff1f1,#fff)}
+.phone-emergency .phone-number{color:#b42323}
+.phone-footnote{font-size:.8rem;color:#695a35;margin-top:12px}
+.phone-empty{padding:18px;text-align:center;color:#64718a;border:1px dashed #d7c78e;border-radius:12px;grid-column:1/-1}
+.dark .phone-vip{background:linear-gradient(135deg,#282b38,#20283b 55%,#302642);border-color:#79643a}
+.dark .phone-card{background:#1d2c44;border-color:#665b42}
+.dark .phone-card h3{color:#e3edff}
+.dark .phone-card p,.dark .phone-footnote{color:#c2c9d6}
+.dark .phone-tools input,.dark .phone-tools select{background:#1d2c44;color:var(--ink);border-color:var(--line)}
+@media(max-width:850px){.phone-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.phone-grid{grid-template-columns:1fr}}
+
+</style></head><body><header class="top"><div class="wrap topin"><a class="brand" href="index.html">✦ ConfigKit / Government Watchtower</a><nav><a href="#phone-directory">Phone directory</a><a href="#live">Live data</a><a href="#sources">Official sources</a><a href="#saved">Saved</a><a href="#api-directory">API integrations</a><a href="#features">100 capabilities</a><a href="index.html">Homepage</a></nav></div></header><main class="wrap">
 <section class="hero"><span class="eyebrow">🇦🇺 VICTORIA · PUBLIC INFORMATION</span><h1>Government <span style="background:linear-gradient(90deg,#1e5aa4,#7653b8,#d49a24);background-clip:text;color:transparent">Watchtower</span></h1><p>A guest-access dashboard for Victorian public information. Explore available road disruption data, open official government sources, save topics in this browser and create simple reports.</p><div class="actions"><span class="pill">Guest access · No sign-in</span><button class="btn primary" id="refresh">↻ Refresh public data</button><button class="btn" id="export">⇩ Export CSV</button><button class="btn" id="print">Print report</button><button class="btn gold" id="theme">☾ Toggle theme</button></div><div class="notice"><b>Important:</b> This is an independent ConfigKit dashboard, not a Victorian Government service. Live road records come from Transport Victoria and public dataset discovery uses DataVic. The selected DeveloperVic APIs are listed below; direct API connections are enabled only after each API’s endpoint and authentication method are verified.</div></section>
 <section class="grid"><div class="metric"><small>Loaded records</small><strong id="total">—</strong><span>Planned + unplanned</span></div><div class="metric"><small>Unplanned disruptions</small><strong id="unplanned">—</strong></div><div class="metric"><small>Planned works</small><strong id="planned">—</strong></div><div class="metric"><small>Saved topics</small><strong id="savedCount">0</strong></div></section>
 <section class="panel" id="live"><div class="statusline"><span class="dot" id="statusDot"></span><b id="statusText">Waiting for first data refresh</b><span class="muted" id="updated">Not refreshed yet</span></div><p class="muted" id="feedNote">The API key stays server-side and is never sent to your browser.</p><div class="controls"><input id="search" type="search" placeholder="Search road, suburb, description…" aria-label="Search records"><select id="feed"><option value="all">All feeds</option><option value="unplanned">Unplanned only</option><option value="planned">Planned only</option></select><select id="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select><select id="view"><option value="detailed">Detailed view</option><option value="compact">Compact view</option></select><button class="btn mini" id="clear">Clear filters</button></div><div class="statusline muted"><span id="resultCount">0 records</span> · <span id="cacheState">Cache status unknown</span> · <span id="refreshTimer">Auto-refresh in 60s</span></div><div class="results" id="results" aria-live="polite"><div class="empty">Loading public road information…</div></div></section>
@@ -30,6 +56,24 @@
 <article class="source"><strong>Unplanned road dataset</strong><p>Dataset description and access.</p><a href="https://opendata.transport.vic.gov.au/dataset/unplanned-disruptions-road" target="_blank" rel="noopener">View dataset ↗</a></article>
 <article class="source"><strong>Planned road dataset</strong><p>Planned works and disruptions.</p><a href="https://opendata.transport.vic.gov.au/dataset/planned-disruptions-road" target="_blank" rel="noopener">View dataset ↗</a></article>
 <article class="source"><strong>Open Data help</strong><p>Portal guidance and support.</p><a href="https://opendata.transport.vic.gov.au/Help-And-Support" target="_blank" rel="noopener">Get help ↗</a></article></div></section>
+
+
+<section class="panel phone-vip" id="phone-directory">
+  <div class="statusline"><span class="pill">🇦🇺 AUSTRALIA · 🇦🇺 VICTORIA</span><span class="pill">VIP CONTACT DIRECTORY</span></div>
+  <h2>☎️ Australia &amp; Victoria phone directory</h2>
+  <p class="muted">Quick access to selected official public-service phone lines. Search by service, number or category. Tap a number on a phone to call.</p>
+  <div class="notice"><b>Emergency?</b> Call <a href="tel:000"><b>000 (Triple Zero)</b></a> for police, fire or ambulance when life or safety is in immediate danger. This directory is informational and is not an emergency dispatch service.</div>
+  <div class="phone-tools">
+    <input id="phoneSearch" type="search" placeholder="Search services or phone numbers…" aria-label="Search phone directory">
+    <select id="phoneCategory" aria-label="Filter phone directory">
+      <option value="all">All services</option><option value="Emergency">Emergency</option><option value="Police">Police</option><option value="Health">Health</option><option value="Family">Family &amp; children</option><option value="Access">Accessibility &amp; language</option>
+    </select>
+    <span class="pill" id="phoneCount">12 contacts</span>
+  </div>
+  <div class="phone-grid" id="phoneGrid" aria-live="polite"></div>
+  <p class="phone-footnote">Numbers checked against official Victorian service information on 24 December 2026. Service availability and operating hours can change; use each official source link to confirm details.</p>
+  <p class="phone-footnote"><b>Accessibility notes:</b> 106 is the TTY emergency number. 112 is an alternative emergency number from digital mobile phones; 000 remains Australia's standard emergency number.</p>
+</section>
 
 <section class="panel" id="agency-sections">
   <h2>50 cross-government data sections</h2>
@@ -75,6 +119,36 @@
 <script>
 (function(){"use strict";
 var API="https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/government-watchtower",records=[],payload=null,timer=60;
+
+var phoneContacts=[
+ {name:"Triple Zero — Police, Fire & Ambulance",number:"000",category:"Emergency",note:"Immediate, life-threatening emergencies.",url:"https://www.triplezero.gov.au/",emergency:true},
+ {name:"Emergency number from a mobile",number:"112",category:"Emergency",note:"Alternative emergency number from digital mobile phones. 000 is the Australian standard.",url:"https://www.betterhealth.vic.gov.au/health/servicesandsupport/who-to-call-in-a-crisis"},
+ {name:"Victoria Police Assistance Line",number:"131 444",category:"Police",note:"Police assistance when it is not an emergency.",url:"https://www.police.vic.gov.au/police-assistance-line"},
+ {name:"Victoria State Emergency Service (SES)",number:"132 500",category:"Emergency",note:"Flood and storm assistance. Call 000 if life is in danger.",url:"https://www.ses.vic.gov.au/"},
+ {name:"VicEmergency Hotline",number:"1800 226 226",category:"Emergency",note:"Information during and after major incidents in Victoria.",url:"https://www.emergency.vic.gov.au/prepare/"},
+ {name:"Victorian Poisons Information Centre",number:"13 11 26",category:"Health",note:"Poisons information and advice, available 24 hours.",url:"https://www.ambulance.vic.gov.au/who-call-help"},
+ {name:"healthdirect",number:"1800 022 222",category:"Health",note:"Health advice and information for non-emergency concerns.",url:"https://www.healthdirect.gov.au/"},
+ {name:"Nurse-on-Call Victoria",number:"1300 60 60 24",category:"Health",note:"24-hour health advice from registered nurses.",url:"https://www.ambulance.vic.gov.au/who-call-help"},
+ {name:"Maternal and Child Health Line",number:"13 22 29",category:"Family",note:"Parenting, child and family health advice.",url:"https://www.ambulance.vic.gov.au/who-call-help"},
+ {name:"Parentline Victoria",number:"13 22 89",category:"Family",note:"Parenting support and information.",url:"https://www.ambulance.vic.gov.au/sites/default/files/2025-08/AV-HIS-English.pdf"},
+ {name:"Kids Helpline",number:"1800 55 1800",category:"Family",note:"Support for children and young people.",url:"https://kidshelpline.com.au/"},
+ {name:"Translating and Interpreting Service",number:"13 14 50",category:"Access",note:"Telephone interpreting service.",url:"https://www.tisnational.gov.au/"},
+ {name:"National Relay Service — TTY emergency",number:"106",category:"Access",note:"Emergency TTY service for people who use a teletypewriter. TTY only.",url:"https://www.accesshub.gov.au/about-the-nrs"}
+];
+function renderPhoneDirectory(){
+ var q=$("phoneSearch").value.toLowerCase().trim(),cat=$("phoneCategory").value;
+ var rows=phoneContacts.filter(function(x){return(cat==="all"||x.category===cat)&&(!q||(x.name+" "+x.number+" "+x.note+" "+x.category).toLowerCase().includes(q))});
+ $("phoneCount").textContent=rows.length+" of "+phoneContacts.length+" contacts";
+ $("phoneGrid").innerHTML=rows.length?rows.map(function(x){
+  var safeNum=x.number.replace(/[^0-9]/g,"");
+  return '<article class="phone-card '+(x.emergency?"phone-emergency":"")+'"><div class="meta"><span class="tag">'+esc(x.category)+'</span>'+(x.emergency?'<span class="tag" style="background:#ffe1e1;color:#9b2020">Emergency</span>':"")+'</div><h3>'+esc(x.name)+'</h3><a class="phone-number" href="tel:'+safeNum+'">'+esc(x.number)+'</a><p>'+esc(x.note)+'</p><div class="phone-actions"><a class="btn mini primary" href="tel:'+safeNum+'">Call</a><button class="btn mini copyPhone" data-number="'+esc(x.number)+'">Copy number</button><a class="btn mini" href="'+esc(x.url)+'" target="_blank" rel="noopener">Official source ↗</a></div></article>';
+ }).join(""):'<div class="phone-empty">No matching phone services. Try another search.</div>';
+}
+$("phoneSearch").addEventListener("input",renderPhoneDirectory);
+$("phoneCategory").addEventListener("change",renderPhoneDirectory);
+document.addEventListener("click",function(e){var b=e.target.closest(".copyPhone");if(!b)return;var n=b.dataset.number;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(n).then(function(){b.textContent="Copied!"}).catch(function(){b.textContent=n})}else{b.textContent=n}});
+renderPhoneDirectory();
+
 var $=function(id){return document.getElementById(id)};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function arr(x,depth){if(Array.isArray(x))return x;if(!x||typeof x!=="object"||(depth||0)>5)return[];var keys=["features","data","results","items","records","incidents","disruptions","events","roadDisruptions","road_disruptions"];for(var i=0;i<keys.length;i++){var v=x[keys[i]];if(Array.isArray(v))return v;if(v&&typeof v==="object"){var nested=arr(v,(depth||0)+1);if(nested.length||Object.keys(v).length===0)return nested}}return[]}
