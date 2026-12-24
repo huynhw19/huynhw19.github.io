@@ -113,6 +113,20 @@
         </section>
         <div class="form-actions"><button class="provider" id="emailSubmit" type="submit">Log in with email</button><button class="provider secondary" id="magicLinkSubmit" type="button">Send magic link</button></div>
       </form>
+      <section class="education-note" id="accountIdLogin" aria-labelledby="account-id-title">
+        <h2 id="account-id-title">Log in with Account ID 🔐</h2>
+        <p class="muted">Use your unique ConfigKit Account ID instead of a password. Email verification is followed by your existing authenticator-app check.</p>
+        <label for="accountIdInput">ConfigKit Account ID</label>
+        <input id="accountIdInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="CK-1A2B3C4D5E6F" pattern="CK-[A-Fa-f0-9]{12}">
+        <div class="form-actions"><button id="accountIdSendCode" type="button">Send email verification code</button><button id="accountIdPasskey" class="secondary" type="button">Use passkey instead</button></div>
+        <div id="accountIdCodePanel" hidden>
+          <label for="accountIdCode">Email verification code</label>
+          <input id="accountIdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}">
+          <button id="accountIdVerifyCode" type="button">Verify code and continue</button>
+        </div>
+        <p id="accountIdStatus" class="muted" role="status" aria-live="polite"></p>
+        <small class="muted">Passkey sign-in skips the separate authenticator-app step. A passkey must match the Account ID you entered.</small>
+      </section>
       <button class="text-button" id="findEmailToggle" type="button">Find my email 📧</button>
       <section id="findEmailPanel" class="education-note" hidden aria-labelledby="find-email-title">
         <h2 id="find-email-title">Find your login email</h2>
@@ -936,20 +950,43 @@
         } catch (error) { setStatus(error.message || 'Could not send a password reset email.', true); }
         finally { setBusy(false); }
       });
+      const accountIdInput=document.getElementById('accountIdInput');
+      const accountIdStatus=document.getElementById('accountIdStatus');
+      const accountIdCodePanel=document.getElementById('accountIdCodePanel');
+      const accountIdSendCode=document.getElementById('accountIdSendCode');
+      const accountIdVerifyCode=document.getElementById('accountIdVerifyCode');
+      const accountIdPasskey=document.getElementById('accountIdPasskey');
+      accountIdInput.addEventListener('input',()=>{accountIdInput.value=accountIdInput.value.toUpperCase().replace(/[^A-F0-9CK-]/g,'').slice(0,15);});
+      async function accountIdAction(action,extra={}) {
+        const {data,error}=await client.functions.invoke('configkit-account-id-auth',{body:{action,accountId:accountIdInput.value.trim(),...extra}});
+        if(error) throw new Error(data?.error||error.message||'Account ID sign-in failed.');
+        if(data?.error) throw new Error(data.error);
+        return data;
+      }
+      accountIdSendCode.addEventListener('click',async()=>{
+        if(!accountIdInput.checkValidity()){accountIdInput.focus();accountIdStatus.textContent='Enter your ConfigKit Account ID.';return;}
+        accountIdSendCode.disabled=true;accountIdStatus.textContent='Requesting a verification code…';
+        try{const data=await accountIdAction('send_code');accountIdCodePanel.hidden=false;accountIdStatus.textContent=data.message||'If the Account ID is valid, a verification code has been sent.';document.getElementById('accountIdCode').focus();}
+        catch(error){accountIdStatus.textContent=error.message;}finally{accountIdSendCode.disabled=false;}
+      });
+      accountIdVerifyCode.addEventListener('click',async()=>{
+        const code=document.getElementById('accountIdCode').value.trim();
+        if(!/^[0-9]{6,8}$/.test(code)){accountIdStatus.textContent='Enter the 6–8 digit email code.';return;}
+        accountIdVerifyCode.disabled=true;accountIdStatus.textContent='Verifying email code…';
+        try{const data=await accountIdAction('verify_code',{code});const {error}=await client.auth.setSession(data.session);if(error)throw error;accountIdStatus.textContent='Email verified. Checking your authenticator…';await renderSession();}
+        catch(error){accountIdStatus.textContent=error.message;}finally{accountIdVerifyCode.disabled=false;}
+      });
+      accountIdPasskey.addEventListener('click',async()=>{
+        if(!accountIdInput.checkValidity()){accountIdInput.focus();accountIdStatus.textContent='Enter your ConfigKit Account ID first.';return;}
+        if(!window.isSecureContext||!navigator.credentials){accountIdStatus.textContent='Passkeys require a supported browser on HTTPS.';return;}
+        accountIdPasskey.disabled=true;accountIdStatus.textContent='Waiting for your passkey…';
+        try{const {data,error}=await client.auth.signInWithPasskey();if(error)throw error;if(!data.session)throw new Error('Passkey sign-in did not create a session.');
+          const checked=await accountIdAction('check_passkey');if(!checked.ok)throw new Error('Account ID verification failed.');
+          accountIdStatus.textContent='Passkey verified. Signing you in…';await renderSession();
+        }catch(error){await client.auth.signOut({scope:'local'});accountIdStatus.textContent=error.message||'Passkey sign-in failed.';}finally{accountIdPasskey.disabled=false;}
+      });
       passkeyLogin.addEventListener('click', async () => {
-        if (!window.isSecureContext || !navigator.credentials) {
-          setStatus('Passkeys require a supported browser on HTTPS. Open https://huynhw19.github.io/login.html and try again.', true);
-          return;
-        }
-        setBusy(true); setStatus('Waiting for your passkey…');
-        try {
-          const {data, error} = await client.auth.signInWithPasskey();
-          if (error) throw error;
-          if (!data.session) throw new Error('Passkey sign-in did not create a session. Please try again.');
-          setStatus('Signed in with your passkey.'); await renderSession();
-        } catch (error) {
-          setStatus(error.message || 'Passkey sign-in failed. If this is your first time, sign in with email or a provider and add a passkey in Account settings.', true);
-        } finally { setBusy(false); }
+        accountIdInput.focus();accountIdStatus.textContent='Enter your ConfigKit Account ID above, then choose Use passkey instead.';
       });
       azure.addEventListener('click', () => startOAuth('azure'));
       github.addEventListener('click', () => startOAuth('github'));
