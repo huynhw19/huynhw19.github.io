@@ -267,9 +267,17 @@ jobs:
             await inventoryToggle.check();
             inventoryToolbox = await page.locator('#blocklyDiv .blocklyTreeLabel').allTextContents();
             if (!inventoryToolbox.some(label => label.trim() === '🎒 Game Inventory')) errors.push('Re-enabling Game Inventory did not restore its toolbox category.');
-            await page.locator('#extension-search').fill('Dice & Probability');
-            const diceOption = page.locator('#extension-grid label.extension-option').filter({ hasText: 'Roll dice, generate random numbers, test percentage chances, and pick or shuffle list items.' });
-            await diceOption.waitFor({ state: 'visible', timeout: 15000 });
+            // Wait for the extension catalogue and its search handler before querying a
+            // newly paginated item. Search by the stable extension name, not its description.
+            await page.waitForFunction(() => {
+              const status = document.querySelector('#extension-status')?.textContent || '';
+              return status && !status.toLowerCase().includes('loading');
+            }, null, { timeout: 20000 });
+            await page.locator('#extension-search').fill('dice-probability');
+            await page.waitForFunction(() => [...document.querySelectorAll('#extension-grid label.extension-option')]
+              .some(label => label.textContent.includes('Dice & Probability')), null, { timeout: 20000 });
+            const diceOption = page.locator('#extension-grid label.extension-option').filter({ hasText: 'Dice & Probability' }).first();
+            await diceOption.waitFor({ state: 'visible', timeout: 10000 });
             const diceToggle = diceOption.locator('input[type=checkbox]');
             if (!(await diceToggle.isChecked())) await diceToggle.check();
             const diceWorks = await page.evaluate(() => {
