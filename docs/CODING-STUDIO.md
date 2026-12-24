@@ -96,7 +96,7 @@ Use project data blocks to work with values associated with a project. Project D
 A collection of helper tools for common geometry and utility operations. Explore the available blocks in the catalogue to see which helpers suit your project.
 
 ### Broadcast Events+
-Extra event-style tools for organising interactions between parts of a project. Check the extension catalogue for the current block set.
+Extra event-style tools for organising interactions between parts of a project. Sprite `when I receive` blocks are registered before project scripts run, so a sender can reach a receiver even when that receiver belongs to another sprite. `broadcast and wait` waits for the receiving scripts to finish. Clicking a sprite in the stage sidebar opens that sprite's Code tab and its own Blockly workspace.
 
 ### Sound Lab 🎵
 Sound Lab adds 12 JavaScript stage blocks for tones, notes, chords, tempo, waveform, volume, and rests. It uses the browser Web Audio API and creates audio only when a project runs.
