@@ -337,23 +337,54 @@ jobs:
             }, null, { timeout: 10000 });
             await page.waitForTimeout(250);
             async function dragFirstSidebarBlock(hostSelector, categoryName) {
-              const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
-              const category = labels.filter({ hasText: categoryName }).first();
-              await category.waitFor({ state: 'visible', timeout: 10000 });
-              // Click the containing row so Blockly receives its category event.
-              const row = category.locator('xpath=..');
-              await row.scrollIntoViewIfNeeded();
-              await row.click({ force: true });
+              // Use Blockly's documented toolbox API rather than simulating a
+              // click on internal toolbox DOM. This is stable across renderers.
+              const selection = await page.evaluate(({ categoryName }) => {
+                const workspace = window.ConfigKitWorkspace;
+                const toolbox = workspace?.getToolbox?.();
+                const items = toolbox?.getToolboxItems?.() || [];
+                const item = items.find(candidate => (candidate.getName?.() || '').trim() === categoryName);
+                if (!toolbox || !item || typeof toolbox.setSelectedItem !== 'function') {
+                  return {
+                    ok: false,
+                    availableItems: items.map(candidate => candidate.getName?.()).filter(Boolean),
+                    hasSetSelectedItem: typeof toolbox?.setSelectedItem === 'function'
+                  };
+                }
+                toolbox.setSelectedItem(item);
+                return {
+                  ok: true,
+                  selected: toolbox.getSelectedItem?.()?.getName?.() || '',
+                  availableItems: items.map(candidate => candidate.getName?.()).filter(Boolean)
+                };
+              }, { categoryName });
+              if (!selection.ok || selection.selected !== categoryName) {
+                throw new Error('Blockly could not select ' + categoryName + ' using the documented toolbox API: ' + JSON.stringify(selection));
+              }
               const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
               try {
-                await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
+                await page.waitForFunction(({ hostSelector, categoryName }) => {
+                  const host = document.querySelector(hostSelector);
+                  const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+                  const selected = toolbox?.getSelectedItem?.()?.getName?.() || '';
+                  const flyoutWorkspace = toolbox?.getFlyout?.()?.getWorkspace?.();
+                  const modelBlocks = flyoutWorkspace?.getTopBlocks?.(false)?.length || 0;
+                  const renderedBlocks = host?.querySelectorAll('.blocklyFlyout .blocklyDraggable').length || 0;
+                  return selected === categoryName && (modelBlocks > 0 || renderedBlocks > 0);
+                }, { hostSelector, categoryName }, { timeout: 10000 });
+                await flyoutBlock.waitFor({ state: 'visible', timeout: 5000 });
               } catch (error) {
-                const state = await page.locator(hostSelector).evaluate(host => ({
-                  selectedLabels: [...host.querySelectorAll('.blocklyTreeRow[aria-selected="true"], .blocklyTreeRow[aria-checked="true"], .blocklyTreeRow.blocklyTreeSelected')]
-                    .map(row => row.querySelector('.blocklyTreeLabel')?.textContent?.trim()).filter(Boolean),
-                  flyoutBlocks: host.querySelectorAll('.blocklyFlyout .blocklyDraggable').length,
-                  toolboxRows: host.querySelectorAll('.blocklyTreeRow').length
-                }));
+                const state = await page.evaluate(({ hostSelector }) => {
+                  const host = document.querySelector(hostSelector);
+                  const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+                  const flyoutWorkspace = toolbox?.getFlyout?.()?.getWorkspace?.();
+                  return {
+                    selectedCategory: toolbox?.getSelectedItem?.()?.getName?.() || '',
+                    availableCategories: (toolbox?.getToolboxItems?.() || []).map(item => item.getName?.()).filter(Boolean),
+                    flyoutModelBlocks: flyoutWorkspace?.getTopBlocks?.(false)?.length || 0,
+                    renderedFlyoutBlocks: host?.querySelectorAll('.blocklyFlyout .blocklyDraggable').length || 0
+                  };
+                }, { hostSelector });
                 throw new Error(categoryName + ' category did not expose draggable blocks (' + JSON.stringify(state) + '). ' + error.message);
               }
               const sourceBox = await flyoutBlock.boundingBox();
