@@ -494,10 +494,11 @@
           // ConfigKit policy: a passkey/WebAuthn sign-in is accepted as
           // the account's phishing-resistant replacement for the separate
           // authenticator/recovery-code prompt. Supabase still reports aal1.
+          const accountIdMfaRequired = sessionStorage.getItem('configkit_account_id_mfa_required') === '1';
           if (!passkeyMethod &&
               !recoveryCodes.verified &&
               assurance.currentLevel !== 'aal2' &&
-              (recoveryCodes.enabled || (!passwordlessMethod && assurance.nextLevel === 'aal2'))) {
+              (accountIdMfaRequired || recoveryCodes.enabled || (!passwordlessMethod && assurance.nextLevel === 'aal2'))) {
             const {data: factorData, error: factorError} = await client.auth.mfa.listFactors();
             if (factorError) { setStatus('Could not load your authenticator. Please try again.', true); return; }
             const factor = (factorData.totp || []).find(item => item.status === 'verified');
@@ -724,6 +725,7 @@
           if (verifiedAssurance.currentLevel !== 'aal2') {
             throw new Error('Your code was accepted, but the verified session has not finished updating. Please try again.');
           }
+          sessionStorage.removeItem('configkit_account_id_mfa_required');
           setStatus('Two-factor authentication successful. Signing you in…');
           await renderSession();
         } catch (error) {
@@ -973,7 +975,7 @@
         const code=document.getElementById('accountIdCode').value.trim();
         if(!/^[0-9]{6,8}$/.test(code)){accountIdStatus.textContent='Enter the 6–8 digit email code.';return;}
         accountIdVerifyCode.disabled=true;accountIdStatus.textContent='Verifying email code…';
-        try{const data=await accountIdAction('verify_code',{code});const {error}=await client.auth.setSession(data.session);if(error)throw error;accountIdStatus.textContent='Email verified. Checking your authenticator…';await renderSession();}
+        try{const data=await accountIdAction('verify_code',{code});sessionStorage.setItem('configkit_account_id_mfa_required','1');const {error}=await client.auth.setSession(data.session);if(error)throw error;accountIdStatus.textContent='Email verified. Checking your authenticator…';await renderSession();}
         catch(error){accountIdStatus.textContent=error.message;}finally{accountIdVerifyCode.disabled=false;}
       });
       accountIdPasskey.addEventListener('click',async()=>{
