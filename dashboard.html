@@ -206,7 +206,9 @@
 
     .repo-editor{padding:1rem;border-top:1px solid var(--line);display:grid;gap:.65rem}.repo-editor textarea{width:100%;min-height:360px;resize:vertical;font:.86rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;padding:.85rem;border:1px solid var(--line);border-radius:.65rem;background:#fbfcfb;color:var(--ink)}
     .repo-error-panel{margin-top:1rem;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#fbfcfb}.repo-error-list{display:grid;gap:.65rem}.repo-error-entry{padding:.8rem;border:1px solid #e7caca;border-left:4px solid #c62828;border-radius:.65rem;background:#fff;overflow-wrap:anywhere}.repo-error-entry strong,.repo-error-entry small{display:block}.repo-error-entry small{color:var(--muted)}.repo-error-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;background:#f7f8f7;padding:.7rem;border-radius:.5rem;font-size:.8rem}
-  </style>
+  
+    .smoke-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1rem 0}.smoke-status-grid>div{padding:.8rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface,#fff);display:grid;gap:.2rem}.smoke-status-grid strong{font-size:1.45rem}.smoke-status-grid span{font-size:.82rem;color:var(--muted)}.smoke-control-toolbar{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0}.smoke-test-warning{padding:.8rem 1rem;margin:.7rem 0;border:1px solid #e8c77b;border-left:4px solid #c58a16;border-radius:.65rem;background:#fff9e9;color:#694b0a}.smoke-test-warning[data-kind="danger"]{border-color:#e3a5a5;border-left-color:#c62828;background:#fff3f3;color:#8b1d1d}.smoke-test-warning[data-kind="success"]{border-color:#a7d5b1;border-left-color:#16803c;background:#f1fbf3;color:#14532d}@media(max-width:650px){.smoke-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
   <link rel="stylesheet" href="brand.css?v=2">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="brand.css?v=2">
@@ -425,9 +427,18 @@
         <h2 id="smoke-test-title">ConfigKit Smoke Test</h2>
         <p id="smoke-test-state" class="smoke-test-state" role="status" aria-live="polite">Checking latest run…</p>
         <p id="smoke-test-meta" class="smoke-test-meta"></p>
+        <div id="smoke-test-status-grid" class="smoke-status-grid" aria-live="polite">
+          <div><strong id="smoke-status-running">—</strong><span>Running / queued</span></div><div><strong id="smoke-status-success">—</strong><span>Successful</span></div><div><strong id="smoke-status-failed">—</strong><span>Failed</span></div><div><strong id="smoke-status-cancelled">—</strong><span>Cancelled</span></div>
+        </div>
+        <div id="smoke-test-warning" class="smoke-test-warning" role="status" aria-live="polite" hidden></div>
         <pre id="smoke-test-error" class="smoke-test-error" hidden></pre>
         <p><a id="smoke-test-run-link" href="https://github.com/huynhw19/huynhw19.github.io/actions/workflows/site-smoke-test.yml" target="_blank" rel="noopener">Open smoke-test workflow →</a></p>
-        <button type="button" id="smoke-test-refresh">Refresh status</button>
+        <div class="smoke-control-toolbar">
+          <button type="button" id="smoke-test-refresh">↻ Refresh status</button>
+          <button type="button" id="smoke-test-start">▶ Run smoke test now</button>
+          <button type="button" id="smoke-test-cancel" disabled>■ Cancel active workflow</button>
+        </div>
+        <p id="smoke-test-control-status" class="smoke-test-meta" role="status" aria-live="polite"></p>
         <h3 class="section-title">Recent smoke tests</h3>
         <p id="smoke-test-count" class="smoke-test-meta"></p>
         <div id="smoke-test-list" class="deployment-list" aria-live="polite"></div>
@@ -1679,6 +1690,21 @@
             const smokeLink = document.getElementById('smoke-test-run-link');
             const smokeCount = document.getElementById('smoke-test-count');
             const smokeList = document.getElementById('smoke-test-list');
+            const smokeWarning = document.getElementById('smoke-test-warning');
+            const smokeControlStatus = document.getElementById('smoke-test-control-status');
+            const smokeStartButton = document.getElementById('smoke-test-start');
+            const smokeCancelButton = document.getElementById('smoke-test-cancel');
+            let smokeControlBusy = false;
+            const setSmokeWarning = (message, kind='warning') => { smokeWarning.hidden=!message;smokeWarning.dataset.kind=kind;smokeWarning.textContent=message||''; };
+            const updateSmokeCounters = () => {
+              const counts={running:0,success:0,failed:0,cancelled:0};
+              for(const run of smokeRuns){if(run.status!=='completed')counts.running++;else if(run.conclusion==='success')counts.success++;else if(run.conclusion==='cancelled')counts.cancelled++;else counts.failed++;}
+              document.getElementById('smoke-status-running').textContent=counts.running;
+              document.getElementById('smoke-status-success').textContent=counts.success;
+              document.getElementById('smoke-status-failed').textContent=counts.failed;
+              document.getElementById('smoke-status-cancelled').textContent=counts.cancelled;
+              smokeCancelButton.disabled=smokeControlBusy||counts.running===0;
+            };
             let smokeRuns = [];
             let smokeJobs = {};
             const smokeStatus = run => run.status === 'pending' ? 'Pending — waiting to start'
@@ -1726,6 +1752,7 @@
             const renderSmokeRuns = () => {
               smokeCount.textContent = 'Showing ' + Math.min(smokeRuns.length, 10) + ' of ' + smokeRuns.length + ' recent runs.';
               smokeList.replaceChildren();
+              updateSmokeCounters();
               for (const run of smokeRuns.slice(0, 10)) {
                 const item = document.createElement('article');
                 item.className = 'deployment-item';
@@ -1803,6 +1830,12 @@
                   console.warn('Live smoke-test job lookup failed; using available job snapshot.', jobError);
                 }
                 renderSmokeRuns();
+                const activeRun=smokeRuns.find(item=>item.status!=='completed'&&['queued','in_progress','requested','waiting','pending'].includes(item.status));
+                if(activeRun)setSmokeWarning('An active smoke-test workflow is running or waiting for a runner. Run #'+activeRun.run_number+' · '+activeRun.status+'. Avoid starting duplicate runs unless intentional.','warning');
+                else if(run.conclusion==='failure')setSmokeWarning('The latest smoke test failed. Review the detailed failure report and job logs before making another change.','danger');
+                else if(run.conclusion==='cancelled')setSmokeWarning('The latest workflow was cancelled. This is not a test failure; start a new run when ready.','warning');
+                else if(run.conclusion==='success')setSmokeWarning('Latest smoke-test workflow completed successfully.','success');
+                else setSmokeWarning('','warning');
                 smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.status === 'completed' && run.updated_at ? ' · Completed ' + new Date(run.updated_at).toLocaleString() : '');
                 const failedJobsWhileRunning = latestJobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
                 const allReportedJobsFinished = latestJobs.length > 0 && latestJobs.every(job => job.status === 'completed');
@@ -1874,6 +1907,24 @@
               }
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
+            smokeStartButton.addEventListener('click',async()=>{
+              if(smokeControlBusy)return;
+              const active=smokeRuns.find(run=>run.status!=='completed'&&['queued','in_progress','requested','waiting','pending'].includes(run.status));
+              if(active&&!confirm('Smoke test run #'+active.run_number+' is already active. Start another run anyway? This may use additional runner time.'))return;
+              smokeControlBusy=true;smokeStartButton.disabled=true;smokeCancelButton.disabled=true;smokeControlStatus.textContent='Dispatching a new smoke-test workflow…';
+              try{await invokeConfigKitGithubControl({action:'dispatch_workflow',workflow_id:'site-smoke-test.yml',ref:'main'});smokeControlStatus.textContent='Workflow dispatch accepted. Refreshing run history…';setSmokeWarning('A new smoke-test workflow was requested. It may take a short time to appear in GitHub Actions.','warning');await new Promise(resolve=>setTimeout(resolve,1500));await refreshSmokeTest();}
+              catch(error){smokeControlStatus.textContent='Could not start smoke test: '+(error.message||String(error));setSmokeWarning('Workflow dispatch failed. Check the error details and GitHub Actions permissions before retrying. '+(error.message||String(error)),'danger');}
+              finally{smokeControlBusy=false;smokeStartButton.disabled=false;updateSmokeCounters();}
+            });
+            smokeCancelButton.addEventListener('click',async()=>{
+              const active=smokeRuns.find(run=>run.status!=='completed'&&['queued','in_progress','requested','waiting','pending'].includes(run.status));
+              if(!active||smokeControlBusy)return;
+              if(!confirm('Cancel smoke-test workflow run #'+active.run_number+'? This stops remaining jobs and cannot be undone.'))return;
+              smokeControlBusy=true;smokeStartButton.disabled=true;smokeCancelButton.disabled=true;smokeControlStatus.textContent='Sending cancellation request for run #'+active.run_number+'…';
+              try{await invokeConfigKitGithubControl({action:'cancel_workflow',run_id:active.id});smokeControlStatus.textContent='Cancellation request accepted for run #'+active.run_number+'. Refreshing status…';setSmokeWarning('Cancellation requested for run #'+active.run_number+'. GitHub may take a moment to mark it cancelled.','warning');await new Promise(resolve=>setTimeout(resolve,1000));await refreshSmokeTest();}
+              catch(error){smokeControlStatus.textContent='Could not cancel workflow: '+(error.message||String(error));setSmokeWarning('Cancellation failed. The workflow may already have completed or the account may lack Actions write permission. '+(error.message||String(error)),'danger');}
+              finally{smokeControlBusy=false;smokeStartButton.disabled=false;updateSmokeCounters();}
+            });
             refreshSmokeTest();
             window.ckSmokeRefreshTimer = window.setInterval(refreshSmokeTest, 60000);
 
