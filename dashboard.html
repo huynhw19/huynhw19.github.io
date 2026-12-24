@@ -1519,7 +1519,7 @@
             const refreshSmokeTest = async () => {
               smokeState.className = 'smoke-test-state running';
               smokeState.textContent = 'Refreshing smoke-test status…';
-              smokeMeta.textContent = 'Fetching a fresh dashboard snapshot (cache bypass enabled).';
+              smokeMeta.textContent = 'Fetching live GitHub Actions status and job results (cache bypass enabled).';
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
@@ -1642,7 +1642,7 @@
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
             refreshSmokeTest();
-            window.setInterval(refreshSmokeTest, 300000);
+            window.setInterval(refreshSmokeTest, 15000);
 
             const deploymentPanel = document.getElementById('configkit-deployments');
             deploymentPanel.hidden = false;
