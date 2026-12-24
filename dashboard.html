@@ -1637,7 +1637,8 @@
               for (const step of failedSteps) {
                 const errorNumber = 'CKST-' + run.run_number + '-' + job.id + '-S' + (step.number ?? '0');
                 const matches = allLogLines.filter(line => /##\[error\]|(?:Error|Exception|TimeoutError|AssertionError|TypeError|ReferenceError):|timed out|timeout exceeded|Process completed with exit code [1-9]/i.test(line));
-                const primary = matches.length ? matches[matches.length - 1].trim() : '';
+                const specificMatches = matches.filter(line => !/Process completed with exit code [1-9]/i.test(line));
+                const primary = (specificMatches.length ? specificMatches[specificMatches.length - 1] : matches[matches.length - 1] || '').trim();
                 const excerpt = matches.length
                   ? matches.slice(-12).join('\n')
                   : allLogLines.slice(-18).join('\n');
