@@ -824,6 +824,17 @@ if (!response.ok || result.success !== true) {
       const emailState = user.email_confirmed_at ? 'Email verified' : 'Email not yet verified';
       const created = user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Not available';
       overview.textContent = (user.email || 'Signed-in account') + ' · ' + emailState + ' · Member since ' + created;
+      const accountIdLine=document.createElement('p');
+      accountIdLine.className='muted';
+      accountIdLine.textContent='ConfigKit Account ID: loading…';
+      overview.append(accountIdLine);
+      try {
+        const {data:accountIdData,error:accountIdError}=await client.functions.invoke('configkit-account-id-auth',{body:{action:'my_account_id'}});
+        if(accountIdError) throw accountIdError;
+        accountIdLine.textContent='ConfigKit Account ID: '+(accountIdData?.accountId||'Not available');
+      } catch (_) {
+        accountIdLine.textContent='ConfigKit Account ID could not be loaded. Refresh to try again.';
+      }
 
       // Username is stored in a private table and managed by a JWT-verified Edge Function.
       const loginUsernameForm = document.getElementById('login-username-form');
