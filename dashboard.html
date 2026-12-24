@@ -1576,11 +1576,14 @@
                 }
                 renderSmokeRuns();
                 smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.status === 'completed' && run.updated_at ? ' · Completed ' + new Date(run.updated_at).toLocaleString() : '');
-                if (run.status !== 'completed') {
-                  const failedJobsWhileRunning = latestJobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
+                const failedJobsWhileRunning = latestJobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
+                const allReportedJobsFinished = latestJobs.length > 0 && latestJobs.every(job => job.status === 'completed');
+                const effectiveWorkflowFinished = run.status === 'completed' || allReportedJobsFinished;
+                const effectiveConclusion = run.conclusion || (failedJobsWhileRunning.length ? 'failure' : (allReportedJobsFinished && latestJobs.every(job => ['success','skipped'].includes(job.conclusion)) ? 'success' : null));
+                if (!effectiveWorkflowFinished) {
                   if (failedJobsWhileRunning.length) {
                     smokeState.className = 'smoke-test-state failed';
-                    smokeState.textContent = 'Failure detected — ' + failedJobsWhileRunning.length + ' job' + (failedJobsWhileRunning.length === 1 ? '' : 's') + ' failed; other jobs are still running';
+                    smokeState.textContent = 'Failure detected — ' + failedJobsWhileRunning.length + ' job' + (failedJobsWhileRunning.length === 1 ? '' : 's') + ' failed; remaining jobs are still running';
                     const lines = ['PARTIAL SMOKE-TEST FAILURE REPORT', 'Run: #' + run.run_number, 'Workflow status: ' + run.status, 'Commit: ' + (run.head_sha || 'unknown'), ''];
                     for (const job of failedJobsWhileRunning) {
                       lines.push('FAILED JOB: ' + (job.name || 'Unnamed job'), 'Result: ' + (job.conclusion || job.status || 'unknown'), 'Job URL: ' + (job.html_url || run.html_url));
@@ -1589,25 +1592,25 @@
                       }
                       lines.push('');
                     }
-                    lines.push('Other jobs may still be running. Full workflow: ' + run.html_url);
+                    lines.push('Remaining jobs are still running. Full workflow: ' + run.html_url);
                     smokeError.textContent = lines.join('\n');
                     smokeError.hidden = false;
                   } else {
-                    smokeState.className = 'smoke-test-state ' + (run.status === 'pending' ? 'pending' : 'running');
+                    smokeState.className = 'smoke-test-state ' + (run.status === 'pending' || run.status === 'queued' ? 'pending' : 'running');
                     smokeState.textContent = smokeStatus(run);
                   }
-                } else if (run.conclusion === 'success') {
+                } else if (effectiveConclusion === 'success') {
                   smokeState.className = 'smoke-test-state success';
                   smokeState.textContent = 'Success';
                 } else {
                   smokeState.className = 'smoke-test-state failed';
-                  smokeState.textContent = 'Failed — ' + (run.conclusion || 'unknown');
+                  smokeState.textContent = 'Failed — ' + (effectiveConclusion || 'unknown');
                   const jobs = latestJobs;
                   const failedJobs = jobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
                   const lines = [
                     'FULL SMOKE-TEST FAILURE REPORT',
                     'Run: #' + run.run_number,
-                    'Overall result: ' + (run.conclusion || 'unknown'),
+                    'Overall result: ' + (effectiveConclusion || 'unknown'),
                     'Commit: ' + (run.head_sha || 'unknown'),
                     'Branch: ' + (run.head_branch || 'unknown'),
                     'Started: ' + (run.created_at || 'unknown'),
@@ -1670,7 +1673,7 @@
                   commitOnly: true
                 }));
               const allDeployments = [...deploymentRuns, ...commitOnlyRuns]
-                .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+                .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0) || Number(b.run_number || 0) - Number(a.run_number || 0));
               const query = deploymentSearch.value.trim().toLowerCase();
               const filtered = allDeployments.filter(run => {
                 const sha = run.head_sha || '';
@@ -1856,7 +1859,7 @@
                       return configkitGithubJson('/configkit-deployment-commits.json', 'deployment-commits', 300000);
                     })
                 ]);
-                deploymentRuns = (payload.workflow_runs || []).filter(isConfigKitPagesDeployment);
+                deploymentRuns = (payload.workflow_runs || []).filter(isConfigKitPagesDeployment).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0) || Number(b.run_number || 0) - Number(a.run_number || 0));
                 deploymentCommits = commitPayload.commits || [];
                 const knownShas = new Set(deploymentRuns.map(run => run.head_sha).filter(Boolean));
                 const latestCommitOnly = deploymentCommits
@@ -1886,7 +1889,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 60000);
+            window.setInterval(refreshDeployments, 15000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
