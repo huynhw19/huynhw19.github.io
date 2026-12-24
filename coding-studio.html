@@ -241,6 +241,7 @@ window.ConfigKitCodeEditor={refreshTargetOptions,setEditing:on=>setCodeEditing(o
   collectOne('stage',stageState,null,codeOverrides.javascript);
   collectOne('backdrop',backdropState,'backdrop',window.ConfigKitStage?.getBackdropCode?.()?.javascript);
   sprites.forEach(sprite=>collectOne('sprite:'+sprite.id,window.ConfigKitStage?.getSpriteWorkspace(sprite.id),sprite.id,window.ConfigKitStage?.getSpriteCode(sprite.id)?.javascript));
+  // Register every sprite's broadcast receiver before executing any sender script.
   for(const item of scripts){
    if(!item.eventCode.trim())continue;
    const register=new Function('window','console','return (async()=>{'+item.eventCode+'})()');
