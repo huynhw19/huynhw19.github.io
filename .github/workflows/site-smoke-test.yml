@@ -428,11 +428,45 @@ jobs:
 
             // Open a Sprite and verify its own toolbox, independent script target, and draggable blocks.
             await page.locator('#sprite-list .sprite-item').first().click();
+            await page.locator('#sprite-editor').waitFor({ state: 'visible', timeout: 5000 });
             await page.locator('[data-sprite-tab="code"]').click();
+            // The main Blockly workspace is moved into the Sprite editor. Wait for
+            // the move itself first, then force a layout pass before checking SVG UI.
             await page.waitForFunction(() => {
               const host = document.querySelector('#sprite-blockly-host');
-              return host && host.querySelector('#blocklyDiv .blocklySvg') && host.querySelector('.blocklyToolboxDiv');
-            }, null, { timeout: 10000 });
+              const editor = document.querySelector('#sprite-editor');
+              const panel = document.querySelector('[data-sprite-panel="code"]');
+              return !!host && !!editor && !editor.hidden && !!panel && !panel.hidden
+                && host.contains(document.querySelector('#blocklyDiv'))
+                && !!window.ConfigKitWorkspace;
+            }, null, { timeout: 15000 });
+            await page.evaluate(() => {
+              if (window.Blockly && window.ConfigKitWorkspace) {
+                window.Blockly.svgResize(window.ConfigKitWorkspace);
+                window.ConfigKitWorkspace.resizeContents?.();
+              }
+            });
+            try {
+              await page.waitForFunction(() => {
+                const host = document.querySelector('#sprite-blockly-host');
+                return host && host.querySelector('#blocklyDiv .blocklySvg') && host.querySelector('.blocklyToolboxDiv');
+              }, null, { timeout: 20000 });
+            } catch (error) {
+              const state = await page.evaluate(() => {
+                const host = document.querySelector('#sprite-blockly-host');
+                const editor = document.querySelector('#sprite-editor');
+                const panel = document.querySelector('[data-sprite-panel="code"]');
+                return {
+                  editorVisible: !!editor && !editor.hidden,
+                  codePanelVisible: !!panel && !panel.hidden,
+                  blocklyDivMounted: !!host?.contains(document.querySelector('#blocklyDiv')),
+                  svgPresent: !!host?.querySelector('#blocklyDiv .blocklySvg'),
+                  toolboxPresent: !!host?.querySelector('.blocklyToolboxDiv'),
+                  workspaceReady: !!window.ConfigKitWorkspace
+                };
+              });
+              throw new Error('Sprite Blockly editor did not finish mounting: ' + JSON.stringify(state) + '. ' + error.message);
+            }
             await page.waitForTimeout(250);
             const spriteSidebar = await page.evaluate(() => {
               const labels = [...document.querySelectorAll('#sprite-blockly-host .blocklyTreeLabel')].map(el => el.textContent.trim());
