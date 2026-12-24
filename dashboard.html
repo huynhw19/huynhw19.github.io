@@ -1527,8 +1527,19 @@
                   fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}}),
                   fetch('/configkit-smoke-jobs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}})
                 ]);
-                if (!jobsResponse.ok) throw new Error('Smoke-test job snapshot returned HTTP ' + jobsResponse.status);
-                smokeJobs = await jobsResponse.json();
+                // The jobs snapshot is supplemental: never let a missing or stale snapshot
+                // hide otherwise available live GitHub Actions run status.
+                smokeJobs = {};
+                if (jobsResponse.ok) {
+                  try {
+                    const snapshot = await jobsResponse.json();
+                    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) smokeJobs = snapshot;
+                  } catch (snapshotError) {
+                    console.warn('Smoke-test job snapshot could not be parsed; live job lookup will be used.', snapshotError);
+                  }
+                } else {
+                  console.warn('Smoke-test job snapshot unavailable (HTTP ' + jobsResponse.status + '); live job lookup will be used.');
+                }
                 if (runsResult.ok) {
                   const livePayload = await runsResult.json();
                   smokeRuns = (livePayload.workflow_runs || [])
