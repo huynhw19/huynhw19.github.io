@@ -274,10 +274,14 @@ jobs:
               return status && !status.toLowerCase().includes('loading');
             }, null, { timeout: 20000 });
             await page.locator('#extension-search').fill('dice-probability');
-            await page.waitForFunction(() => [...document.querySelectorAll('#extension-grid label.extension-option')]
-              .some(label => label.textContent.includes('Dice & Probability')), null, { timeout: 20000 });
-            const diceOption = page.locator('#extension-grid label.extension-option').filter({ hasText: 'Dice & Probability' }).first();
-            await diceOption.waitFor({ state: 'visible', timeout: 10000 });
+            // Use the extension's stable ID, not a text/visibility locator that can
+            // become stale while the paginated catalogue is re-rendering.
+            const diceOption = page.locator('#extension-grid label.extension-option[data-extension-id="dice-probability"]');
+            await page.waitForFunction(() => {
+              const card = document.querySelector('#extension-grid label.extension-option[data-extension-id="dice-probability"]');
+              return !!card && !!card.querySelector('input[type="checkbox"]');
+            }, null, { timeout: 20000 });
+            await diceOption.waitFor({ state: 'attached', timeout: 5000 });
             const diceToggle = diceOption.locator('input[type=checkbox]');
             if (!(await diceToggle.isChecked())) await diceToggle.check();
             const diceWorks = await page.evaluate(() => {
