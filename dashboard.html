@@ -1559,12 +1559,46 @@
                 } else {
                   smokeState.className = 'smoke-test-state failed';
                   smokeState.textContent = 'Failed — ' + (run.conclusion || 'unknown');
-                  const jobs = smokeJobs[String(run.id)] || [];
-                  const lines = jobs.filter(job => job.conclusion && job.conclusion !== 'success').map(job => {
-                    const failedSteps = (job.steps || []).filter(step => step.conclusion && step.conclusion !== 'success' && step.conclusion !== 'skipped');
-                    return 'Job: ' + job.name + ' — ' + (job.conclusion || job.status) + (failedSteps.length ? '\n' + failedSteps.map(step => 'Step: ' + step.name + ' — ' + step.conclusion).join('\n') : '');
-                  });
-                  smokeError.textContent = lines.length ? lines.join('\n\n') : 'The workflow did not succeed. Open the linked run for complete logs.';
+                  let jobs = smokeJobs[String(run.id)] || [];
+                  if (!jobs.length) {
+                    try {
+                      const jobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
+                      if (jobsResponse.ok) {
+                        const jobsPayload = await jobsResponse.json();
+                        jobs = jobsPayload.jobs || [];
+                        smokeJobs[String(run.id)] = jobs;
+                      }
+                    } catch (jobError) {
+                      console.warn('Could not retrieve detailed smoke-test jobs:', jobError);
+                    }
+                  }
+                  const failedJobs = jobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
+                  const lines = [
+                    'FULL SMOKE-TEST FAILURE REPORT',
+                    'Run: #' + run.run_number,
+                    'Overall result: ' + (run.conclusion || 'unknown'),
+                    'Commit: ' + (run.head_sha || 'unknown'),
+                    'Branch: ' + (run.head_branch || 'unknown'),
+                    'Started: ' + (run.created_at || 'unknown'),
+                    'Finished: ' + (run.updated_at || 'unknown'),
+                    ''
+                  ];
+                  if (!failedJobs.length) {
+                    lines.push('GitHub did not return failed job details in the available API response.', 'Open the run link below and select the failed job to view its complete step output and raw logs.');
+                  } else {
+                    for (const job of failedJobs) {
+                      lines.push('FAILED JOB: ' + (job.name || 'Unnamed job'), 'Result: ' + (job.conclusion || job.status || 'unknown'), 'Job URL: ' + (job.html_url || run.html_url));
+                      const failedSteps = (job.steps || []).filter(step => step.conclusion && !['success','skipped'].includes(step.conclusion));
+                      if (failedSteps.length) {
+                        for (const step of failedSteps) lines.push('  FAILED STEP: ' + step.name, '  Result: ' + step.conclusion, '  Step number: ' + (step.number ?? 'unknown'));
+                      } else {
+                        lines.push('  No individual failed step was included in the API response.');
+                      }
+                      lines.push('');
+                    }
+                  }
+                  lines.push('COMPLETE RAW LOGS: ' + run.html_url);
+                  smokeError.textContent = lines.join('\n');
                   smokeError.hidden = false;
                 }
               } catch (error) {
