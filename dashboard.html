@@ -1038,9 +1038,30 @@
       const $ = id => document.getElementById(id);
       const config = window.CONFIGKIT_AUTH || {};
       const setStatus = (message, isError = false) => { status.hidden = false; status.classList.toggle('error', isError); status.textContent = message; };
-      if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { setStatus('Authentication is not configured. Ask the site owner to finish Supabase setup.', true); return; }
-      const client = config.getClient ? config.getClient() : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-      const withAuthTimeout = (promise, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label+' timed out. Please refresh and try again.')), 20000))]);
+      let dashboardAuthStage = 'initializing dashboard authentication';
+      let dashboardAuthFinished = false;
+      const dashboardAuthStartedAt = Date.now();
+      const dashboardAuthWatchdog = window.setTimeout(() => {
+        if (!dashboardAuthFinished && status && !status.hidden) {
+          setStatus('Dashboard sign-in is taking too long at: ' + dashboardAuthStage + '. JavaScript is still waiting for this step. Refresh once; if it repeats, copy the exact stage and browser error from Supabase Control → Browser diagnostics.', true);
+        }
+      }, 25000);
+      window.addEventListener('error', event => {
+        if (!dashboardAuthFinished && status && !status.hidden) {
+          const where = (event.filename || 'inline dashboard script') + (event.lineno ? ':' + event.lineno : '');
+          setStatus('Dashboard JavaScript stopped during ' + dashboardAuthStage + ': ' + (event.message || 'Unknown JavaScript error') + ' (' + where + ').', true);
+        }
+      });
+      window.addEventListener('unhandledrejection', event => {
+        if (!dashboardAuthFinished && status && !status.hidden) {
+          setStatus('Dashboard startup promise failed during ' + dashboardAuthStage + ': ' + (event.reason?.message || String(event.reason || 'Unknown rejection')) + '.', true);
+        }
+      });
+      if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { dashboardAuthFinished = true; clearTimeout(dashboardAuthWatchdog); setStatus('Authentication is not configured. Ask the site owner to finish Supabase setup.', true); return; }
+      let client;
+      try { client = config.getClient ? config.getClient() : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}); }
+      catch (error) { dashboardAuthFinished = true; clearTimeout(dashboardAuthWatchdog); setStatus('Could not initialise Supabase authentication: ' + (error?.message || String(error)), true); return; }
+      const withAuthTimeout = (promise, label, timeout = 15000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label+' timed out after '+timeout+' ms.')), timeout))]);
       async function loadConfigKitCoins() {
         const visit=$('coin-visit-status');
         try {
@@ -1183,6 +1204,7 @@
       renderThemePreview();restoreTheme();
       async function renderSession() {
         try {
+          dashboardAuthStage = 'Supabase session lookup';
           const {data, error} = await withAuthTimeout(client.auth.getSession(), 'Sign-in check');
           if (error) throw error;
           if (!data.session) {
@@ -1190,6 +1212,7 @@
             const link = document.createElement('a'); link.href = 'login.html'; link.textContent = 'Go to sign in'; status.append(link); return;
           }
           // Run the independent security lookups together to avoid serial network waits.
+          dashboardAuthStage = 'account security verification (recovery codes, MFA and token claims)';
           const [recoveryResult, assuranceResult, claimsResult] = await withAuthTimeout(Promise.all([
             client.functions.invoke('recovery-codes', {body:{action:'status'}}),
             client.auth.mfa.getAuthenticatorAssuranceLevel(),
@@ -1221,12 +1244,17 @@
           // Sync is enforced by database and Storage write guards.
           const syncToggle = document.getElementById('configkit-sync-toggle');
           const syncStatus = document.getElementById('configkit-sync-status');
-          const {data: syncRow, error: syncReadError} = await client.from('configkit_sync_preferences')
-            .select('enabled').eq('user_id', user.id).maybeSingle();
+          dashboardAuthStage = 'loading account sync preferences';
+          const {data: syncRow, error: syncReadError} = await withAuthTimeout(
+            client.from('configkit_sync_preferences').select('enabled').eq('user_id', user.id).maybeSingle(),
+            'Account sync preferences'
+          );
           if (syncReadError) throw syncReadError;
           syncToggle.checked = syncRow?.enabled !== false;
           syncStatus.textContent = syncToggle.checked ? 'Sync is On. Cloud changes are being saved.' : 'Sync is Off. Cloud writes are paused; your existing data remains available.';
           // Required account setup succeeded; reveal before optional widgets load.
+          dashboardAuthFinished = true;
+          clearTimeout(dashboardAuthWatchdog);
           status.hidden = true;
           dashboard.hidden = false;
           signout.hidden = false;
@@ -2270,7 +2298,12 @@
           await loadUserThemes();
           const {count: unreadNotifications} = await client.from('configkit_notifications').select('id', {count:'exact', head:true}).eq('user_id', user.id).is('read_at', null).is('dismissed_at', null);
           document.getElementById('notifications-unread-count').textContent = unreadNotifications ? '(' + unreadNotifications + ')' : '';
-        } catch (error) { setStatus(error.message || 'Could not check your sign-in. Please refresh and try again.', true); }
+        } catch (error) {
+          dashboardAuthFinished = true;
+          clearTimeout(dashboardAuthWatchdog);
+          const detail = error?.message || 'Could not check your sign-in. Please refresh and try again.';
+          setStatus('Sign-in check failed during ' + dashboardAuthStage + ': ' + detail, true);
+        }
       }
       signout.addEventListener('click', async () => {
         window.CONFIGKIT_PASSKEY_SESSION?.clear();
