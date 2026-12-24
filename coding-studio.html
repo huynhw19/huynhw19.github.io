@@ -727,7 +727,7 @@ function renderExtensionPage(){
  const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));extensionPage=Math.min(extensionPage,pageCount-1);
  grid.replaceChildren();
  filtered.slice(extensionPage*pageSize,(extensionPage+1)*pageSize).forEach(x=>{
-  const label=document.createElement('label');label.className='extension-option';
+  const label=document.createElement('label');label.className='extension-option';label.dataset.extensionId=x.id;
   const check=document.createElement('input');check.type='checkbox';check.checked=enabled.has(x.id);
   check.addEventListener('change',()=>{if(check.checked)enabled.add(x.id);else enabled.delete(x.id);rebuildToolbox()});
   const copy=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('small');
