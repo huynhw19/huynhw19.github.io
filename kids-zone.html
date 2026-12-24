@@ -57,6 +57,14 @@
 .learning-100{margin:1.4rem 0;padding:clamp(1rem,3vw,1.6rem);border:1px solid #dcd9f5;border-radius:1.35rem;background:linear-gradient(145deg,#fff8ee,#f2f0ff 52%,#eff9ff);box-shadow:var(--shadow)}
 .learning-100-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.65rem;margin:1rem 0}.learning-100-tools label{display:block;font-weight:800}.learning-100-tools input,.learning-100-tools select{width:100%;padding:.75rem;border:2px solid #d9d4f7;border-radius:.75rem;font:inherit;background:#fff;color:var(--ink)}
 .learning-100-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.7rem;margin:1rem 0}.learning-100-card{display:flex;flex-direction:column;gap:.45rem;padding:1rem;background:#fff;border:1px solid var(--line);border-radius:.9rem;min-height:190px}.learning-100-card h3{margin:0;font-size:1.05rem}.learning-100-card p{margin:0;color:var(--muted);font-size:.92rem}.learning-100-card button{margin-top:auto}.learning-100-play{padding:1rem;background:#fff;border:2px solid #ded9fa;border-radius:1rem;margin:1rem 0}.learning-100-question{font-size:1.2rem;font-weight:850;margin:.75rem 0}.learning-100-options{display:flex;gap:.55rem;flex-wrap:wrap}.learning-100-options button{background:#eaf3ff;color:#294e7a}.learning-100-status{font-weight:750;min-height:1.6rem;color:#4d3aa6}.learning-100-badge{display:inline-block;padding:.2rem .6rem;border-radius:999px;background:#e5f8eb;color:#24633c;font-weight:800;font-size:.82rem}
+
+/* Christmas Game Centre */
+#christmas-50000{background:linear-gradient(135deg,#fff8e8,#fff0f3 48%,#eff9ff);border-color:#f0d8c2}
+#christmas-50000 .eyebrow{background:#ffe8d6;color:#8b3c22}
+#christmas-50000 .learning-100-play{border-color:#f1d9c7}
+#christmas-50000 .learning-100-options button[aria-pressed=true]{outline:3px solid #a99df5;background:#f2edff}
+#christmas-50000 .learning-100-options button:disabled{cursor:default;opacity:1}
+
 </style>
   <link rel="stylesheet" href="brand.css?v=1">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
@@ -313,6 +321,26 @@
       <button type="button" id="daily-discovery-random" class="secondary">Surprise me</button>
     </div>
   </div>
+</section>
+
+
+<section class="learning-100" id="christmas-50000" aria-labelledby="christmas-50000-title">
+  <span class="eyebrow">🎄 50,000 festive challenges</span>
+  <h2 id="christmas-50000-title">Christmas Game Centre 🎅</h2>
+  <p>Explore 50,000 numbered Christmas challenges across five cheerful game styles. Each round is generated in your browser—no account details or personal information are needed to play.</p>
+  <div class="learning-100-tools">
+    <div><label for="xmas-game-mode">Game style</label><select id="xmas-game-mode"><option value="all">Surprise me — all styles</option><option value="math">🎁 Reindeer maths</option><option value="word">🔤 Festive word mix</option><option value="count">⛄ Snowflake counting</option><option value="pattern">✨ Christmas patterns</option><option value="trivia">🎄 Christmas knowledge</option></select></div>
+    <div><label for="xmas-game-number">Challenge number (1–50,000)</label><input id="xmas-game-number" type="number" min="1" max="50000" value="1" inputmode="numeric"></div>
+  </div>
+  <div class="learning-100-play" aria-live="polite">
+    <p class="story-meta" id="xmas-game-category">Challenge 1 of 50,000</p>
+    <h3 class="learning-100-question" id="xmas-game-question">Loading your Christmas challenge…</h3>
+    <div class="learning-100-options" id="xmas-game-options"></div>
+    <p class="learning-100-status" id="xmas-game-feedback" role="status"></p>
+    <div class="controls"><button type="button" id="xmas-game-check" disabled>Check answer</button><button type="button" id="xmas-game-next" class="secondary">Next challenge →</button><button type="button" id="xmas-game-surprise" class="secondary">🎲 Surprise me</button></div>
+    <p class="story-meta" id="xmas-game-score">Correct answers: 0</p>
+  </div>
+  <p class="story-small">Friendly reminder: play at your own pace, take breaks, and ask a parent or guardian if you need help.</p>
 </section>
 
 </main>
@@ -1068,6 +1096,46 @@ updateProgress();choose("science");
  function next(){if(!active)return;answered=false;currentQ=subjects[active.subject].q[(round+active.id-1)%subjects[active.subject].q.length];$('learning-100-question').textContent=currentQ[0];$('learning-100-feedback').textContent='';$('learning-100-options').replaceChildren();const options=[currentQ[1],...currentQ[2]].sort((a,b)=>((round+active.id+String(a).length*3)%7)-((round+active.id+String(b).length*3)%7));options.forEach(option=>{const b=document.createElement('button');b.type='button';b.textContent=option;b.addEventListener('click',()=>{if(answered)return;answered=true;[...$('learning-100-options').children].forEach(x=>x.disabled=true);if(option===currentQ[1]){score+=10;$('learning-100-feedback').textContent='🌟 Correct! +10 points. '+currentQ[3];}else{$('learning-100-feedback').textContent='Good try! The answer is '+currentQ[1]+'. '+currentQ[3];}if(round>=2){done.add(active.id);persist();$('learning-100-next').textContent='Play another round →';render();}else{$('learning-100-next').textContent='Next question →';}count();});$('learning-100-options').append(b);});$('learning-100-next').disabled=true;$('learning-100-hint').disabled=false;$('learning-100-next').textContent='Next question →';}
  $('learning-100-next').addEventListener('click',()=>{if(!answered)return;if(round>=2){round=0;next();return;}round++;next();});$('learning-100-hint').addEventListener('click',()=>{if(currentQ)$('learning-100-feedback').textContent='💡 Hint: '+currentQ[3];});$('learning-100-options').addEventListener('click',()=>{$('learning-100-next').disabled=!answered;});
  ['learning-100-search','learning-100-subject','learning-100-age'].forEach(id=>$(id).addEventListener(id==='learning-100-search'?'input':'change',render));render();
+})();
+</script>
+
+
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const total=50000, modes=['math','word','count','pattern','trivia'];
+ const words=['STAR','BELLS','SNOW','TREE','GIFT','CANDY','ANGEL','LIGHT','SLEIGH','WREATH','FROST','ELVES','CAROL','MITTEN','COOKIE','RIBBON'];
+ const trivia=[
+  ['Which season is Christmas celebrated in during December in Australia?',['Summer','Winter','Autumn','Spring'],0,'December is a summer month in Australia.'],
+  ['What do people often place at the top of a Christmas tree?',['A star','A shoe','A book','A spoon'],0,'A star is a traditional tree decoration.'],
+  ['Which animal is often shown pulling Santa’s sleigh in stories?',['Reindeer','Dolphin','Kangaroo','Penguin'],0,'Reindeer are part of the familiar Santa story.'],
+  ['What is a kind thing to do during the holidays?',['Share and help','Leave people out','Make a mess','Take things'],0,'Kindness and helping others make celebrations better.'],
+  ['Which item can be used to wrap a present?',['Wrapping paper','A frying pan','A pillow','A plant pot'],0,'Wrapping paper is commonly used for presents.']
+ ];
+ let number=1,selected=null,answered=false,score=0;
+ function hash(n){let x=(n*1664525+1013904223)>>>0;return x;}
+ function shuffled(arr,seed){let a=arr.slice(),x=seed>>>0;for(let i=a.length-1;i>0;i--){x=(x*1664525+1013904223)>>>0;let j=x%(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+ function makeQuestion(n,forced){
+  const mode=forced&&forced!=='all'?forced:modes[(n-1)%modes.length],seed=hash(n);
+  if(mode==='math'){const a=(seed%80)+10,b=((seed>>>8)%40)+1,ans=a+b;return {mode,q:'The reindeer packed '+a+' red parcels and '+b+' green parcels. How many parcels altogether?',opts:shuffled([ans,ans+2,Math.max(1,ans-3),ans+7],seed),answer:ans,explain:'Add the two groups: '+a+' + '+b+' = '+ans+'.'};}
+  if(mode==='word'){const w=words[(seed>>>5)%words.length],scramble=shuffled(w.split(''),seed).join('');const decoys=words.filter(x=>x!==w&&x.length===w.length).slice(0,3);while(decoys.length<3)decoys.push(words[(decoys.length+3)%words.length]);return {mode,q:'Unscramble this Christmas word: '+scramble.split('').join(' · '),opts:shuffled([w,...decoys],seed),answer:w,explain:'The word is '+w+'.'};}
+  if(mode==='count'){const count=(seed%12)+1;return {mode,q:'There are '+count+' snowflakes on the first card and '+(count+2)+' on the second. How many snowflakes are there?',opts:shuffled([count*2+2,count+2,count*2,count*2+4],seed),answer:count*2+2,explain:count+' + '+(count+2)+' = '+(count*2+2)+' snowflakes.'};}
+  if(mode==='pattern'){const start=(seed%15)+1,step=((seed>>>9)%5)+2,ans=start+step*3;return {mode,q:'Complete the pattern: '+start+', '+(start+step)+', '+(start+2*step)+', ?',opts:shuffled([ans,ans+step,ans-1,ans+2],seed),answer:ans,explain:'The pattern adds '+step+' each time, so the next number is '+ans+'.'};}
+  const item=trivia[(seed>>>4)%trivia.length];return {mode,q:item[0],opts:item[1],answer:item[1][item[2]],explain:item[3]};
+ }
+ function render(){
+  number=Math.max(1,Math.min(total,Number($('xmas-game-number').value)||1));$('xmas-game-number').value=number;
+  selected=null;answered=false;$('xmas-game-check').disabled=true;$('xmas-game-feedback').textContent='';
+  const q=makeQuestion(number,$('xmas-game-mode').value);window.__ckXmasCurrent=q;
+  const labels={math:'🎁 Reindeer maths',word:'🔤 Festive word mix',count:'⛄ Snowflake counting',pattern:'✨ Christmas patterns',trivia:'🎄 Christmas knowledge'};
+  $('xmas-game-category').textContent='Challenge '+number.toLocaleString()+' of 50,000 · '+labels[q.mode];
+  $('xmas-game-question').textContent=q.q;$('xmas-game-options').replaceChildren();
+  q.opts.forEach((opt,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(opt);b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{if(answered)return;selected=opt;[...$('xmas-game-options').children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');$('xmas-game-check').disabled=false;});$('xmas-game-options').append(b);});
+ }
+ $('xmas-game-check').addEventListener('click',()=>{if(answered||selected===null)return;answered=true;const q=window.__ckXmasCurrent,correct=String(selected)===String(q.answer);if(correct)score++;$('xmas-game-feedback').textContent=(correct?'🎉 Correct! ':'Good try! ')+q.explain;[...$('xmas-game-options').children].forEach(b=>{b.disabled=true;if(String(b.textContent)===String(q.answer))b.style.border='2px solid #5b9c79';});$('xmas-game-score').textContent='Correct answers: '+score.toLocaleString();$('xmas-game-check').disabled=true;});
+ $('xmas-game-next').addEventListener('click',()=>{number=number>=total?1:number+1;$('xmas-game-number').value=number;render();});
+ $('xmas-game-surprise').addEventListener('click',()=>{number=1+Math.floor(Math.random()*total);$('xmas-game-number').value=number;render();});
+ $('xmas-game-number').addEventListener('change',render);$('xmas-game-mode').addEventListener('change',render);render();
 })();
 </script>
 
