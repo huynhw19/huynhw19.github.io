@@ -340,16 +340,34 @@ jobs:
               const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
               const category = labels.filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
-              const alternate = labels.filter({ hasText: 'Logic' }).first();
-              // Moving the shared Blockly workspace between editor hosts can leave a
-              // previously selected category with its flyout closed. Toggle through a
-              // known different category before opening the target category.
-              await alternate.scrollIntoViewIfNeeded();
-              await alternate.click({ force: true });
               await category.scrollIntoViewIfNeeded();
-              await category.click({ force: true });
+              // Select the actual Blockly toolbox item rather than relying only on
+              // a DOM click. Reparenting the shared workspace can leave its tree UI
+              // and flyout selection out of sync in headless browsers.
+              const selected = await page.evaluate(name => {
+                const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+                const item = toolbox?.getToolboxItems?.().find(entry => entry.getName?.() === name);
+                if (!item) return { found: false, blocks: 0 };
+                toolbox.selectItem(item);
+                const flyout = toolbox.getFlyout?.();
+                const blocks = flyout?.getWorkspace?.()?.getTopBlocks?.(false) || [];
+                return { found: true, blocks: blocks.length };
+              }, categoryName);
+              if (!selected.found) throw new Error(categoryName + ' toolbox item could not be selected through Blockly.');
               const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
-              await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
+              try {
+                await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
+              } catch (error) {
+                const state = await page.evaluate(() => {
+                  const toolbox = window.ConfigKitWorkspace?.getToolbox?.();
+                  const flyout = toolbox?.getFlyout?.();
+                  return {
+                    category: toolbox?.getSelectedItem?.()?.getName?.() || 'none',
+                    blockCount: flyout?.getWorkspace?.()?.getTopBlocks?.(false)?.length || 0
+                  };
+                });
+                throw new Error(categoryName + ' toolbox flyout did not show draggable blocks (' + JSON.stringify(state) + '). ' + error.message);
+              }
               const sourceBox = await flyoutBlock.boundingBox();
               const workspaceBox = await page.locator(hostSelector + ' #blocklyDiv .blocklySvg').boundingBox();
               if (!sourceBox || !workspaceBox) return false;
