@@ -2137,7 +2137,7 @@
                       sections.push('='.repeat(78),'JOB: '+job.name,'STATUS: '+(job.status||'unknown'),'CONCLUSION: '+(job.conclusion||'not finished'),'RUNNER: '+(job.runner_name||'not reported'),'STARTED: '+(job.started_at||'unknown'),'COMPLETED: '+(job.completed_at||'not completed'),'='.repeat(78));
                       try{const payload=await invokeConfigKitGithubControl({action:'workflow_job_logs',job_id:job.id,max_chars:160000});sections.push(String(payload.logs||'[No text log returned.]'));if(payload.truncated)sections.push('[This job log exceeds the 160,000-character retrieval limit; the returned portion is the latest '+payload.returned_chars+' of '+payload.total_chars+' characters.]');}
                       catch(error){sections.push('LOG RETRIEVAL ERROR: '+(error.message||String(error)));}
-                      if(sections.join('\n').length>140000){sections.push('[Remaining job logs omitted: combined display limit reached.]');break;}
+                      if(sections.join('\n').length>300000){sections.push('[Remaining job logs omitted: combined display limit reached at 300,000 characters.]');break;}
                     }
                     log.textContent=sections.length?sections.join('\n'):'GitHub returned no jobs for this workflow run.';
                     log.dataset.loaded='true';download.hidden=false;logButton.textContent='Hide full log';
