@@ -120,6 +120,7 @@
 (function(){"use strict";
 var API="https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/government-watchtower",records=[],payload=null,timer=60;
 
+var $=function(id){return document.getElementById(id)};
 var phoneContacts=[
  {name:"Triple Zero — Police, Fire & Ambulance",number:"000",category:"Emergency",note:"Immediate, life-threatening emergencies.",url:"https://www.triplezero.gov.au/",emergency:true},
  {name:"Emergency number from a mobile",number:"112",category:"Emergency",note:"Alternative emergency number from digital mobile phones. 000 is the Australian standard.",url:"https://www.betterhealth.vic.gov.au/health/servicesandsupport/who-to-call-in-a-crisis"},
@@ -149,7 +150,6 @@ $("phoneCategory").addEventListener("change",renderPhoneDirectory);
 document.addEventListener("click",function(e){var b=e.target.closest(".copyPhone");if(!b)return;var n=b.dataset.number;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(n).then(function(){b.textContent="Copied!"}).catch(function(){b.textContent=n})}else{b.textContent=n}});
 renderPhoneDirectory();
 
-var $=function(id){return document.getElementById(id)};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function arr(x,depth){if(Array.isArray(x))return x;if(!x||typeof x!=="object"||(depth||0)>5)return[];var keys=["features","data","results","items","records","incidents","disruptions","events","roadDisruptions","road_disruptions"];for(var i=0;i<keys.length;i++){var v=x[keys[i]];if(Array.isArray(v))return v;if(v&&typeof v==="object"){var nested=arr(v,(depth||0)+1);if(nested.length||Object.keys(v).length===0)return nested}}return[]}
 function norm(a,k){return arr(a).map(function(raw,i){var p=raw&&raw.properties||raw||{};function get(keys){for(var j=0;j<keys.length;j++)if(p[keys[j]]!=null&&String(p[keys[j]]).trim())return p[keys[j]];return""}return{id:String(get(["id","incident_id","disruption_id","event_id","guid"])||k+i),kind:k,title:String(get(["title","headline","name","event_type","disruption_type","type"])||"Road disruption"),road:String(get(["road_name","road","street_name","route"])||""),suburb:String(get(["suburb","locality","town","municipality","area"])||""),description:String(get(["description","advice","impact","comments","details","summary","message"])||""),start:String(get(["start_date","start","created_at","date_start","planned_start"])||""),end:String(get(["end_date","end","expected_end","date_end","planned_end"])||""),status:String(get(["status","state","event_status"])||""),raw:raw}})}
