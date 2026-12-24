@@ -1645,7 +1645,7 @@
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
             refreshSmokeTest();
-            window.setInterval(refreshSmokeTest, 15000);
+            window.setInterval(refreshSmokeTest, 60000);
 
             const deploymentPanel = document.getElementById('configkit-deployments');
             deploymentPanel.hidden = false;
@@ -1681,7 +1681,7 @@
                 const status = run.status === 'completed' ? (run.conclusion || 'unknown') : run.status;
                 return [String(run.run_number || ''), sha, message, status, run.event || ''].join(' ').toLowerCase().includes(query);
               });
-              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + allDeployments.length + ' deployment activities (up to 1,000 Pages workflow runs and 20 recent commits).';
+              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + allDeployments.length + ' deployment activities (latest 100 Pages workflow runs and 20 recent commits).';
               deploymentList.replaceChildren();
               if (!filtered.length) {
                 const empty = document.createElement('p');
@@ -1826,19 +1826,12 @@
               try {
                 const [payload, commitPayload] = await Promise.all([
                   (async () => {
-                    const allRuns = [];
-                    for (let page = 1; page <= 10; page++) {
-                      const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/434228106/runs?per_page=100&page=' + page, {
-                        cache: 'no-store',
-                        headers: { Accept: 'application/vnd.github+json' }
-                      });
-                      if (!response.ok) throw new Error('GitHub Pages deployment API returned ' + response.status + ' on page ' + page);
-                      const pagePayload = await response.json();
-                      const pageRuns = pagePayload.workflow_runs || [];
-                      allRuns.push(...pageRuns);
-                      if (pageRuns.length < 100) break;
-                    }
-                    return { workflow_runs: allRuns };
+                    const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/434228106/runs?per_page=100&page=1', {
+                      cache: 'no-store',
+                      headers: { Accept: 'application/vnd.github+json' }
+                    });
+                    if (!response.ok) throw new Error('GitHub Pages deployment API returned ' + response.status + '.');
+                    return await response.json();
                   })().catch(error => {
                     console.warn('Live deployment run lookup failed; using published snapshot.', error);
                     return configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000);
@@ -1889,7 +1882,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 15000);
+            window.setInterval(refreshDeployments, 60000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
