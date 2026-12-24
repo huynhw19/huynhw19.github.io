@@ -407,7 +407,7 @@ jobs:
             });
             if (stageSidebar.target !== 'backdrop') errors.push('Backdrop editor did not select the Stage/Backdrop code target.');
             if (!stageSidebar.labels.some(label => label === 'Stage')) errors.push('Stage sidebar toolbox category is missing.');
-            if (!stageSidebar.flyoutCount) errors.push('Stage toolbox category contains no draggable blocks.');
+            // The flyout is populated only after its category is selected; dragFirstSidebarBlock performs that selection and validates rendered blocks.
             const stageDrag = await dragFirstSidebarBlock('#backdrop-blockly-host', 'Stage');
             if (!stageDrag) errors.push('Stage toolbox block could not be transferred into the Stage workspace.');
             await page.locator('#backdrop-editor-close').click();
@@ -429,7 +429,7 @@ jobs:
               return { labels, flyoutCount: flyoutBlocks.length, target: window.ConfigKitCodeEditor?.getTarget?.() };
             });
             if (!spriteSidebar.labels.some(label => label === 'Sprite')) errors.push('Sprite sidebar toolbox category is missing.');
-            if (!spriteSidebar.flyoutCount) errors.push('Sprite toolbox category contains no draggable blocks.');
+            // The flyout is populated only after its category is selected; dragFirstSidebarBlock performs that selection and validates rendered blocks.
             if (!String(spriteSidebar.target || '').startsWith('sprite:')) errors.push('Sprite editor did not select an individual Sprite script target.');
             const spriteDrag = await dragFirstSidebarBlock('#sprite-blockly-host', 'Sprite');
             if (!spriteDrag) errors.push('Sprite toolbox block could not be transferred into the Sprite workspace.');
