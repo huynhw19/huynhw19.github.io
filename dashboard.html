@@ -1451,6 +1451,13 @@
           document.getElementById('owner-dashboard-link').hidden = !isOwnerTester;
           document.getElementById('github-control-panel-link').hidden = !isOwnerTester;
           document.getElementById('github-control-panel-card').hidden = !isOwnerTester;
+          const invokeConfigKitGithubControl = async (body) => {
+            const { data: response, error } = await client.functions.invoke('configkit-github-control', { body });
+            if (error) throw new Error(error.message || 'ConfigKit GitHub Control request failed.');
+            if (!response || response.error) throw new Error(response?.error || 'ConfigKit GitHub Control returned an empty response.');
+            if (response.ok === false) throw new Error(response.error || 'GitHub request failed.');
+            return response.result ?? response;
+          };
           const smokePanel = document.getElementById('configkit-smoke-test');
           if (isOwnerTester) {
             smokePanel.hidden = false;
@@ -1523,34 +1530,11 @@
               smokeError.hidden = true;
               smokeError.textContent = '';
               try {
-                const [runsResult, jobsResponse] = await Promise.all([
-                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}}),
-                  fetch('/configkit-smoke-jobs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}})
-                ]);
-                // The jobs snapshot is supplemental: never let a missing or stale snapshot
-                // hide otherwise available live GitHub Actions run status.
+                const livePayload = await invokeConfigKitGithubControl({ action: 'workflow_runs', per_page: 100 });
+                smokeRuns = (livePayload.workflow_runs || [])
+                  .filter(item => (item.name || '').toLowerCase().includes('smoke'))
+                  .slice(0, 20);
                 smokeJobs = {};
-                if (jobsResponse.ok) {
-                  try {
-                    const snapshot = await jobsResponse.json();
-                    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) smokeJobs = snapshot;
-                  } catch (snapshotError) {
-                    console.warn('Smoke-test job snapshot could not be parsed; live job lookup will be used.', snapshotError);
-                  }
-                } else {
-                  console.warn('Smoke-test job snapshot unavailable (HTTP ' + jobsResponse.status + '); live job lookup will be used.');
-                }
-                if (runsResult.ok) {
-                  const livePayload = await runsResult.json();
-                  smokeRuns = (livePayload.workflow_runs || [])
-                    .filter(item => (item.name || '').toLowerCase().includes('smoke'))
-                    .slice(0, 20);
-                } else {
-                  const fallbackResponse = await fetch('/configkit-smoke-runs.json?refresh=' + Date.now(), {cache:'no-store', headers:{Accept:'application/json'}});
-                  if (!fallbackResponse.ok) throw new Error('Live workflow API returned HTTP ' + runsResult.status + ' and smoke-test snapshot returned HTTP ' + fallbackResponse.status);
-                  const fallbackPayload = await fallbackResponse.json();
-                  smokeRuns = fallbackPayload.workflow_runs || [];
-                }
                 const run = smokeRuns[0];
                 if (!run) {
                   smokeState.className = 'smoke-test-state';
@@ -1563,14 +1547,9 @@
                 // Fetch live jobs for the latest run so the dashboard surfaces partial failures immediately.
                 let latestJobs = smokeJobs[String(run.id)] || [];
                 try {
-                  const liveJobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {
-                    cache: 'no-store', headers: { Accept: 'application/vnd.github+json' }
-                  });
-                  if (liveJobsResponse.ok) {
-                    const liveJobsPayload = await liveJobsResponse.json();
-                    latestJobs = liveJobsPayload.jobs || latestJobs;
-                    smokeJobs[String(run.id)] = latestJobs;
-                  }
+                  const liveJobsPayload = await invokeConfigKitGithubControl({ action: 'workflow_jobs', run_id: run.id, per_page: 100 });
+                  latestJobs = liveJobsPayload.jobs || latestJobs;
+                  smokeJobs[String(run.id)] = latestJobs;
                 } catch (jobError) {
                   console.warn('Live smoke-test job lookup failed; using available job snapshot.', jobError);
                 }
@@ -1764,12 +1743,7 @@
                   try {
                     let jobs = [];
                     try {
-                      const liveJobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {
-                        cache: 'no-store',
-                        headers: { Accept: 'application/vnd.github+json' }
-                      });
-                      if (!liveJobsResponse.ok) throw new Error('Live job lookup returned HTTP ' + liveJobsResponse.status);
-                      const liveJobsPayload = await liveJobsResponse.json();
+                      const liveJobsPayload = await invokeConfigKitGithubControl({ action: 'workflow_jobs', run_id: run.id, per_page: 100 });
                       jobs = liveJobsPayload.jobs || [];
                     } catch (liveJobError) {
                       console.warn('Live deployment jobs unavailable; using the published job snapshot.', liveJobError);
@@ -1826,23 +1800,12 @@
               try {
                 const [payload, commitPayload] = await Promise.all([
                   (async () => {
-                    const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/434228106/runs?per_page=100&page=1', {
-                      cache: 'no-store',
-                      headers: { Accept: 'application/vnd.github+json' }
-                    });
-                    if (!response.ok) throw new Error('GitHub Pages deployment API returned ' + response.status + '.');
-                    return await response.json();
+                    return await invokeConfigKitGithubControl({ action: 'workflow_runs', workflow_id: 434228106, per_page: 100, page: 1 });
                   })().catch(error => {
                     console.warn('Live deployment run lookup failed; using published snapshot.', error);
                     return configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000);
                   }),
-                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/commits?sha=main&per_page=20', {
-                    cache: 'no-store',
-                    headers: { Accept: 'application/vnd.github+json' }
-                  }).then(response => {
-                    if (!response.ok) throw new Error('GitHub commit API returned ' + response.status);
-                    return response.json();
-                  }).then(commits => ({ commits: (commits || []).map(commit => ({
+                  invokeConfigKitGithubControl({ action: 'commits', branch: 'main' }).then(commits => ({ commits: (commits || []).slice(0,20).map(commit => ({
                     sha: commit.sha,
                     html_url: commit.html_url,
                     commit: { message: commit.commit?.message || '', author: { date: commit.commit?.author?.date || null } }
