@@ -1612,6 +1612,42 @@
               : run.conclusion === 'success' ? 'Success'
               : 'Failed — ' + (run.conclusion || 'unknown');
             const smokeClass = run => run.status === 'pending' ? 'pending' : run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'success' : 'failed';
+            const smokeErrorAdvice = message => {
+              const value = String(message || '').toLowerCase();
+              if (/timeout|timed out|waiting for|exceeded/.test(value)) return 'A required page, control, network response or execution did not finish before the test timeout. Check the referenced selector/action and browser console, then correct the slow or missing operation.';
+              if (/assertion|expected .* received|expect\(/.test(value)) return 'The test ran but an expected value or UI state did not match the actual result. Compare the expected value with the page output and update the implementation or assertion.';
+              if (/403|forbidden|permission|unauthorized|401/.test(value)) return 'The test request was rejected by an authentication or permission boundary. Verify the test identity, JWT and access policy without exposing credentials.';
+              if (/404|not found|net::err|econn|fetch failed|network/.test(value)) return 'A requested page, asset, endpoint or network resource could not be reached. Verify the URL, deployment and service availability.';
+              if (/syntaxerror|unexpected token|parse error/.test(value)) return 'The browser or test runner could not parse the source. Inspect the reported file and line, then correct the syntax.';
+              if (/typeerror|referenceerror|is not a function|undefined/.test(value)) return 'The code referenced a missing value or unavailable function. Check initialization order, selectors and runtime dependencies.';
+              return 'The captured log does not match a known failure pattern. Use the exact error excerpt and linked raw job log to inspect the failing operation before changing code.';
+            };
+            const appendSmokeJobDiagnostics = async (lines, job, run) => {
+              const failedSteps = (job.steps || []).filter(step => step.conclusion && !['success','skipped'].includes(step.conclusion));
+              if (!failedSteps.length) return;
+              let logText = '';
+              let logError = '';
+              try {
+                const payload = await invokeConfigKitGithubControl({ action: 'workflow_job_logs', job_id: job.id });
+                logText = String(payload.logs || '');
+              } catch (error) {
+                logError = error?.message || String(error);
+              }
+              const allLogLines = logText.split(/\r?\n/);
+              for (const step of failedSteps) {
+                const errorNumber = 'CKST-' + run.run_number + '-' + job.id + '-S' + (step.number ?? '0');
+                const matches = allLogLines.filter(line => /##\[error\]|(?:Error|Exception|TimeoutError|AssertionError|TypeError|ReferenceError):|timed out|timeout exceeded|Process completed with exit code [1-9]/i.test(line));
+                const primary = matches.length ? matches[matches.length - 1].trim() : '';
+                const excerpt = matches.length
+                  ? matches.slice(-12).join('\n')
+                  : allLogLines.slice(-18).join('\n');
+                lines.push('  ERROR NUMBER: ' + errorNumber);
+                lines.push('  ACTUAL CAUSE: ' + (primary || (logError ? 'GitHub job logs could not be retrieved: ' + logError : 'No explicit error line was found in the downloaded job log.')));
+                lines.push('  WHY IT FAILED: ' + smokeErrorAdvice(primary || excerpt));
+                lines.push('  LOG RETRIEVAL: ' + (logError ? 'Unavailable — ' + logError : 'Retrieved from GitHub Actions job logs'));
+                if (excerpt) lines.push('  RELEVANT LOG EXCERPT:\n' + excerpt.slice(-9000));
+              }
+            };
             const renderSmokeRuns = () => {
               smokeCount.textContent = 'Showing ' + Math.min(smokeRuns.length, 10) + ' of ' + smokeRuns.length + ' recent runs.';
               smokeList.replaceChildren();
@@ -1707,6 +1743,7 @@
                       for (const step of (job.steps || []).filter(step => step.conclusion && !['success','skipped'].includes(step.conclusion))) {
                         lines.push('  FAILED STEP: ' + step.name, '  Result: ' + step.conclusion, '  Step number: ' + (step.number ?? 'unknown'));
                       }
+                      await appendSmokeJobDiagnostics(lines, job, run);
                       lines.push('');
                     }
                     lines.push('Remaining jobs are still running. Full workflow: ' + run.html_url);
@@ -1745,6 +1782,7 @@
                       } else {
                         lines.push('  No individual failed step was included in the API response.');
                       }
+                      await appendSmokeJobDiagnostics(lines, job, run);
                       lines.push('');
                     }
                   }
