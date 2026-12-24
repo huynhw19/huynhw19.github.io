@@ -1664,7 +1664,7 @@
             };
             document.getElementById('smoke-test-refresh').addEventListener('click', refreshSmokeTest);
             refreshSmokeTest();
-            window.setInterval(refreshSmokeTest, 60000);
+            window.ckSmokeRefreshTimer = window.setInterval(refreshSmokeTest, 60000);
 
             const deploymentPanel = document.getElementById('configkit-deployments');
             deploymentPanel.hidden = false;
@@ -1885,7 +1885,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 60000);
+            window.ckDeployRefreshTimer = window.setInterval(refreshDeployments, 60000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
@@ -2548,7 +2548,7 @@ const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
 function init(id,panelId,refreshId,searchId,listId){
  const root=document.querySelector('[data-ops-suite="'+id+'"]'),panel=document.getElementById(panelId);
  if(!root||!panel)return;
- const featureRows=suites[id],featureGrid=$(root,'[data-ops-feature-grid]'),featureSearch=$(root,'[data-ops-feature-search]'),featureCount=$(root,'[data-ops-feature-count]'),category=$(root,'[data-ops-category]'),activityStatus=$(root,'[data-ops-status]'),activitySearch=$(root,'[data-ops-search]'),summary=$(root,'[data-ops-summary]'),feedback=$(root,'[data-ops-feedback]');
+ const featureRows=suites[id].slice(0,50),featureGrid=$(root,'[data-ops-feature-grid]'),featureSearch=$(root,'[data-ops-feature-search]'),featureCount=$(root,'[data-ops-feature-count]'),category=$(root,'[data-ops-category]'),activityStatus=$(root,'[data-ops-status]'),activitySearch=$(root,'[data-ops-search]'),summary=$(root,'[data-ops-summary]'),feedback=$(root,'[data-ops-feedback]');
  const featureCategories=[...new Set(featureRows.map(x=>x[2]))];
  featureCategories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;category.append(o)});
  function renderFeatures(){
