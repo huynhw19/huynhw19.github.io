@@ -1802,7 +1802,7 @@
               let logText = '';
               let logError = '';
               try {
-                const payload = await invokeConfigKitGithubControl({ action: 'workflow_job_logs', job_id: job.id });
+                const payload = await invokeConfigKitGithubControl({ action: 'workflow_job_logs', job_id: job.id, max_chars: 160000 });
                 logText = String(payload.logs || '');
               } catch (error) {
                 logError = error?.message || String(error);
