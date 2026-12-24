@@ -340,8 +340,7 @@ jobs:
               const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
               const category = labels.filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
-              // Select the category through its full toolbox row. This works
-              // with Blockly's rendered category event handlers across versions.
+              // Click the containing row so Blockly receives its category event.
               const row = category.locator('xpath=..');
               await row.scrollIntoViewIfNeeded();
               await row.click({ force: true });
@@ -349,12 +348,14 @@ jobs:
               try {
                 await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
               } catch (error) {
-                const state = await page.evaluate(() => ({
-                  selectedCategory: document.querySelector('.blocklyToolboxDiv .blocklyTreeRow[aria-selected="true"] .blocklyTreeLabel')?.textContent?.trim() || 'unknown',
-                  flyoutBlocks: document.querySelectorAll('.blocklyFlyout .blocklyDraggable').length
+                const state = await page.locator(hostSelector).evaluate(host => ({
+                  selectedLabels: [...host.querySelectorAll('.blocklyTreeRow[aria-selected="true"], .blocklyTreeRow[aria-checked="true"], .blocklyTreeRow.blocklyTreeSelected')]
+                    .map(row => row.querySelector('.blocklyTreeLabel')?.textContent?.trim()).filter(Boolean),
+                  flyoutBlocks: host.querySelectorAll('.blocklyFlyout .blocklyDraggable').length,
+                  toolboxRows: host.querySelectorAll('.blocklyTreeRow').length
                 }));
                 throw new Error(categoryName + ' category did not expose draggable blocks (' + JSON.stringify(state) + '). ' + error.message);
-              }') + '
+              }
               const sourceBox = await flyoutBlock.boundingBox();
               const workspaceBox = await page.locator(hostSelector + ' #blocklyDiv .blocklySvg').boundingBox();
               if (!sourceBox || !workspaceBox) return false;
