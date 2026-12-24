@@ -1766,6 +1766,11 @@
                 deploymentList.append(item);
               }
             };
+            // Only GitHub Pages deployment runs belong in this panel. The Actions feed
+            // also includes smoke tests and security scans, which must not appear as deploys.
+            const isConfigKitPagesDeployment = run =>
+              Number(run?.workflow_id) === 434228106 ||
+              (run?.name || '').toLowerCase().includes('deploy configkit to github pages');
             const refreshDeployments = async () => {
               deploymentState.className = 'deployment-state running';
               deploymentState.textContent = 'Checking deployment status…';
@@ -1798,7 +1803,7 @@
                       return configkitGithubJson('/configkit-deployment-commits.json', 'deployment-commits', 300000);
                     })
                 ]);
-                deploymentRuns = payload.workflow_runs || [];
+                deploymentRuns = (payload.workflow_runs || []).filter(isConfigKitPagesDeployment);
                 deploymentCommits = commitPayload.commits || [];
                 const knownShas = new Set(deploymentRuns.map(run => run.head_sha).filter(Boolean));
                 const latestCommitOnly = deploymentCommits
