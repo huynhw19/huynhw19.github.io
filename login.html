@@ -503,29 +503,33 @@
             if (factorError) { setStatus('Could not load your authenticator. Please try again.', true); return; }
             const factor = (factorData.totp || []).find(item => item.status === 'verified');
             if (!factor && !recoveryCodes.enabled) {
-              // The primary credential has been accepted. Keep this restricted
-              // MFA screen open so the user can enroll and verify a replacement
-              // factor; no protected account content is shown at AAL1.
+              // No authenticator or recovery factor is enrolled. Do not strand
+              // a verified email-OTP user on an MFA screen that cannot be used.
+              // Email OTP is the passwordless second proof for this sign-in;
+              // authenticator MFA is enforced when a verified factor exists.
+              sessionStorage.removeItem('configkit_account_id_mfa_required');
               pendingMfaFactorId = '';
+              setStatus('Email verified. No authenticator app is registered, so you can continue. You can add one later in Account Settings.', false);
+            } else {
+              pendingMfaFactorId = factor?.id || '';
+              form.hidden = true;
+              document.querySelector('.tabs').hidden = true;
+              document.querySelector('.divider').hidden = true;
+              document.querySelectorAll('.providers, .oauth-options').forEach(node => node.hidden = true);
+              document.getElementById('mfa-challenge').hidden = false;
+              document.getElementById('mfa-title').textContent = 'Two-factor authentication';
+              document.getElementById('mfa-form').hidden = !factor;
+              document.getElementById('mfa-recovery-form').hidden = !recoveryCodes.enabled;
+              document.getElementById('mfa-use-recovery').hidden = !recoveryCodes.enabled || !factor;
+              document.getElementById('mfa-recovery-back').hidden = !factor;
+              document.querySelector('#mfa-challenge .muted').textContent = factor
+                ? 'Enter the current six-digit code from your authenticator app, or use a one-time recovery code. If you lost the app, use a saved recovery code first.'
+                : 'Use a saved ConfigKit recovery code to continue. You can then set up a new authenticator in Account settings.';
+              document.querySelector('#mfa-form label').textContent = 'Authenticator code';
+              setStatus('Your password or provider sign-in was accepted. Complete the second step to continue.');
+              if (factor) document.getElementById('mfa-code').focus();
+              return;
             }
-            pendingMfaFactorId = factor?.id || '';
-            form.hidden = true;
-            document.querySelector('.tabs').hidden = true;
-            document.querySelector('.divider').hidden = true;
-            document.querySelectorAll('.providers, .oauth-options').forEach(node => node.hidden = true);
-            document.getElementById('mfa-challenge').hidden = false;
-            document.getElementById('mfa-title').textContent = 'Two-factor authentication';
-            document.getElementById('mfa-form').hidden = !factor;
-            document.getElementById('mfa-recovery-form').hidden = !recoveryCodes.enabled;
-            document.getElementById('mfa-use-recovery').hidden = !recoveryCodes.enabled || !factor;
-            document.getElementById('mfa-recovery-back').hidden = !factor;
-            document.querySelector('#mfa-challenge .muted').textContent = factor
-              ? 'Enter the current six-digit code from your authenticator app, or use a one-time recovery code. If you lost the app, use a saved recovery code first.'
-              : 'Use a saved ConfigKit recovery code to continue. You can then set up a new authenticator in Account settings.';
-            document.querySelector('#mfa-form label').textContent = 'Authenticator code';
-            setStatus('Your password or provider sign-in was accepted. Complete the second step to continue.');
-            if (factor) document.getElementById('mfa-code').focus();
-            return;
           }
           document.getElementById('mfa-challenge').hidden = true;
           const pendingIntent = sessionStorage.getItem(accountIntentKey);
