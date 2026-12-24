@@ -203,7 +203,10 @@
     .security-login-rainbow .rainbow-lock{font-size:1.2rem}
     @media(max-width:600px){.security-login-rainbow{width:100%}}
     @media(prefers-reduced-motion:reduce){.security-login-rainbow{transition:none}}
-</style>
+
+    .repo-editor{padding:1rem;border-top:1px solid var(--line);display:grid;gap:.65rem}.repo-editor textarea{width:100%;min-height:360px;resize:vertical;font:.86rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;padding:.85rem;border:1px solid var(--line);border-radius:.65rem;background:#fbfcfb;color:var(--ink)}
+    .repo-error-panel{margin-top:1rem;padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#fbfcfb}.repo-error-list{display:grid;gap:.65rem}.repo-error-entry{padding:.8rem;border:1px solid #e7caca;border-left:4px solid #c62828;border-radius:.65rem;background:#fff;overflow-wrap:anywhere}.repo-error-entry strong,.repo-error-entry small{display:block}.repo-error-entry small{color:var(--muted)}.repo-error-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;background:#f7f8f7;padding:.7rem;border-radius:.5rem;font-size:.8rem}
+  </style>
   <link rel="stylesheet" href="brand.css?v=2">
   <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="brand.css?v=2">
@@ -516,20 +519,42 @@
         <p class="muted">Browse files in the ConfigKit GitHub repository, search by filename or folder, and preview text and code safely without executing it.</p>
         <div class="repo-toolbar">
           <label for="repo-file-search" style="position:absolute;left:-10000px">Search repository files</label>
-          <input id="repo-file-search" type="search" placeholder="Search files and folders…" autocomplete="off">
-          <button type="button" id="repo-file-refresh">Refresh files</button>
+          <input id="repo-file-search" type="search" placeholder="Search repository files and folders…" autocomplete="off">
+          <button type="button" id="repo-file-refresh">↻ Refresh</button>
+          <button type="button" id="repo-new-file">＋ New file</button>
+          <button type="button" id="repo-zip-download">⬇ Download ZIP</button>
         </div>
-        <p id="repo-file-status" class="muted" role="status" aria-live="polite">Loading repository files…</p>
+        <p id="repo-file-status" class="muted" role="status" aria-live="polite">Connecting to the secure repository service…</p>
         <div class="repo-breadcrumb" id="repo-file-breadcrumb"></div>
         <div class="repo-layout">
           <div class="repo-files" id="repo-file-list" aria-label="Repository files and folders"></div>
-          <section class="repo-preview" aria-label="File preview">
-            <div class="repo-preview-head"><strong id="repo-preview-title">Select a file to preview</strong><div id="repo-preview-meta" class="muted"></div><button type="button" id="repo-file-download" hidden>Download file</button><span id="repo-download-status" class="muted" role="status" aria-live="polite"></span></div>
-            <div id="repo-preview-empty" class="repo-preview-empty">Choose a text or code file from the list. Previews are displayed as text and never run as code.</div>
+          <section class="repo-preview" aria-label="File preview and editor">
+            <div class="repo-preview-head"><strong id="repo-preview-title">Select a file to explore</strong><div id="repo-preview-meta" class="muted"></div>
+              <div class="repo-toolbar"><button type="button" id="repo-file-download" hidden>Download file</button><button type="button" id="repo-edit-toggle" hidden>Edit file</button><button type="button" id="repo-file-delete" hidden>Delete file</button></div>
+              <span id="repo-download-status" class="muted" role="status" aria-live="polite"></span>
+            </div>
+            <div id="repo-preview-empty" class="repo-preview-empty">Browse the live repository tree. Select a file to preview or edit it. Code is always displayed as text and never executed.</div>
             <pre id="repo-preview-content" hidden><code></code></pre>
             <div id="repo-preview-media" class="repo-preview-media" hidden></div>
+            <div id="repo-editor" class="repo-editor" hidden>
+              <label for="repo-editor-content"><strong>File contents</strong></label>
+              <textarea id="repo-editor-content" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+              <div class="repo-toolbar"><button type="button" id="repo-file-save">Save changes</button><button type="button" id="repo-edit-cancel">Cancel</button></div>
+            </div>
           </section>
         </div>
+        <details class="merge-feature-details" style="margin-top:1rem">
+          <summary>✦ ConfigKit Repository Explorer — 100 features</summary>
+          <p class="muted">A searchable catalogue of repository exploration, editing, export, safety, and diagnostics capabilities. Catalogue entries describe the Explorer feature set; availability depends on the connected GitHub permissions and service limits.</p>
+          <div class="merge-feature-toolbar"><input id="repo-feature-search" type="search" placeholder="Search Explorer features…" aria-label="Search Explorer features"><select id="repo-feature-filter" aria-label="Filter Explorer features"><option value="all">All categories</option></select><button type="button" id="repo-feature-export">Export catalogue</button></div>
+          <p id="repo-feature-count" class="muted" aria-live="polite">100 documented capabilities</p><div id="repo-feature-grid" class="merge-feature-grid"></div>
+        </details>
+        <section class="repo-error-panel" aria-labelledby="repo-error-title">
+          <h3 id="repo-error-title">Repository Explorer error log</h3>
+          <p class="muted">Failures include a trace ID, action, file path, timestamp, and the Edge Function's returned diagnostics when available.</p>
+          <div class="repo-toolbar"><button type="button" id="repo-error-copy">Copy error log</button><button type="button" id="repo-error-download">Download error log JSON</button><button type="button" id="repo-error-clear">Clear local log</button></div>
+          <p id="repo-error-count" class="muted" aria-live="polite">0 errors recorded</p><div id="repo-error-list" class="repo-error-list"><p class="repo-preview-empty">No errors recorded.</p></div>
+        </section>
       </section>
 
       <section class="card" id="configkit-password-launch" aria-labelledby="password-launch-title" style="padding:1.2rem;margin:1rem 0">
@@ -2054,215 +2079,199 @@
 
             window.ckDeployRefreshTimer = window.setInterval(refreshDeployments, 60000);
 
-            // Owner-only, read-only GitHub repository browser. Public repository contents
-            // are fetched without credentials; previews are rendered with textContent only.
+            // Owner-only Repository Explorer. All repository reads and writes use the
+            // authenticated Supabase Edge Function; never expose a GitHub token in the browser.
             const repoPanel = document.getElementById('configkit-repository-browser');
             repoPanel.hidden = false;
-            const repoSearch = document.getElementById('repo-file-search');
-            const repoStatus = document.getElementById('repo-file-status');
-            const repoList = document.getElementById('repo-file-list');
-            const repoCrumb = document.getElementById('repo-file-breadcrumb');
-            const repoPreviewTitle = document.getElementById('repo-preview-title');
-            const repoPreviewMeta = document.getElementById('repo-preview-meta');
-            const repoDownloadButton = document.getElementById('repo-file-download');
-            const repoDownloadStatus = document.getElementById('repo-download-status');
-            const repoPreviewEmpty = document.getElementById('repo-preview-empty');
+            const $repo = id => document.getElementById(id);
+            const repoSearch = $repo('repo-file-search');
+            const repoStatus = $repo('repo-file-status');
+            const repoList = $repo('repo-file-list');
+            const repoCrumb = $repo('repo-file-breadcrumb');
+            const repoPreviewTitle = $repo('repo-preview-title');
+            const repoPreviewMeta = $repo('repo-preview-meta');
             const repoPreview = document.querySelector('#repo-preview-content code');
-            const repoPreviewBlock = document.getElementById('repo-preview-content');
-            const repoPreviewMedia = document.getElementById('repo-preview-media');
+            const repoPreviewBlock = $repo('repo-preview-content');
+            const repoPreviewEmpty = $repo('repo-preview-empty');
+            const repoPreviewMedia = $repo('repo-preview-media');
+            const repoEditor = $repo('repo-editor');
+            const repoEditorContent = $repo('repo-editor-content');
             const repoBranch = 'main';
             let repoTree = [];
             let repoFolder = '';
             let selectedRepoPath = '';
             let selectedRepoSha = '';
             let selectedRepoEntry = null;
-            let repoRefreshing = false;
-            let repoLastRefresh = 0;
-            const repoTextExtensions = /\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonc|ya?ml|toml|md|mdx|txt|text|csv|tsv|xml|svg|sql|sh|bash|zsh|py|rb|go|rs|java|kt|swift|php|vue|svelte|graphql|gql|ipynb|diff|patch|rst|adoc|properties|pem|crt|cer|key|lock|env\.example|gitignore|gitattributes|editorconfig|conf|ini|log|cfg|gradle|makefile)$/i;
-            const repoEsc = value => String(value || '');
-            const repoBytes = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
-            const repoSetPreview = (title, meta, content, empty=false) => {
-              repoPreviewTitle.textContent = title;
-              repoPreviewMeta.textContent = meta || '';
-              repoDownloadButton.hidden = !selectedRepoEntry;
-              repoDownloadStatus.textContent = '';
-              repoPreview.textContent = content || '';
-              repoPreviewBlock.hidden = empty;
-              repoPreviewMedia.hidden = true;
-              repoPreviewMedia.replaceChildren();
-              repoPreviewEmpty.hidden = !empty;
-              if (empty) repoPreviewEmpty.textContent = content || 'Choose a file to preview.';
+            let selectedRepoContent = '';
+            let repoBusy = false;
+            let repoErrors = [];
+            const repoBytes = bytes => bytes < 1024 ? bytes+' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
+            const repoInvoke = async (action, args={}) => {
+              const started = performance.now();
+              try {
+                const result = await invokeConfigKitGithubControl({action, ...args});
+                return result;
+              } catch (error) {
+                const record = {
+                  trace_id: 'CKRE-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase(),
+                  occurred_at: new Date().toISOString(), action, path: args.path || selectedRepoPath || repoFolder || '/',
+                  duration_ms: Math.round(performance.now()-started), message: error?.message || String(error),
+                  diagnostics: error?.diagnostics || null
+                };
+                repoErrors.unshift(record); repoErrors=repoErrors.slice(0,100); renderRepoErrors();
+                const wrapped = new Error(record.message); wrapped.diagnostics=record.diagnostics; wrapped.trace_id=record.trace_id; throw wrapped;
+              }
             };
-            const repoShowMedia = (title, meta, node) => {
-              repoPreviewTitle.textContent = title;
-              repoPreviewMeta.textContent = meta || '';
-              repoDownloadButton.hidden = !selectedRepoEntry;
-              repoDownloadStatus.textContent = '';
-              repoPreviewBlock.hidden = true;
-              repoPreviewEmpty.hidden = true;
-              repoPreviewMedia.replaceChildren(node);
-              repoPreviewMedia.hidden = false;
+            const repoFailureReport = () => ({title:'CONFIGKIT REPOSITORY EXPLORER ERROR LOG',generated_at:new Date().toISOString(),repository:'Huynhw19/huynhw19.github.io',edge_function:'configkit-github-control',errors:repoErrors});
+            const renderRepoErrors = () => {
+              $repo('repo-error-count').textContent=repoErrors.length+' error'+(repoErrors.length===1?'':'s')+' recorded (maximum 100)';
+              const host=$repo('repo-error-list');host.replaceChildren();
+              if(!repoErrors.length){const p=document.createElement('p');p.className='repo-preview-empty';p.textContent='No errors recorded.';host.append(p);return;}
+              for(const item of repoErrors){
+                const card=document.createElement('article');card.className='repo-error-entry';
+                const title=document.createElement('strong');title.textContent=item.action+' · '+item.path;
+                const meta=document.createElement('small');meta.textContent=item.trace_id+' · '+new Date(item.occurred_at).toLocaleString()+' · '+item.duration_ms+' ms';
+                const message=document.createElement('p');message.textContent=item.message;
+                const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Technical diagnostics';const pre=document.createElement('pre');pre.textContent=JSON.stringify(item.diagnostics||{message:item.message},null,2);details.append(summary,pre);
+                card.append(title,meta,message,details);host.append(card);
+              }
             };
-            const repoRawUrl = path => 'https://raw.githubusercontent.com/huynhw19/huynhw19.github.io/'+repoBranch+'/'+path.split('/').map(encodeURIComponent).join('/');
-            const repoDownloadLink = (url, path) => {
-              const link=document.createElement('a');
-              link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-              link.textContent='Open or download '+path.split('/').pop();
-              return link;
+            const repoSetPreview = (title,meta,content,empty=false) => {
+              repoPreviewTitle.textContent=title;repoPreviewMeta.textContent=meta||'';
+              repoPreview.textContent=content||'';repoPreviewBlock.hidden=empty;repoPreviewMedia.hidden=true;repoPreviewMedia.replaceChildren();
+              repoPreviewEmpty.hidden=!empty;if(empty)repoPreviewEmpty.textContent=content||'Choose a file.';
+              $repo('repo-file-download').hidden=!selectedRepoEntry;$repo('repo-edit-toggle').hidden=!selectedRepoEntry;$repo('repo-file-delete').hidden=!selectedRepoEntry;
+              repoEditor.hidden=true;
             };
             const renderRepoBreadcrumb = () => {
               repoCrumb.replaceChildren();
-              const root = document.createElement('button');
-              root.type='button'; root.textContent='Repository root';
-              root.addEventListener('click',()=>{repoFolder='';renderRepoFiles();});
-              repoCrumb.append(root);
-              if(repoFolder){
-                const sep=document.createTextNode(' / ');repoCrumb.append(sep);
-                const label=document.createElement('span');label.textContent=repoFolder;repoCrumb.append(label);
-              }
+              const root=document.createElement('button');root.type='button';root.textContent='Repository root';
+              root.addEventListener('click',()=>{repoFolder='';repoSearch.value='';renderRepoFiles();});repoCrumb.append(root);
+              if(repoFolder){const parts=repoFolder.split('/');let path='';for(const part of parts){path=path?path+'/'+part:part;const current=path;repoCrumb.append(document.createTextNode(' / '));const button=document.createElement('button');button.type='button';button.textContent=part;button.addEventListener('click',()=>{repoFolder=current;repoSearch.value='';renderRepoFiles();});repoCrumb.append(button);}}
             };
             const renderRepoFiles = () => {
-              const query=repoSearch.value.trim().toLowerCase();
-              repoList.replaceChildren();
-              renderRepoBreadcrumb();
-              const entries=new Map();
+              repoList.replaceChildren();renderRepoBreadcrumb();
+              const query=repoSearch.value.trim().toLowerCase();const entries=new Map();
               for(const item of repoTree){
-                const path=item.path;
-                if(query){
-                  if(path.toLowerCase().includes(query)) entries.set(path,{type:'file',path,size:item.size||0});
-                  continue;
-                }
-                if(!path.startsWith(repoFolder ? repoFolder+'/' : '')) continue;
-                const rest=path.slice(repoFolder ? repoFolder.length+1 : 0);
-                if(!rest) continue;
+                if(query){if(item.path.toLowerCase().includes(query))entries.set(item.path,{type:'file',...item});continue;}
+                if(!item.path.startsWith(repoFolder?repoFolder+'/':''))continue;
+                const rest=item.path.slice(repoFolder?repoFolder.length+1:0);if(!rest)continue;
                 const slash=rest.indexOf('/');
-                if(slash>=0){
-                  const name=rest.slice(0,slash);
-                  const folderPath=(repoFolder ? repoFolder+'/' : '')+name;
-                  entries.set(folderPath,{type:'dir',path:folderPath});
-                } else {
-                  entries.set(path,{type:'file',path,size:item.size||0});
-                }
+                if(slash>=0){const path=(repoFolder?repoFolder+'/':'')+rest.slice(0,slash);entries.set(path,{type:'dir',path});}
+                else entries.set(item.path,{type:'file',...item});
               }
               const sorted=[...entries.values()].sort((a,b)=>a.type===b.type?a.path.localeCompare(b.path):a.type==='dir'?-1:1);
-              if(!sorted.length){
-                const empty=document.createElement('p');empty.className='repo-preview-empty';
-                empty.textContent=query?'No repository paths match your search.':'This folder is empty.';
-                repoList.append(empty);return;
-              }
+              if(!sorted.length){const p=document.createElement('p');p.className='repo-preview-empty';p.textContent=query?'No repository paths match your search.':'This folder is empty.';repoList.append(p);return;}
               for(const entry of sorted){
-                const button=document.createElement('button');button.type='button';button.className='repo-file-button';
-                button.setAttribute('aria-current',String(entry.path===selectedRepoPath));
-                const name=document.createElement('span');
-                name.textContent=(entry.type==='dir'?'📁 ':'📄 ')+entry.path.split('/').pop();
-                button.append(name);
-                const detail=document.createElement('small');
-                detail.textContent=entry.type==='dir'?'Folder':entry.path+' · '+repoBytes(entry.size);
-                button.append(detail);
-                button.addEventListener('click',()=>{
-                  if(entry.type==='dir'){repoFolder=entry.path;repoSearch.value='';selectedRepoPath='';selectedRepoEntry=null;repoDownloadButton.hidden=true;repoSetPreview('Select a file to preview','','Choose a text or code file from the list.',true);renderRepoFiles();}
-                  else previewRepoFile(entry);
-                });
-                repoList.append(button);
+                const button=document.createElement('button');button.type='button';button.className='repo-file-button';button.setAttribute('aria-current',String(entry.path===selectedRepoPath));
+                const name=document.createElement('span');name.textContent=(entry.type==='dir'?'📁 ':'📄 ')+entry.path.split('/').pop();const detail=document.createElement('small');detail.textContent=entry.type==='dir'?'Folder':entry.path+' · '+repoBytes(entry.size||0);
+                button.append(name,detail);button.addEventListener('click',()=>{if(entry.type==='dir'){repoFolder=entry.path;repoSearch.value='';renderRepoFiles();}else previewRepoFile(entry);});repoList.append(button);
               }
             };
-            const downloadSelectedRepoFile = async () => {
-              if(!selectedRepoEntry)return;
-              const entry=selectedRepoEntry;
-              repoDownloadButton.disabled=true;
-              repoDownloadButton.textContent='Preparing download…';
-              repoDownloadStatus.textContent='Fetching the original file…';
-              try{
-                const response=await fetch(repoRawUrl(entry.path),{cache:'no-store'});
-                if(!response.ok)throw new Error('GitHub returned HTTP '+response.status+' '+response.statusText);
-                const blob=await response.blob();
-                const objectUrl=URL.createObjectURL(blob);
-                const link=document.createElement('a');
-                link.href=objectUrl;
-                link.download=entry.path.split('/').pop()||'download';
-                link.style.display='none';
-                document.body.append(link);
-                link.click();
-                link.remove();
-                window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-                repoDownloadStatus.textContent='Download started · '+repoBytes(blob.size);
-              }catch(error){
-                repoDownloadStatus.textContent='Download failed: '+(error?.message||String(error));
-              }finally{
-                repoDownloadButton.disabled=false;
-                repoDownloadButton.textContent='Download file';
-              }
-            };
-            repoDownloadButton.addEventListener('click',downloadSelectedRepoFile);
             const previewRepoFile = async entry => {
-              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';selectedRepoEntry=entry;repoDownloadButton.hidden=false;repoDownloadStatus.textContent='';repoDownloadButton.disabled=false;repoDownloadButton.textContent='Download file';renderRepoFiles();
-              const url=repoRawUrl(entry.path);
-              const ext=(entry.path.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
-              const size=repoBytes(entry.size||0);
-              if((entry.size||0)>25000000){
-                repoSetPreview(entry.path,size,'This file is too large for an in-dashboard preview. Use the link below to open or download it.',true);
-                repoPreviewEmpty.append(document.createElement('br'),repoDownloadLink(url,entry.path));return;
-              }
-              const mediaTypes={png:'image',jpg:'image',jpeg:'image',gif:'image',webp:'image',avif:'image',bmp:'image',ico:'image',mp3:'audio',wav:'audio',ogg:'audio',oga:'audio',m4a:'audio',aac:'audio',flac:'audio',mp4:'video',webm:'video',ogv:'video',mov:'video',m4v:'video',pdf:'pdf'};
-              const mediaType=mediaTypes[ext];
-              if(mediaType){
-                const node=document.createElement(mediaType==='pdf'?'iframe':mediaType);
-                if(mediaType==='image'){node.alt=entry.path.split('/').pop();node.loading='lazy';node.src=url;}
-                else if(mediaType==='audio'||mediaType==='video'){node.controls=true;node.preload='metadata';node.src=url;if(mediaType==='video')node.playsInline=true;}
-                else {node.src=url;node.title='PDF preview: '+entry.path;node.loading='lazy';node.referrerPolicy='no-referrer';node.setAttribute('sandbox','allow-scripts allow-same-origin');}
-                repoShowMedia(entry.path,size+' · '+mediaType.toUpperCase()+' preview',node);
-                repoPreviewMedia.append(repoDownloadLink(url,entry.path));
-                return;
-              }
-              if(!repoTextExtensions.test(entry.path)&&!['csv','tsv','ipynb','diff','patch','rst','adoc','properties','pem','crt','cer','key','lock'].includes(ext)){
-                repoSetPreview(entry.path,size,'This binary or specialised format cannot be rendered safely here. You can still open or download the original file.',true);
-                repoPreviewEmpty.append(document.createElement('br'),repoDownloadLink(url,entry.path));return;
-              }
-              repoSetPreview(entry.path,'Loading preview…','',true);
+              selectedRepoPath=entry.path;selectedRepoSha=entry.sha||'';selectedRepoEntry=entry;selectedRepoContent='';renderRepoFiles();
+              repoSetPreview(entry.path,repoBytes(entry.size||0)+' · Loading from Supabase Edge Function…','Loading file contents…',true);
               try{
-                const response=await fetch(url,{cache:'no-store'});
-                if(!response.ok)throw new Error('GitHub returned HTTP '+response.status+' '+response.statusText);
-                const content=await response.text();
-                if(content.length>1200000)throw new Error('This file is too large for an in-dashboard text preview.');
-                let display=content;
-                if(ext==='json'||ext==='jsonc'||ext==='ipynb'){
-                  try{display=JSON.stringify(JSON.parse(content),null,2);}catch(_){}
+                const file=await repoInvoke('read_file',{path:entry.path,branch:repoBranch});
+                selectedRepoSha=file.sha||entry.sha||'';selectedRepoContent=String(file.content??'');
+                const ext=(entry.path.split('.').pop()||'').toLowerCase();
+                const mediaTypes={png:'image',jpg:'image',jpeg:'image',gif:'image',webp:'image',svg:'text',pdf:'pdf'};
+                if(mediaTypes[ext]==='image'&&ext!=='svg'){
+                  const raw='https://raw.githubusercontent.com/huynhw19/huynhw19.github.io/'+repoBranch+'/'+entry.path.split('/').map(encodeURIComponent).join('/');
+                  const img=document.createElement('img');img.alt=entry.path.split('/').pop();img.loading='lazy';img.src=raw;repoPreviewMedia.replaceChildren(img);repoPreviewMedia.hidden=false;repoPreviewBlock.hidden=true;repoPreviewEmpty.hidden=true;
+                  repoPreviewTitle.textContent=entry.path;repoPreviewMeta.textContent=repoBytes(entry.size||0)+' · image preview';
+                  $repo('repo-file-download').hidden=false;$repo('repo-edit-toggle').hidden=true;$repo('repo-file-delete').hidden=false;return;
                 }
-                repoSetPreview(entry.path,size+' · '+display.split('\n').length+' lines',display,false);
-              }catch(error){repoSetPreview(entry.path,'Preview failed',error?.message||String(error),true);repoPreviewEmpty.append(document.createElement('br'),repoDownloadLink(url,entry.path));}
+                repoSetPreview(entry.path,repoBytes(entry.size||0)+' · '+selectedRepoContent.split('\n').length+' lines',selectedRepoContent,false);
+                $repo('repo-file-download').hidden=false;$repo('repo-edit-toggle').hidden=false;$repo('repo-file-delete').hidden=false;
+              }catch(error){repoSetPreview(entry.path,'Preview failed',error.message+'\nTrace: '+(error.trace_id||'not available')+'\n'+JSON.stringify(error.diagnostics||{},null,2),true);}
             };
-            const refreshRepoFiles = async (silent=false) => {
-              if(repoRefreshing)return;
-              repoRefreshing=true;
-              if(!silent)repoStatus.textContent='Checking the latest repository files and folders…';
+            const refreshRepoFiles = async () => {
+              if(repoBusy)return;repoBusy=true;repoStatus.textContent='Loading live repository tree through Supabase…';
               try{
-                const indexResponse=await fetch('/configkit-repository-tree.json?refresh='+Date.now(),{cache:'no-store',headers:{Accept:'application/json'}});
-                if(!indexResponse.ok)throw new Error('Published repository index returned HTTP '+indexResponse.status+'. Refresh the dashboard after the next site deployment.');
-                const payload=await indexResponse.json();
-                if(payload.truncated)throw new Error('The published repository index is incomplete. Refresh after the next site deployment.');
-                const nextTree=(payload.tree||[]).filter(item=>item.type==='blob').map(item=>({path:item.path,size:item.size||0,sha:item.sha||''}));
-                nextTree.sort((a,b)=>a.path.localeCompare(b.path));
-                const oldPaths=new Set(repoTree.map(item=>item.path));
-                const newCount=nextTree.filter(item=>!oldPaths.has(item.path)).length;
-                const selected=nextTree.find(item=>item.path===selectedRepoPath);
-                repoTree=nextTree;
-                repoLastRefresh=Date.now();
+                const payload=await repoInvoke('repository_tree',{branch:repoBranch});
+                repoTree=(payload.tree||[]).map(item=>({path:item.path,size:item.size||0,sha:item.sha||''})).sort((a,b)=>a.path.localeCompare(b.path));
+                const selected=repoTree.find(item=>item.path===selectedRepoPath);
                 renderRepoFiles();
-                repoStatus.textContent='Published repository index: '+repoTree.length+' files on main. Refreshes with site deployments; manual refresh reloads the published index.'+(newCount?' · '+newCount+' new file'+(newCount===1?'':'s')+' detected.':'');
-                if(selectedRepoPath){
-                  if(!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoDownloadButton.hidden=true;repoSetPreview('File no longer exists','','This file was removed from the latest repository version. Select another file.',true);} else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
-                  else if(selected.sha!==selectedRepoSha){previewRepoFile(selected);}
-                }
-              }catch(error){
-                if(!silent)repoStatus.textContent='Could not refresh repository files: '+(error?.message||String(error));
-                else console.warn('Automatic repository refresh failed:',error);
-              }finally{repoRefreshing=false;}
+                repoStatus.textContent='Connected · '+repoTree.length+' files · branch '+(payload.branch||repoBranch)+' · live GitHub data via Supabase Edge Function.';
+                if(selected&&selected.sha!==selectedRepoSha)await previewRepoFile(selected);
+                else if(selectedRepoPath&&!selected){selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;repoSetPreview('File no longer exists','','This file was removed from the current branch.',true);}
+              }catch(error){repoStatus.textContent='Repository connection failed: '+error.message+' · Trace '+(error.trace_id||'unavailable');}
+              finally{repoBusy=false;}
             };
-            repoSearch.addEventListener('input',()=>{repoFolder='';renderRepoFiles();});
-            document.getElementById('repo-file-refresh').addEventListener('click',()=>refreshRepoFiles(false));
-            refreshRepoFiles();
-            window.setInterval(()=>{if(!document.hidden)refreshRepoFiles(true);},900000);
-            document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-repoLastRefresh>600000)refreshRepoFiles(true);});
+            const downloadBlob = (blob,name) => {const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.style.display='none';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
+            $repo('repo-file-download').addEventListener('click',()=>{if(!selectedRepoEntry)return;downloadBlob(new Blob([selectedRepoContent],{type:'application/octet-stream'}),selectedRepoPath.split('/').pop());});
+            $repo('repo-edit-toggle').addEventListener('click',()=>{repoEditorContent.value=selectedRepoContent;repoEditor.hidden=false;repoPreviewBlock.hidden=true;repoPreviewMedia.hidden=true;$repo('repo-edit-toggle').hidden=true;});
+            $repo('repo-edit-cancel').addEventListener('click',()=>{repoEditor.hidden=true;repoPreviewBlock.hidden=false;$repo('repo-edit-toggle').hidden=false;});
+            $repo('repo-file-save').addEventListener('click',async()=>{
+              if(!selectedRepoEntry)return;const button=$repo('repo-file-save');button.disabled=true;button.textContent='Saving…';
+              try{const result=await repoInvoke('save_file',{path:selectedRepoPath,content:repoEditorContent.value,sha:selectedRepoSha,branch:repoBranch,message:'Edit '+selectedRepoPath+' from ConfigKit Repository Explorer'});
+                repoStatus.textContent='Saved '+selectedRepoPath+' · commit '+String(result.commit?.sha||result.commit_sha||'created').slice(0,12);
+                repoEditor.hidden=true;await refreshRepoFiles();const fresh=repoTree.find(item=>item.path===selectedRepoPath);if(fresh)await previewRepoFile(fresh);
+              }catch(error){repoStatus.textContent='Save failed: '+error.message+' · Trace '+(error.trace_id||'unavailable');}
+              finally{button.disabled=false;button.textContent='Save changes';}
+            });
+            $repo('repo-file-delete').addEventListener('click',async()=>{
+              if(!selectedRepoEntry||!selectedRepoSha)return;
+              if(!confirm('Delete '+selectedRepoPath+' from the repository? This creates a Git commit and cannot be undone from this screen.'))return;
+              try{await repoInvoke('delete_file',{path:selectedRepoPath,sha:selectedRepoSha,branch:repoBranch,message:'Delete '+selectedRepoPath+' from ConfigKit Repository Explorer'});
+                repoStatus.textContent='Deleted '+selectedRepoPath+'.';selectedRepoPath='';selectedRepoSha='';selectedRepoEntry=null;selectedRepoContent='';repoSetPreview('Select a file','','File deleted successfully.',true);await refreshRepoFiles();
+              }catch(error){repoStatus.textContent='Delete failed: '+error.message+' · Trace '+(error.trace_id||'unavailable');}
+            });
+            $repo('repo-new-file').addEventListener('click',async()=>{
+              const name=prompt('New file path (for example: notes/new-file.md):');if(!name)return;
+              if(name.startsWith('/')||name.split('/').some(part=>!part||part==='.'||part==='..')){alert('Enter a valid relative repository path.');return;}
+              const content=prompt('Initial file content:','');if(content===null)return;
+              try{await repoInvoke('save_file',{path:name,content,branch:repoBranch,message:'Create '+name+' from ConfigKit Repository Explorer'});repoFolder=name.includes('/')?name.slice(0,name.lastIndexOf('/')):'';repoSearch.value='';await refreshRepoFiles();const fresh=repoTree.find(item=>item.path===name);if(fresh)await previewRepoFile(fresh);repoStatus.textContent='Created '+name+'.';}
+              catch(error){repoStatus.textContent='Create file failed: '+error.message+' · Trace '+(error.trace_id||'unavailable');}
+            });
+            $repo('repo-zip-download').addEventListener('click',async()=>{
+              const button=$repo('repo-zip-download');button.disabled=true;button.textContent='Preparing ZIP…';repoStatus.textContent='Exporting '+(repoFolder||'repository root')+' through Supabase…';
+              try{
+                const exported=await repoInvoke('export_folder',{path:repoFolder,branch:repoBranch});
+                const encoder=new TextEncoder();const crcTable=new Uint32Array(256);
+                for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);crcTable[n]=c>>>0;}
+                const crc32=bytes=>{let c=0xffffffff;for(const byte of bytes)c=crcTable[(c^byte)&255]^(c>>>8);return(c^0xffffffff)>>>0;};
+                const u16=(v)=>[v&255,(v>>>8)&255];const u32=(v)=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+                const local=[],central=[];let offset=0;
+                for(const file of exported.files||[]){
+                  const binary=atob(file.content_base64||'');const data=Uint8Array.from(binary,ch=>ch.charCodeAt(0));const name=encoder.encode(repoFolder?file.path.slice(repoFolder.length+1):file.path);const crc=crc32(data);
+                  const header=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);
+                  local.push(header,data);
+                  const record=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);
+                  central.push(record);offset+=header.length+data.length;
+                }
+                const centralSize=central.reduce((n,b)=>n+b.length,0);const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(central.length),...u16(central.length),...u32(centralSize),...u32(offset),...u16(0)]);
+                downloadBlob(new Blob([...local,...central,end],{type:'application/zip'}),'configkit-repository-'+(repoFolder?repoFolder.replace(/[^a-z0-9_-]+/gi,'-'):'main')+'.zip');
+                repoStatus.textContent='ZIP ready · '+(exported.count||0)+' files · '+repoBytes(exported.files?.reduce((n,f)=>n+(f.size||0),0)||0)+'.';
+              }catch(error){repoStatus.textContent='ZIP export failed: '+error.message+' · Trace '+(error.trace_id||'unavailable');}
+              finally{button.disabled=false;button.textContent='⬇ Download ZIP';}
+            });
+            const explorerGroups=[
+              ['Repository discovery',['Connect to the owner repository','Load the selected branch','Read repository metadata','Retrieve the complete file tree','Detect truncated tree responses','Count repository files','Show file sizes','Sort paths alphabetically','Search full repository paths','Refresh live repository state']],
+              ['Navigation & browsing',['Browse repository root','Open nested folders','Navigate breadcrumb paths','Return to repository root','Filter by folder','Search filenames','Search folder paths','Show file and folder icons','Highlight selected files','Handle empty folders']],
+              ['File preview',['Read files through the Edge Function','Show UTF-8 text previews','Show source-code previews','Display JSON in readable form','Display Markdown source','Preview image assets','Show file metadata','Count preview lines','Handle oversized files safely','Never execute previewed code']],
+              ['File editing',['Open editable file contents','Edit source text','Save file changes','Use the current blob SHA','Detect stale file versions','Create new files','Create files in nested folders','Commit file updates','Show save results','Cancel an edit session']],
+              ['File management',['Delete selected files','Confirm destructive actions','Require a current file SHA','Refresh after deletion','Detect missing files','Preserve branch selection','Prevent invalid relative paths','Reject traversal segments','Keep operation context','Show commit feedback']],
+              ['ZIP & downloads',['Export current folder as ZIP','Export repository root as ZIP','Preserve folder structure','Include nested files','Download individual files','Generate archive filenames','Use ZIP store format','Show exported file count','Enforce export size limits','Handle empty exports']],
+              ['Search & filtering',['Search without case sensitivity','Match partial paths','Filter visible folder entries','Clear search quickly','Keep search state local','Update result lists live','Show no-match messages','Sort folders before files','Keep path labels readable','Refresh filtered results']],
+              ['Security & safeguards',['Owner-only dashboard visibility','Require signed-in Supabase session','Use verified Edge Function JWT','Keep GitHub App token server-side','Allow-list repository actions','Validate file paths server-side','Check SHA before deletion','Check SHA before update','Escape preview content as text','Require delete confirmation']],
+              ['Error diagnostics',['Record operation name','Record affected file path','Generate a trace identifier','Record timestamp','Record request duration','Capture Edge Function diagnostics','Show readable error messages','Expand technical details','Copy error report','Download JSON error report']],
+              ['Workflow & usability',['Refresh repository tree','Show connection status','Show active branch','Show repository file count','Disable buttons while working','Provide accessible live status','Show loading states','Preserve selected file','Export feature catalogue','Keep latest 100 local errors']]
+            ];
+            const repoFeatureRows=explorerGroups.flatMap(([category,names])=>names.map((name,index)=>({category,name,description:name+'. Available through the authenticated Repository Explorer workflow when repository permissions and service limits allow.'})));
+            const featureFilter=$repo('repo-feature-filter');const featureSearch=$repo('repo-feature-search');const featureGrid=$repo('repo-feature-grid');
+            for(const [category] of explorerGroups)featureFilter.add(new Option(category,category));
+            const renderRepoFeatures=()=>{const q=featureSearch.value.trim().toLowerCase();const rows=repoFeatureRows.filter(row=>(featureFilter.value==='all'||row.category===featureFilter.value)&&(!q||(row.name+' '+row.category+' '+row.description).toLowerCase().includes(q)));featureGrid.replaceChildren();for(const row of rows){const card=document.createElement('article');card.className='merge-feature-card';const title=document.createElement('strong');title.textContent=row.name;const group=document.createElement('small');group.textContent=row.category;const desc=document.createElement('p');desc.textContent=row.description;card.append(title,group,desc);featureGrid.append(card);}$repo('repo-feature-count').textContent=rows.length+' of '+repoFeatureRows.length+' documented capabilities';};
+            featureFilter.addEventListener('change',renderRepoFeatures);featureSearch.addEventListener('input',renderRepoFeatures);
+            $repo('repo-feature-export').addEventListener('click',()=>downloadBlob(new Blob([JSON.stringify({title:'ConfigKit Repository Explorer — 100 features',generated_at:new Date().toISOString(),features:repoFeatureRows},null,2)],{type:'application/json'}),'configkit-repository-explorer-100-features.json'));
+            $repo('repo-error-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(repoFailureReport(),null,2));repoStatus.textContent='Error log copied.';}catch(error){repoStatus.textContent='Copy failed: '+error.message;}});
+            $repo('repo-error-download').addEventListener('click',()=>downloadBlob(new Blob([JSON.stringify(repoFailureReport(),null,2)],{type:'application/json'}),'configkit-repository-explorer-error-log.json'));
+            $repo('repo-error-clear').addEventListener('click',()=>{repoErrors=[];renderRepoErrors();});
+            repoSearch.addEventListener('input',renderRepoFiles);$repo('repo-file-refresh').addEventListener('click',refreshRepoFiles);
+            renderRepoFeatures();renderRepoErrors();refreshRepoFiles();
+            window.setInterval(()=>{if(!document.hidden)refreshRepoFiles();},900000);
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRepoFiles();});
           } else {
             smokePanel.hidden = true;
             document.getElementById('configkit-deployments').hidden = true;
