@@ -453,6 +453,7 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     // method, including OAuth and passkeys, gets the same visible feedback.
     const activityLabels = {
       getSession: 'Checking your session…',
+      getUser: 'Verifying your account…',
       signUp: 'Creating your account…',
       signInWithPassword: 'Signing you in…',
       signInWithOtp: 'Sending your sign-in link…',
@@ -468,23 +469,23 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
       resetPasswordForEmail: 'Sending password reset…',
       signOut: 'Signing you out…'
     };
+    const withAuthActivityDeadline = (label, task, timeout = 12000) => {
+      const finish = activity.begin(label);
+      let timer;
+      const operation = Promise.resolve().then(task);
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label + ' timed out after ' + Math.round(timeout / 1000) + ' seconds. Check your connection and try again.')), timeout);
+      });
+      return Promise.race([operation, deadline]).finally(() => {
+        clearTimeout(timer);
+        finish();
+      });
+    };
     for (const [methodName,label] of Object.entries(activityLabels)) {
       if (typeof auth[methodName] !== 'function' || auth[methodName].__configKitActivity) continue;
       const original = auth[methodName].bind(auth);
-      const wrapped = methodName === 'getSession'
-        ? (...args) => {
-            // A stalled session restore must never leave the full-screen overlay
-            // blocking the login page. Let the request continue, but release the
-            // visual lock after seven seconds so sign-in controls remain usable.
-            const finish = activity.begin(label);
-            const safetyTimer = setTimeout(finish, 7000);
-            return Promise.resolve()
-              .then(() => original(...args))
-              .finally(() => {
-                clearTimeout(safetyTimer);
-                finish();
-              });
-          }
+      const wrapped = (methodName === 'getSession' || methodName === 'getUser')
+        ? (...args) => withAuthActivityDeadline(label, () => original(...args))
         : (...args) => window.CONFIGKIT_AUTH.withActivity(label, () => original(...args));
       wrapped.__configKitActivity = true;
       auth[methodName] = wrapped;
