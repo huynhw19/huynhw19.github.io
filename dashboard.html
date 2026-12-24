@@ -1646,9 +1646,28 @@
           document.getElementById('github-control-panel-card').hidden = !isOwnerTester;
           const invokeConfigKitGithubControl = async (body) => {
             const { data: response, error } = await client.functions.invoke('configkit-github-control', { body });
-            if (error) throw new Error(error.message || 'ConfigKit GitHub Control request failed.');
-            if (!response || response.error) throw new Error(response?.error || 'ConfigKit GitHub Control returned an empty response.');
-            if (response.ok === false) throw new Error(response.error || 'GitHub request failed.');
+            if (error) {
+              let diagnostics = null;
+              try {
+                const context = error.context;
+                if (context && typeof context.clone === 'function') {
+                  const raw = await context.clone().text();
+                  try { const parsed = JSON.parse(raw); diagnostics = parsed.diagnostics || parsed; }
+                  catch { diagnostics = { response_body: raw.slice(0, 12000) }; }
+                }
+              } catch (readError) {
+                diagnostics = { response_read_error: readError?.message || String(readError) };
+              }
+              const failure = new Error(error.message || 'ConfigKit GitHub Control request failed.');
+              failure.diagnostics = diagnostics || { edge_function_error: error.message || String(error), status: error.status || null };
+              throw failure;
+            }
+            if (!response) throw new Error('ConfigKit GitHub Control returned an empty response.');
+            if (response.ok === false || response.error) {
+              const failure = new Error(response.error || 'GitHub request failed.');
+              failure.diagnostics = response.diagnostics || response;
+              throw failure;
+            }
             return response.result ?? response;
           };
           const smokePanel = document.getElementById('configkit-smoke-test');
