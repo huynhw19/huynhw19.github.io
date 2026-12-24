@@ -1678,7 +1678,7 @@
                 const status = run.status === 'completed' ? (run.conclusion || 'unknown') : run.status;
                 return [String(run.run_number || ''), sha, message, status, run.event || ''].join(' ').toLowerCase().includes(query);
               });
-              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + allDeployments.length + ' deployment activities (latest 100 runs and 20 commits).';
+              deploymentCount.textContent = 'Showing ' + filtered.length + ' of ' + allDeployments.length + ' deployment activities (up to 1,000 Pages workflow runs and 20 recent commits).';
               deploymentList.replaceChildren();
               if (!filtered.length) {
                 const empty = document.createElement('p');
@@ -1724,6 +1724,15 @@
                   commitLink.textContent = 'View commit ' + shortSha;
                   links.append(separator, commitLink);
                 }
+                if (!run.commitOnly && run.id) {
+                  const fullLogLink = document.createElement('a');
+                  fullLogLink.href = 'https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/logs';
+                  fullLogLink.target = '_blank';
+                  fullLogLink.rel = 'noopener';
+                  fullLogLink.textContent = 'Download full workflow logs (.zip)';
+                  fullLogLink.style.marginLeft = '.7rem';
+                  links.append(fullLogLink);
+                }
                 const detailsButton = document.createElement('button');
                 detailsButton.type = 'button';
                 detailsButton.className = 'deployment-details-button';
@@ -1750,8 +1759,20 @@
                   detailsButton.textContent = 'Loading details…';
                   details.textContent = 'Fetching job and step results for this deployment…';
                   try {
-                    const jobsPayload = await configkitGithubJson('/configkit-deployment-jobs.json', 'deployment-jobs', 300000);
-                    const jobs = jobsPayload[String(run.id)] || [];
+                    let jobs = [];
+                    try {
+                      const liveJobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {
+                        cache: 'no-store',
+                        headers: { Accept: 'application/vnd.github+json' }
+                      });
+                      if (!liveJobsResponse.ok) throw new Error('Live job lookup returned HTTP ' + liveJobsResponse.status);
+                      const liveJobsPayload = await liveJobsResponse.json();
+                      jobs = liveJobsPayload.jobs || [];
+                    } catch (liveJobError) {
+                      console.warn('Live deployment jobs unavailable; using the published job snapshot.', liveJobError);
+                      const jobsPayload = await configkitGithubJson('/configkit-deployment-jobs.json', 'deployment-jobs', 300000);
+                      jobs = jobsPayload[String(run.id)] || [];
+                    }
                     const problems = jobs.filter(job => job.conclusion && job.conclusion !== 'success');
                     const lines = ['Run #' + run.run_number + ' · Overall result: ' + (run.conclusion || run.status || 'unknown')];
                     if (!jobs.length) {
@@ -1760,10 +1781,14 @@
                       lines.push(run.conclusion === 'success'
                         ? 'No failed, timed-out, or cancelled jobs were reported.'
                         : 'No job-level error was reported. This run may have been cancelled before a deployment job started. Check the workflow run for the cancellation event and full logs.');
-                      for (const job of jobs) lines.push('Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                      for (const job of jobs) {
+                        lines.push('Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                        if (job.html_url) lines.push('  Full job log: ' + job.html_url);
+                      }
                     } else {
                       for (const job of problems) {
                         lines.push('Job: ' + job.name + ' — ' + (job.conclusion || job.status || 'unknown'));
+                        if (job.html_url) lines.push('  Full job log: ' + job.html_url);
                         const steps = (job.steps || []).filter(step => step.conclusion && step.conclusion !== 'success' && step.conclusion !== 'skipped');
                         if (steps.length) {
                           for (const step of steps) lines.push('  Step: ' + step.name + ' — ' + step.conclusion);
@@ -1797,13 +1822,21 @@
               deploymentMeta.textContent = 'Loading the latest GitHub Pages deployment and commit history.';
               try {
                 const [payload, commitPayload] = await Promise.all([
-                  fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs?per_page=50', {
-                    cache: 'no-store',
-                    headers: { Accept: 'application/vnd.github+json' }
-                  }).then(response => {
-                    if (!response.ok) throw new Error('GitHub Actions API returned ' + response.status);
-                    return response.json();
-                  }).catch(error => {
+                  (async () => {
+                    const allRuns = [];
+                    for (let page = 1; page <= 10; page++) {
+                      const response = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/workflows/434228106/runs?per_page=100&page=' + page, {
+                        cache: 'no-store',
+                        headers: { Accept: 'application/vnd.github+json' }
+                      });
+                      if (!response.ok) throw new Error('GitHub Pages deployment API returned ' + response.status + ' on page ' + page);
+                      const pagePayload = await response.json();
+                      const pageRuns = pagePayload.workflow_runs || [];
+                      allRuns.push(...pageRuns);
+                      if (pageRuns.length < 100) break;
+                    }
+                    return { workflow_runs: allRuns };
+                  })().catch(error => {
                     console.warn('Live deployment run lookup failed; using published snapshot.', error);
                     return configkitGithubJson('/configkit-deployment-runs.json', 'deployment-runs', 15000);
                   }),
@@ -1853,7 +1886,7 @@
             document.getElementById('deployment-refresh').addEventListener('click', refreshDeployments);
             refreshDeployments();
 
-            window.setInterval(refreshDeployments, 15000);
+            window.setInterval(refreshDeployments, 60000);
 
             // Owner-only, read-only GitHub repository browser. Public repository contents
             // are fetched without credentials; previews are rendered with textContent only.
