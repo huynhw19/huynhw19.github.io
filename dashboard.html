@@ -1551,7 +1551,6 @@
                   const fallbackPayload = await fallbackResponse.json();
                   smokeRuns = fallbackPayload.workflow_runs || [];
                 }
-                renderSmokeRuns();
                 const run = smokeRuns[0];
                 if (!run) {
                   smokeState.className = 'smoke-test-state';
@@ -1560,29 +1559,50 @@
                   return;
                 }
                 smokeLink.href = run.html_url;
+                // A workflow can remain in progress after one parallel job has failed.
+                // Fetch live jobs for the latest run so the dashboard surfaces partial failures immediately.
+                let latestJobs = smokeJobs[String(run.id)] || [];
+                try {
+                  const liveJobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {
+                    cache: 'no-store', headers: { Accept: 'application/vnd.github+json' }
+                  });
+                  if (liveJobsResponse.ok) {
+                    const liveJobsPayload = await liveJobsResponse.json();
+                    latestJobs = liveJobsPayload.jobs || latestJobs;
+                    smokeJobs[String(run.id)] = latestJobs;
+                  }
+                } catch (jobError) {
+                  console.warn('Live smoke-test job lookup failed; using available job snapshot.', jobError);
+                }
+                renderSmokeRuns();
                 smokeMeta.textContent = 'Run #' + run.run_number + ' · ' + run.event + ' · Started ' + (run.created_at ? new Date(run.created_at).toLocaleString() : 'time unavailable') + (run.status === 'completed' && run.updated_at ? ' · Completed ' + new Date(run.updated_at).toLocaleString() : '');
                 if (run.status !== 'completed') {
-                  smokeState.className = 'smoke-test-state ' + (run.status === 'pending' ? 'pending' : 'running');
-                  smokeState.textContent = smokeStatus(run);
+                  const failedJobsWhileRunning = latestJobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
+                  if (failedJobsWhileRunning.length) {
+                    smokeState.className = 'smoke-test-state failed';
+                    smokeState.textContent = 'Failure detected — ' + failedJobsWhileRunning.length + ' job' + (failedJobsWhileRunning.length === 1 ? '' : 's') + ' failed; other jobs are still running';
+                    const lines = ['PARTIAL SMOKE-TEST FAILURE REPORT', 'Run: #' + run.run_number, 'Workflow status: ' + run.status, 'Commit: ' + (run.head_sha || 'unknown'), ''];
+                    for (const job of failedJobsWhileRunning) {
+                      lines.push('FAILED JOB: ' + (job.name || 'Unnamed job'), 'Result: ' + (job.conclusion || job.status || 'unknown'), 'Job URL: ' + (job.html_url || run.html_url));
+                      for (const step of (job.steps || []).filter(step => step.conclusion && !['success','skipped'].includes(step.conclusion))) {
+                        lines.push('  FAILED STEP: ' + step.name, '  Result: ' + step.conclusion, '  Step number: ' + (step.number ?? 'unknown'));
+                      }
+                      lines.push('');
+                    }
+                    lines.push('Other jobs may still be running. Full workflow: ' + run.html_url);
+                    smokeError.textContent = lines.join('\n');
+                    smokeError.hidden = false;
+                  } else {
+                    smokeState.className = 'smoke-test-state ' + (run.status === 'pending' ? 'pending' : 'running');
+                    smokeState.textContent = smokeStatus(run);
+                  }
                 } else if (run.conclusion === 'success') {
                   smokeState.className = 'smoke-test-state success';
                   smokeState.textContent = 'Success';
                 } else {
                   smokeState.className = 'smoke-test-state failed';
                   smokeState.textContent = 'Failed — ' + (run.conclusion || 'unknown');
-                  let jobs = smokeJobs[String(run.id)] || [];
-                  if (!jobs.length) {
-                    try {
-                      const jobsResponse = await fetch('https://api.github.com/repos/huynhw19/huynhw19.github.io/actions/runs/' + encodeURIComponent(run.id) + '/jobs?per_page=100', {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
-                      if (jobsResponse.ok) {
-                        const jobsPayload = await jobsResponse.json();
-                        jobs = jobsPayload.jobs || [];
-                        smokeJobs[String(run.id)] = jobs;
-                      }
-                    } catch (jobError) {
-                      console.warn('Could not retrieve detailed smoke-test jobs:', jobError);
-                    }
-                  }
+                  const jobs = latestJobs;
                   const failedJobs = jobs.filter(job => job.conclusion && !['success','skipped'].includes(job.conclusion));
                   const lines = [
                     'FULL SMOKE-TEST FAILURE REPORT',
