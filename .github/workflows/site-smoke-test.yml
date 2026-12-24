@@ -507,6 +507,12 @@ jobs:
             }, runnerMarker);
             if (!pythonPrintWorks) errors.push('Python print block generator did not produce a print statement.');
             await page.getByRole('tab', { name: 'JavaScript' }).click();
+            // Exercise the real isolated runner with deterministic source. Blockly JS
+            // generation is asserted above; this avoids coupling runner verification to
+            // Blockly's current generated-code formatting or workspace state.
+            await page.locator('#edit-code').click();
+            await page.locator('#code-editor').fill('console.log(' + JSON.stringify(runnerMarker) + ');');
+            await page.locator('#apply-code').click();
             await page.locator('#run-code').click();
             await page.waitForFunction(marker => document.querySelector('#output')?.innerText.includes(marker), runnerMarker, { timeout: 10000 });
             await page.locator('#project-name').fill('CI Coding Project');
