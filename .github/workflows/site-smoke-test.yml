@@ -338,23 +338,13 @@ jobs:
             await page.waitForTimeout(250);
             async function dragFirstSidebarBlock(hostSelector, categoryName) {
               const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
-              // Match the complete label, then click its containing toolbox row.
-              // Clicking the row is reliable across Blockly's SVG/HTML toolbox
-              // renderers; clicking the text node alone can miss the selection.
-              const category = labels.filter({ hasText: new RegExp('^' + categoryName.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\            async function dragFirstSidebarBlock(hostSelector, categoryName) {
-              const labels = page.locator(hostSelector + ' .blocklyToolboxDiv .blocklyTreeLabel');
               const category = labels.filter({ hasText: categoryName }).first();
               await category.waitFor({ state: 'visible', timeout: 10000 });
-              const alternate = labels.filter({ hasText: 'Logic' }).first();
-              // Blockly's toolbox item API differs between versions. Use the
-              // rendered category controls, toggling a different category first
-              // so the shared workspace always opens a fresh flyout.
-              if (categoryName !== 'Logic' && await alternate.count()) {
-                await alternate.scrollIntoViewIfNeeded();
-                await alternate.click({ force: true });
-              }
-              await category.scrollIntoViewIfNeeded();
-              await category.click({ force: true });
+              // Select the category through its full toolbox row. This works
+              // with Blockly's rendered category event handlers across versions.
+              const row = category.locator('xpath=..');
+              await row.scrollIntoViewIfNeeded();
+              await row.click({ force: true });
               const flyoutBlock = page.locator(hostSelector + ' .blocklyFlyout .blocklyDraggable').first();
               try {
                 await flyoutBlock.waitFor({ state: 'visible', timeout: 10000 });
