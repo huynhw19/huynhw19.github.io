@@ -1208,6 +1208,8 @@
           const {data, error} = await withAuthTimeout(client.auth.getSession(), 'Sign-in check');
           if (error) throw error;
           if (!data.session) {
+            dashboardAuthFinished = true;
+            clearTimeout(dashboardAuthWatchdog);
             dashboard.hidden = true; signout.hidden = true; document.getElementById('about-nav-link').hidden = true; setStatus('You are signed out. ');
             const link = document.createElement('a'); link.href = 'login.html'; link.textContent = 'Go to sign in'; status.append(link); return;
           }
