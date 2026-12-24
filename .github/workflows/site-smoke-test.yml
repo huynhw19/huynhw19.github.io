@@ -509,6 +509,11 @@ jobs:
             await page.getByRole('tab', { name: 'JavaScript' }).click();
             // Exercise the stage code-override route used by the Run button after Apply.
             // This path executes through ConfigKitStage.runCode and reports output to the browser console.
+            // The Sprite editor leaves its selected Sprite as the code target.
+            // Select Stage explicitly so this assertion tests the Stage runner.
+            await page.evaluate(() => window.ConfigKitCodeEditor?.selectStage?.());
+            const selectedCodeTarget = await page.evaluate(() => window.ConfigKitCodeEditor?.getTarget?.());
+            if (selectedCodeTarget !== 'stage') errors.push('Could not select Stage before testing the Stage runner: ' + selectedCodeTarget);
             await page.locator('#edit-code').click();
             await page.locator('#code-editor').fill('console.log(' + JSON.stringify(runnerMarker) + ');');
             await page.locator('#apply-code').click();
@@ -517,7 +522,12 @@ jobs:
               if (message.type() === 'log' && message.text().includes(runnerMarker)) runnerConsole.push(message.text());
             });
             await page.locator('#run-code').click();
-            await page.waitForFunction(() => document.querySelector('#run-status')?.textContent === 'Stage code finished', null, { timeout: 10000 });
+            await page.waitForFunction(() => {
+              const value = document.querySelector('#run-status')?.textContent || '';
+              return value === 'Stage code finished' || value.startsWith('Stage error:') || value === 'Sprite code finished' || value.startsWith('Sprite error:');
+            }, null, { timeout: 10000 });
+            const runnerStatus = await page.locator('#run-status').innerText();
+            if (runnerStatus !== 'Stage code finished') errors.push('Stage runner did not complete successfully; actual status: ' + runnerStatus + '. Target: ' + selectedCodeTarget);
             if (!runnerConsole.some(line => line.includes(runnerMarker))) {
               errors.push('Stage code runner did not emit the expected console output. Captured output: ' + JSON.stringify(runnerConsole));
             }
