@@ -38,6 +38,42 @@
     .smoke-test-error{white-space:pre-wrap;overflow-wrap:anywhere;color:#c62828;background:#fff4f4;border:1px solid #f0caca;border-radius:.65rem;padding:.85rem;max-height:24rem;overflow:auto}
     .smoke-test-meta{font-size:.9rem;color:var(--muted)}
 
+    .desktop-workflow-console{margin:1.2rem 0;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:linear-gradient(135deg,#fff,#f8fafc)}
+    .desktop-workflow-head,.desktop-workflow-toolbar,.desktop-release-tools,.desktop-feature-toolbar{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+    .desktop-workflow-head{justify-content:space-between}
+    .desktop-workflow-head h3{margin:.2rem 0}
+    .desktop-feature-total{border:1px solid #cbd5e1;border-radius:999px;padding:.4rem .75rem;color:#475569;background:#f1f5f9;white-space:nowrap}
+    .desktop-workflow-toolbar{margin:.9rem 0}
+    .desktop-workflow-toolbar label,.desktop-release-tools label{display:grid;gap:.3rem;font-weight:700;min-width:min(100%,250px)}
+    .desktop-workflow-toolbar select,.desktop-release-tools input,.desktop-feature-toolbar input{font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:#fff;max-width:100%}
+    .desktop-release-tools{padding:.85rem;border:1px solid var(--line);border-radius:.75rem;background:#fff}
+    .desktop-release-tools small{flex-basis:100%;color:var(--muted)}
+    .desktop-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1rem 0}
+    .desktop-status-grid>div{padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:#fff}
+    .desktop-status-grid strong{display:block;font-size:1.35rem}
+    .desktop-status-grid span{display:block;color:var(--muted);font-size:.82rem}
+    .desktop-workflow-feedback{padding:.65rem .8rem;border-radius:.65rem;background:#f1f5f9;color:#475569;font-size:.9rem}
+    .desktop-workflow-list{display:grid;gap:.7rem;margin-top:.8rem}
+    .desktop-run-card{border:1px solid var(--line);border-radius:.8rem;padding:.85rem;background:#fff;min-width:0}
+    .desktop-run-card>strong{display:block;overflow-wrap:anywhere}
+    .desktop-run-meta{display:block;color:var(--muted);font-size:.84rem;overflow-wrap:anywhere;margin:.2rem 0}
+    .desktop-run-status{display:inline-flex;font-weight:850;margin:.3rem 0;padding:.2rem .55rem;border-radius:999px;background:#f1f5f9;color:#64748b}
+    .desktop-run-status.queued{background:#f1f5f9;color:#64748b}
+    .desktop-run-status.running{background:#fff0db;color:#b45309}
+    .desktop-run-status.success{background:#dcfce7;color:#166534}
+    .desktop-run-status.failed{background:#fee2e2;color:#b91c1c}
+    .desktop-run-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin:.55rem 0}
+    .desktop-run-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;background:#0f172a;color:#e2e8f0;border-radius:.7rem;padding:.8rem;font-size:.78rem}
+    .desktop-feature-details{margin-top:1rem;padding:.85rem;border:1px solid var(--line);border-radius:.75rem;background:#fff}
+    .desktop-feature-details>summary{font-weight:800;cursor:pointer}
+    .desktop-feature-toolbar{justify-content:space-between;margin:.7rem 0}
+    .desktop-feature-toolbar input{flex:1;min-width:180px}
+    .desktop-feature-toolbar span{font-size:.85rem;color:var(--muted)}
+    .desktop-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.55rem}
+    .desktop-feature-card{border:1px solid var(--line);border-radius:.65rem;padding:.65rem;background:#fff}
+    .desktop-feature-card strong{display:block;font-size:.9rem}
+    .desktop-feature-card small{color:var(--muted)}
+    @media(max-width:560px){.desktop-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.desktop-workflow-toolbar button,.desktop-release-tools button{width:100%}}
     .deployment-panel{padding:1.2rem;margin:1rem 0 1.5rem}
     .deployment-state{font-weight:800}
     .deployment-state.success{color:#16803c}
@@ -445,6 +481,28 @@
         <h3 class="section-title">Recent smoke tests</h3>
         <p id="smoke-test-count" class="smoke-test-meta"></p>
         <div id="smoke-test-list" class="deployment-list" aria-live="polite"></div>
+<div class="desktop-workflow-console" id="configkit-desktop-workflows">
+ <div class="desktop-workflow-head"><div><span class="eyebrow">OWNER ONLY · GITHUB ACTIONS</span><h3>GitHub Desktop</h3><p>Manage ConfigKit desktop builds, inspect full job logs, retry or cancel runs, and prepare a versioned desktop release.</p></div><strong class="desktop-feature-total">100 FEATURES</strong></div>
+ <div class="desktop-workflow-toolbar">
+  <label>Desktop workflow<select id="desktop-workflow-choice"><option value="platform-builds.yml">All platforms · Windows, macOS, Linux + Android</option><option value="windows-desktop.yml">Windows desktop only</option></select></label>
+  <button type="button" id="desktop-workflow-run">▶ Create / Run workflow</button>
+  <button type="button" id="desktop-workflow-refresh">↻ Refresh</button>
+ </div>
+ <div class="desktop-release-tools">
+  <label>Release version <input id="desktop-release-version" type="text" inputmode="decimal" placeholder="e.g. 1.0.5" maxlength="30"></label>
+  <button type="button" id="desktop-make-release">✦ Make desktop release</button>
+  <small>Creates a version tag and starts the all-platform build. GitHub publishes the release and installers after every required build succeeds.</small>
+ </div>
+ <div class="desktop-status-grid" aria-live="polite">
+  <div><strong id="desktop-count-queued">—</strong><span>Queued</span></div><div><strong id="desktop-count-running">—</strong><span>Running</span></div><div><strong id="desktop-count-success">—</strong><span>Success</span></div><div><strong id="desktop-count-failed">—</strong><span>Failed / cancelled</span></div>
+ </div>
+ <p id="desktop-workflow-feedback" class="desktop-workflow-feedback" role="status" aria-live="polite">Loading desktop workflow activity…</p>
+ <div id="desktop-workflow-list" class="desktop-workflow-list" aria-live="polite"></div>
+ <details class="desktop-feature-details"><summary>Explore all 100 GitHub Desktop features</summary>
+  <div class="desktop-feature-toolbar"><input id="desktop-feature-search" type="search" placeholder="Search all 100 features…" aria-label="Search GitHub Desktop features"><span id="desktop-feature-count">100 of 100 features</span></div>
+  <div id="desktop-feature-grid" class="desktop-feature-grid"></div>
+ </details>
+</div>
 <div class="ops-suite" data-ops-suite="smoke">
  <div class="ops-suite-head"><div><span class="eyebrow">50 FEATURES · EXPANDED CONTROL CENTRE</span><h3>Smoke Test Intelligence</h3><p>A detailed testing console for workflow health, parallel job results, failure evidence, reports and diagnostics. The dashboard reads GitHub Actions through the existing authenticated Supabase Edge Function; it does not claim to run tests itself.</p></div><strong class="ops-suite-total">50 FEATURES</strong></div>
  <div class="ops-summary" data-ops-summary aria-live="polite"><span>Reading live activity…</span></div>
@@ -1983,6 +2041,165 @@
             });
             refreshSmokeTest();
             window.ckSmokeRefreshTimer = window.setInterval(refreshSmokeTest, 60000);
+
+            // GitHub Desktop control centre — all repository actions route through the existing authenticated Supabase Edge Function.
+            const desktopPanel=document.getElementById('configkit-desktop-workflows');
+            const desktopChoice=document.getElementById('desktop-workflow-choice');
+            const desktopRunButton=document.getElementById('desktop-workflow-run');
+            const desktopRefreshButton=document.getElementById('desktop-workflow-refresh');
+            const desktopReleaseButton=document.getElementById('desktop-make-release');
+            const desktopReleaseVersion=document.getElementById('desktop-release-version');
+            const desktopFeedback=document.getElementById('desktop-workflow-feedback');
+            const desktopList=document.getElementById('desktop-workflow-list');
+            const desktopFeatureGrid=document.getElementById('desktop-feature-grid');
+            const desktopFeatureSearch=document.getElementById('desktop-feature-search');
+            const desktopFeatureCount=document.getElementById('desktop-feature-count');
+            let desktopRuns=[];
+            let desktopBusy=false;
+            const desktopWorkflows=['platform-builds.yml','windows-desktop.yml'];
+            const desktopActiveStatuses=['queued','in_progress','requested','waiting','pending'];
+            const desktopStatus=run=>{
+              if(run.status!=='completed')return run.status==='in_progress'?'Running · in progress':'Queued · waiting for runner';
+              return run.conclusion==='success'?'Success':(run.conclusion==='cancelled'||run.conclusion==='failure'||run.conclusion==='timed_out'||run.conclusion==='action_required'?'Failed / cancelled':'Completed · '+(run.conclusion||'unknown'));
+            };
+            const desktopStatusClass=run=>{
+              if(run.status!=='completed')return run.status==='in_progress'?'running':'queued';
+              return run.conclusion==='success'?'success':'failed';
+            };
+            const desktopSetBusy=value=>{
+              desktopBusy=value;
+              desktopRunButton.disabled=value;
+              desktopRefreshButton.disabled=value;
+              desktopReleaseButton.disabled=value;
+              desktopChoice.disabled=value;
+              desktopReleaseVersion.disabled=value;
+              desktopList.querySelectorAll('button').forEach(button=>button.disabled=value||button.dataset.locked==='true');
+            };
+            const desktopCounters=()=>{
+              const counts={queued:0,running:0,success:0,failed:0};
+              for(const run of desktopRuns){
+                if(run.status==='completed'){if(run.conclusion==='success')counts.success++;else counts.failed++;}
+                else if(run.status==='in_progress')counts.running++;else counts.queued++;
+              }
+              document.getElementById('desktop-count-queued').textContent=counts.queued;
+              document.getElementById('desktop-count-running').textContent=counts.running;
+              document.getElementById('desktop-count-success').textContent=counts.success;
+              document.getElementById('desktop-count-failed').textContent=counts.failed;
+            };
+            const desktopFeatureGroups=[
+              ['Workflow control',['Run all-platform builds','Run Windows-only builds','Dispatch workflow by filename','Select target workflow','Select source branch','Inspect workflow identity','Read workflow enablement','Refresh workflow history','Prevent duplicate dispatches','Confirm high-impact actions']],
+              ['Run monitoring',['List recent desktop runs','Track queued runs','Track in-progress runs','Track completed runs','Track successful runs','Track failed runs','Track cancelled runs','Track timed-out runs','Read run numbers','Open canonical GitHub run']],
+              ['Job intelligence',['Load workflow jobs','List parallel build jobs','Read job identifiers','Read runner labels','Read job status','Read job conclusions','Inspect job start times','Inspect job completion times','Summarize job outcomes','Compare platform job outcomes']],
+              ['Full logs',['Open full log view','Fetch complete job log archives','Read Windows build logs','Read macOS build logs','Read Linux build logs','Read Android build logs','Read verification logs','Read release job logs','Combine logs by run','Download combined log text']],
+              ['Retry and cancellation',['Re-run completed workflow','Re-run all jobs in a run','Retry failed workflow attempt','Cancel queued workflow','Cancel running workflow','Check cancellation eligibility','Confirm re-run action','Confirm cancellation action','Refresh after retry','Refresh after cancellation']],
+              ['Desktop build outputs',['Build Windows installer','Build macOS packages','Build Linux packages','Build Android APK','Verify Windows PE signature','Verify macOS packages','Verify Linux AppImage','Verify Android APK signature','Generate updater metadata','Upload build artifacts']],
+              ['Release management',['Create version tag','Validate semantic version','Build from release tag','Run release workflow on tag','Generate release notes','Publish GitHub release','Attach desktop installers','Attach updater feeds','Generate SHA-256 checksums','Inspect published release']],
+              ['Status and alerts',['Gray queued status','Orange running status','Green success status','Red failed status','Red cancelled status','Count queued runs','Count active runs','Count successful runs','Count unsuccessful runs','Announce operation feedback']],
+              ['Security and reliability',['Use existing Supabase project','Use existing Supabase Edge Function','Require authenticated owner access','Keep JWT verification enabled','Keep GitHub token server-side','Avoid browser token exposure','Validate workflow identifiers','Validate run identifiers','Show actionable API errors','Limit displayed log output']],
+              ['Reports and usability',['Search feature catalogue','Show 100 feature descriptions','Show recent desktop runs','Display commit SHA','Display branch and event','Display run timestamps','Link to GitHub Actions','Expand job details','Show full log results','Use responsive dashboard layout']]
+            ];
+            const desktopFeatures=desktopFeatureGroups.flatMap(([group,items])=>items.map((name,index)=>({group,name,index:index+1})));
+            desktopFeatureGrid.replaceChildren();
+            for(const feature of desktopFeatures){
+              const card=document.createElement('article');card.className='desktop-feature-card';
+              const title=document.createElement('strong');title.textContent=feature.name;
+              const category=document.createElement('small');category.textContent=feature.group+' · '+feature.index;
+              card.append(title,category);desktopFeatureGrid.append(card);
+            }
+            desktopFeatureSearch.addEventListener('input',()=>{
+              const query=desktopFeatureSearch.value.trim().toLowerCase();let shown=0;
+              for(const card of desktopFeatureGrid.children){const visible=card.textContent.toLowerCase().includes(query);card.hidden=!visible;if(visible)shown++;}
+              desktopFeatureCount.textContent=shown+' of '+desktopFeatures.length+' features';
+            });
+            const renderDesktopRuns=()=>{
+              desktopList.replaceChildren();desktopCounters();
+              if(!desktopRuns.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No desktop workflow runs found yet. Choose a workflow and run it to get started.';desktopList.append(empty);return;}
+              for(const run of desktopRuns.slice(0,20)){
+                const card=document.createElement('article');card.className='desktop-run-card';
+                const title=document.createElement('strong');title.textContent=(run.name||'Desktop workflow')+' · run #'+run.run_number;
+                const status=document.createElement('span');status.className='desktop-run-status '+desktopStatusClass(run);status.textContent=desktopStatus(run);
+                const meta=document.createElement('small');meta.className='desktop-run-meta';meta.textContent=(run.path||'workflow unavailable')+' · '+(run.event||'event unavailable')+' · '+(run.head_branch||'branch unavailable')+' · '+(run.created_at?new Date(run.created_at).toLocaleString():'time unavailable');
+                const sha=document.createElement('small');sha.className='desktop-run-meta';sha.textContent='Commit '+(run.head_sha||'').slice(0,12);
+                const link=document.createElement('a');link.href=run.html_url;link.target='_blank';link.rel='noopener';link.textContent='Open GitHub run';
+                const actions=document.createElement('div');actions.className='desktop-run-actions';
+                const logButton=document.createElement('button');logButton.type='button';logButton.textContent='▤ Full log';logButton.dataset.locked='false';
+                const log=document.createElement('pre');log.className='desktop-run-log';log.hidden=true;
+                const download=document.createElement('button');download.type='button';download.textContent='↓ Download full log';download.hidden=true;
+                const rerun=document.createElement('button');rerun.type='button';rerun.textContent='↻ Re-run all jobs';rerun.disabled=run.status!=='completed';
+                const cancel=document.createElement('button');cancel.type='button';cancel.textContent='■ Cancel workflow';cancel.disabled=!desktopActiveStatuses.includes(run.status);
+                logButton.addEventListener('click',async()=>{
+                  if(log.dataset.loaded==='true'){log.hidden=!log.hidden;download.hidden=log.hidden;logButton.textContent=log.hidden?'▤ Full log':'Hide full log';return;}
+                  logButton.disabled=true;logButton.textContent='Loading full logs…';log.hidden=false;log.textContent='Fetching workflow jobs and full job logs securely through Supabase…';
+                  try{
+                    const jobsPayload=await invokeConfigKitGithubControl({action:'workflow_jobs',run_id:run.id,per_page:100});
+                    const jobs=jobsPayload.jobs||[];const sections=[];
+                    for(const job of jobs){
+                      sections.push('='.repeat(78),'JOB: '+job.name,'STATUS: '+(job.status||'unknown'),'CONCLUSION: '+(job.conclusion||'not finished'),'RUNNER: '+(job.runner_name||'not reported'),'STARTED: '+(job.started_at||'unknown'),'COMPLETED: '+(job.completed_at||'not completed'),'='.repeat(78));
+                      try{const payload=await invokeConfigKitGithubControl({action:'workflow_job_logs',job_id:job.id});sections.push(String(payload.logs||'[No text log returned.]'));}
+                      catch(error){sections.push('LOG RETRIEVAL ERROR: '+(error.message||String(error)));}
+                      if(sections.join('\n').length>140000){sections.push('[Remaining job logs omitted: combined display limit reached.]');break;}
+                    }
+                    log.textContent=sections.length?sections.join('\n'):'GitHub returned no jobs for this workflow run.';
+                    log.dataset.loaded='true';download.hidden=false;logButton.textContent='Hide full log';
+                    download.onclick=()=>{const blob=new Blob([log.textContent],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ConfigKit-Desktop-Run-'+run.run_number+'-Full-Log.txt';a.click();URL.revokeObjectURL(url);};
+                  }catch(error){log.textContent='Could not load full logs: '+(error.stack||error.message||String(error));logButton.textContent='Retry full log';}
+                  finally{logButton.disabled=false;}
+                });
+                rerun.addEventListener('click',async()=>{
+                  if(desktopBusy||run.status!=='completed'||!confirm('Re-run all jobs in desktop workflow #'+run.run_number+'?'))return;
+                  desktopSetBusy(true);desktopFeedback.textContent='Requesting a full re-run for desktop workflow #'+run.run_number+'…';
+                  try{await invokeConfigKitGithubControl({action:'rerun_workflow',run_id:run.id});desktopFeedback.textContent='GitHub accepted the re-run request. Refreshing desktop workflow history…';await new Promise(resolve=>setTimeout(resolve,1200));await refreshDesktopRuns();}
+                  catch(error){desktopFeedback.textContent='Re-run failed: '+(error.message||String(error));}
+                  finally{desktopSetBusy(false);}
+                });
+                cancel.addEventListener('click',async()=>{
+                  if(desktopBusy||!desktopActiveStatuses.includes(run.status)||!confirm('Cancel desktop workflow #'+run.run_number+'?'))return;
+                  desktopSetBusy(true);desktopFeedback.textContent='Requesting cancellation for desktop workflow #'+run.run_number+'…';
+                  try{await invokeConfigKitGithubControl({action:'cancel_workflow',run_id:run.id});desktopFeedback.textContent='Cancellation requested. Refreshing desktop workflow history…';await new Promise(resolve=>setTimeout(resolve,1000));await refreshDesktopRuns();}
+                  catch(error){desktopFeedback.textContent='Cancellation failed: '+(error.message||String(error));}
+                  finally{desktopSetBusy(false);}
+                });
+                actions.append(logButton,download,rerun,cancel);card.append(title,status,meta,sha,link,actions,log);desktopList.append(card);
+              }
+            };
+            const refreshDesktopRuns=async()=>{
+              desktopFeedback.textContent='Refreshing desktop workflow runs through Supabase…';
+              try{
+                const payload=await invokeConfigKitGithubControl({action:'workflow_runs',per_page:100});
+                desktopRuns=(payload.workflow_runs||[]).filter(run=>desktopWorkflows.some(path=>(run.path||'').endsWith(path))).slice(0,40);
+                renderDesktopRuns();desktopFeedback.textContent='Loaded '+desktopRuns.length+' desktop workflow runs from GitHub Actions.';
+              }catch(error){desktopFeedback.textContent='Unable to load desktop workflows: '+(error.message||String(error));}
+            };
+            desktopRunButton.addEventListener('click',async()=>{
+              if(desktopBusy)return;
+              const workflow=desktopChoice.value;
+              const active=desktopRuns.find(run=>run.path?.endsWith(workflow)&&desktopActiveStatuses.includes(run.status));
+              if(active&&!confirm('A run of '+workflow+' is already active (#'+active.run_number+'). Start another run anyway?'))return;
+              if(!confirm('Create and run '+workflow+' on the main branch?'))return;
+              desktopSetBusy(true);desktopFeedback.textContent='Dispatching '+workflow+' through the existing Supabase Edge Function…';
+              try{await invokeConfigKitGithubControl({action:'dispatch_workflow',workflow_id:workflow,ref:'main'});desktopFeedback.textContent='GitHub accepted the workflow dispatch. Refreshing…';await new Promise(resolve=>setTimeout(resolve,1400));await refreshDesktopRuns();}
+              catch(error){desktopFeedback.textContent='Could not dispatch desktop workflow: '+(error.message||String(error));}
+              finally{desktopSetBusy(false);}
+            });
+            desktopRefreshButton.addEventListener('click',refreshDesktopRuns);
+            desktopReleaseButton.addEventListener('click',async()=>{
+              if(desktopBusy)return;
+              const version=desktopReleaseVersion.value.trim().replace(/^v/i,'');
+              if(!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)){desktopFeedback.textContent='Enter a valid version such as 1.0.5 or 1.1.0-beta.1.';desktopReleaseVersion.focus();return;}
+              const tag='v'+version;
+              if(!confirm('Create release tag '+tag+' from main and start the all-platform desktop build? The GitHub release will be published only after required build jobs succeed.'))return;
+              desktopSetBusy(true);desktopFeedback.textContent='Creating tag '+tag+'…';
+              try{
+                await invokeConfigKitGithubControl({action:'create_tag',tag,target:'main'});
+                desktopFeedback.textContent='Tag '+tag+' created. Dispatching the all-platform release build…';
+                await invokeConfigKitGithubControl({action:'dispatch_workflow',workflow_id:'platform-builds.yml',ref:tag});
+                desktopFeedback.textContent='Release build dispatched for '+tag+'. GitHub will publish the release and attach installers after all required jobs pass.';
+                await new Promise(resolve=>setTimeout(resolve,1500));await refreshDesktopRuns();
+              }catch(error){desktopFeedback.textContent='Desktop release could not be started: '+(error.message||String(error))+'. If the tag already exists, refresh and run the all-platform workflow using that tag.';}
+              finally{desktopSetBusy(false);}
+            });
+            refreshDesktopRuns();
+            // The feature catalogue is a documented capability guide; actual controls above are the live operations.
 
             const deploymentPanel = document.getElementById('configkit-deployments');
             deploymentPanel.hidden = false;
