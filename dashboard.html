@@ -1437,17 +1437,22 @@
               const { data: response, error } = await client.functions.invoke('configkit-github-control', { body });
               if (error) {
                 let diagnostics = null;
+                let edgePayload = null;
+                let edgeStatus = null;
                 try {
                   const context = error.context;
+                  edgeStatus = context?.status || null;
                   if (context && typeof context.clone === 'function') {
                     const raw = await context.clone().text();
-                    try { diagnostics = JSON.parse(raw); } catch { diagnostics = { response_body: raw.slice(0, 12000) }; }
+                    try { edgePayload = JSON.parse(raw); diagnostics = edgePayload.diagnostics || edgePayload; }
+                    catch { diagnostics = { response_body: raw.slice(0, 12000) }; }
                   }
                 } catch (readError) {
                   diagnostics = { response_read_error: readError?.message || String(readError) };
                 }
-                const failure = new Error(error.message || 'ConfigKit GitHub Control request failed.');
-                failure.diagnostics = diagnostics || { edge_function_error: error.message || String(error), status: error.status || null };
+                const actualMessage = edgePayload?.error || edgePayload?.message || diagnostics?.message || null;
+                const failure = new Error(actualMessage || error.message || 'ConfigKit GitHub Control request failed.');
+                failure.diagnostics = { ...(diagnostics && typeof diagnostics === 'object' ? diagnostics : {}), http_status: edgeStatus, supabase_error_type: error.name || 'FunctionsError' };
                 throw failure;
               }
               if (!response) throw new Error('ConfigKit GitHub Control returned an empty response.');
@@ -1662,18 +1667,22 @@
             const { data: response, error } = await client.functions.invoke('configkit-github-control', { body });
             if (error) {
               let diagnostics = null;
+              let edgePayload = null;
+              let edgeStatus = null;
               try {
                 const context = error.context;
+                edgeStatus = context?.status || null;
                 if (context && typeof context.clone === 'function') {
                   const raw = await context.clone().text();
-                  try { const parsed = JSON.parse(raw); diagnostics = parsed.diagnostics || parsed; }
+                  try { edgePayload = JSON.parse(raw); diagnostics = edgePayload.diagnostics || edgePayload; }
                   catch { diagnostics = { response_body: raw.slice(0, 12000) }; }
                 }
               } catch (readError) {
                 diagnostics = { response_read_error: readError?.message || String(readError) };
               }
-              const failure = new Error(error.message || 'ConfigKit GitHub Control request failed.');
-              failure.diagnostics = diagnostics || { edge_function_error: error.message || String(error), status: error.status || null };
+              const actualMessage = edgePayload?.error || edgePayload?.message || diagnostics?.message || null;
+              const failure = new Error(actualMessage || error.message || 'ConfigKit GitHub Control request failed.');
+              failure.diagnostics = { ...(diagnostics && typeof diagnostics === 'object' ? diagnostics : {}), http_status: edgeStatus, supabase_error_type: error.name || 'FunctionsError' };
               throw failure;
             }
             if (!response) throw new Error('ConfigKit GitHub Control returned an empty response.');
