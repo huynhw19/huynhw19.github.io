@@ -71,7 +71,7 @@
   banner.id = 'ck-consent-banner'; banner.hidden = true; banner.setAttribute('role','region'); banner.setAttribute('aria-label','Cookie and privacy choices');
   banner.innerHTML = `
     <h2>🍪 Your privacy choices</h2>
-    <p>ConfigKit uses essential browser storage for security and core features. You can separately choose optional preferences, external media and privacy-friendly analytics. Analytics is off unless you opt in.</p>
+    <p>ConfigKit uses essential browser storage for sign-in, account security and core features, including authenticator verification. You can separately choose optional preferences, external media and anonymous analytics. Analytics is off unless you opt in; declining it does not disable authentication or multi-factor security.</p>
     <p><a href="/privacy.html#cookies">Read the Privacy Policy</a></p>
     <div class="ck-actions">
       <button type="button" data-action="reject">Reject optional</button>
