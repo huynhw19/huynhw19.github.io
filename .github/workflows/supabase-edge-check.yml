@@ -30,7 +30,7 @@ jobs:
           npm install --prefix /tmp/configkit-edge-check --ignore-scripts --no-audit --no-fund
       - name: Guard retired Supabase logs endpoint
         run: |
-          if grep -R -nE 'analytics/endpoints/logs\\.all' supabase/functions .github/workflows; then
+          if grep -R -nF 'analytics/endpoints/logs.all' supabase/functions .github/workflows; then
             echo "Retired Supabase logs.all endpoint reference found. Migrate to the ClickHouse-backed logs endpoint."
             exit 1
           fi
