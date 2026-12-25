@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install and verify Supabase CLI v2
+        run: |
+          npm install --global supabase@2
+          supabase --version
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
