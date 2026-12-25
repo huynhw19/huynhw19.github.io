@@ -766,3 +766,14 @@ ConfigKit's current platform map includes **Nova** for AI-assisted chat, work pl
 - [Downloads](https://huynhw19.github.io/downloads.html) distinguishes the desktop project version from installer assets actually published in GitHub Releases.
 
 **Accuracy note:** A source-code commit is not proof of a live deployment. AI responses, external search, account sync, OAuth server functions, storage capacity and downloadable installers depend on the relevant configuration, permissions, provider limits and published assets. Check each feature's live page and status before relying on it. ConfigKit remains free-first, but does not promise unlimited third-party quotas or unlimited storage.
+
+
+## 🔐 ConfigKit Authenticator
+
+ConfigKit Authenticator adds account-based TOTP two-step verification using Supabase Auth MFA. Signed-in users can enrol an authenticator app, scan the Supabase-generated QR code or enter the setup key in their authenticator app, then verify the six-digit code. Verified factors can be reviewed and removed through the account security flow.
+
+- [Open ConfigKit Authenticator](https://huynhw19.github.io/authenticator.html) · [Open the Dashboard](https://huynhw19.github.io/dashboard.html)
+- TOTP factors are managed by Supabase Auth and attached to the authenticated account; ConfigKit does not create a separate table for authenticator secrets.
+- One-time codes are entered for verification and are not saved as reusable account records by the page. Never share a code, QR image, setup key or recovery code with anyone.
+- A 100-entry feature catalogue distinguishes items marked available from items marked planned; catalogue labels are not a claim that every entry has been separately tested.
+- The feature requires a supported authenticator app, an active ConfigKit account and the configured Supabase Auth MFA service.
