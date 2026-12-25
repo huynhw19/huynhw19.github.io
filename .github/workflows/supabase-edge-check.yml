@@ -28,6 +28,15 @@ jobs:
           cp supabase/functions/configkit-owner-auth-console/index.ts /tmp/configkit-edge-check/index.ts
           printf '{"type":"module","dependencies":{"@supabase/supabase-js":"2.119.2"}}' > /tmp/configkit-edge-check/package.json
           npm install --prefix /tmp/configkit-edge-check --ignore-scripts --no-audit --no-fund
+      - name: Guard retired Supabase logs endpoint
+        run: |
+          if grep -R -nE 'analytics/endpoints/logs\\.all' supabase/functions .github/workflows; then
+            echo "Retired Supabase logs.all endpoint reference found. Migrate to the ClickHouse-backed logs endpoint."
+            exit 1
+          fi
+          grep -q 'analytics/endpoints/logs?' supabase/functions/configkit-owner-auth-console/index.ts
+          grep -q 'FROM logs' supabase/functions/configkit-owner-auth-console/index.ts
+          grep -q "source = 'auth_logs'" supabase/functions/configkit-owner-auth-console/index.ts
       - name: Type-check owner console Edge Function
         working-directory: /tmp/configkit-edge-check
         run: deno check index.ts
