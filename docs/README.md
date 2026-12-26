@@ -309,3 +309,20 @@ The standalone Streamlit setup guide and the GitHub Codespaces devcontainer that
 
 ### Policy maintenance
 Read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms of Service](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html) together. These pages describe intended practices and service boundaries; they are not a substitute for legal advice or a verification of every live provider setting.
+
+
+## Platform documentation refresh — 26 December 2026
+
+### New and recently updated product references
+
+- [Crossly Duck](https://huynhw19.github.io/crossly-duck.html) — browser game, 100 duck characters, course play and account-based visual level editing.
+- [Public Crossly Duck maps](https://huynhw19.github.io/crossly-duck-public.html) — browse and play community-published Crossly Duck levels.
+- [ConfigKit Nova](https://huynhw19.github.io/nova.html) — AI-assisted chat, work and idea workspace. Provider availability and processing terms may apply.
+- [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) — external web, image and news discovery, separate from Universal Search.
+- [Downloads](https://huynhw19.github.io/downloads.html) — verify current platform packages and published installer assets before installing.
+
+### Documentation and policy alignment
+
+The README is the project overview; this file remains the documentation index. The Official Wiki is the user-facing help hub. Privacy, Terms and Cookie Choices explain separate aspects of information handling and service use. Keep them aligned with the actual implementation, provider configuration and consent controls.
+
+**Deployment and release rule:** a committed source file, configured package version or roadmap status is not proof of a live deployment or published installer. Label work as committed, deployed, tested or pending verification accurately. Crossly Duck source and Supabase schema work have been committed/applied, but live gameplay and deployment status require separate verification.
