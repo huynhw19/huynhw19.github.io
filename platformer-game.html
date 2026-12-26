@@ -73,7 +73,25 @@ function renderProgress(){$('progressText').textContent=state.completed.length+'
 function renderWorlds(){const labels=['🌿 Meadow','🍬 Candy','🚀 Space','❄️ Ice','🌋 Lava','💜 Neon'];$('worlds').innerHTML=labels.map((n,i)=>'<div class="world"><strong>'+(i*84+1)+'–'+Math.min(500,(i+1)*84)+'</strong>'+n+'</div>').join('')}
 function loadLevel(n){level=Math.max(1,Math.min(500,Math.floor(n)||1));customDefinition=null;$('levelSelect').value=level;reset();say('Loaded level '+level+' · '+themeFor(level)+' world')}
 function saveRun(){if(!user||!client)return;client.from('configkit_platformer_runs').insert({user_id:user.id,level_number:level,score:coins*100,duration_seconds:Math.round(elapsed),coins_collected:coins}).then(({error})=>{if(error)say('Run saved locally; cloud history could not sync: '+error.message)})}
-async function connect(){try{if(!window.CONFIGKIT_AUTH?.getClient)return;client=window.CONFIGKIT_AUTH.getClient();const {data,error}=await client.auth.getUser();if(error)throw error;user=data.user||null;if(user){$('accountState').textContent='☁️ Signed in · private cloud save';$('editorLocked').hidden=true;$('editorContent').hidden=false;editorInit();await loadCloud();await loadCustom();await refreshEditorLibrary()}else {$('accountState').textContent='Guest mode · local progress';$('editorLocked').hidden=false;$('editorContent').hidden=true}await refreshPublicPlatformers()}catch(e){$('accountState').textContent='Guest mode · local progress';say('Account sync unavailable. Guest play still works.');await refreshPublicPlatformers()}}
+const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label||'Request timed out')),ms))])}
+function setGuestMode(message){user=null;$('accountState').textContent='🎮 Guest mode · play without signing in';$('editorLocked').hidden=false;$('editorContent').hidden=true;if(message)say(message)}
+async function connect(){try{
+  for(let attempt=0;attempt<12&&!window.CONFIGKIT_AUTH?.getClient;attempt++)await wait(250);
+  if(!window.CONFIGKIT_AUTH?.getClient){setGuestMode('Guest play is ready. Account services are temporarily unavailable.');await refreshPublicPlatformers();return}
+  client=window.CONFIGKIT_AUTH.getClient();
+  if(!client?.auth){setGuestMode('Guest play is ready. Account services are temporarily unavailable.');await refreshPublicPlatformers();return}
+  const {data,error}=await withTimeout(client.auth.getUser(),7000,'Account check timed out');
+  if(error)throw error;
+  user=data?.user||null;
+  if(user){
+    $('accountState').textContent='☁️ Signed in · private cloud save';
+    $('editorLocked').hidden=true;$('editorContent').hidden=false;editorInit();
+    client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user){$('accountState').textContent='☁️ Signed in · private cloud save';$('editorLocked').hidden=true;$('editorContent').hidden=false}else setGuestMode('You are playing as a guest. Sign in only for private cloud features.')});
+    loadCloud().catch(()=>{});loadCustom().catch(()=>{});refreshEditorLibrary().catch(()=>{});
+  }else setGuestMode('Guest play is ready. Sign in only for private cloud features.');
+  await refreshPublicPlatformers();
+}catch(e){setGuestMode('Guest play is ready. Account sync is unavailable; the game does not require sign-in.');await refreshPublicPlatformers()}}
 async function loadCloud(){const {data,error}=await client.from('configkit_platformer_profiles').select('progress,settings').eq('user_id',user.id).maybeSingle();if(error){say('Cloud progress unavailable: '+error.message);return}if(data?.progress){state={...state,...data.progress};saveLocal()}}
 async function syncCloud(){if(!user){say('Sign in to ConfigKit to enable private cloud saves.');return}const {error}=await client.from('configkit_platformer_profiles').upsert({user_id:user.id,progress:state,settings:state.settings||{},updated_at:new Date().toISOString()},{onConflict:'user_id'});say(error?'Cloud sync failed: '+error.message:'☁️ Progress synced securely to your account!')}
 
@@ -100,7 +118,33 @@ async function refreshEditorLibrary(){if(!user||!client)return;const {data,error
 
 
 async function publishPlatformerLevel(){if(!user||!client){$('editorStatus').textContent='Sign in to publish a platformer stage.';return}if(!editorWorld||!Array.isArray(editorWorld.platforms)||!Array.isArray(editorWorld.stars)||!Array.isArray(editorWorld.bots)||!editorWorld.goal||!editorWorld.start||!Number.isFinite(editorWorld.worldWidth)||editorWorld.worldWidth<960||editorWorld.worldWidth>10000){$('editorStatus').textContent='This stage is not valid for publishing yet.';return}const title=$('editorTitle').value.trim()||'My Public Platformer';try{const {error}=await client.from('configkit_public_games').insert({user_id:user.id,game_type:'platformer',title,definition:cloneEditor(editorWorld),is_published:true});if(error)throw error;$('editorStatus').textContent='🌐 Published "'+title+'" to Public Games!';await refreshPublicPlatformers()}catch(e){$('editorStatus').textContent='Publish failed: '+e.message}}
-async function refreshPublicPlatformers(){const box=$('publicPlatformerResults');if(!client){box.textContent='Public catalogue is unavailable right now.';return}try{const term=$('publicPlatformerSearch').value.trim().replace(/[\\%_]/g,'');let query=client.from('configkit_public_games').select('id,title,definition,created_at').eq('game_type','platformer').eq('is_published',true).order('created_at',{ascending:false}).limit(60);if(term)query=query.ilike('title','%'+term+'%');const {data,error}=await query;if(error)throw error;box.replaceChildren();if(!data?.length){box.textContent=term?'No public platformer games match that search yet.':'No public platformer games yet. Publish the first stage!';return}const mineResult=user?await client.from('configkit_public_games').select('id').eq('game_type','platformer').eq('user_id',user.id).eq('is_published',true):{data:[]};const myIds=new Set((mineResult.data||[]).map(x=>x.id));data.forEach(item=>{const card=document.createElement('article');card.className='public-game-card';const title=document.createElement('h3');title.textContent='🏃 '+item.title;const meta=document.createElement('span');meta.className='muted';meta.textContent='Public platformer · '+new Date(item.created_at).toLocaleDateString();const tools=document.createElement('div');tools.className='public-game-tools';const play=document.createElement('button');play.className='action';play.textContent='▶ Play';play.onclick=()=>{try{const d=item.definition;if(!d||!Array.isArray(d.platforms)||!Array.isArray(d.stars)||!Array.isArray(d.bots)||!d.goal||!d.start||!Number.isFinite(d.worldWidth)||d.worldWidth<960||d.worldWidth>10000)throw new Error('This public stage has an unsupported format.');customDefinition=cloneEditor(d);reset();start();say('Playing public stage: '+item.title);window.scrollTo({top:0,behavior:'smooth'})}catch(e){box.textContent='Could not load this stage: '+e.message}};tools.append(play);if(myIds.has(item.id)){const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=async()=>{const {error}=await client.from('configkit_public_games').delete().eq('id',item.id).eq('user_id',user.id);if(error){box.textContent='Could not remove listing: '+error.message;return}await refreshPublicPlatformers()};tools.append(remove)}card.append(title,meta,tools);box.append(card)})}catch(e){box.textContent='Public games could not load: '+e.message}}
+async function refreshPublicPlatformers(){
+  const box=$('publicPlatformerResults');
+  if(!client?.from){box.textContent='Public games are temporarily unavailable. You can still play all 500 levels without signing in.';return}
+  box.textContent='Loading public games…';
+  try{
+    const term=$('publicPlatformerSearch').value.trim().replaceAll('%','').replaceAll('_','').replaceAll('\\','');
+    let query=client.from('configkit_public_games').select('id,title,definition,created_at').eq('game_type','platformer').eq('is_published',true).order('created_at',{ascending:false}).limit(60);
+    if(term)query=query.ilike('title','%'+term+'%');
+    const {data,error}=await withTimeout(query,9000,'Public games request timed out');
+    if(error)throw error;
+    box.replaceChildren();
+    if(!data?.length){box.textContent=term?'No public platformer games match that search yet.':'No public platformer games yet. Publish the first stage!';return}
+    let myIds=new Set();
+    if(user){try{const mine=await withTimeout(client.from('configkit_public_games').select('id').eq('game_type','platformer').eq('user_id',user.id).eq('is_published',true),5000,'Owner lookup timed out');myIds=new Set((mine.data||[]).map(x=>x.id))}catch(e){}}
+    data.forEach(item=>{
+      const card=document.createElement('article');card.className='public-game-card';
+      const title=document.createElement('h3');title.textContent='🏃 '+item.title;
+      const meta=document.createElement('span');meta.className='muted';meta.textContent='Public platformer · '+new Date(item.created_at).toLocaleDateString();
+      const tools=document.createElement('div');tools.className='public-game-tools';
+      const play=document.createElement('button');play.className='action';play.textContent='▶ Play';
+      play.onclick=()=>{try{const d=item.definition;if(!d||!Array.isArray(d.platforms)||!Array.isArray(d.stars)||!Array.isArray(d.bots)||!d.goal||!d.start||!Number.isFinite(d.worldWidth)||d.worldWidth<960||d.worldWidth>10000)throw new Error('This public stage has an unsupported format.');customDefinition=cloneEditor(d);reset();start();say('Playing public stage: '+item.title);window.scrollTo({top:0,behavior:'smooth'})}catch(e){box.textContent='Could not load this stage: '+e.message}};
+      tools.append(play);
+      if(myIds.has(item.id)){const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=async()=>{const {error}=await client.from('configkit_public_games').delete().eq('id',item.id).eq('user_id',user.id);if(error){box.textContent='Could not remove listing: '+error.message;return}await refreshPublicPlatformers()};tools.append(remove)}
+      card.append(title,meta,tools);box.append(card);
+    });
+  }catch(e){box.textContent='Public games could not load: '+e.message+'. The main game remains playable without signing in.'}
+}
 async function saveCustom(){if(!user){say('Sign in to save custom levels to your private account library.');return}const title=$('customTitle').value.trim()||'My platformer level';const {error}=await client.from('configkit_platformer_levels').insert({user_id:user.id,title,definition:world});say(error?'Could not save level: '+error.message:'Saved "'+title+'" to your private level library.');await loadCustom()}
 async function loadCustom(){if(!user)return;const {data,error}=await client.from('configkit_platformer_levels').select('id,title,definition,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);if(error){$('savedLevels').textContent='Saved level library unavailable.';return}customLevels=data||[];$('savedLevels').innerHTML=customLevels.map(x=>'<button data-custom="'+x.id+'">▶ '+escapeHtml(x.title)+'</button>').join(' ');$('savedLevels').querySelectorAll('[data-custom]').forEach(b=>b.addEventListener('click',()=>{const item=customLevels.find(x=>x.id===b.dataset.custom);if(item){customDefinition=item.definition;reset();start()}}))}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
