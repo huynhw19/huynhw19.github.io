@@ -24,7 +24,7 @@ function closeChannel(){if(channel&&client)client.removeChannel(channel);channel
 async function enterRoom(info){
  if(info.game_slug!==SLUG){clearRoom();status('That code belongs to '+(gameNames[info.game_slug]||'another game')+'. Open that game to join its room.');return}
  room={id:info.room_id,code:info.code,game_slug:info.game_slug,members:info.members||[]};persistRoom();showRoom();await loadChat();closeChannel();
- channel=client.channel('configkit-game-room-'+room.id,{config:{broadcast:{self:false},presence:{key:user.id}}});
+ channel=client.channel('configkit-game-room-'+room.id,{config:{private:true,broadcast:{self:false},presence:{key:user.id}}});
  channel.on('postgres_changes',{event:'*',schema:'public',table:'configkit_game_rooms',filter:'id=eq.'+room.id},payload=>{const next=payload.new;if(!next)return;room.members=next.members||[];roomMembers=room.members;drawPlayers();if(next.status!=='active'){status('The host closed this room.');clearRoom();room=null;closeChannel();showLobby()}})
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_game_room_messages',filter:'room_id=eq.'+room.id},payload=>addChat(payload.new))
  .on('broadcast',{event:'game-input'},payload=>{const d=payload.payload||{};if(!d.key||!['keydown','keyup','tap'].includes(d.kind))return;const dispatch=k=>document.dispatchEvent(new KeyboardEvent(k,{key:d.key,code:d.code||'',bubbles:true,cancelable:true}));if(d.kind==='tap'){dispatch('keydown');setTimeout(()=>dispatch('keyup'),130)}else dispatch(d.kind)})
