@@ -144,13 +144,14 @@ async function init(){
  try{
   if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient)throw new Error('Supabase browser client is unavailable.');
   client=window.CONFIGKIT_AUTH.getClient();
-  $('dbLabel').textContent='Connected';$('dbDetail').textContent='Project client initialized';
+  $('dbLabel').textContent='Client ready';$('dbDetail').textContent='Checking Supabase session';
   const {data,error}=await client.auth.getSession();if(error)throw error;
+  $('dbLabel').textContent='Connected';$('dbDetail').textContent='Supabase session endpoint responded';
   user=data.session?.user||null;
   if(user){currentMode='signed-in';$('modeDetail').textContent='Private Supabase workspace';$('saveStatus').textContent='Signed in. Your saved workspaces are protected by Supabase row-level security.';await loadSaved();}
   else{currentMode='guest';$('saveStatus').textContent='Guest mode active. Sign in only if you want private Supabase sync.';}
  }catch(e){$('dbLabel').textContent='Unavailable';$('dbDetail').textContent='Guest mode still works';$('saveStatus').textContent='Supabase sync unavailable: '+(e.message||'connection error')+'. Guest mode remains available.';}
- try{const local=JSON.parse(localStorage.getItem(STORAGE)||'{}');loadState(local);}catch(_){render();}
+ if(!user){try{const local=JSON.parse(localStorage.getItem(STORAGE)||'{}');loadState(local);}catch(_){render();}}
  updateProgress();
 }
 async function saveWorkspace(){
