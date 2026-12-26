@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create or join a ConfigKit game team, play together, and chat.">
+<title>Team Multiplayer — ConfigKit</title>
+<link rel="stylesheet" href="team-multiplayer.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="team-multiplayer.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="dashboard.html">✨ ConfigKit</a><nav><a href="dashboard.html">Dashboard</a><a href="community-games.html">Community Games</a></nav></header>
+<main>
+<section class="hero"><p class="eyebrow">ACCOUNT MULTIPLAYER</p><h1>🎮 Team Multiplayer</h1><p>Create a team, invite up to four other people, choose a game, and play together.</p><div id="accountNotice" class="notice" role="status">Checking your ConfigKit account…</div></section>
+<section id="signInGate" class="panel" hidden><h2>Sign in required</h2><p>Team Multiplayer is available to signed-in ConfigKit accounts.</p><a class="button-link" href="login.html">Sign in to ConfigKit</a></section>
+<div id="app" hidden>
+<section class="panel two">
+<div><h2>🚩 Create a team</h2><label for="teamName">Name your team first</label><input id="teamName" maxlength="60" placeholder="e.g. Rainbow Runners"><label for="createGame">Choose your game</label><select id="createGame"></select><button id="createTeam">Create team + generate code</button><p class="hint">Your team gets a unique six-digit code. Five people maximum, including you.</p></div>
+<div><h2>🔑 Join a team</h2><label for="inviteCode">Six-digit team code</label><input id="inviteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button id="joinTeam">Join team</button><p class="hint">If the code is invalid or the team is full, you'll get a clear message.</p></div>
+</section>
+<div id="feedback" class="notice" role="status" aria-live="polite">Choose a game and create a team, or enter a code to join one.</div>
+<section id="teamPanel" class="panel" hidden>
+<div class="team-head"><div><p class="eyebrow">YOUR TEAM</p><h2 id="teamTitle">Team</h2><p id="teamMeta" class="hint"></p></div><div class="code-box"><small>TEAM CODE</small><strong id="teamCode">------</strong><button id="copyCode" class="secondary">Copy code</button></div></div>
+<div class="team-actions"><button id="leaveTeam" class="secondary">Leave team</button><button id="refreshTeam" class="secondary">Refresh team</button><span id="memberCount" class="pill">0 / 5 players</span></div>
+<h3>👥 Team roster</h3><div id="roster" class="roster"></div>
+<div class="selected-game"><div><h3 id="selectedGameTitle">Selected game</h3><p id="selectedGameDescription" class="hint"></p></div><a id="playSelected" class="button-link" href="#">▶ Play together</a></div>
+<h3>💬 Team chat</h3><div id="chatLog" class="chat-log" aria-live="polite"></div>
+<div class="chat-tools"><button id="speakMessage" class="secondary">🎙️ Speak</button><button id="listenChat" class="secondary">▶ Listen</button><button id="speakerToggle" class="secondary" aria-pressed="false">🔈 Speaker off</button><button id="stopSpeech" class="secondary">⏹ Stop</button><span id="voiceStatus" class="hint">Voice tools depend on browser support.</span></div>
+<div class="emoji-row"><strong>Emoji:</strong><div id="emojiTray" class="emoji-tray" aria-label="Emoji picker"></div></div>
+<div class="compose"><textarea id="chatInput" maxlength="5000" placeholder="Write a friendly message (up to 5,000 characters)…"></textarea><button id="sendMessage">Send</button></div><p class="hint">Keep chat kind. Avoid sharing private contact details. Messages are visible to your team members.</p>
+</section>
+<section class="section"><div class="section-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>Games with Play buttons</h2></div><input id="gameSearch" type="search" placeholder="Search games…" aria-label="Search games"></div><div id="gameGrid" class="game-grid"></div></section>
+<section class="panel"><div class="section-head"><div><p class="eyebrow">50 ACCOUNT FEATURES</p><h2>Team Multiplayer features</h2></div><span id="featureCount" class="pill">Loading…</span></div><div id="featureGrid" class="feature-grid"></div></section>
+</div>
+</main>
+<footer>ConfigKit Team Multiplayer · Powered by Supabase</footer>
+</body></html>
