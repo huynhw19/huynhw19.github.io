@@ -777,3 +777,15 @@ ConfigKit Authenticator adds account-based TOTP two-step verification using Supa
 - One-time codes are entered for verification and are not saved as reusable account records by the page. Never share a code, QR image, setup key or recovery code with anyone.
 - A 100-entry feature catalogue distinguishes items marked available from items marked planned; catalogue labels are not a claim that every entry has been separately tested.
 - The feature requires a supported authenticator app, an active ConfigKit account and the configured Supabase Auth MFA service.
+
+
+## ConfigKit platform refresh — 26 December 2026
+
+ConfigKit continues to bring creation, learning, productivity and community tools together under one dashboard. Recent project work includes **Crossly Duck**, a browser-based crossing game with a visual level editor, private level saves and a public map directory. The game and public-map pages are committed to the repository; check the live pages before assuming deployment or gameplay verification is complete.
+
+- [Crossly Duck](https://huynhw19.github.io/crossly-duck.html) · [Public Crossly Duck maps](https://huynhw19.github.io/crossly-duck-public.html)
+- [ConfigKit Nova](https://huynhw19.github.io/nova.html) · [ConfigKit Search](https://huynhw19.github.io/configkit-search.html)
+- [Downloads](https://huynhw19.github.io/downloads.html) · [Privacy](https://huynhw19.github.io/privacy.html) · [Terms](https://huynhw19.github.io/terms.html) · [Cookie choices](https://huynhw19.github.io/cookies.html)
+- [Upgrade roadmap](https://huynhw19.github.io/roadmap.html) · [Official Wiki](https://huynhw19.github.io/wiki.html)
+
+**Accuracy note:** source changes, package version numbers and roadmap entries do not prove that a website deployment, installer publication or end-to-end test has completed. Check the live page and official release assets before describing a change as available.
