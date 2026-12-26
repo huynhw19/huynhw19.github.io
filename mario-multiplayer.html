@@ -11,7 +11,7 @@
 <p class="muted">Privacy note: multiplayer stores only a display name, temporary room membership and game coordinates. Avoid using your full name or sharing personal information in a room.</p></div>
 <script>
 (() => {
-const supabase=window.supabase.createClient('https://gwhqnqzzlgslwgijkkpt.supabase.co','sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w');
+const supabase=window.supabase.createClient('https://gwhqnqzzlgslwgijkkpt.supabase.co','sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'configkit-mario-guest-session'}});
 const $=id=>document.getElementById(id),status=$('status'),connection=$('connection'),playersEl=$('players'),eventsEl=$('events'),canvas=$('arena'),ctx=canvas.getContext('2d');
 const localKey='configkit-mario-room-session-v1';let session=null,channel=null,players=[],readyState=false,sendTimer=null,lastSent=0;
 function say(s){status.textContent=s}
