@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigKit Mario Public Worlds</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigKit Mario Public Worlds</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
 :root{color-scheme:light;--ink:#20233b;--muted:#626982;--line:#e4e6f2;--paper:#f7f7ff;--gold:#f4c542;--purple:#6851c7;--green:#26875b}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f6f8ff,#fff9e9 55%,#f2efff);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:#4d3cb0;text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1100px;margin:auto;padding:22px}
@@ -11,4 +11,30 @@ canvas{width:100%;max-width:900px;display:block;background:#a9e5ff;border:3px so
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.stats{display:flex;gap:18px;flex-wrap:wrap;font-weight:800}.feature-list{columns:2;max-width:850px}.feature-list li{break-inside:avoid;margin:.3rem 0}
 input,select,textarea{padding:11px;border:1px solid #d8d9e8;border-radius:10px;font:inherit;max-width:100%}.notice{padding:12px;border-radius:12px;background:#f1f7ff;color:#34456b}
 @media(max-width:600px){.wrap{padding:14px}.feature-list{columns:1}}
-</style></head><body><div class="wrap"><header><a class="brand" href="index.html">🌈 ConfigKit</a><nav><a href="mario.html">Play</a><a href="mario-editor.html">Editor</a><a href="mario-multiplayer.html">Multiplayer</a></nav></header><section class="hero"><h1>🌍 Public Worlds</h1><p>Browse starter stages and community-world ideas for ConfigKit Mario.</p></section><section class="grid"><article class="card"><h2>🌱 Green Hills</h2><p>Beginner • Gentle platforms, easy coin trails and a friendly finish.</p><a href="mario.html">Play starter game →</a></article><article class="card"><h2>🏜️ Sunbeam Desert</h2><p>Intermediate • Wide gaps, spring pads and hidden bonus routes.</p><a href="mario-editor.html">Build a desert stage →</a></article><article class="card"><h2>☁️ Cloudtop Crossing</h2><p>Challenge • Floating platforms and careful jumps.</p><a href="mario-editor.html">Create a sky stage →</a></article><article class="card"><h2>❄️ Snowy Summit</h2><p>Beginner • A calm snowy route with checkpoint ideas.</p><a href="mario-editor.html">Create a snow stage →</a></article></section><section class="panel"><h2>Publish your own level</h2><p>Use the editor to create and export a level. Public community publishing and moderation will be connected in a later multiplayer/backend step.</p><a class="btn" href="mario-editor.html">Open level editor</a></section></div></body></html>
+</style></head><body><div class="wrap"><header><a class="brand" href="index.html">🌈 ConfigKit</a><nav><a href="mario.html">Play</a><a href="mario-editor.html">Editor</a><a href="mario-multiplayer.html">Multiplayer</a></nav></header><section class="hero"><h1>🌍 Public Worlds</h1><p>Browse starter stages and community-world ideas for ConfigKit Mario.</p></section><section class="grid"><article class="card"><h2>🌱 Green Hills</h2><p>Beginner • Gentle platforms, easy coin trails and a friendly finish.</p><a href="mario.html">Play starter game →</a></article><article class="card"><h2>🏜️ Sunbeam Desert</h2><p>Intermediate • Wide gaps, spring pads and hidden bonus routes.</p><a href="mario-editor.html">Build a desert stage →</a></article><article class="card"><h2>☁️ Cloudtop Crossing</h2><p>Challenge • Floating platforms and careful jumps.</p><a href="mario-editor.html">Create a sky stage →</a></article><article class="card"><h2>❄️ Snowy Summit</h2><p>Beginner • A calm snowy route with checkpoint ideas.</p><a href="mario-editor.html">Create a snow stage →</a></article></section><section class="panel"><div class="controls" style="justify-content:space-between;align-items:center"><h2>🌟 Community published levels</h2><button id="refreshLevels" class="secondary" type="button">↻ Refresh</button></div><p class="muted">Levels published from the Mario Editor appear here automatically.</p><p id="galleryStatus" class="notice" role="status" aria-live="polite">Connecting to ConfigKit…</p><div id="publishedLevels" class="grid" aria-live="polite"></div><p><a class="btn" href="mario-editor.html">🛠️ Create and publish a level</a></p></section></div>
+<script>
+const marioSupabase=window.supabase.createClient('https://gwhqnqzzlgslwgijkkpt.supabase.co','sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'configkit-mario-gallery-session'}});
+const galleryStatus=document.getElementById('galleryStatus');
+const publishedLevels=document.getElementById('publishedLevels');
+async function loadPublishedLevels(){
+  const button=document.getElementById('refreshLevels');button.disabled=true;galleryStatus.textContent='Loading published levels from Supabase…';
+  try{
+    const {data,error}=await marioSupabase.from('configkit_mario_public_levels').select('id,title,description,creator_name,created_at').eq('is_public',true).order('created_at',{ascending:false}).limit(60);
+    if(error)throw error;
+    publishedLevels.replaceChildren();
+    if(!data||!data.length){galleryStatus.textContent='No community levels have been published yet. Be the first to create one!';return}
+    galleryStatus.textContent=data.length+' published level'+(data.length===1?'':'s')+' loaded from Supabase.';
+    data.forEach(level=>{
+      const card=document.createElement('article');card.className='card';
+      const title=document.createElement('h3');title.textContent='🍄 '+level.title;
+      const description=document.createElement('p');description.textContent=level.description||'A community-made ConfigKit Mario level.';
+      const creator=document.createElement('p');creator.className='muted';creator.textContent='Created by '+(level.creator_name||'Player')+' · '+new Date(level.created_at).toLocaleDateString();
+      const play=document.createElement('a');play.className='btn';play.href='mario.html?level='+encodeURIComponent(level.id);play.textContent='▶ Play this level';
+      card.append(title,description,creator,play);publishedLevels.append(card);
+    });
+  }catch(error){console.error('Mario public gallery load failed:',error);galleryStatus.textContent='Could not load community levels. Please refresh and try again.'}
+  finally{button.disabled=false}
+}
+document.getElementById('refreshLevels').addEventListener('click',loadPublishedLevels);
+loadPublishedLevels();
+</script></body></html>
