@@ -10,6 +10,7 @@ const safe=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 async function connect(){
  if(!window.supabase?.createClient){say('status','Supabase library did not load.');return}
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ try{chatMuted=!!JSON.parse(localStorage.getItem('configkit-ship-destroyer-settings')||'{}').chat_mute}catch(_){}
  try{const r=await sb.auth.getUser();user=r.data?.user||null}catch(e){console.warn(e)}
  sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;refreshAccount()});
  refreshAccount();
@@ -130,25 +131,27 @@ function importLevel(e){const file=e.target.files?.[0];if(!file)return;const rea
 async function initMultiplayer(){
  const status=$('roomStatus');if(!user){say('roomStatus','Sign in to create or join multiplayer rooms and use chat mode.');return}
  const mode=new URLSearchParams(location.search).get('mode');
- $('createRoom')?.addEventListener('click',createRoom);$('joinRoom')?.addEventListener('click',joinRoom);$('sendChat')?.addEventListener('click',sendChat);
+ $('createRoom')?.addEventListener('click',createRoom);$('joinRoom')?.addEventListener('click',joinRoom);$('sendChat')?.addEventListener('click',sendChat);$('leaveRoom')?.addEventListener('click',leaveRoom);$('readyRoom')?.addEventListener('click',toggleReady);
  $('chatInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
  if(mode==='create')$('roomName').focus();if(mode==='join')$('roomCodeInput').focus();if(mode==='chat')$('chatInput').focus();
 }
 function makeCode(){return String(Math.floor(100000+Math.random()*900000))}
 async function createRoom(){
  try{const name=$('roomName')?.value.trim()||'Harbor Cleanup Room';let row,err;for(let n=0;n<4;n++){const r=await sb.from('configkit_ship_destroyer_rooms').insert({room_code:makeCode(),host_id:user.id,room_name:name,max_players:5}).select('*').single();if(!r.error){row=r.data;break}err=r.error}if(!row)throw err;
- const join=await sb.from('configkit_ship_destroyer_room_members').insert({room_id:row.id,user_id:user.id,display_name:user.email?.split('@')[0]||'Host'});if(join.error)throw join.error;await enterRoom(row);say('roomStatus','Room created. Share this code with up to four other players.')}
+ const join=await sb.from('configkit_ship_destroyer_room_members').insert({room_id:row.id,user_id:user.id,display_name:user.user_metadata?.display_name||'Host'});if(join.error)throw join.error;await enterRoom(row);say('roomStatus','Room created. Share this code with up to four other players.')}
  catch(e){say('roomStatus','Could not create room: '+e.message)}
 }
 async function joinRoom(){
  try{const code=$('roomCodeInput')?.value.trim();if(!/^\d{6}$/.test(code))throw new Error('Enter the six-digit room code.');const r=await sb.from('configkit_ship_destroyer_rooms').select('*').eq('room_code',code).eq('status','active').single();if(r.error)throw r.error;
- const name=user.email?.split('@')[0]||'Player';const j=await sb.from('configkit_ship_destroyer_room_members').upsert({room_id:r.data.id,user_id:user.id,display_name:name},{onConflict:'room_id,user_id'});if(j.error)throw j.error;await enterRoom(r.data);say('roomStatus','Joined room '+code+'. Chat mode is ready.')}
+ const count=await sb.from('configkit_ship_destroyer_room_members').select('user_id',{count:'exact',head:true}).eq('room_id',r.data.id);if(count.error)throw count.error;if((count.count||0)>=r.data.max_players)throw new Error('This room is full.');const name=user.user_metadata?.display_name||'Player';const j=await sb.from('configkit_ship_destroyer_room_members').upsert({room_id:r.data.id,user_id:user.id,display_name:name},{onConflict:'room_id,user_id'});if(j.error)throw j.error;await enterRoom(r.data);say('roomStatus','Joined room '+code+'. Chat mode is ready.')}
  catch(e){say('roomStatus','Could not join room: '+e.message)}
 }
 async function enterRoom(room){
  currentRoom=room;$('roomPanel').hidden=false;$('roomCode').textContent=room.room_code;$('roomTitle').textContent=room.room_name;
  await loadChat();if(chatTimer)clearInterval(chatTimer);chatTimer=setInterval(loadChat,4000);
 }
+async function toggleReady(){if(!currentRoom||!user)return;try{const r=await sb.from('configkit_ship_destroyer_room_members').update({is_ready:true}).eq('room_id',currentRoom.id).eq('user_id',user.id);if(r.error)throw r.error;say('roomStatus','You are marked ready!')}catch(e){say('roomStatus','Could not update ready status: '+e.message)}}
+async function leaveRoom(){if(!currentRoom||!user)return;try{const r=await sb.from('configkit_ship_destroyer_room_members').delete().eq('room_id',currentRoom.id).eq('user_id',user.id);if(r.error)throw r.error;if(currentRoom.host_id===user.id){const c=await sb.from('configkit_ship_destroyer_rooms').update({status:'closed'}).eq('id',currentRoom.id);if(c.error)throw c.error}if(chatTimer)clearInterval(chatTimer);currentRoom=null;$('roomPanel').hidden=true;say('roomStatus','You left the room.')}catch(e){say('roomStatus','Could not leave room: '+e.message)}}
 async function loadChat(){
  if(!currentRoom||!sb)return;try{const r=await sb.from('configkit_ship_destroyer_room_messages').select('id,user_id,body,created_at').eq('room_id',currentRoom.id).order('created_at',{ascending:true}).limit(80);if(r.error)throw r.error;
  const log=$('chatLog');if(!log)return;log.innerHTML='';(r.data||[]).forEach(m=>{if(chatMuted)return;const line=document.createElement('div');line.className='chat-line';line.textContent=(m.user_id===user.id?'You':'Player')+': '+m.body;log.appendChild(line)});log.scrollTop=log.scrollHeight}
