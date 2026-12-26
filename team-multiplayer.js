@@ -16,7 +16,7 @@ async function init(){
  if(error)console.warn(error);
  if(!user){$('accountNotice').textContent='You are in guest mode. Sign in to unlock Team Multiplayer.';$('signInGate').hidden=false;return}
  $('accountNotice').textContent='Signed in — Team Multiplayer is unlocked.';$('app').hidden=false;
- $('createTeam').addEventListener('click',createTeam);$('joinTeam').addEventListener('click',joinTeam);$('leaveTeam').addEventListener('click',leaveTeam);$('refreshTeam').addEventListener('click',()=>team&&loadTeam(team.id));$('copyCode').addEventListener('click',copyCode);$('sendMessage').addEventListener('click',sendMessage);$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});
+ $('createTeam').addEventListener('click',createTeam);$('joinTeam').addEventListener('click',joinTeam);$('leaveTeam').addEventListener('click',leaveTeam);$('refreshTeam').addEventListener('click',()=>team&&loadTeam(team.id));$('copyCode').addEventListener('click',copyCode);$('sendMessage').addEventListener('click',sendMessage);$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});$('chatInput').addEventListener('input',updateChatCount);
  $('gameSearch').addEventListener('input',renderGames);$('speakMessage').addEventListener('click',dictate);$('listenChat').addEventListener('click',listenLatest);$('speakerToggle').addEventListener('click',toggleSpeaker);$('stopSpeech').addEventListener('click',()=>window.speechSynthesis?.cancel());
  $('emojiTray').innerHTML='';emoji.forEach(char=>{const b=document.createElement('button');b.type='button';b.textContent=char;b.title='Insert '+char;b.addEventListener('click',()=>insertEmoji(char));$('emojiTray').appendChild(b)});
  await Promise.all([loadGames(),loadFeatures()]);
@@ -76,8 +76,9 @@ async function loadMessages(){
  if(wasBottom)log.scrollTop=log.scrollHeight;
  const newest=data?.[data.length-1];if(autoSpeak&&newest&&newest.id!==loadMessages.lastSpoken){loadMessages.lastSpoken=newest.id;if(newest.user_id!==user.id)speak(newest.body)}
 }
+function updateChatCount(){const count=Array.from($('chatInput').value).length;$('chatCount').textContent=count+' / 5,000 characters including emoji';$('chatCount').style.color=count>5000?'#b91c1c':''}
 async function sendMessage(){
- if(!team){say('Create or join a team before chatting.');return}const body=$('chatInput').value.trim();if(!body)return;if(body.length>5000){say('Messages can be up to 5,000 characters.');return}
+ if(!team){say('Create or join a team before chatting.');return}const body=$('chatInput').value.trim();if(!body)return;if(Array.from(body).length>5000){say('Messages can be up to 5,000 characters, including emoji.');return}
  const {error}=await sb.from('configkit_team_play_messages').insert({team_id:team.id,user_id:user.id,body});if(error){say('Message not sent: '+error.message);return}$('chatInput').value='';await loadMessages();
 }
 function insertEmoji(char){const el=$('chatInput'),start=el.selectionStart,end=el.selectionEnd;el.value=el.value.slice(0,start)+char+el.value.slice(end);el.focus();el.selectionStart=el.selectionEnd=start+char.length}
