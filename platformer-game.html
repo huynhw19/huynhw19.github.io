@@ -53,7 +53,7 @@ guestNames.forEach((n,i)=>{const d=document.createElement('div');d.className='fe
 accountNames.forEach((n,i)=>{const d=document.createElement('div');d.className='feature';d.innerHTML='<b>'+String(i+1).padStart(2,'0')+'.</b> '+n;$('accountFeatures').append(d)});
 let state=loadLocal(),client=null,user=null,level=1,world=null,player=null,keys={},running=false,paused=true,raf=0,last=0,elapsed=0,coins=0,lives=3,camera=0,customDefinition=null,customLevels=[],sound=true;
 let editorWorld=null,editorTool='platform',editorSelected=null,editorHistory=[],editorFuture=[];
-function loadLocal(){try{return JSON.parse(localStorage.getItem(STORE))||{unlocked:1,completed:[],best:{},coins:0,settings:{}}}catch(_){return{unlocked:1,completed:[],best:{},coins:0,settings:{}}}}
+function loadLocal(){const defaults={unlocked:1,completed:[],best:{},coins:0,settings:{}};try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(!saved||typeof saved!=='object'||Array.isArray(saved))return defaults;return{...defaults,...saved,unlocked:Number.isFinite(Number(saved.unlocked))?Math.max(1,Math.min(500,Number(saved.unlocked))):1,completed:Array.isArray(saved.completed)?saved.completed.filter(n=>Number.isInteger(n)&&n>=1&&n<=500):[],best:saved.best&&typeof saved.best==='object'&&!Array.isArray(saved.best)?saved.best:{},coins:Number.isFinite(Number(saved.coins))?Math.max(0,Number(saved.coins)):0,settings:saved.settings&&typeof saved.settings==='object'&&!Array.isArray(saved.settings)?saved.settings:{}}}catch(_){return defaults}}
 function saveLocal(){localStorage.setItem(STORE,JSON.stringify(state));renderProgress()}
 function say(s){$('gameMessage').textContent=s}
 function seeded(seed){let x=0;for(const ch of String(seed))x=(Math.imul(x,31)+ch.charCodeAt(0))|0;x|=0;return()=>{x=(Math.imul(x,1664525)+1013904223)|0;return(x>>>0)/4294967296}}
@@ -158,6 +158,6 @@ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '
 window.addEventListener('keyup',e=>{keys[e.key]=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 $('game').addEventListener('click',()=>{if(paused&&$('overlay').hidden)start()});
-renderWorlds();renderProgress();loadLevel(1);if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>connect(),{once:true})}else{connect()}
+try{renderWorlds();renderProgress();loadLevel(1)}catch(initError){console.error('ConfigKit Platformer startup error:',initError);say('Game startup recovered from saved progress data. Refresh the page if the game does not appear.');state={unlocked:1,completed:[],best:{},coins:0,settings:{}};try{renderProgress();loadLevel(1)}catch(recoveryError){console.error('Platformer recovery failed:',recoveryError)}}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>connect(),{once:true})}else{connect()}
 })();
 </script></body></html>
