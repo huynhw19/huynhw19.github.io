@@ -18,7 +18,9 @@
     .learning-zone { border: 1px solid #cbded4; background: linear-gradient(135deg,#f2fbf6,#f3f8ff); }
     .learning-controls { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
     .learning-controls input,.learning-controls select { flex:1 1 180px; min-width:0; padding:11px; border:1px solid #cbd8d1; border-radius:8px; font:inherit; background:#fff; }
-    .learning-game-card { padding:14px; margin:10px 0; border:1px solid #e0e9e4; border-radius:10px; background:#fff; }
+    .learning-results-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; align-items:stretch; }
+    .learning-game-card { padding:14px; margin:0; border:1px solid #d6e5dc; border-radius:12px; background:#fff; box-shadow:0 3px 12px rgba(23,75,57,.06); min-width:0; }
+    .learning-game-card button { margin-top:8px; }
     .learning-game-card h3 { margin:0 0 4px; font-size:1.05rem; text-transform:capitalize; }
     .learning-game-card p { margin:4px 0 10px; color:#56645e; }
     .learning-choice { display:block; padding:10px; margin:8px 0; border:1px solid #dfe9e5; border-radius:8px; background:#fff; cursor:pointer; }
@@ -220,9 +222,15 @@
         showStatus('Authentication is not configured. Please contact the site owner.', true);
         return;
       }
-      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
+      // Reuse ConfigKit's shared Supabase client. Creating a second client
+      // with the same storage key can contend for the auth lock and leave
+      // getSession() waiting indefinitely.
+      const client = typeof config.getClient === 'function'
+        ? config.getClient()
+        : window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+              storageKey: config.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token' }
+          });
 
       async function initCourseLearning(studentUserId) {
         const panel=document.getElementById('student-courses');
@@ -311,6 +319,7 @@
         const grade = document.getElementById('learning-grade');
         const difficulty = document.getElementById('learning-difficulty');
         const results = document.getElementById('learning-results');
+        results.classList.add('learning-results-grid');
         const summary = document.getElementById('learning-results-summary');
         const progress = document.getElementById('learning-progress');
         const previous = document.getElementById('learning-previous');
@@ -347,9 +356,29 @@
           if (term) query = query.or('title.ilike.%' + term + '%,prompt.ilike.%' + term + '%');
           if (grade.value) query = query.eq('grade_level', Number(grade.value));
           if (difficulty.value) query = query.eq('difficulty', difficulty.value);
-          const {data, error, count} = await query;
+          let response;
+          try {
+            response = await Promise.race([
+              query,
+              new Promise((_, reject) => window.setTimeout(() => reject(new Error('The learning library took too long to respond. Please try again.')), 12000))
+            ]);
+          } catch (requestError) {
+            summary.textContent = 'The learning grid could not load: ' + (requestError?.message || 'network request failed');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = 'Retry loading missions';
+            retry.addEventListener('click', () => void loadGames());
+            results.append(retry);
+            return;
+          }
+          const {data, error, count} = response;
           if (error) {
-            summary.textContent = 'The learning games could not be loaded. Please refresh the page or ask your teacher for help.';
+            summary.textContent = 'The learning grid could not load: ' + (error.message || 'database request failed');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = 'Retry loading missions';
+            retry.addEventListener('click', () => void loadGames());
+            results.append(retry);
             return;
           }
           total = count || 0;
@@ -592,8 +621,31 @@
       }
 
       async function render() {
-        const { data, error } = await client.auth.getSession();
-        if (error || !data.session) {
+        showStatus('Checking your ConfigKit sign-in…');
+        let sessionResult;
+        try {
+          sessionResult = await Promise.race([
+            client.auth.getSession(),
+            new Promise((_, reject) => window.setTimeout(() => reject(new Error('The sign-in check timed out. Check your connection, then retry.')), 12000))
+          ]);
+        } catch (sessionError) {
+          showStatus(sessionError?.message || 'Could not check your sign-in. Please retry.', true);
+          const retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = 'Retry sign-in check';
+          retry.addEventListener('click', () => {
+            retry.disabled = true;
+            void render().finally(() => { retry.disabled = false; });
+          });
+          records.replaceChildren(retry);
+          return;
+        }
+        const { data, error } = sessionResult;
+        if (error) {
+          showStatus('Could not check your sign-in: ' + (error.message || 'authentication request failed'), true);
+          return;
+        }
+        if (!data?.session) {
           window.location.replace('student-login.html');
           return;
         }
@@ -1009,7 +1061,9 @@
       client.auth.onAuthStateChange((_event, session) => {
         if (!session) window.location.replace('student-login.html');
       });
-      void render();
+      void render().catch(error => {
+        showStatus('Student dashboard could not finish loading: ' + (error?.message || 'unexpected error'), true);
+      });
     })();
   </script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
