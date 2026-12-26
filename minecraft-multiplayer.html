@@ -70,7 +70,7 @@ function showRoom(r){
  channel=client.channel('minecraft-room-'+r.id)
  .on('postgres_changes',{event:'*',schema:'public',table:'configkit_minecraft_room_players',filter:'room_id=eq.'+r.id},()=>{refresh();loadState()})
  .on('postgres_changes',{event:'*',schema:'public',table:'configkit_minecraft_room_messages',filter:'room_id=eq.'+r.id},refresh)
- .on('postgres_changes',{event:'UPDATE',schema:'public',table:'configkit_minecraft_room_state',filter:'room_id=eq.'+r.id},p=>{if(p.new?.world_state){state=p.new.world_state;draw()}})
+ .on('postgres_changes',{event:'UPDATE',schema:'public',table:'configkit_minecraft_room_state',filter:'room_id=eq.'+r.id},p=>{if(p.new?.world_state){state=p.new.world_state;draw();if(!state.players?.[user.id])loadState()}})
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_minecraft_room_events',filter:'room_id=eq.'+r.id},refreshEvents)
  .subscribe(s=>{if(s==='SUBSCRIBED')$('status').textContent='Live room, player names, events and shared world connected.';else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')$('status').textContent='Live updates unavailable; rejoin the room.'});
  refresh().then(loadState);refreshEvents();refreshWorlds();setName();
@@ -100,7 +100,7 @@ async function loadWorld(){
  if(!room)return;const id=$('savedWorlds').value;if(!id){$('worldStatus').textContent='Choose a saved world first.';return}
  const {data,error}=await client.rpc('configkit_minecraft_room_world_load',{p_room_id:room.id,p_world_id:id});
  if(error){$('worldStatus').textContent='Load failed: '+error.message;return}
- state=data;draw();$('worldStatus').textContent='Saved world loaded into this multiplayer room.';refreshEvents();
+ state=data;await loadState();draw();$('worldStatus').textContent='Saved world loaded into this multiplayer room.';refreshEvents();
 }
 async function leave(){
  if(!room)return;const id=room.id;const {error}=await client.rpc('configkit_minecraft_leave_room',{p_room_id:id});
