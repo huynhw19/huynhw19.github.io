@@ -17,7 +17,7 @@ function draw(){
   const i=Math.max(0,players.findIndex(q=>q.user_id===id)),px=Math.max(0,Math.min(W-1,Number(p.x)||0))*S,py=Math.max(0,Math.min(H-1,Number(p.y)||0))*S;
   const elapsed=Date.now()-Number(p.action_at||0),jumpOffset=p.action==='jump'&&elapsed<420?Math.sin(Math.max(0,elapsed)/420*Math.PI)*12:0;
   ctx.fillStyle=playerColors[i%5];ctx.beginPath();ctx.arc(px+20,py+19-jumpOffset,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#172b2d';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle='#14223a';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText((p.name||active.get(id)?.display_name||'Player').slice(0,14),px+20,py+38-jumpOffset);ctx.textAlign='start';
+  ctx.fillStyle='#14223a';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText((active.get(id)?.display_name||p.name||'Player').slice(0,14),px+20,py+38-jumpOffset);ctx.textAlign='start';
  });
 }
 function setTool(t){tool=t;document.querySelectorAll('[data-block-tool]').forEach(b=>b.classList.toggle('active',b.dataset.blockTool===t));$('worldStatus').textContent=t==='move'?'Move mode · use arrows or WASD.':'Build mode · '+(t==='jump'?'press jump or W / ↑.':'tap a tile to place '+t+'.')}
@@ -73,7 +73,7 @@ function showRoom(r){
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'configkit_minecraft_room_state',filter:'room_id=eq.'+r.id},p=>{if(p.new?.world_state){state=p.new.world_state;draw()}})
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'configkit_minecraft_room_events',filter:'room_id=eq.'+r.id},refreshEvents)
  .subscribe(s=>{if(s==='SUBSCRIBED')$('status').textContent='Live room, player names, events and shared world connected.';else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')$('status').textContent='Live updates unavailable; rejoin the room.'});
- refresh().then(loadState);refreshEvents();refreshWorlds();
+ refresh().then(loadState);refreshEvents();refreshWorlds();setName();
 }
 async function create(){
  if(!user){$('status').textContent='Sign in first.';return}
@@ -125,7 +125,7 @@ $('code').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!room||!user)return;const message=$('message').value.trim();if(!message)return;const {error}=await client.from('configkit_minecraft_room_messages').insert({room_id:room.id,user_id:user.id,message});if(error)$('status').textContent=error.message;else{$('message').value='';refresh()}};
 document.querySelectorAll('[data-block-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.blockTool));
 $('sharedWorld').onclick=e=>{if(!room||!state)return;const r=e.currentTarget.getBoundingClientRect(),x=Math.max(0,Math.min(23,Math.floor((e.clientX-r.left)/r.width*24))),y=Math.max(0,Math.min(15,Math.floor((e.clientY-r.top)/r.height*16)));if(tool==='move')moveToTile(x,y);else if(tool==='jump')act('jump',0,0);else place(x,y,tool)};
-function moveToTile(x,y){const p=state?.players?.[user?.id]||{x:2,y:10};const dx=Math.sign(x-(Number(p.x)||0)),dy=Math.sign(y-(Number(p.y)||0));if(Math.abs(x-p.x)>=Math.abs(y-p.y))step(dx||0,0);else step(0,dy||0)}
+function moveToTile(x,y){const p=state?.players?.[user?.id]||{x:2,y:10};if(x===Number(p.x)&&y===Number(p.y))return;const dx=Math.sign(x-(Number(p.x)||0)),dy=Math.sign(y-(Number(p.y)||0));if(Math.abs(x-p.x)>=Math.abs(y-p.y))step(dx||0,0);else step(0,dy||0)}
 document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const [dx,dy]=b.dataset.move.split(',').map(Number);if(dy===-1)act('jump',dx,0);else step(dx,dy)});
 document.addEventListener('keydown',e=>{
  if(!room||!state||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
