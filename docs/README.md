@@ -326,3 +326,9 @@ Read the [Privacy Policy](https://huynhw19.github.io/privacy.html), [Terms of Se
 The README is the project overview; this file remains the documentation index. The Official Wiki is the user-facing help hub. Privacy, Terms and Cookie Choices explain separate aspects of information handling and service use. Keep them aligned with the actual implementation, provider configuration and consent controls.
 
 **Deployment and release rule:** a committed source file, configured package version or roadmap status is not proof of a live deployment or published installer. Label work as committed, deployed, tested or pending verification accurately. Crossly Duck source and Supabase schema work have been committed/applied, but live gameplay and deployment status require separate verification.
+
+
+## Games and Team Multiplayer
+
+- [Games and Team Multiplayer guide](GAMES-AND-TEAM-MULTIPLAYER.md) — ten game destinations, team room rules, chat and voice notes, and the difference between launching a game and synchronized gameplay.
+- [Team Multiplayer](https://huynhw19.github.io/team-multiplayer.html) — account-based team rooms, six-digit codes, up to five members, chat and game launch links.
