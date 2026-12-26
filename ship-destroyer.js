@@ -15,6 +15,7 @@ async function connect(){
  refreshAccount();
  try{const r=await sb.from('configkit_ship_destroyer_features').select('access_tier,feature_key,title,description,is_active').eq('is_active',true).order('id');if(r.error)throw r.error;features=r.data||[]}
  catch(e){console.warn('Feature catalogue unavailable',e);features=[]}
+ refreshAccount();
  if(page==='game')initGame();
  if(page==='editor')initEditor();
  if(page==='multiplayer')initMultiplayer();
