@@ -60,4 +60,4 @@ window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(
 $('tileType').onchange=()=>msg('editorMessage','Selected tool: '+$('tileType').selectedOptions[0].textContent);$('mapTheme').onchange=editorDraw;$('undo').onclick=()=>{if(history.length){map=JSON.parse(history.pop());editorDraw()}};$('clear').onclick=()=>{snapshot();map=Array.from({length:ROWS},()=>Array(COLS).fill(''));editorDraw()};$('export').onclick=()=>saveJSON({tiles:map,theme:$('mapTheme').value,description:$('mapDescription').value,cols:COLS,rows:ROWS},'configkit-anime-map.json');$('test').onclick=()=>{if(!map.flat().includes('gate')){msg('editorMessage','Place a Moon Gate before testing.');return}activeMap=$('mapTitle').value||'Your map';baseMap=map.map(r=>r.slice());stars=0;hero={x:1,y:9};mode='ready';$('score').textContent='Stars 0';start();drawGame();msg('editorMessage','Testing your map. Use the direction keys to explore.')};$('save').onclick=()=>saveMap(false);$('publish').onclick=()=>saveMap(true);
 loadLocal();drawGame();editorDraw();reset();connect();
 })();
-</script></body></html>
+</script><script defer src="configkit-multiplayer.js"></script></body></html>
