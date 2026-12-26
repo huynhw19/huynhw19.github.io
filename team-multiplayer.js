@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const emoji=['😀','😃','😄','😁','😆','😅','😂','🙂','🙃','😉','😊','😍','🥰','😘','😎','🤩','🥳','😇','🤗','🤔','🤓','😴','😭','😮','😅','🙌','👏','👍','👎','👌','✌️','🤝','🙏','💪','🫶','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💖','💯','✨','⭐','🌟','🔥','🎉','🎊','🎈','🎁','🏆','🥇','🎮','🕹️','🎯','🎨','🎵','🎧','🚀','🌈','☀️','🌙','⚡','☁️','🌸','🌻','🌷','🍀','🌳','🌊','🐶','🐱','🐼','🦊','🐸','🐵','🦄','🐝','🦋','🐢','🐬','🐳','🦖','🍎','🍉','🍓','🍕','🍔','🍟','🍩','🍪','🍰','🧁','🍦','☕','🧋','⚽','🏀','🏈','🎾','🏓','🎳','🚗','🚲','✈️','🚂','🏠','🏰','🧩','📚','💡','🔔','🔑','💎','🛠️','🧭','🕰️','🚤','♻️'];
 let sb=null,user=null,team=null,games=[],features=[],timer=null,autoSpeak=false;
 const say=(msg)=>{$('feedback').textContent=msg};
-const displayName=()=>user?.user_metadata?.display_name||user?.user_metadata?.full_name||user?.email?.split('@')[0]||'Player';
+const displayName=()=>user?.user_metadata?.display_name||user?.user_metadata?.full_name||'Player';
 const gameFor=slug=>games.find(g=>g.game_slug===slug);
 function playUrl(game){return game.game_url+(game.game_url.includes('?')?'&':'?')+'team='+encodeURIComponent(team?.id||'');}
 async function init(){
@@ -41,7 +41,9 @@ async function loadFeatures(){
  features.forEach(f=>{const card=document.createElement('article');card.className='feature-card';const strong=document.createElement('strong');strong.textContent=f.title;const p=document.createElement('p');p.textContent=f.description;const small=document.createElement('small');small.textContent='ACTIVE · ACCOUNT';const b=document.createElement('button');b.className='secondary';b.textContent='Open feature';b.addEventListener('click',()=>activateFeature(f.feature_key));card.append(strong,p,small,b);grid.appendChild(card)});
 }
 function activateFeature(key){
- const map={team_create:'teamName',team_join:'inviteCode',team_roster:'roster',chat_send:'chatInput',chat_history:'chatLog',chat_emoji:'emojiTray',game_catalogue:'gameGrid',game_search:'gameSearch',game_play:'gameGrid',voice_dictation:'speakMessage',voice_listen:'listenChat',voice_speaker:'speakerToggle',member_count:'memberCount',room_refresh:'refreshTeam'};
+ const direct={team_leave:leaveTeam,team_code_copy:copyCode,voice_dictation:dictate,voice_listen:listenLatest,voice_speaker:toggleSpeaker,voice_stop:()=>window.speechSynthesis?.cancel(),chat_clear_input:()=>{$('chatInput').value='';updateChatCount()},chat_send:sendMessage};
+ if(direct[key]){direct[key]();return}
+ const map={team_create:'teamName',team_join:'inviteCode',team_roster:'roster',chat_history:'chatLog',chat_emoji:'emojiTray',game_catalogue:'gameGrid',game_search:'gameSearch',game_play:'gameGrid',member_count:'memberCount',room_refresh:'refreshTeam',team_status:'teamPanel',team_capacity:'memberCount',team_owner:'teamMeta',room_expiry:'teamMeta',room_privacy:'teamPanel',voice_support:'voiceStatus',voice_status:'voiceStatus',member_profile:'roster',member_presence:'roster'};
  const target=$(map[key]);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});if(['teamName','inviteCode','chatInput','gameSearch'].includes(target.id))target.focus()}else say('✨ '+key.replaceAll('_',' ')+' is ready in your Team Multiplayer workspace.');
 }
 async function createTeam(){
