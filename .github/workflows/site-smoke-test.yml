@@ -938,16 +938,16 @@ jobs:
           for (const file of files) {
             const html = await fs.readFile(file, 'utf8');
             pages[file] = html;
-            const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
             if (!scripts.length) throw new Error(file + ': inline app script missing');
             for (const source of scripts) new Function(source);
-            const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+            const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
             const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
             if (duplicates.length) throw new Error(file + ': duplicate element IDs: ' + duplicates.join(', '));
             console.log('PASS: ' + file + ' (' + scripts.length + ' inline scripts parsed)');
           }
           const game = pages['time-machine.html'];
-          const features = game.match(/const guest=(\\[[\\s\\S]*?\\]),account=(\\[[\\s\\S]*?\\]);/);
+          const features = game.match(/const guest=(\[[\s\S]*?\]),account=(\[[\s\S]*?\]);/);
           if (!features) throw new Error('Guest/account feature catalogues missing');
           const guest = JSON.parse(features[1]);
           const account = JSON.parse(features[2]);
