@@ -2306,7 +2306,7 @@
               document.getElementById('owner-command-export').addEventListener('click',()=>{if(!snapshot){feedback.textContent='Refresh the monitor before exporting.';return;}const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),snapshot,feature_catalogue:features},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='configkit-owner-command-centre.json';a.click();URL.revokeObjectURL(url);});
 
               const opOutput=document.getElementById('owner-command-operations-output');
-              const showOp=(label,value)=>{opOutput.textContent=label+'\\n'+JSON.stringify(value,null,2);};
+              const showOp=(label,value)=>{opOutput.textContent=label+'\n'+JSON.stringify(value,null,2);};
               const callGitHub=async(action,extra={})=>{
                 const {data,error}=await client.functions.invoke('configkit-github-control',{body:{action,owner:'huynhw19',repo:'huynhw19.github.io',...extra}});
                 if(error)throw error;if(!data?.ok)throw new Error(data?.error||'GitHub owner operation failed');return data.result;
@@ -2823,8 +2823,8 @@
                     for(const job of targets){
                       let raw='';if(job.id){try{const lp=await invokeConfigKitGithubControl({action:'workflow_job_logs',job_id:job.id,max_chars:12000});raw=String(lp.logs||'');}catch(logError){raw='Job log retrieval unavailable: '+(logError.message||String(logError));}}
                       const failedSteps=(job.steps||[]).filter(step=>step.conclusion&&!['success','skipped'].includes(step.conclusion));
-                      const excerpt=(raw.split(/\\r?\\n/).filter(line=>/##\\[error\\]|(?:Error|Exception|TimeoutError|AssertionError|TypeError|ReferenceError):|timed out|timeout exceeded|exit code [1-9]/i.test(line)).slice(-8).join('\\n')||failedSteps.map(step=>step.name+' — '+step.conclusion).join('\\n')||job.conclusion||run.conclusion).slice(0,360);
-                      const fileMatch=raw.match(/(?:^|[\\s"'\x60])((?:[\\w.-]+\\/)*[\\w.-]+\\.(?:html|js|css|json|yml|yaml|ts|tsx|sql|py))(?:[:(](\\d+))?/m);
+                      const excerpt=(raw.split(/\r?\n/).filter(line=>/##\\[error\\]|(?:Error|Exception|TimeoutError|AssertionError|TypeError|ReferenceError):|timed out|timeout exceeded|exit code [1-9]/i.test(line)).slice(-8).join('\n')||failedSteps.map(step=>step.name+' — '+step.conclusion).join('\n')||job.conclusion||run.conclusion).slice(0,360);
+                      const fileMatch=raw.match(/([A-Za-z0-9_./-]+\.(?:html|js|css|json|yml|yaml|ts|tsx|sql|py))(?:[:(]([0-9]+))?/m);
                       const file=fileMatch?fileMatch[1]:'File not identified from job output';
                       const detail={name:(run.name||'GitHub Actions')+' · '+(job.name||'Workflow'),workflow:run.name||'',run_id:run.id,run_number:run.run_number,job_id:job.id,job:job.name||'',failed_steps:failedSteps.map(step=>({name:step.name,result:step.conclusion})).slice(0,8),commit_sha:run.head_sha||'',branch:run.head_branch||'',event:run.event||'',severity:run.conclusion==='failure'?'High':'Medium',fix_status:'Open',fix_notes:'',run_url:run.html_url||'',job_url:job.html_url||run.html_url||'',raw_excerpt:excerpt,first_seen_at:run.created_at||new Date().toISOString(),updated_at:new Date().toISOString()};
                       const {data:existing,error:lookupError}=await client.from('configkit_browser_error_logs').select('id,detail').eq('user_id',ownerId).eq('event_type','github_actions_failure').limit(250);if(lookupError)throw lookupError;
