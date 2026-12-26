@@ -917,3 +917,53 @@ jobs:
           if (!html.includes('Export backup') || !html.includes('Import backup')) throw new Error('Backup tools missing');
           console.log('PASS: 100 feature sections, 500,000 generated game challenges, ' + games + ' playable starter games, unique IDs, offline persistence, backup tools, homepage redirect and service-worker syntax.');
           NODE
+
+  time-machine:
+    name: time-machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Time Machine pages, 100 features and inline script syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const files = ['time-machine.html', 'time-machine-editor.html', 'time-machine-multiplayer.html', 'time-machine-public.html'];
+          const pages = {};
+          for (const file of files) {
+            const html = await fs.readFile(file, 'utf8');
+            pages[file] = html;
+            const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+            if (!scripts.length) throw new Error(file + ': inline app script missing');
+            for (const source of scripts) new Function(source);
+            const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+            const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+            if (duplicates.length) throw new Error(file + ': duplicate element IDs: ' + duplicates.join(', '));
+            console.log('PASS: ' + file + ' (' + scripts.length + ' inline scripts parsed)');
+          }
+          const game = pages['time-machine.html'];
+          const features = game.match(/const guest=(\\[[\\s\\S]*?\\]),account=(\\[[\\s\\S]*?\\]);/);
+          if (!features) throw new Error('Guest/account feature catalogues missing');
+          const guest = JSON.parse(features[1]);
+          const account = JSON.parse(features[2]);
+          if (guest.length !== 50 || new Set(guest).size !== 50) throw new Error('Expected 50 unique guest features');
+          if (account.length !== 50 || new Set(account).size !== 50) throw new Error('Expected 50 unique account features');
+          if (!game.includes("renderFeatures('guestGrid',guest,false)") || !game.includes("renderFeatures('accountGrid',account,true)")) throw new Error('Guest/account feature grids are not connected');
+          if (!game.includes("format:'configkit-time-machine-v1'") || !game.includes('data-era=')) throw new Error('Time Machine format or era controls missing');
+          const editor = pages['time-machine-editor.html'];
+          if (!editor.includes("format:'configkit-time-machine-v1'") || !editor.includes("from('configkit_missions')") || !editor.includes("location.href='time-machine.html?test=1'")) throw new Error('Editor save/publish/test wiring missing');
+          const multi = pages['time-machine-multiplayer.html'];
+          if (!multi.includes("sb.channel('configkit-time-machine-") || !multi.includes("event:'move'")) throw new Error('Realtime multiplayer room wiring missing');
+          const gallery = pages['time-machine-public.html'];
+          if (!gallery.includes(".eq('mission_data->>format','configkit-time-machine-v1')") || !gallery.includes("time-machine.html?mission=")) throw new Error('Public Time Missions filtering/play links missing');
+          const home = await fs.readFile('index.html', 'utf8');
+          for (const link of ['time-machine.html', 'time-machine-editor.html', 'time-machine-multiplayer.html', 'time-machine-public.html']) {
+            if (!home.includes(link)) throw new Error('Homepage quick link missing: ' + link);
+          }
+          console.log('PASS: exactly 50 unique guest features + 50 unique account features, editor, Realtime multiplayer, public gallery and all homepage links.');
+          NODE
