@@ -2810,18 +2810,29 @@
                 updateGithubErrorStats();
               };
               const loadGithubErrorRecords=async()=>{const {data,error}=await client.from('configkit_browser_error_logs').select('id,user_id,event_type,message,detail,page_path,created_at').eq('event_type','github_actions_failure').eq('user_id',ownerId).order('created_at',{ascending:false}).limit(250);if(error)throw error;githubErrorRecords=data||[];renderGithubErrorRows();};
+              let githubErrorSyncBusy=false;
               const syncGithubErrorRecords=async()=>{
-                const button=document.getElementById('github-error-refresh');button.disabled=true;errorFeedback.textContent='Checking GitHub Actions through the secured ConfigKit Edge Function…';
+                const button=document.getElementById('github-error-refresh');
+                if(githubErrorSyncBusy)return;
+                githubErrorSyncBusy=true;button.disabled=true;
+                errorFeedback.textContent='Checking the latest GitHub Actions runs securely…';
+                let timeoutId=null;
                 try{
-                  const report=await invokeConfigKitGithubControl({action:'workflow_error_report',per_page:100,page:1});
-                  const failures=Array.isArray(report.failures)?report.failures:[];
+                  const report=await Promise.race([
+                    invokeConfigKitGithubControl({action:'workflow_error_report',per_page:25,page:1}),
+                    new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error('The secured GitHub check took longer than 45 seconds. Please retry; the owner-only service is still protected.')),45000);})
+                  ]);
+                  if(timeoutId)window.clearTimeout(timeoutId);
+                  const failures=Array.isArray(report.failures)?report.failures.slice(0,100):[];
+                  errorFeedback.textContent='GitHub returned '+(report.checked_runs||0)+' run(s). Saving '+failures.length+' failed job record(s)…';
                   const {data:existing,error:lookupError}=await client.from('configkit_browser_error_logs').select('id,detail').eq('user_id',ownerId).eq('event_type','github_actions_failure').order('created_at',{ascending:false}).limit(250);
                   if(lookupError)throw lookupError;
                   let inserted=0,updated=0;
-                  for(const failure of failures){
+                  for(let index=0;index<failures.length;index++){
+                    const failure=failures[index];
                     const prior=(existing||[]).find(row=>{const old=parseGithubErrorDetail(row);return String(old.run_id)===String(failure.run_id)&&String(old.job_id||'')===String(failure.job_id||'');});
                     const detail={...failure,name:failure.name||'GitHub Actions failure',severity:failure.conclusion==='failure'?'High':'Medium',fix_status:'Open',fix_notes:'',raw_excerpt:failure.error_excerpt||'',first_seen_at:failure.created_at||new Date().toISOString(),updated_at:new Date().toISOString()};
-                    const message=safeErrorText((detail.name)+': '+(detail.raw_excerpt||detail.conclusion||'GitHub Actions failure'));
+                    const message=safeErrorText(detail.name+': '+(detail.raw_excerpt||detail.conclusion||'GitHub Actions failure'));
                     if(prior){
                       const old=parseGithubErrorDetail(prior);detail.fix_status=old.fix_status||'Open';detail.fix_notes=old.fix_notes||'';detail.first_seen_at=old.first_seen_at||detail.first_seen_at;
                       const {error}=await client.from('configkit_browser_error_logs').update({message,detail:JSON.stringify(detail),page_path:failure.affected_file||'File not identified'}).eq('id',prior.id).eq('user_id',ownerId);
@@ -2830,11 +2841,15 @@
                       const {error}=await client.from('configkit_browser_error_logs').insert({user_id:ownerId,event_type:'github_actions_failure',message,detail:JSON.stringify(detail),page_path:failure.affected_file||'File not identified'});
                       if(error)throw error;inserted++;
                     }
+                    if((index+1)%10===0)errorFeedback.textContent='Saving GitHub error records… '+(index+1)+' of '+failures.length;
                   }
                   await loadGithubErrorRecords();
-                  errorFeedback.textContent='Edge Function sync complete. Checked '+(report.checked_runs||0)+' recent workflow runs; found '+failures.length+' failed job(s), added '+inserted+' new record(s), refreshed '+updated+'.';
-                }catch(e){errorFeedback.textContent='GitHub error sync failed: '+(e.message||String(e));}
-                finally{button.disabled=false;}
+                  errorFeedback.textContent='Sync complete. Checked '+(report.checked_runs||0)+' recent runs; found '+failures.length+' failed job(s), added '+inserted+', refreshed '+updated+'. Full logs stay linked on GitHub.';
+                }catch(e){
+                  if(timeoutId)window.clearTimeout(timeoutId);
+                  const diagnostic=e?.diagnostics?.stage?' ('+e.diagnostics.stage+')':'';
+                  errorFeedback.textContent='GitHub error sync failed'+diagnostic+': '+(e.message||String(e));
+                }finally{githubErrorSyncBusy=false;button.disabled=false;}
               };
               document.getElementById('github-error-refresh').addEventListener('click',syncGithubErrorRecords);
               document.getElementById('github-error-export').addEventListener('click',()=>{const report={title:'ConfigKit Owner-only GitHub Error Log',repository:'huynhw19/huynhw19.github.io',exported_at:new Date().toISOString(),records:githubErrorRecords.map(row=>({...row,detail:parseGithubErrorDetail(row)}))};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='configkit-github-error-log.json';a.click();URL.revokeObjectURL(url);});
