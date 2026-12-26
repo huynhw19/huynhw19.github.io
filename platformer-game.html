@@ -42,7 +42,7 @@ a{color:var(--cyan)}button,input,select{font:inherit}button{cursor:pointer;borde
 <section class="panel section"><h2>👑 50 Account features</h2><p class="muted">Account-only cloud features are available after signing in. Your progress, completed runs and saved custom stages are private to your account. The catalogue also includes planned enhancements that are not live yet.</p><div class="feature-grid" id="accountFeatures"></div></section>
 <footer class="footer">ConfigKit Platformer · One place to create, learn, build and connect. <br><a href="index.html">Homepage</a> · <a href="wiki.html">Help Centre</a></footer>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.min.js"></script><script src="auth-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.min.js"></script><script defer src="auth-config.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -114,6 +114,6 @@ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '
 window.addEventListener('keyup',e=>{keys[e.key]=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 $('game').addEventListener('click',()=>{if(paused&&$('overlay').hidden)start()});
-renderWorlds();renderProgress();loadLevel(1);connect();
+renderWorlds();renderProgress();loadLevel(1);if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>connect(),{once:true})}else{connect()}
 })();
 </script></body></html>
