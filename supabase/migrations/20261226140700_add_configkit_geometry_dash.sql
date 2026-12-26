@@ -10,8 +10,9 @@ create table if not exists public.configkit_geometry_dash_levels (
 create index if not exists configkit_geometry_dash_levels_public_idx on public.configkit_geometry_dash_levels (created_at desc) where is_published = true;
 create index if not exists configkit_geometry_dash_levels_owner_idx on public.configkit_geometry_dash_levels (user_id, created_at desc);
 alter table public.configkit_geometry_dash_levels enable row level security;
-grant select on public.configkit_geometry_dash_levels to anon, authenticated;
-grant insert, update, delete on public.configkit_geometry_dash_levels to authenticated;
+revoke all privileges on table public.configkit_geometry_dash_levels from anon, authenticated;
+grant select on table public.configkit_geometry_dash_levels to anon;
+grant select, insert, update, delete on table public.configkit_geometry_dash_levels to authenticated;
 drop policy if exists "Public can browse published Geometry Dash levels" on public.configkit_geometry_dash_levels;
 create policy "Public can browse published Geometry Dash levels" on public.configkit_geometry_dash_levels for select to anon, authenticated using (is_published = true or (select auth.uid()) = user_id);
 drop policy if exists "Creators can add their Geometry Dash levels" on public.configkit_geometry_dash_levels;
@@ -26,7 +27,8 @@ create table if not exists public.configkit_geometry_dash_profiles (
  updated_at timestamptz not null default now()
 );
 alter table public.configkit_geometry_dash_profiles enable row level security;
-grant select, insert, update, delete on public.configkit_geometry_dash_profiles to authenticated;
+revoke all privileges on table public.configkit_geometry_dash_profiles from anon, authenticated;
+grant select, insert, update, delete on table public.configkit_geometry_dash_profiles to authenticated;
 drop policy if exists "Players can read their Geometry Dash progress" on public.configkit_geometry_dash_profiles;
 create policy "Players can read their Geometry Dash progress" on public.configkit_geometry_dash_profiles for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists "Players can create their Geometry Dash progress" on public.configkit_geometry_dash_profiles;
