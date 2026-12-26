@@ -789,3 +789,12 @@ ConfigKit continues to bring creation, learning, productivity and community tool
 - [Upgrade roadmap](https://huynhw19.github.io/roadmap.html) · [Official Wiki](https://huynhw19.github.io/wiki.html)
 
 **Accuracy note:** source changes, package version numbers and roadmap entries do not prove that a website deployment, installer publication or end-to-end test has completed. Check the live page and official release assets before describing a change as available.
+
+
+## 🎮 ConfigKit Games and Team Multiplayer — 26 December 2026
+
+Explore the ten game pages from the [Team Multiplayer game directory](https://huynhw19.github.io/team-multiplayer.html): [Crossly Duck](https://huynhw19.github.io/crossly-duck.html), [ConfigKit Anime](https://huynhw19.github.io/anime-game.html), [Maze](https://huynhw19.github.io/maze-game.html), [Platformer](https://huynhw19.github.io/platformer-game.html), [Geometry Dash](https://huynhw19.github.io/geometry-dash.html), [Flappy Bird](https://huynhw19.github.io/flappy-bird.html), [Mario](https://huynhw19.github.io/mario.html), [Mission Game](https://huynhw19.github.io/mission-game.html), [Time Machine](https://huynhw19.github.io/time-machine.html), and [Ship Destroyer](https://huynhw19.github.io/ship-destroyer.html) — friendly harbor cleanup; destroy the mess, not ships.
+
+[**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) is account-based: create a named team, share a six-digit invite code, join a room of up to five people, and use team chat with emoji (up to 5,000 message characters) and browser-dependent speak/listen controls.
+
+**Multiplayer accuracy:** the team page provides team rooms, chat and game launch links. Passing a team reference to a game does not itself synchronize gameplay, player positions, scores or progress across devices. Do not describe a game as live co-op unless that game has separately implemented and passed an end-to-end multiplayer test. Source presence does not prove deployment; check the live pages and workflow results.
