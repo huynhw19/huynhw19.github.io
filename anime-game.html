@@ -37,7 +37,7 @@ else{c.font='32px system-ui';c.fillText('🌸',hero.x*T+3,hero.y*T+33);c.fillSty
 }
 function drawGame(){const c=$('game');draw(c,map,false);const x=hero.x*T+5,y=hero.y*T+4,ctx=c.getContext('2d');ctx.font='31px system-ui';ctx.fillText('🧑🏻‍🎤',x,y+28);ctx.fillStyle=aura;ctx.beginPath();ctx.arc(x+14,y+3,4,0,Math.PI*2);ctx.fill();$('gameScroll').scrollLeft=Math.max(0,Math.min(c.width-$('gameScroll').clientWidth,hero.x*T-$('gameScroll').clientWidth*.38))}
 function start(){mode='playing';$('overlay').hidden=true;msg('gameMessage','Explore the spirit trail!');drawGame()}
-function reset(){if(baseMap)map=baseMap.map(r=>r.slice());hero={x:1,y:9};stars=0;mode='ready';$('score').textContent='Stars 0';drawGame();overlay('READY, SPIRIT EXPLORER? 🌸','Collect every star and reach the Moon Gate.','▶ Start adventure')}
+function reset(){if(!baseMap)baseMap=map.map(r=>r.slice());else map=baseMap.map(r=>r.slice());hero={x:1,y:9};stars=0;mode='ready';$('score').textContent='Stars 0';drawGame();overlay('READY, SPIRIT EXPLORER? 🌸','Collect every star and reach the Moon Gate.','▶ Start adventure')}
 function saveLocal(){try{localStorage.setItem(KEY,String(best))}catch(e){}}
 function loadLocal(){try{best=Number(localStorage.getItem(KEY))||0}catch(e){}$('best').textContent='Best '+best}
 function finish(){mode='complete';best=Math.max(best,stars);saveLocal();$('best').textContent='Best '+best;if(user)saveCloud();overlay('MOON GATE REACHED! 🎉','You collected '+stars+' spirit stars. What a lovely adventure!','↻ Explore again')}
