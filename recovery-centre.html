@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Recovery Centre: 100 guided checks, guest mode, and private Supabase-synced recovery workspaces.">
+<meta name="theme-color" content="#172b46">
+<title>ConfigKit Recovery Centre · 100 Features</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17253a;--muted:#62718a;--line:#dce4ef;--paper:#f4f7fc;--white:#fff;--blue:#315fc2;--navy:#172b46;--gold:#f2bd4d;--mint:#e7f7ee;--red:#a83242;--shadow:0 14px 36px rgba(26,48,83,.09}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{max-width:1240px;margin:auto;padding:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:850;color:var(--navy);text-decoration:none;font-size:1.05rem}.toplinks{display:flex;gap:10px;flex-wrap:wrap}.toplinks a{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;text-decoration:none;font-weight:700}
+.hero{margin:24px 0;padding:clamp(22px,5vw,48px);border-radius:24px;color:white;background:radial-gradient(circle at 90% 5%,rgba(255,255,255,.23),transparent 28%),linear-gradient(125deg,#172b46,#315fc2 58%,#6b62bd);box-shadow:var(--shadow)}
+.eyebrow{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.76rem;color:#ffe6a4}.hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.06;letter-spacing:-.04em;margin:10px 0}.hero p{max-width:800px;color:#e5edff;margin:0}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:10px 14px;font-weight:750}.btn.primary{background:var(--gold);border-color:#e5ad36;color:#392900}.btn.dark{background:var(--navy);border-color:var(--navy);color:white}.btn:disabled{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.panel,.stat,.feature,.session{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel{padding:18px;margin:16px 0}.stat{padding:16px}.stat strong{display:block;font-size:1.65rem;letter-spacing:-.04em}.muted,small{color:var(--muted)}.bar{height:10px;border-radius:99px;background:#e8edf5;overflow:hidden;margin:10px 0}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#315fc2,#46a77a);transition:width .2s}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}.section-head h2{margin:0;font-size:1.35rem}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.toolbar input,.toolbar select,.field input,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:white;color:var(--ink)}.toolbar input{flex:1;min-width:210px}.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feature{display:flex;gap:10px;padding:12px;box-shadow:none;align-items:flex-start}.feature input{margin-top:5px;accent-color:var(--blue);width:17px;height:17px;flex:0 0 auto}.feature b{display:block}.feature small{display:block;margin-top:2px}.feature .num{color:var(--blue);font-weight:850;font-variant-numeric:tabular-nums}
+.notice{padding:12px 14px;border-radius:12px;background:#edf3ff;border:1px solid #d8e5ff;color:#294777}.notice.warn{background:#fff8e8;border-color:#f1dfb3;color:#6b4a0b}.notice.good{background:var(--mint);border-color:#ccebd8;color:#175b39}.actions{display:flex;gap:8px;flex-wrap:wrap}.field{display:grid;gap:6px;margin:10px 0}.field textarea{min-height:90px;resize:vertical}.sessions{display:grid;gap:8px}.session{padding:12px;box-shadow:none;display:flex;justify-content:space-between;gap:12px;align-items:center}.session button{margin-left:5px}.status{padding:10px 12px;border-radius:10px;background:#eef3fa;margin-top:10px;overflow-wrap:anywhere}.status.error{background:#fff0f0;color:#982c3a}.status.success{background:#e9f8ef;color:#17603b}.footer{padding:26px 0;color:var(--muted);font-size:.9rem}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.wrap{padding:14px}.grid,.feature-grid{grid-template-columns:1fr}.session{align-items:flex-start;flex-direction:column}.hero{border-radius:18px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+<a class="brand" href="index.html">← ConfigKit</a>
+<div class="toplinks"><a href="dashboard.html">Main Dashboard</a><a href="status.html">Status Centre</a><a href="wiki.html">Help &amp; Wiki</a></div>
+</header>
+<section class="hero">
+<div class="eyebrow">✦ ConfigKit safety &amp; continuity</div>
+<h1>Recovery Centre</h1>
+<p>100 guided features to help inspect, plan and verify a careful recovery. Start in guest mode, or sign in to save private recovery workspaces with Supabase. This centre does not run destructive repairs or bypass account controls.</p>
+<div class="hero-actions"><button class="btn primary" id="guestMode">Continue as guest</button><button class="btn" id="signIn">Sign in to sync</button><a class="btn" href="index.html">Back to homepage</a></div>
+</section>
+<section class="grid" aria-label="Recovery progress">
+<article class="stat"><small>Features completed</small><strong id="completedCount">0 / 100</strong><div class="bar"><span id="progressBar"></span></div></article>
+<article class="stat"><small>Current mode</small><strong id="modeLabel">Guest</strong><small id="modeDetail">Saved only in this browser</small></article>
+<article class="stat"><small>Supabase connection</small><strong id="dbLabel">Checking</strong><small id="dbDetail">Private workspace sync</small></article>
+<article class="stat"><small>Recovery plan</small><strong id="planLabel">Not started</strong><small>Progress is a checklist, not a live health guarantee.</small></article>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2>🧭 Recovery workspace</h2><p class="muted">Tick items as you complete them. Guest progress stays local; signed-in progress can be saved to your own Supabase account.</p></div><div class="actions"><button class="btn" id="runChecks">Run safe page checks</button><button class="btn" id="exportReport">Export report</button></div></div>
+<div class="notice warn">Safety boundary: this page provides guided checks and records your checklist. It does not delete files, disable users, rotate credentials, change roles, modify production settings, restore database backups, or deploy code automatically. Use the official owner/admin tools and a reviewed recovery plan for those operations.</div>
+<div class="toolbar"><input id="search" type="search" placeholder="Search the 100 features…" aria-label="Search features"><select id="category" aria-label="Filter by category"><option value="all">All categories</option></select><select id="completion" aria-label="Filter by completion"><option value="all">All items</option><option value="todo">Not completed</option><option value="done">Completed</option></select></div>
+<div class="actions"><button class="btn" id="markVisible">Mark visible complete</button><button class="btn" id="clearVisible">Clear visible</button><button class="btn" id="resetAll">Reset checklist</button></div>
+<div id="features" class="feature-grid" aria-live="polite" style="margin-top:12px"></div>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2>🔎 Safe browser checks</h2><p class="muted">Checks selected ConfigKit pages from this browser using same-origin requests. A blocked request is not proof that a service is down.</p></div></div>
+<div class="actions"><button class="btn dark" id="checkAgain">Check pages now</button></div>
+<div id="checkResults" class="status" role="status">No checks have run yet.</div>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2>☁️ Save &amp; restore your checklist</h2><p class="muted">Signed-in workspaces are private to your account through Supabase RLS. Guest workspaces remain on this device only.</p></div></div>
+<div class="field"><label for="workspaceTitle">Workspace name</label><input id="workspaceTitle" maxlength="100" value="My recovery workspace"></div>
+<div class="field"><label for="workspaceNotes">Recovery notes (avoid passwords, tokens, personal or student information)</label><textarea id="workspaceNotes" maxlength="500" placeholder="Record non-sensitive observations, affected page names, and next steps."></textarea></div>
+<div class="actions"><button class="btn primary" id="saveWorkspace">Save workspace</button><button class="btn" id="loadLocal">Load guest workspace</button><button class="btn" id="clearNotes">Clear notes</button></div>
+<div id="saveStatus" class="status" role="status">Guest mode is available without signing in.</div>
+<h3>Saved Supabase workspaces</h3><div id="savedSessions" class="sessions"><p class="muted">Sign in to view your private saved workspaces.</p></div>
+</section>
+<section class="panel">
+<h2>🛡️ Recovery rules</h2>
+<ul>
+<li>Inspect first; preserve the current working version and collect the exact error message.</li>
+<li>Never paste passwords, access tokens, private keys, recovery codes or service-role keys into this page.</li>
+<li>Do not mass-ban users, remove accounts, or change access rules as a troubleshooting shortcut.</li>
+<li>Database restoration, Storage restoration, GitHub recovery and Edge Function deployment are separate tasks.</li>
+<li>After any approved change, verify the affected page and the related authentication, data and logs.</li>
+</ul>
+</section>
+<footer class="footer">ConfigKit Recovery Centre · 100 guided features · Guest mode is local-only · Supabase sync is private to the signed-in account.</footer>
+</main>
+<script src="auth-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script>
+(() => {
+'use strict';
+const groups = [
+['Access & page recovery',[
+'Confirm the exact affected page URL','Capture the complete error message','Compare a working page with an affected page','Check whether the issue reproduces in a fresh tab','Check the browser online/offline state','Reload the page once without repeated retries','Check for a stale cached page version','Confirm the correct ConfigKit domain and route','Check for a missing or renamed page file','Record the last known-good page version']],
+['Browser diagnostics',[
+'Inspect browser console errors','Inspect failed network requests','Record HTTP status codes','Check whether JavaScript loaded successfully','Check whether CSS assets loaded successfully','Check for mixed-content or certificate warnings','Check browser storage availability','Check whether cookies are blocked','Check browser time and system clock','Export a redacted browser diagnostic summary']],
+['Network & availability',[
+'Check ConfigKit homepage response','Check Main Dashboard response','Check Status Centre response','Check Help Centre response','Check the browser network connection','Check DNS resolution using trusted system tools','Check whether a content delivery cache is stale','Check whether a request is blocked by an extension','Compare results on another trusted network','Record the time and timezone of the incident']],
+['Authentication & sessions',[
+'Check whether a valid session exists','Check whether the session has expired','Confirm the expected sign-in provider','Check the configured redirect URL','Check the email verification state','Check whether MFA is being requested','Confirm the page is not using a second Supabase client','Check whether the shared session storage key matches','Review recent sign-in errors without exposing tokens','Use the official account recovery flow when needed']],
+['GitHub & deployment',[
+'Confirm the repository and default branch','Review the latest commit summary','Identify a known-good commit before recovery','Check whether the target page exists in the repository','Review the page path and filename casing','Inspect recent workflow run results','Check whether the deployment workflow completed','Review the Pages deployment source and branch','Check for merge conflicts or incomplete commits','Prepare a reviewed rollback plan without executing it']],
+['Supabase project & API',[
+'Confirm the correct Supabase project reference','Check the project status in the Supabase Dashboard','Confirm the configured project URL','Confirm the browser uses a publishable key only','Check whether the publishable key is enabled','Check whether the Data API is available','Review relevant Edge Function status','Check the function name and invocation path','Inspect relevant Supabase logs for request failures','Review current project health and security advisories']],
+['Database & Storage',[
+'List the tables involved in the affected feature','Confirm row-level security is enabled on exposed tables','Review the relevant table policies','Confirm the signed-in user can access only owned rows','Check recent migration history','Review schema changes before applying a migration','Check database errors and query timeouts','Check Storage bucket availability','Review Storage policies before changing access','Confirm database and Storage recovery plans separately']],
+['ConfigKit services',[
+'Check Main Dashboard navigation links','Check Admin Dashboard route availability','Check Owner Panel route availability','Check Education Dashboard route availability','Check Drive and Studio page availability','Check Coding Studio page availability','Check Nova page availability','Check Groups page availability','Check Status Centre page availability','Check whether shared scripts load on affected pages']],
+['Security & privacy',[
+'Preserve evidence before making changes','Verify owner identity through the official flow','Review unexpected sessions using trusted account controls','Confirm no secret has been committed to GitHub','Keep service-role credentials server-side only','Review least-privilege access for recovery tools','Avoid exposing student or personal information in logs','Check whether a suspicious session has been isolated by an authorized operator','Review audit events for unexpected changes','Document who approved each production change']],
+['Verification & reporting',[
+'Write a short incident timeline','Record the suspected root cause and confidence level','Separate confirmed facts from guesses','Verify the homepage after a code change','Verify the affected page after a code change','Verify sign-in and sign-out after an auth change','Verify RLS with an appropriate test account','Verify saved data with the owning account','Confirm no unrelated pages regressed','Export a final recovery checklist and handover report']]
+];
+const features = [];
+groups.forEach((g,gi)=>g[1].forEach((name,i)=>features.push({id:gi*10+i+1,category:g[0],name})));
+const $ = id => document.getElementById(id);
+const STORAGE='configkit-recovery-guest-v1';
+let completed=new Set(), notes='', user=null, client=null, currentMode='guest', lastChecks=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function updateProgress(){
+ $('completedCount').textContent=completed.size+' / 100';
+ $('progressBar').style.width=(completed.size)+'%';
+ $('planLabel').textContent=completed.size===0?'Not started':completed.size===100?'Checklist complete':'In progress';
+ $('modeLabel').textContent=currentMode==='guest'?'Guest':'Signed in';
+ $('modeDetail').textContent=currentMode==='guest'?'Saved only in this browser':'Private Supabase workspace';
+}
+function saveLocal(){try{localStorage.setItem(STORAGE,JSON.stringify({completed:[...completed],notes,title:$('workspaceTitle').value.slice(0,100)}));}catch(_){}}
+function loadState(state){completed=new Set(Array.isArray(state?.completed)?state.completed.filter(n=>Number.isInteger(n)&&n>=1&&n<=100):[]);notes=typeof state?.notes==='string'?state.notes.slice(0,500):'';$('workspaceNotes').value=notes;if(typeof state?.title==='string')$('workspaceTitle').value=state.title.slice(0,100);render();updateProgress();}
+function visibleFeatures(){const q=$('search').value.trim().toLowerCase(),cat=$('category').value,done=$('completion').value;return features.filter(f=>(cat==='all'||f.category===cat)&&(done==='all'||(done==='done')===completed.has(f.id))&&(!q||(f.name+' '+f.category).toLowerCase().includes(q)));}
+function render(){
+ const list=visibleFeatures();
+ $('features').innerHTML=list.map(f=>'<label class="feature"><input type="checkbox" data-id="'+f.id+'" '+(completed.has(f.id)?'checked':'')+'><span><span class="num">'+String(f.id).padStart(2,'0')+'.</span> <b>'+esc(f.name)+'</b><small>'+esc(f.category)+'</small></span></label>').join('')||'<p class="muted">No matching features.</p>';
+ $('features').querySelectorAll('input[data-id]').forEach(el=>el.addEventListener('change',()=>{const id=Number(el.dataset.id);el.checked?completed.add(id):completed.delete(id);updateProgress();saveLocal();}));
+ updateProgress();
+}
+groups.forEach(g=>{const o=document.createElement('option');o.value=g[0];o.textContent=g[0];$('category').append(o);});
+['search','category','completion'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('markVisible').addEventListener('click',()=>{visibleFeatures().forEach(f=>completed.add(f.id));saveLocal();render();});
+$('clearVisible').addEventListener('click',()=>{visibleFeatures().forEach(f=>completed.delete(f.id));saveLocal();render();});
+$('resetAll').addEventListener('click',()=>{if(!confirm('Reset all 100 checklist items in this workspace?'))return;completed.clear();saveLocal();render();});
+$('workspaceNotes').addEventListener('input',()=>{notes=$('workspaceNotes').value.slice(0,500);saveLocal();});
+$('workspaceTitle').addEventListener('input',saveLocal);
+$('clearNotes').addEventListener('click',()=>{$('workspaceNotes').value='';notes='';saveLocal();});
+$('loadLocal').addEventListener('click',()=>{try{const x=JSON.parse(localStorage.getItem(STORAGE)||'{}');loadState(x);$('saveStatus').textContent='Guest workspace loaded from this browser.';}catch(_){$('saveStatus').textContent='No readable guest workspace was found.';}});
+$('guestMode').addEventListener('click',()=>{currentMode='guest';user=null;updateProgress();$('saveStatus').textContent='Guest mode active. Progress is stored only in this browser.';});
+$('signIn').addEventListener('click',()=>{location.href='login.html?next=recovery-centre.html';});
+function report(){return {product:'ConfigKit Recovery Centre',generated_at:new Date().toISOString(),mode:currentMode,completed_feature_ids:[...completed].sort((a,b)=>a-b),completed_count:completed.size,total_features:100,notes:notes,checks:lastChecks,notice:'Checklist and browser observations only. No automated destructive recovery actions were performed.'};}
+$('exportReport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(report(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='configkit-recovery-report.json';a.click();URL.revokeObjectURL(url);});
+const checkTargets=['index.html','dashboard.html','status.html','wiki.html','recovery-centre.html'];
+async function runChecks(){
+ const out=[];$('checkResults').textContent='Checking same-origin pages…';
+ for(const path of checkTargets){const start=performance.now();try{const res=await fetch(new URL(path,location.href).toString(),{method:'HEAD',cache:'no-store',credentials:'omit'});out.push({page:path,status:res.status,ok:res.ok,duration_ms:Math.round(performance.now()-start)});}catch(e){out.push({page:path,status:'blocked or unavailable',ok:false,duration_ms:Math.round(performance.now()-start)});}}
+ lastChecks=out;$('checkResults').innerHTML=out.map(x=>'<div><b>'+esc(x.page)+'</b> — '+(x.ok?'Reachable':'Could not confirm')+' · '+esc(x.status)+' · '+x.duration_ms+' ms</div>').join('')+'<small>Checks are browser observations only; failures may be caused by network or browser restrictions.</small>';
+}
+$('runChecks').addEventListener('click',runChecks);$('checkAgain').addEventListener('click',runChecks);
+async function init(){
+ try{
+  if(!window.CONFIGKIT_AUTH?.getClient||!window.supabase?.createClient)throw new Error('Supabase browser client is unavailable.');
+  client=window.CONFIGKIT_AUTH.getClient();
+  $('dbLabel').textContent='Connected';$('dbDetail').textContent='Project client initialized';
+  const {data,error}=await client.auth.getSession();if(error)throw error;
+  user=data.session?.user||null;
+  if(user){currentMode='signed-in';$('modeDetail').textContent='Private Supabase workspace';$('saveStatus').textContent='Signed in. Your saved workspaces are protected by Supabase row-level security.';await loadSaved();}
+  else{currentMode='guest';$('saveStatus').textContent='Guest mode active. Sign in only if you want private Supabase sync.';}
+ }catch(e){$('dbLabel').textContent='Unavailable';$('dbDetail').textContent='Guest mode still works';$('saveStatus').textContent='Supabase sync unavailable: '+(e.message||'connection error')+'. Guest mode remains available.';}
+ try{const local=JSON.parse(localStorage.getItem(STORAGE)||'{}');loadState(local);}catch(_){render();}
+ updateProgress();
+}
+async function saveWorkspace(){
+ notes=$('workspaceNotes').value.slice(0,500);
+ const title=$('workspaceTitle').value.trim().slice(0,100)||'My recovery workspace';
+ const state={completed:[...completed],notes};
+ if(currentMode==='guest'||!user||!client){saveLocal();$('saveStatus').textContent='Saved locally on this device. Sign in to sync privately with Supabase.';return;}
+ const {data,error}=await client.from('configkit_recovery_workspaces').insert({user_id:user.id,title,state}).select('id,title,created_at').single();
+ if(error){$('saveStatus').textContent='Supabase save failed: '+error.message;return;}
+ $('saveStatus').textContent='Saved privately to Supabase. Workspace ID: '+data.id;
+ await loadSaved();
+}
+$('saveWorkspace').addEventListener('click',saveWorkspace);
+async function loadSaved(){
+ if(!client||!user)return;
+ const {data,error}=await client.from('configkit_recovery_workspaces').select('id,title,state,created_at,updated_at').order('updated_at',{ascending:false}).limit(10);
+ if(error){$('savedSessions').textContent='Could not load saved workspaces: '+error.message;return;}
+ if(!data?.length){$('savedSessions').innerHTML='<p class="muted">No saved workspaces yet.</p>';return;}
+ $('savedSessions').innerHTML=data.map(s=>'<div class="session"><div><b>'+esc(s.title)+'</b><br><small>'+new Date(s.updated_at||s.created_at).toLocaleString()+'</small></div><div><button class="btn" data-load="'+esc(s.id)+'">Load</button><button class="btn" data-delete="'+esc(s.id)+'">Delete</button></div></div>').join('');
+ $('savedSessions').querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click',async()=>{const row=data.find(x=>x.id===b.dataset.load);if(row){loadState({...row.state,title:row.title});$('saveStatus').textContent='Loaded private Supabase workspace.';}}));
+ $('savedSessions').querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Delete this saved recovery workspace?'))return;const {error}=await client.from('configkit_recovery_workspaces').delete().eq('id',b.dataset.delete);if(error){$('saveStatus').textContent='Delete failed: '+error.message;return;}await loadSaved();$('saveStatus').textContent='Saved workspace deleted.';}));
+}
+init();render();
+})();
+</script>
+</body>
+</html>
