@@ -65,7 +65,7 @@ status(user?'Signed in — '+worldPlaces.length+' places and '+worldNpcs.length+
 }
 async function editor(){
 const guestKey='configkit-sakura-guest-drafts',limit=500000,pageSize=100;
-let current=null,page=0,loadToken=0,records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
+let current=null,page=0,loadToken=0,focusCameraAt=()=>{},records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
 const viewport=$('studioViewport');
 const timeout=()=>AbortSignal.timeout(15000);
 function capacity(){const n=Number(current?.prop_count||0);$('capacity').textContent=n.toLocaleString()+' / 500,000 props';}
@@ -107,6 +107,7 @@ scene.add(new THREE.HemisphereLight('#ffffff','#789b7b',2));const sun=new THREE.
 addStaticWorld();raycaster=new THREE.Raycaster();groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 let theta=Math.PI/4,phi=1.05,radius=42,target=new THREE.Vector3(0,0,0);
 function cameraUpdate(){phi=Math.max(.22,Math.min(1.48,phi));radius=Math.max(8,Math.min(100,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+focusCameraAt=position=>{target.copy(position);cameraUpdate()};
 cameraUpdate();
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);else window.addEventListener('resize',resize);
@@ -169,7 +170,7 @@ if(token!==loadToken)return;
 if(r.error)throw r.error;
 clearSceneProps();records=r.data||[];records.forEach(addToScene);
 $('props').innerHTML=records.map(p=>'<button class="list-item prop-row" data-id="'+p.id+'"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop #'+p.id+' · X '+p.x+' · Y '+p.y+' · Z '+p.z+'</small></span><span class="pill">'+esc(p.prop_type)+'</span></button>').join('')||'<div class="empty">This project has no props yet. Choose a prop from the palette to start building.</div>';
-$('props').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=objects.find(x=>String(recordFor(x)?.id)===b.dataset.id);if(o){selectObject(o);target.copy(o.position);cameraUpdate()}});
+$('props').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=objects.find(x=>String(recordFor(x)?.id)===b.dataset.id);if(o){selectObject(o);focusCameraAt(o.position)}});
 $('propPage').textContent='Page '+(page+1)+' · '+(total? (from+1).toLocaleString()+'–'+Math.min(from+records.length,total).toLocaleString():'0 items');
 updateCapacityFromRows();
 status('3D project loaded successfully · '+records.length.toLocaleString()+' props in this page · '+total.toLocaleString()+' total.');
