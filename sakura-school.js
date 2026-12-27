@@ -100,15 +100,16 @@ if(p==='game'||p==='editor'){
 status(p==='editor'?'3D engine ready. Connecting optional account services…':'3D engine ready. Connecting account services…');
 try{
 await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',3500,()=>!!window.supabase?.createClient);
-}catch(e){cloudUnavailable=true;status(p==='editor'?'Guest 3D Studio is available. Cloud account services are temporarily offline.':'3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');cloudUnavailable=true;status(p==='editor'?'Guest 3D Studio is available. Cloud account services are temporarily offline.':'3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
 }else{
 status('Starting Sakura Studio… loading account services.');
 await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',8000,()=>!!window.supabase?.createClient);
 }
-}catch(e){showStartupRetry('Sakura could not finish starting: '+(e.message||'A required library did not load.'));return}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');showStartupRetry('Sakura could not finish starting: '+(e.message||'A required library did not load.'));return}
 sb=window.supabase?.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+if(sb&&pageKind()!=='multiplayer')sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)flushSakuraDiagnostics()});
 let a={data:{user:null}},authCheckTimedOut=false,authTimer;
-if(sb){try{a=await Promise.race([sb.auth.getUser(),new Promise(resolve=>{authTimer=setTimeout(()=>resolve({data:{user:null},error:{message:'Account check timed out'}}),4000)})]);}catch(e){authCheckTimedOut=true}finally{clearTimeout(authTimer)}}
+if(sb){try{a=await Promise.race([sb.auth.getUser(),new Promise(resolve=>{authTimer=setTimeout(()=>resolve({data:{user:null},error:{message:'Account check timed out'}}),4000)})]);}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');authCheckTimedOut=true}finally{clearTimeout(authTimer)}}
 user=a.data?.user||null;
 if(authCheckTimedOut||a.error)cloudUnavailable=true;
 flushSakuraDiagnostics();
@@ -127,7 +128,7 @@ const f=await waitFor(sb.from('configkit_sakura_features').select('*').eq('is_ac
 if(f.error)throw f.error;
 (f.data||[]).filter(x=>x.access_tier==='guest').forEach(x=>$('guestFeatures').append(featureCard(x)));
 (f.data||[]).filter(x=>x.access_tier==='account').forEach(x=>$('accountFeatures').append(featureCard(x)));
-}catch(e){featureBox('guestFeatures','Cloud features unavailable. The 3D campus remains playable.');featureBox('accountFeatures','Sign-in features will return when the connection is available.')}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');featureBox('guestFeatures','Cloud features unavailable. The 3D campus remains playable.');featureBox('accountFeatures','Sign-in features will return when the connection is available.')}
 }
 let worldPlaces=[],worldNpcs=[],player={x:0,z:8};
 const oldWorld=$('world');
@@ -247,10 +248,10 @@ waitFor(sb.from('configkit_sakura_npcs').select('id,display_name,role,home_place
 const places=results[0],npcs=results[1];
 if(!places.error&&places.data?.length){worldPlaces=places.data;worldGroup.clear();worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));for(let i=0;i<36;i++){const a=i*Math.PI*2/36;worldGroup.add(treeAt(Math.cos(a)*58,Math.sin(a)*58,i%3!==0))}pc.count=places.count??worldPlaces.length}
 if(!npcs.error&&npcs.data?.length){worldNpcs=npcs.data;npcGroup.clear();worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));nc.count=npcs.count??worldNpcs.length}
-}catch(e){status('Sakura campus is running with built-in places and NPCs while cloud data reconnects.')}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Sakura campus is running with built-in places and NPCs while cloud data reconnects.')}
 }
 $('placeCount').textContent=pc.count??worldPlaces.length;$('npcCount').textContent=nc.count??worldNpcs.length;
-}catch(e){
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');
 viewport.innerHTML='<div style="padding:22px;color:#513a50;font-weight:600">The 3D campus could not load: '+esc(e.message||'Unknown graphics or network error')+'. Refresh the page to retry.</div>';
 throw e;
 }
@@ -263,7 +264,7 @@ if(sb){let q=sb.from('configkit_sakura_places').select('id,place_name,district_n
 else rows=rows.filter(p=>(p.place_name+' '+p.category+' '+p.description).toLowerCase().includes(term.toLowerCase())).slice(placePage*50,placePage*50+50);
 if(sb&&term)rows=rows.filter(p=>(p.place_name+' '+p.category+' '+p.description).toLowerCase().includes(term.toLowerCase()));
 $('places').innerHTML=rows.map(p=>'<div class="list-item"><span><b>'+esc(p.place_name)+'</b><small>'+esc(p.category)+' · '+esc(p.description)+'</small></span><span class="pill">#'+esc(p.id)+'</span></div>').join('')||'<div class="empty">No places match.</div>';$('placePage').textContent='Page '+(placePage+1)+' · '+count+' places';
-}catch(e){$('places').textContent='Places directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in 3D campus remains visible.'}}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');$('places').textContent='Places directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in 3D campus remains visible.'}}
 async function loadNpcs(){
 const term=$('npcSearch').value.trim();
 try{
@@ -272,7 +273,7 @@ if(sb){let q=sb.from('configkit_sakura_npcs').select('id,display_name,role,home_
 else rows=rows.filter(n=>(n.display_name+' '+n.role+' '+n.personality).toLowerCase().includes(term.toLowerCase())).slice(npcPage*50,npcPage*50+50);
 if(sb&&term)rows=rows.filter(n=>(n.display_name+' '+n.role+' '+n.personality).toLowerCase().includes(term.toLowerCase()));
 $('npcs').innerHTML=rows.map(n=>'<div class="list-item"><span><b>'+esc(n.display_name)+'</b><small>'+esc(n.role)+' · '+esc(n.personality)+'</small></span><span class="pill">Place '+esc(n.home_place_id)+'</span></div>').join('')||'<div class="empty">No NPCs match.</div>';$('npcPage').textContent='Page '+(npcPage+1)+' · '+count+' NPCs';
-}catch(e){$('npcs').textContent='NPC directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in characters remain in the 3D world.'}}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');$('npcs').textContent='NPC directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in characters remain in the 3D world.'}}
 $('placeSearch').addEventListener('input',()=>{placePage=0;loadPlaces()});$('npcSearch').addEventListener('input',()=>{npcPage=0;loadNpcs()});
 $('placePrev').onclick=()=>{placePage=Math.max(0,placePage-1);loadPlaces()};$('placeNext').onclick=()=>{placePage++;loadPlaces()};
 $('npcPrev').onclick=()=>{npcPage=Math.max(0,npcPage-1);loadNpcs()};$('npcNext').onclick=()=>{npcPage++;loadNpcs()};
@@ -284,7 +285,7 @@ let current=null,page=0,loadToken=0,focusCameraAt=()=>{},records=[],objects=[],s
 const viewport=$('studioViewport');
 const timeout=()=>AbortSignal.timeout(15000);
 function capacity(){const n=Number(current?.prop_count||0);$('capacity').textContent=n.toLocaleString()+' / 500,000 props';}
-function guestSave(){try{localStorage.setItem(guestKey,JSON.stringify(records));$('guestProps').textContent=records.length.toLocaleString()+' guest props stored in this browser.'}catch(e){status('Local draft storage is full. Remove some props or sign in to save a larger collection.',true)}}
+function guestSave(){try{localStorage.setItem(guestKey,JSON.stringify(records));$('guestProps').textContent=records.length.toLocaleString()+' guest props stored in this browser.'}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Local draft storage is full. Remove some props or sign in to save a larger collection.',true)}}
 function geometryFor(kind,color){
 const group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:color||'#efafd0',roughness:.82}),dark=new THREE.MeshStandardMaterial({color:'#79566c',roughness:.9}),green=new THREE.MeshStandardMaterial({color:'#6eaa79',roughness:.9}),pink=new THREE.MeshStandardMaterial({color:'#f2a9d0',roughness:.8}),white=new THREE.MeshStandardMaterial({color:'#fff4f8',roughness:.8});
 function box(w,h,d,m,x=0,y=h/2,z=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
@@ -327,7 +328,7 @@ cameraUpdate();
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);else window.addEventListener('resize',resize);
 resize();
-function render(){if(!renderer)return;try{if(selectionBox)selectionBox.update();renderer.render(scene,camera)}catch(e){status('The 3D view paused: '+(e.message||'graphics error')+'. Refresh to retry.',true);return}requestAnimationFrame(render)}render();
+function render(){if(!renderer)return;try{if(selectionBox)selectionBox.update();renderer.render(scene,camera)}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('The 3D view paused: '+(e.message||'graphics error')+'. Refresh to retry.',true);return}requestAnimationFrame(render)}render();
 const dom=renderer.domElement;
 function pointerRay(e){const rect=dom.getBoundingClientRect();return new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1)}
 function hitObject(e){raycaster.setFromCamera(pointerRay(e),camera);const hits=raycaster.intersectObjects(objects.flatMap(o=>o.children),true);return hits.length?objects.find(o=>{let p=hits[0].object;while(p&&p.parent!==scene)p=p.parent;return p===o}):null}
@@ -339,7 +340,7 @@ dom.addEventListener('pointercancel',()=>{dragging=null;orbiting=null});
 dom.addEventListener('wheel',e=>{e.preventDefault();radius+=e.deltaY*.035;cameraUpdate()},{passive:false});
 $('resetCamera').onclick=()=>{theta=Math.PI/4;phi=1.05;radius=42;target.set(0,0,0);cameraUpdate()};
 threeReady=true;return true;
-}catch(e){renderer=null;scene=null;threeReady=false;viewport.innerHTML='<div class="empty">Your browser could not start the 3D graphics view. Try refreshing or using a browser with WebGL enabled.</div>';status('3D graphics could not start: '+(e.message||'WebGL initialization failed'),true);return false}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');renderer=null;scene=null;threeReady=false;viewport.innerHTML='<div class="empty">Your browser could not start the 3D graphics view. Try refreshing or using a browser with WebGL enabled.</div>';status('3D graphics could not start: '+(e.message||'WebGL initialization failed'),true);return false}
 }
 function recordFor(o){return o?.userData.record||null}
 function selectObject(o){
@@ -389,7 +390,7 @@ $('props').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=objec
 $('propPage').textContent='Page '+(page+1)+' · '+(total? (from+1).toLocaleString()+'–'+Math.min(from+records.length,total).toLocaleString():'0 items');
 updateCapacityFromRows();
 status('3D project loaded successfully · '+records.length.toLocaleString()+' props in this page · '+total.toLocaleString()+' total.');
-}catch(e){if(token===loadToken){$('props').innerHTML='<div class="empty">3D project items did not load. '+esc(e.message||'Unknown loading error')+' Try selecting the project again or refreshing.</div>';status('Could not finish loading this 3D project: '+(e.message||'Unknown loading error'),true)}}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');if(token===loadToken){$('props').innerHTML='<div class="empty">3D project items did not load. '+esc(e.message||'Unknown loading error')+' Try selecting the project again or refreshing.</div>';status('Could not finish loading this 3D project: '+(e.message||'Unknown loading error'),true)}}
 }
 function selectedUpdate(payload){
 if(!selected)return;const r=recordFor(selected);if(!r)return;
@@ -413,18 +414,18 @@ $('moveRight').onclick=()=>{if(selected){selected.position.x+=1;syncSelectionFie
 $('rotateLeft').onclick=()=>{if(selected){selected.rotation.y-=Math.PI/8;persistSelectedPosition()}};
 $('rotateRight').onclick=()=>{if(selected){selected.rotation.y+=Math.PI/8;persistSelectedPosition()}};
 $('addPlace').onclick=()=>{const p=places.find(x=>String(x.id)===$('placePicker').value);if(!p){status('Choose a place first.',true);return}addProp('sign',{label:p.place_name,x:(Number(p.map_x)||0)-50,z:(Number(p.map_y)||0)-50,color:'#f1c4da'})};
-$('saveCollection').onclick=async()=>{try{if(!user){guestSave();status('Guest draft saved on this device.');return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'draft'}).eq('id',c.id);if(r.error)throw r.error;current.status='draft';status('Draft saved.')}catch(e){status(e.message||String(e),true)}};
-$('publish').onclick=async()=>{try{if(!user){status('Sign in to publish your world.',true);return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'published',published_at:new Date().toISOString()}).eq('id',c.id);if(r.error)throw r.error;current.status='published';status('Your 3D world is published! Collection ID: '+c.id)}catch(e){status(e.message||String(e),true)}};
+$('saveCollection').onclick=async()=>{try{if(!user){guestSave();status('Guest draft saved on this device.');return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'draft'}).eq('id',c.id);if(r.error)throw r.error;current.status='draft';status('Draft saved.')}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status(e.message||String(e),true)}};
+$('publish').onclick=async()=>{try{if(!user){status('Sign in to publish your world.',true);return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'published',published_at:new Date().toISOString()}).eq('id',c.id);if(r.error)throw r.error;current.status='published';status('Your 3D world is published! Collection ID: '+c.id)}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status(e.message||String(e),true)}};
 $('loadMore').onclick=()=>loadPage(page+1);$('prevPage').onclick=()=>loadPage(page-1);
-$('collection').addEventListener('change',async()=>{if(!user)return;const id=$('collection').value;loadToken++;if(!id){current=null;clearSceneProps();$('props').innerHTML='';capacity();status('New 3D project ready. Add a prop to begin.');return}status('Opening selected 3D project…');try{const r=await sb.from('configkit_sakura_collections').select('*').eq('id',id).single().abortSignal(timeout());if(r.error)throw r.error;current=r.data;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}catch(e){status('Could not open this 3D project: '+(e.name==='TimeoutError'?'The request timed out.':(e.message||'Unknown loading error')),true)}});
+$('collection').addEventListener('change',async()=>{if(!user)return;const id=$('collection').value;loadToken++;if(!id){current=null;clearSceneProps();$('props').innerHTML='';capacity();status('New 3D project ready. Add a prop to begin.');return}status('Opening selected 3D project…');try{const r=await sb.from('configkit_sakura_collections').select('*').eq('id',id).single().abortSignal(timeout());if(r.error)throw r.error;current=r.data;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Could not open this 3D project: '+(e.name==='TimeoutError'?'The request timed out.':(e.message||'Unknown loading error')),true)}});
 try{
 if(user){const r=await sb.from('configkit_sakura_collections').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false}).abortSignal(timeout());if(r.error)throw r.error;(r.data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.status+' · '+Number(c.prop_count||0).toLocaleString();$('collection').append(o)});if(r.data?.length){current=r.data[0];$('collection').value=current.id;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}else{$('props').innerHTML='<div class="empty">No saved collections yet. Add a prop to create your first world.</div>'}}
 else{try{records=JSON.parse(localStorage.getItem(guestKey)||'[]')}catch{records=[]}records.forEach(addToScene);$('guestProps').textContent=records.length+' guest props stored locally.'}
 places=[{id:'local-school',place_name:'Sakura Academy',category:'School',map_x:40,map_y:40},{id:'local-garden',place_name:'Cherry Blossom Garden',category:'Garden',map_x:65,map_y:35},{id:'local-library',place_name:'School Library',category:'Library',map_x:50,map_y:55},{id:'local-cafe',place_name:'Campus Cafe',category:'Cafe',map_x:30,map_y:65},{id:'local-park',place_name:'Sakura Park',category:'Park',map_x:75,map_y:70}];
-if(sb){try{const pr=await sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout());if(!pr.error&&pr.data?.length)places=pr.data}catch(e){cloudUnavailable=true;status('Guest editor is ready. Campus place list is using built-in examples while cloud data reconnects.')}} 
+if(sb){try{const pr=await sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout());if(!pr.error&&pr.data?.length)places=pr.data}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');cloudUnavailable=true;status('Guest editor is ready. Campus place list is using built-in examples while cloud data reconnects.')}} 
 $('placePicker').innerHTML=places.map(p=>'<option value="'+esc(p.id)+'">#'+esc(p.id)+' · '+esc(p.place_name)+' ('+esc(p.category)+')</option>').join('');
 capacity();status(user?'3D Studio ready — drag props to move, scroll to zoom, and use the palette to build.':cloudUnavailable?'Guest 3D Studio ready — local drafts work. Account service is unavailable, so cloud collections and publishing are paused.':'Guest 3D Studio ready — your draft is stored on this device. Sign in to publish.');
-}catch(e){status('Studio loaded, but saved collections could not be fetched: '+(e.message||'Request timed out'),true)}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Studio loaded, but saved collections could not be fetched: '+(e.message||'Request timed out'),true)}
 }
 async function publicProps(){
 let page=0;const timeout=()=>AbortSignal.timeout(10000);
@@ -439,16 +440,16 @@ $('collections').innerHTML=(r.data||[]).map(c=>'<article class="card"><span clas
 document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadProps(b.dataset.load));
 $('collectionPage').textContent='Page '+(page+1)+' · '+(r.count??0)+' published collections';
 status((r.count||0)===0?'Gallery ready — no published collections yet.':'Community gallery loaded · '+r.count+' published collections.');
-}catch(e){const message=e.name==='TimeoutError'?'The community request timed out. Please use Refresh to try again.':(e.message||'Unable to load community props.');$('collections').innerHTML='<div class="empty">Community props could not load: '+esc(message)+'</div>';status(message,true)}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');const message=e.name==='TimeoutError'?'The community request timed out. Please use Refresh to try again.':(e.message||'Unable to load community props.');$('collections').innerHTML='<div class="empty">Community props could not load: '+esc(message)+'</div>';status(message,true)}
 }
 async function loadProps(id,page=0){
 const el=$('props-'+id);if(el)el.textContent='Loading props…';
 try{const r=await sb.from('configkit_sakura_props').select('id,prop_type,label,x,y,z,color').eq('collection_id',id).order('id').range(page*50,page*50+49).abortSignal(timeout());if(r.error)throw r.error;
 if(!el)return;el.innerHTML='<div class="list">'+(r.data||[]).map(p=>'<div class="list-item"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop ID: <code>'+p.id+'</code> · '+esc(p.prop_type)+' · position '+p.x+', '+p.y+', '+p.z+'</small></span><button class="secondary" data-prop="'+p.id+'">Load by ID</button></div>').join('')+'</div>'+(r.data.length===50?'<button class="secondary" data-next>Load next 50 props</button>':'');
 el.querySelectorAll('[data-prop]').forEach(b=>b.onclick=()=>loadById(b.dataset.prop));const next=el.querySelector('[data-next]');if(next)next.onclick=()=>loadProps(id,page+1);
-}catch(e){if(el)el.textContent='Props could not load: '+(e.message||'Request timed out')}}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');if(el)el.textContent='Props could not load: '+(e.message||'Request timed out')}}
 async function loadById(id){
-try{const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color').eq('id',Number(id)).maybeSingle().abortSignal(timeout());if(r.error||!r.data)throw r.error||new Error('That prop is not public or could not be found.');const c=await sb.from('configkit_sakura_collections').select('title').eq('id',r.data.collection_id).eq('status','published').maybeSingle().abortSignal(timeout());if(c.error||!c.data)throw c.error||new Error('That prop is not in a published collection.');$('loadedProp').textContent='Loaded prop #'+r.data.id+' — '+(r.data.label||r.data.prop_type)+' from '+c.data.title+' at ('+r.data.x+', '+r.data.y+', '+r.data.z+').';status('Public prop loaded by ID.')}catch(e){status(e.message||'Could not load prop.',true)}}
+try{const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color').eq('id',Number(id)).maybeSingle().abortSignal(timeout());if(r.error||!r.data)throw r.error||new Error('That prop is not public or could not be found.');const c=await sb.from('configkit_sakura_collections').select('title').eq('id',r.data.collection_id).eq('status','published').maybeSingle().abortSignal(timeout());if(c.error||!c.data)throw c.error||new Error('That prop is not in a published collection.');$('loadedProp').textContent='Loaded prop #'+r.data.id+' — '+(r.data.label||r.data.prop_type)+' from '+c.data.title+' at ('+r.data.x+', '+r.data.y+', '+r.data.z+').';status('Public prop loaded by ID.')}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status(e.message||'Could not load prop.',true)}}
 $('search').addEventListener('input',()=>{page=0;load()});$('refresh').onclick=load;$('prev').onclick=()=>{page=Math.max(0,page-1);load()};$('next').onclick=()=>{page++;load()};$('loadId').onclick=()=>loadById($('propId').value.trim());await load()
 }
 async function multiplayer(){let roomId=null,timer=null;const name=()=>$('playerName').value.trim();async function enter(id,code){roomId=id;$('roomCodeOut').textContent=code||'Room joined';$('roomPanel').hidden=false;$('createRoom').disabled=true;$('joinRoom').disabled=true;await refresh();if(timer)clearInterval(timer);timer=setInterval(refresh,3500);status('Connected to Sakura room '+(code||'')+'. Keep chat friendly and school-appropriate.')}async function refresh(){if(!roomId)return;const [m,c]=await Promise.all([sb.from('configkit_sakura_room_members').select('user_id,display_name,joined_at').eq('room_id',roomId).order('joined_at'),sb.from('configkit_sakura_room_messages').select('id,user_id,body,created_at').eq('room_id',roomId).order('id',{ascending:true}).limit(100)]);if(m.error||c.error){status((m.error||c.error).message,true);return}$('members').innerHTML=m.data.map(x=>'<div class="list-item"><b>'+esc(x.display_name)+'</b><small>'+(x.user_id===user.id?'You':'Player')+'</small></div>').join('');$('chatLog').innerHTML=c.data.map(x=>{const person=m.data.find(y=>y.user_id===x.user_id);return '<div class="chat-line"><b>'+esc(person?.display_name||'Player')+':</b> '+esc(x.body)+' <small>'+new Date(x.created_at).toLocaleTimeString()+'</small></div>'}).join('');$('chatLog').scrollTop=$('chatLog').scrollHeight} $('createRoom').onclick=async()=>{if(!user){status('Sign in to use multiplayer.',true);return}const r=await sb.rpc('configkit_sakura_create_room',{p_display_name:name()});if(r.error){status(r.error.message,true);return}const row=Array.isArray(r.data)?r.data[0]:r.data;await enter(row.room_id,row.room_code)};$('joinRoom').onclick=async()=>{if(!user){status('Sign in to use multiplayer.',true);return}const r=await sb.rpc('configkit_sakura_join_room',{p_code:$('roomCode').value.trim(),p_display_name:name()});if(r.error){status(r.error.message,true);return}await enter(r.data,$('roomCode').value.trim())};$('sendChat').onclick=async()=>{const body=$('chatInput').value.trim();if(!roomId||!body)return;if(body.length>500){status('Chat messages must be 500 characters or fewer.',true);return}const r=await sb.from('configkit_sakura_room_messages').insert({room_id:roomId,user_id:user.id,body});if(r.error){status(r.error.message,true);return}$('chatInput').value='';await refresh()};$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendChat').click()});$('leaveRoom').onclick=async()=>{if(timer)clearInterval(timer);if(roomId)await sb.from('configkit_sakura_room_members').delete().eq('room_id',roomId).eq('user_id',user.id);roomId=null;$('roomPanel').hidden=true;$('createRoom').disabled=false;$('joinRoom').disabled=false;status('You left the room.')} ;if(!user){$('multiplayerGate').hidden=false;$('roomControls').hidden=true;status('Sign in to create or join a multiplayer room.',true)}else{$('multiplayerGate').hidden=true;$('roomControls').hidden=false;status('Choose a player name, then create a room or enter a six-digit code.')}}document.addEventListener('DOMContentLoaded',init)})();
