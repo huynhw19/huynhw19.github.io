@@ -617,7 +617,7 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 (() => {
   const config = window.CONFIGKIT_AUTH || (window.CONFIGKIT_AUTH = {});
   const topic = 'configkit-global-presence-v1';
-  const isCommunity = () => /(^|\\/)community\\.html$/.test(location.pathname);
+  const isCommunity = () => location.pathname.endsWith('/community.html');
   const showStatus = online => {
     let node = document.getElementById('configkit-global-presence-status');
     if (!online) { node?.remove(); return; }
