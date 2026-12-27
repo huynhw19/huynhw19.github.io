@@ -245,6 +245,40 @@ $('placeCount').textContent=worldPlaces.length;$('npcCount').textContent=worldNp
 const interiorGroup=new THREE.Group();scene.add(interiorGroup);interiorGroup.visible=false;
 let insideBuilding=false;
 const exitBuilding=document.createElement('button');exitBuilding.type='button';exitBuilding.textContent='← Exit building';exitBuilding.style.cssText='position:absolute;z-index:5;top:12px;left:12px;padding:10px 16px;border:0;border-radius:12px;background:#fff;color:#563b58;font-weight:700;box-shadow:0 3px 14px #49314b33;display:none';viewport.append(exitBuilding);
+const dialoguePanel=document.createElement('section');dialoguePanel.setAttribute('aria-live','polite');dialoguePanel.style.cssText='position:absolute;z-index:8;right:12px;bottom:12px;width:min(360px,calc(100% - 24px));max-height:48%;overflow:auto;padding:14px;border-radius:16px;background:rgba(255,255,255,.97);border:1px solid #efd2e2;box-shadow:0 8px 28px #49314b33;display:none;color:#35243a';
+const dialogueTitle=document.createElement('h3');dialogueTitle.style.cssText='margin:0 0 6px;font-size:1.05rem';
+const dialogueText=document.createElement('p');dialogueText.style.cssText='margin:0 0 10px';
+const dialogueChoices=document.createElement('div');dialogueChoices.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
+dialoguePanel.append(dialogueTitle,dialogueText,dialogueChoices);viewport.append(dialoguePanel);
+let talkingNpc=null;
+function openNpcConversation(npc,reply){
+talkingNpc=npc;dialoguePanel.style.display='block';
+dialogueTitle.textContent=(npc.display_name||'Sakura student')+' · '+(npc.role||'Campus friend');
+if(reply){
+const replies={
+hello:'Hello! It is nice to meet you. Welcome to Sakura School!',
+school:'Our campus has classrooms, a library, a cafeteria, and creative clubs. There is plenty to explore!',
+recommend:'I recommend visiting the library or the cherry blossom garden. Both are lovely places to explore!',
+goodbye:'See you later! Have a great day at Sakura School!'
+};
+dialogueText.textContent=replies[reply]||replies.hello;
+}else{
+const detail=String(npc.personality||'').trim();
+dialogueText.textContent='Hi! I’m '+(npc.display_name||'a Sakura student')+'. '+(detail||'It is a lovely day to explore the campus together.')+' What would you like to chat about?';
+}
+dialogueChoices.replaceChildren();
+[['Say hello','hello'],['Ask about school','school'],['Ask for a recommendation','recommend'],['Goodbye','goodbye']].forEach(([label,key])=>{
+const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.style.cssText='padding:8px 10px;font-size:.88rem';
+b.addEventListener('click',()=>{openNpcConversation(npc,key);if(key==='goodbye'){const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Close';close.addEventListener('click',()=>{dialoguePanel.style.display='none';talkingNpc=null});dialogueChoices.replaceChildren(close)}});
+dialogueChoices.append(b);
+});
+}
+function enterPlaceById(id){
+const building=worldGroup.children.find(g=>g.userData?.place&&String(g.userData.place.id)===String(id));
+if(building)enterBuilding(building.userData.place,building);
+else status('That place is listed but its 3D building is not currently loaded. Try another place.',true);
+}
+
 function enterBuilding(place,building){
 interiorGroup.clear();
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,16),new THREE.MeshStandardMaterial({color:'#f3e9df'}));floor.rotation.x=-Math.PI/2;interiorGroup.add(floor);
@@ -270,7 +304,7 @@ const drawFrame=()=>{renderer.render(scene,camera);requestAnimationFrame(drawFra
 viewport.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(7,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:false});
 viewport.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,theta,phi};viewport.setPointerCapture(e.pointerId)});
 viewport.addEventListener('pointermove',e=>{if(!drag)return;theta=drag.theta-(e.clientX-drag.x)*.006;phi=drag.phi+(e.clientY-drag.y)*.005;updateCamera()});
-viewport.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7&&!insideBuilding){const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(worldGroup.children,true);if(hits.length){let node=hits[0].object;while(node&&node.parent!==worldGroup)node=node.parent;if(node?.userData?.enterable)enterBuilding(node.userData.place,node)}}drag=null});viewport.addEventListener('pointercancel',()=>drag=null);
+viewport.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7&&!insideBuilding){const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects([worldGroup,npcGroup],true);if(hits.length){let node=hits[0].object;while(node&&node.parent!==worldGroup&&node.parent!==npcGroup)node=node.parent;if(node?.parent===npcGroup&&node.userData?.npc)openNpcConversation(node.userData.npc);else if(node?.parent===worldGroup&&node.userData?.enterable)enterBuilding(node.userData.place,node)}}drag=null});viewport.addEventListener('pointercancel',()=>drag=null);
 const move=(dx,dz)=>{player.x=Math.max(-190,Math.min(190,player.x+dx));player.z=Math.max(-160,Math.min(160,player.z+dz));playerGroup.position.set(player.x,0,player.z);target.set(player.x,0,player.z);updateCamera()};
 const keyMap={ArrowUp:[0,-2],w:[0,-2],ArrowDown:[0,2],s:[0,2],ArrowLeft:[-2,0],a:[-2,0],ArrowRight:[2,0],d:[2,0]};
 const keyHandler=e=>{const m=keyMap[e.key];if(m&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();move(...m)}};
@@ -308,7 +342,7 @@ let rows=worldPlaces,count=worldPlaces.length;
 if(sb){let q=sb.from('configkit_sakura_places').select('id,place_name,district_name,category,description',{count:'exact'}).order('id').range(placePage*50,placePage*50+49).abortSignal(timeout());if(term)q=q.or('place_name.ilike.%'+term+'%,district_name.ilike.%'+term+'%,category.ilike.%'+term+'%');const r=await waitFor(q,'Places directory',9000);if(r.error)throw r.error;rows=r.data||[];count=r.count??rows.length}
 else rows=rows.filter(p=>(p.place_name+' '+p.category+' '+p.description).toLowerCase().includes(term.toLowerCase())).slice(placePage*50,placePage*50+50);
 if(sb&&term)rows=rows.filter(p=>(p.place_name+' '+p.category+' '+p.description).toLowerCase().includes(term.toLowerCase()));
-$('places').innerHTML=rows.map(p=>'<div class="list-item"><span><b>'+esc(p.place_name)+'</b><small>'+esc(p.category)+' · '+esc(p.description)+'</small></span><span class="pill">#'+esc(p.id)+'</span></div>').join('')||'<div class="empty">No places match.</div>';$('placePage').textContent='Page '+(placePage+1)+' · '+count+' places';
+$('places').innerHTML=rows.map(p=>'<div class="list-item"><span><b>'+esc(p.place_name)+'</b><small>'+esc(p.category)+' · '+esc(p.description)+'</small></span><span class="controls"><span class="pill">#'+esc(p.id)+'</span><button type="button" class="secondary" data-enter-place="'+esc(p.id)+'">Enter</button></span></div>').join('')||'<div class="empty">No places match.</div>';$('places').querySelectorAll('[data-enter-place]').forEach(b=>b.addEventListener('click',()=>enterPlaceById(b.dataset.enterPlace)));$('placePage').textContent='Page '+(placePage+1)+' · '+count+' places';
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');$('places').textContent='Places directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in 3D campus remains visible.'}}
 async function loadNpcs(){
 const term=$('npcSearch').value.trim();
@@ -317,7 +351,7 @@ let rows=worldNpcs,count=worldNpcs.length;
 if(sb){let q=sb.from('configkit_sakura_npcs').select('id,display_name,role,home_place_id,personality',{count:'exact'}).eq('is_active',true).order('id').range(npcPage*50,npcPage*50+49).abortSignal(timeout());if(term)q=q.or('display_name.ilike.%'+term+'%,role.ilike.%'+term+'%,personality.ilike.%'+term+'%');const r=await waitFor(q,'NPC directory',9000);if(r.error)throw r.error;rows=r.data||[];count=r.count??rows.length}
 else rows=rows.filter(n=>(n.display_name+' '+n.role+' '+n.personality).toLowerCase().includes(term.toLowerCase())).slice(npcPage*50,npcPage*50+50);
 if(sb&&term)rows=rows.filter(n=>(n.display_name+' '+n.role+' '+n.personality).toLowerCase().includes(term.toLowerCase()));
-$('npcs').innerHTML=rows.map(n=>'<div class="list-item"><span><b>'+esc(n.display_name)+'</b><small>'+esc(n.role)+' · '+esc(n.personality)+'</small></span><span class="pill">Place '+esc(n.home_place_id)+'</span></div>').join('')||'<div class="empty">No NPCs match.</div>';$('npcPage').textContent='Page '+(npcPage+1)+' · '+count+' NPCs';
+$('npcs').innerHTML=rows.map(n=>'<div class="list-item"><span><b>'+esc(n.display_name)+'</b><small>'+esc(n.role)+' · '+esc(n.personality)+'</small></span><span class="controls"><span class="pill">Place '+esc(n.home_place_id)+'</span><button type="button" class="secondary" data-talk-npc="'+esc(n.id)+'">Talk</button></span></div>').join('')||'<div class="empty">No NPCs match.</div>';$('npcs').querySelectorAll('[data-talk-npc]').forEach(b=>b.addEventListener('click',()=>{const npc=worldNpcs.find(n=>String(n.id)===String(b.dataset.talkNpc));if(npc)openNpcConversation(npc);else status('That character is not currently loaded in the 3D campus.',true)}));$('npcPage').textContent='Page '+(npcPage+1)+' · '+count+' NPCs';
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');$('npcs').textContent='NPC directory is temporarily unavailable: '+(e.message||'Request timed out')+' Built-in characters remain in the 3D world.'}}
 $('placeSearch').addEventListener('input',()=>{placePage=0;loadPlaces()});$('npcSearch').addEventListener('input',()=>{npcPage=0;loadNpcs()});
 $('placePrev').onclick=()=>{placePage=Math.max(0,placePage-1);loadPlaces()};$('placeNext').onclick=()=>{placePage++;loadPlaces()};
