@@ -82,7 +82,7 @@ footer{padding:2rem 0;color:var(--muted)}
    </div>
    <div id="callStatus" class="status">Preparing meeting room…</div>
    <details><summary>⚡ 30 host meeting controls</summary><div id="hostPanel" hidden><div class="host-controls" id="hostControls"></div><p class="muted" id="hostFeedback" aria-live="polite">Host controls are ready.</p></div><p id="guestHostNote" class="muted">Host controls are available only to the meeting host.</p></details>
-   <details><summary>🌟 100 meeting features & tools</summary><p class="muted">Switch on the tools you want during this meeting. Preferences stay in this browser.</p><div id="featureGrid" class="feature-grid"></div><p class="muted" id="featureCount">0 of 100 enabled</p></details>
+   <details><summary>🌟 100 meeting feature shortcuts</summary><p class="muted">This catalogue combines active controls and informational shortcuts. Some advanced services still need dedicated server support; see the Collaboration Studio for tools that are currently available.</p><div id="featureGrid" class="feature-grid"></div><p class="muted" id="featureCount">0 of 100 enabled</p></details>
    <details class="meeting-studio" open>
     <summary>🧩 Collaboration Studio</summary>
     <p class="muted">Practical meeting tools that work in this browser. Notes and task lists stay on this device unless you share them in chat.</p>
@@ -217,8 +217,8 @@ footer{padding:2rem 0;color:var(--muted)}
  ];
  
  // Collaboration Studio: local-first tools that do not require paid services.
- const studioKey='ck-meeting-studio-'+(meeting?.id||'local');
- const readStudio=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(studioKey+':'+key)||JSON.stringify(fallback))}catch{return fallback}};
+ const studioKey=()=> 'ck-meeting-studio-'+(meeting?.id||'local');
+ const readStudio=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(studioKey()+':'+key)||JSON.stringify(fallback))}catch{return fallback}};
  const writeStudio=(key,value)=>localStorage.setItem(studioKey+':'+key,JSON.stringify(value));
  const downloadText=(name,body,type='text/plain')=>{const blob=new Blob([body],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  const board=$('meetingWhiteboard');
@@ -226,9 +226,9 @@ footer{padding:2rem 0;color:var(--muted)}
  const agenda=$('meetingAgenda');if(agenda){agenda.value=readStudio('agenda','');$('agendaSave').addEventListener('click',()=>{writeStudio('agenda',agenda.value);$('agendaStatus').textContent='Agenda saved on this device.'});$('agendaShare').addEventListener('click',async()=>{const body=agenda.value.trim();if(!body)return setNotice('Add agenda items first.',true);await postChatMessage('🗒️ Meeting agenda:\\n'+body);$('agendaStatus').textContent='Agenda shared in meeting chat.'})}
  let actionItems=readStudio('actions',[]);const renderActionItems=()=>{const box=$('actionItemList');box.replaceChildren();actionItems.forEach((item,i)=>{const row=document.createElement('label');row.className='studio-item'+(item.done?' done':'');const check=document.createElement('input');check.type='checkbox';check.checked=!!item.done;check.addEventListener('change',()=>{item.done=check.checked;writeStudio('actions',actionItems);renderActionItems()});const span=document.createElement('span');span.textContent=item.text;const del=document.createElement('button');del.type='button';del.textContent='Remove';del.addEventListener('click',()=>{actionItems.splice(i,1);writeStudio('actions',actionItems);renderActionItems()});row.append(check,span,del);box.append(row)})};renderActionItems();
  $('actionItemForm').addEventListener('submit',e=>{e.preventDefault();const text=$('actionItemInput').value.trim();if(!text)return;actionItems.push({text,done:false});writeStudio('actions',actionItems);$('actionItemInput').value='';renderActionItems()});
- $('actionItemsShare').addEventListener('click',async()=>{const open=actionItems.filter(x=>!x.done).map(x=>'• '+x.text);if(!open.length)return setNotice('There are no open action items.');await postChatMessage('✅ Open action items:\\n'+open.join('\\n'))});
+ $('actionItemsShare').addEventListener('click',async()=>{const open=actionItems.filter(x=>!x.done).map(x=>'• '+x.text);if(!open.length)return setNotice('There are no open action items.');await postChatMessage('✅ Open action items:\\n'+open.join('\n'))});
  $('submitMeetingQuestion').addEventListener('click',async()=>{const q=$('meetingQuestion').value.trim();if(!q)return setNotice('Write a question first.',true);await postChatMessage('🙋 Q&A question: '+q);$('meetingQuestion').value='';setNotice('Question sent to meeting chat.')});
- $('exportRoster').addEventListener('click',()=>{const rows=[['Nickname','Role','Hand raised'],...members.map(m=>[m.nickname,m.role,m.hand_raised?'Yes':'No'])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');downloadText('configkit-meeting-participants.csv',csv,'text/csv')});
+ $('exportRoster').addEventListener('click',()=>{const rows=[['Nickname','Role','Hand raised'],...members.map(m=>[m.nickname,m.role,m.hand_raised?'Yes':'No'])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');downloadText('configkit-meeting-participants.csv',csv,'text/csv')});
  $('exportChat').addEventListener('click',()=>{const lines=[...$('chatLog').querySelectorAll('.chat-line')].map(x=>x.innerText);downloadText('configkit-meeting-chat.txt',lines.join('\\n'))});
  $('runMeetingDiagnostics').addEventListener('click',async()=>{const states=[...pcs.entries()].map(([id,pc])=>id+': '+pc.connectionState+'/'+pc.iceConnectionState);$('meetingDiagnostics').textContent='Peers: '+pcs.size+' · '+(states.join(' | ')||'No peer connections yet')+' · Online: '+(navigator.onLine?'yes':'no')});
  $('listMediaDevices').addEventListener('click',async()=>{try{const devices=await navigator.mediaDevices.enumerateDevices();$('meetingDiagnostics').textContent=devices.map(d=>d.kind+': '+(d.label||'label hidden until permission is granted')).join(' · ')||'No media devices reported.'}catch(e){$('meetingDiagnostics').textContent='Device listing unavailable: '+e.message}});
