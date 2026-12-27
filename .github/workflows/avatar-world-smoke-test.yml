@@ -62,7 +62,11 @@ jobs:
             ['player name input', teamHtml.includes('id="playerName"') && teamJs.includes("$('playerName')?.value")],
             ['named multiplayer chat', teamJs.includes('members.find(member=>member.user_id===m.user_id)')],
             ['live roster and chat updates', teamJs.includes("table:'configkit_team_play_messages'") && teamJs.includes("table:'configkit_team_play_members'")],
-            ['Avatar World room reconnect', teamJs.includes("get('team')") && js.includes('setupTeamRoomShortcut')]
+            ['Avatar World room reconnect', teamJs.includes("get('team')") && js.includes('setupTeamRoomShortcut')],
+            ['keyboard and touch movement', main.includes('id="avatarWorldCanvas"') && main.includes('data-move-x=') && js.includes('function avatarMovementLoop(')],
+            ['validated player display names', main.includes('id="avatarPlayerName"') && js.includes('function cleanPlayerName(')],
+            ['private team presence and movement broadcasts', js.includes('config:{private:true') && js.includes("event:'player-move'") && js.includes("channel.track(")],
+            ['team membership authorization before presence', js.includes("from('configkit_team_play_members')") && js.includes("team.game_slug==='avatar-world'")]
           ]) if (!ok) throw new Error('Missing Avatar World requirement: ' + label);
           console.log('PASS: Avatar World scripts parse; world, studio, public gallery, multiplayer room entry, named roster, realtime chat and catalogue wiring verified.');
           NODE
@@ -94,6 +98,19 @@ jobs:
             const errors = [];
             page.on('pageerror', error => errors.push(error.stack || error.message));
             await page.goto(base + '/avatar-world.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.locator('#avatarWorldCanvas').waitFor({state:'visible',timeout:15000});
+            await page.locator('#avatarPlayerName').fill('Smoke Explorer');
+            await page.locator('#setAvatarPlayerName').click();
+            if (!(await page.locator('#avatarPlayerRoster').innerText()).includes('Smoke Explorer')) errors.push('Avatar player name did not update in the roster.');
+            const movementCanvas=page.locator('#avatarWorldCanvas');
+            const movementBefore=await movementCanvas.evaluate(el=>el.toDataURL());
+            await page.keyboard.down('ArrowRight');
+            await page.waitForTimeout(400);
+            await page.keyboard.up('ArrowRight');
+            await page.waitForTimeout(100);
+            const movementAfter=await movementCanvas.evaluate(el=>el.toDataURL());
+            if (movementBefore===movementAfter) errors.push('Avatar World keyboard movement did not redraw the scene.');
+
             await page.waitForFunction(() => document.querySelector('#placeCount')?.textContent.includes('500 of 500'), null, { timeout: 30000 });
             const placeButtons = await page.locator('#placeGrid button.place-card').count();
             if (placeButtons !== 500) errors.push('Expected 500 clickable places; found ' + placeButtons);
@@ -131,6 +148,6 @@ jobs:
             await page.locator('#publicSearch').fill('No matching test place');
             await page.waitForTimeout(250);
             if (errors.length) throw new Error(errors.join('\n'));
-            console.log('PASS: published Avatar World renders 500 clickable places and 30+30 active features; character cap, studio item placement, left/right preview scrolling, guest draft, publish gate and public search work.');
+            console.log('PASS: published Avatar World renders 500 clickable places and 30+30 active features; keyboard/touch movement, named players, character cap, studio item placement, left/right preview scrolling, guest draft, publish gate and public search work.');
           } finally { await browser.close(); }
           NODE
