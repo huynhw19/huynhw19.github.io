@@ -1005,6 +1005,9 @@ jobs:
           if (!js.includes("from('configkit_sakura_features')") || !js.includes("from('configkit_sakura_places')") || !js.includes("from('configkit_sakura_npcs')")) throw new Error('Supabase catalogue/world queries missing');
           if (!js.includes("rpc('configkit_sakura_create_room'") || !js.includes("rpc('configkit_sakura_join_room'")) throw new Error('Six-digit room RPC wiring missing');
           if (!js.includes("from('configkit_sakura_room_messages')")) throw new Error('Room chat wiring missing');
+          for (const marker of ['data-enter-place=', 'data-talk-npc=', 'function enterPlaceById(', 'function openNpcConversation(', 'intersectObjects([worldGroup,npcGroup],true)']) {
+            if (!js.includes(marker)) throw new Error('Sakura building-entry/NPC conversation wiring missing: ' + marker);
+          }
           const catalog = JSON.parse(await fs.readFile('games-catalog.json','utf8'));
           if (!catalog.games.some(g=>g.slug==='sakura-school-simulator' && g.path==='sakura-school-simulator.html')) throw new Error('Sakura game catalogue entry missing');
           const home = await fs.readFile('index.html','utf8');
@@ -1046,6 +1049,21 @@ jobs:
             if (guestCount!==30 || !accountHidden) errors.push('Guest/account feature visibility is incorrect.');
             await page.locator('#placeSearch').fill('Petal Park');
             await page.waitForFunction(()=>document.querySelector('#places')?.textContent.includes('Petal Park'),null,{timeout:15000});
+            const enterButton = page.locator('#places button[data-enter-place]').first();
+            await enterButton.waitFor({state:'visible',timeout:10000});
+            await enterButton.click();
+            const exitButton = page.getByRole('button',{name:'← Exit building'});
+            await exitButton.waitFor({state:'visible',timeout:10000});
+            await exitButton.click();
+            await page.waitForFunction(()=>document.querySelector('#sakura3DWorld')?.querySelector('button[style*="display: none"]') !== null,null,{timeout:5000}).catch(()=>{});
+            const talkButton = page.locator('#npcs button[data-talk-npc]').first();
+            await talkButton.waitFor({state:'visible',timeout:10000});
+            await talkButton.click();
+            const dialogue = page.locator('#sakura3DWorld section[aria-live="polite"]');
+            await dialogue.waitFor({state:'visible',timeout:5000});
+            await dialogue.getByRole('button',{name:'Ask about school'}).click();
+            if (!(await dialogue.innerText()).includes('classrooms')) errors.push('NPC conversation did not respond to the school question.');
+            await dialogue.getByRole('button',{name:'Goodbye'}).click();
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
             await page.locator('.prop-choice[data-kind="flower"]').click();
@@ -1063,6 +1081,6 @@ jobs:
             if (topbarPosition!=='relative') errors.push('Homepage top bar is still sticky or fixed.');
             if (!quickLink) errors.push('Homepage quick link is missing.');
             if (errors.length) throw new Error(errors.join('\\n'));
-            console.log('PASS: live 500-place/1,000-NPC counts, 30 guest features, place search, guest prop draft, public props page, multiplayer sign-in gate and homepage navigation.');
+            console.log('PASS: live 500-place/1,000-NPC counts, 30 guest features, place search, building entry/exit, NPC conversation choices, guest prop draft, public props page, multiplayer sign-in gate and homepage navigation.');
           } finally { await browser.close(); }
           NODE
