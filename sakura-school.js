@@ -99,7 +99,7 @@ await loadLibrary(['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.j
 if(p==='game'||p==='editor'){
 status(p==='editor'?'3D engine ready. Connecting optional account services…':'3D engine ready. Connecting account services…');
 try{
-await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',3500,()=>!!window.supabase?.createClient);
+await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',1500,()=>!!window.supabase?.createClient);
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');cloudUnavailable=true;status(p==='editor'?'Guest 3D Studio is available. Cloud account services are temporarily offline.':'3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
 }else{
 status('Starting Sakura Studio… loading account services.');
@@ -121,15 +121,13 @@ if(p==='game')await game();if(p==='editor')await editor();if(p==='public'&&sb)aw
 const timeout=()=>typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined;
 function waitFor(promise,label,ms=12000){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out after '+Math.round(ms/1000)+' seconds. Check your connection and retry.')),ms))])}
 const featureBox=(id,msg)=>{const e=$(id);if(e)e.textContent=msg};
+async function publicRows(table,query){const response=await fetch(URL+'/rest/v1/'+table+'?'+query,{headers:{apikey:KEY,Authorization:'Bearer '+KEY,Accept:'application/json'}});if(!response.ok)throw new Error(table+' request failed ('+response.status+')');return response.json()}
 let pc={count:null},nc={count:null};
-if(sb){
 try{
-const f=await waitFor(sb.from('configkit_sakura_features').select('*').eq('is_active',true).order('id').abortSignal(timeout()),'Feature list',9000);
-if(f.error)throw f.error;
-(f.data||[]).filter(x=>x.access_tier==='guest').forEach(x=>$('guestFeatures').append(featureCard(x)));
-(f.data||[]).filter(x=>x.access_tier==='account').forEach(x=>$('accountFeatures').append(featureCard(x)));
+const rows=sb?await waitFor(sb.from('configkit_sakura_features').select('*').eq('is_active',true).order('id').abortSignal(timeout()),'Feature list',5000).then(r=>{if(r.error)throw r.error;return r.data||[]}):await publicRows('configkit_sakura_features','select=*&is_active=eq.true&order=id.asc&limit=100');
+rows.filter(x=>x.access_tier==='guest').forEach(x=>$('guestFeatures').append(featureCard(x)));
+rows.filter(x=>x.access_tier==='account').forEach(x=>$('accountFeatures').append(featureCard(x)));
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');featureBox('guestFeatures','Cloud features unavailable. The 3D campus remains playable.');featureBox('accountFeatures','Sign-in features will return when the connection is available.')}
-}
 let worldPlaces=[],worldNpcs=[],player={x:0,z:8};
 const oldWorld=$('world');
 const viewport=document.createElement('div');viewport.id='sakura3DWorld';
@@ -156,7 +154,20 @@ function buildingFor(place,index){
 const g=new THREE.Group(),cat=String(place.category||'').toLowerCase(),name=String(place.place_name||'').toLowerCase();
 const school=cat.includes('school')||name.includes('school')||name.includes('class');
 const park=cat.includes('park')||cat.includes('garden')||name.includes('garden');
-const width=school?9:park?3.5:5.5,depth=school?7:park?3.5:5;
+const districts=[...new Set(worldPlaces.map(p=>p.district_name||'Sakura District'))];
+const districtIndex=Math.max(0,districts.indexOf(place.district_name||'Sakura District'));
+const districtPlaces=worldPlaces.filter(p=>(p.district_name||'Sakura District')===(place.district_name||'Sakura District'));
+const localIndex=Math.max(0,districtPlaces.findIndex(p=>String(p.id)===String(place.id)));
+const pos={x:(districtIndex%5-2)*68+(localIndex%5-2)*10,z:(Math.floor(districtIndex/5)-1.5)*68+(Math.floor(localIndex/5)-2)*10};
+place.world_x=pos.x;place.world_z=pos.z;
+if(park){
+const plot=new THREE.Mesh(new THREE.CylinderGeometry(5.8,5.8,.18,24),new THREE.MeshStandardMaterial({color:'#8fbd83',roughness:1}));plot.position.y=.08;g.add(plot);
+g.add(treeAt(-2.1,0,true),treeAt(2.1,-1.1,true),treeAt(0,2.1,false));
+const bench=new THREE.Mesh(new THREE.BoxGeometry(2,.35,.7),new THREE.MeshStandardMaterial({color:'#986b58'}));bench.position.set(0,.65,2.6);g.add(bench);
+const sign=makeLabel(place.place_name);sign.position.y=4.2;g.add(sign);
+g.position.set(pos.x,0,pos.z);g.userData.place=place;g.userData.enterable=true;return g;
+}
+const width=school?9:5.5,depth=school?7:5;
 const wall=new THREE.MeshStandardMaterial({color:school?'#fff0f6':park?'#a8d5a0':['#f2d7bd','#e9d2ef','#f6e7b5','#d4e9ef'][index%4],roughness:.9});
 const roofMat=new THREE.MeshStandardMaterial({color:['#b66f91','#8f779e','#c58a68'][index%3],roughness:.9});
 const base=new THREE.Mesh(new THREE.BoxGeometry(width,school?3.6:2.8,depth),wall);base.position.y=school?1.8:1.4;base.castShadow=true;base.receiveShadow=true;g.add(base);
@@ -164,7 +175,7 @@ const roof=new THREE.Mesh(new THREE.ConeGeometry(width*.78,school?2.1:1.5,4),roo
 const door=new THREE.Mesh(new THREE.BoxGeometry(.9,1.8,.12),new THREE.MeshStandardMaterial({color:'#78556b'}));door.position.set(0,.9,depth/2+.07);g.add(door);
 for(let k=-1;k<=1;k+=2){const win=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.1),new THREE.MeshStandardMaterial({color:'#9eddf0',metalness:.1,roughness:.25}));win.position.set(k*width*.27,2,depth/2+.08);g.add(win)}
 const label=makeLabel(place.place_name);label.position.y=(school?6:4.8);g.add(label);
-g.position.set((Number(place.map_x)||((index*17)%90))-50,0,(Number(place.map_y)||((index*23)%90))-50);g.userData.place=place;g.userData.enterable=true;
+g.position.set(pos.x,0,pos.z);g.userData.place=place;g.userData.enterable=true;
 return g;
 }
 function treeAt(x,z,pink=true){
@@ -175,13 +186,20 @@ function npcModel(n,index){
 const g=new THREE.Group(),colors=['#6487c5','#d8789a','#6e9b75','#9a7bc1','#d19b54','#59aeb1'];
 const skin=new THREE.MeshStandardMaterial({color:['#f2c9a8','#e8b994','#d99c78'][index%3]});
 const outfit=new THREE.MeshStandardMaterial({color:colors[index%colors.length]});
-const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.42,1.05,8),outfit);body.position.y=.9;g.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);head.position.y=1.65;g.add(head);
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshStandardMaterial({color:['#493c45','#76533e','#292b38'][index%3]}));hair.position.set(0,1.82,-.04);hair.scale.set(1,.65,1);g.add(hair);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,1.02,10),outfit);body.position.y=1.02;g.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,14,12),skin);head.position.y=1.82;g.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.36,14,10),new THREE.MeshStandardMaterial({color:['#493c45','#76533e','#292b38'][index%3]}));hair.position.set(0,2.02,-.04);hair.scale.set(1,.65,1);g.add(hair);
+const eyeMat=new THREE.MeshBasicMaterial({color:'#382c38'});
+for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),eyeMat);eye.position.set(side*.12,1.84,.29);g.add(eye);
+const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.72,7),skin);arm.position.set(side*.39,1.02,0);arm.rotation.z=side*.16;g.add(arm);
+const leg=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.62,7),new THREE.MeshStandardMaterial({color:'#514b68'}));leg.position.set(side*.15,.32,0);g.add(leg)}
 const home=worldPlaces.find(p=>String(p.id)===String(n.home_place_id));
-const x=home?(Number(home.map_x)||0)-50:((index*13)%86)-43;
-const z=home?(Number(home.map_y)||0)-50:((index*19)%86)-43;
-g.position.set(x,0,z);g.userData.npc=n;return g;
+const slot=index%8,angle=slot*Math.PI/4,offset=3.2+(Math.floor(index/8)%2)*1.4;
+const x=home?(home.world_x??0)+Math.cos(angle)*offset:((index*13)%86)-43;
+const z=home?(home.world_z??0)+Math.sin(angle)*offset:((index*19)%86)-43;
+g.position.set(x,0,z);g.userData.npc=n;
+if(index<160){const label=makeLabel(n.display_name||n.role||'NPC');label.position.y=2.7;label.scale.set(3.8,.95,1);g.add(label)}
+return g;
 }
 worldPlaces=Array.from({length:18},(_,i)=>({id:'local-'+(i+1),place_name:['Sakura Academy','Main Classroom','Library','Cafeteria','Sports Hall','Music Room','Art Studio','School Garden','Cherry Blossom Park','Student Plaza','Science Lab','Computer Room','Nurse Office','Gymnasium','Swimming Club','Club House','East Gate','West Garden'][i],category:i===0||i===1?'school':i===7||i===8||i===17?'garden':'campus',map_x:50+((i%6)-2.5)*13,map_y:50+(Math.floor(i/6)-1)*24,description:'Explore this Sakura campus location.'}));
 worldNpcs=Array.from({length:30},(_,i)=>({id:'local-npc-'+(i+1),display_name:['Aiko','Hana','Mio','Yuki','Sora','Ren','Emi','Kai','Rin','Haruto'][i%10]+' '+(Math.floor(i/10)+1),role:['Student','Teacher','Librarian','Club Member','School Guide'][i%5],personality:'Friendly campus character',home_place_id:worldPlaces[i%worldPlaces.length].id}));
@@ -194,10 +212,10 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-pow
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.innerHTML='';viewport.append(renderer.domElement);
 scene.add(new THREE.HemisphereLight('#ffffff','#72956e',2.1));
 const sun=new THREE.DirectionalLight('#fff3dc',2.2);sun.position.set(-30,60,25);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({color:'#a9d49d',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
-const water=new THREE.Mesh(new THREE.PlaneGeometry(220,18),new THREE.MeshStandardMaterial({color:'#83cce6',roughness:.28,metalness:.08}));water.rotation.x=-Math.PI/2;water.position.set(0,-.02,82);scene.add(water);
-const path=new THREE.Mesh(new THREE.PlaneGeometry(14,220),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,0,0);scene.add(path);
-const paths=new THREE.Mesh(new THREE.PlaneGeometry(220,10),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));paths.rotation.x=-Math.PI/2;paths.position.set(0,.005,-8);scene.add(paths);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,360),new THREE.MeshStandardMaterial({color:'#a9d49d',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(420,18),new THREE.MeshStandardMaterial({color:'#83cce6',roughness:.28,metalness:.08}));water.rotation.x=-Math.PI/2;water.position.set(0,-.02,82);scene.add(water);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(14,360),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,0,0);scene.add(path);
+const paths=new THREE.Mesh(new THREE.PlaneGeometry(420,10),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));paths.rotation.x=-Math.PI/2;paths.position.set(0,.005,-8);scene.add(paths);
 const worldGroup=new THREE.Group();scene.add(worldGroup);
 const npcGroup=new THREE.Group();scene.add(npcGroup);
 worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));
@@ -224,7 +242,7 @@ function leaveBuilding(){if(!insideBuilding)return;insideBuilding=false;interior
 exitBuilding.addEventListener('click',leaveBuilding);
 const playerGroup=npcModel({display_name:'You',role:'Player'},9999);playerGroup.position.set(player.x,0,player.z);scene.add(playerGroup);
 let theta=0,phi=.95,radius=25,target=new THREE.Vector3(player.x,0,player.z),drag=null;
-function updateCamera(){phi=Math.max(.18,Math.min(1.45,phi));radius=Math.max(7,Math.min(90,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+function updateCamera(){phi=Math.max(.18,Math.min(1.45,phi));radius=Math.max(7,Math.min(130,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
 updateCamera();
 const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
 if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);else window.addEventListener('resize',resize);resize();
@@ -233,23 +251,30 @@ viewport.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(7,Math.
 viewport.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,theta,phi};viewport.setPointerCapture(e.pointerId)});
 viewport.addEventListener('pointermove',e=>{if(!drag)return;theta=drag.theta-(e.clientX-drag.x)*.006;phi=drag.phi+(e.clientY-drag.y)*.005;updateCamera()});
 viewport.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7&&!insideBuilding){const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(worldGroup.children,true);if(hits.length){let node=hits[0].object;while(node&&node.parent!==worldGroup)node=node.parent;if(node?.userData?.enterable)enterBuilding(node.userData.place,node)}}drag=null});viewport.addEventListener('pointercancel',()=>drag=null);
-const move=(dx,dz)=>{player.x=Math.max(-95,Math.min(95,player.x+dx));player.z=Math.max(-95,Math.min(95,player.z+dz));playerGroup.position.set(player.x,0,player.z);target.set(player.x,0,player.z);updateCamera()};
+const move=(dx,dz)=>{player.x=Math.max(-190,Math.min(190,player.x+dx));player.z=Math.max(-160,Math.min(160,player.z+dz));playerGroup.position.set(player.x,0,player.z);target.set(player.x,0,player.z);updateCamera()};
 const keyMap={ArrowUp:[0,-2],w:[0,-2],ArrowDown:[0,2],s:[0,2],ArrowLeft:[-2,0],a:[-2,0],ArrowRight:[2,0],d:[2,0]};
 const keyHandler=e=>{const m=keyMap[e.key];if(m&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();move(...m)}};
 document.addEventListener('keydown',keyHandler);
 document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>{const [dx,dz]=b.dataset.move.split(',').map(Number);move(dx*0.18,dz*0.18)}));
 window.addEventListener('pagehide',()=>document.removeEventListener('keydown',keyHandler),{once:true});
-if(sb){
 try{
+let places,npcs;
+if(sb){
 const results=await Promise.all([
 waitFor(sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y,district_name,description').order('id').range(0,499).abortSignal(timeout()),'Campus places',10000),
 waitFor(sb.from('configkit_sakura_npcs').select('id,display_name,role,home_place_id,personality').eq('is_active',true).order('id').range(0,999).abortSignal(timeout()),'Campus NPCs',10000)
 ]);
-const places=results[0],npcs=results[1];
-if(!places.error&&places.data?.length){worldPlaces=places.data;worldGroup.clear();worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));for(let i=0;i<36;i++){const a=i*Math.PI*2/36;worldGroup.add(treeAt(Math.cos(a)*58,Math.sin(a)*58,i%3!==0))}pc.count=places.count??worldPlaces.length}
-if(!npcs.error&&npcs.data?.length){worldNpcs=npcs.data;npcGroup.clear();worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));nc.count=npcs.count??worldNpcs.length}
-}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Sakura campus is running with built-in places and NPCs while cloud data reconnects.')}
+if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;
+places=results[0].data||[];npcs=results[1].data||[];
+}else{
+[places,npcs]=await Promise.all([
+publicRows('configkit_sakura_places','select=id,place_name,category,map_x,map_y,district_name,description&order=id.asc&limit=500'),
+publicRows('configkit_sakura_npcs','select=id,display_name,role,home_place_id,personality&is_active=eq.true&order=id.asc&limit=1000')
+]);
 }
+if(places.length){worldPlaces=places;worldGroup.clear();worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));for(let i=0;i<36;i++){const a=i*Math.PI*2/36;worldGroup.add(treeAt(Math.cos(a)*58,Math.sin(a)*58,i%3!==0))}pc.count=worldPlaces.length}
+if(npcs.length){worldNpcs=npcs;npcGroup.clear();worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));nc.count=worldNpcs.length}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Sakura is using its built-in campus while cloud places and NPCs reconnect.');}
 $('placeCount').textContent=pc.count??worldPlaces.length;$('npcCount').textContent=nc.count??worldNpcs.length;
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');
 viewport.innerHTML='<div style="padding:22px;color:#513a50;font-weight:600">The 3D campus could not load: '+esc(e.message||'Unknown graphics or network error')+'. Refresh the page to retry.</div>';
