@@ -332,3 +332,23 @@ The README is the project overview; this file remains the documentation index. T
 
 - [Games and Team Multiplayer guide](GAMES-AND-TEAM-MULTIPLAYER.md) — ten game destinations, team room rules, chat and voice notes, and the difference between launching a game and synchronized gameplay.
 - [Team Multiplayer](https://huynhw19.github.io/team-multiplayer.html) — account-based team rooms, six-digit codes, up to five members, chat and game launch links.
+
+<!-- CONFIGKIT-GAME-CATALOG:START -->
+## 🎮 ConfigKit game catalogue
+
+Automatically generated from `games-catalog.json` · 10 browser games.
+
+- [🦆 Crossly Duck](crossly-duck.html) — A browser crossing game with level-building and map sharing.
+- [🎨 ConfigKit Anime](anime-game.html) — A creative anime-themed browser game.
+- [🧩 Maze](maze-game.html) — Explore and solve maze challenges.
+- [🏃 Platformer](platformer-game.html) — A platform-jumping browser game.
+- [🔷 Geometry Dash](geometry-dash.html) — A rhythm-inspired obstacle game.
+- [🐦 Flappy Bird](flappy-bird.html) — A simple flying-and-obstacle browser game.
+- [🍄 Mario](mario.html) — A classic-inspired platform adventure.
+- [🗺️ Mission Game](mission-game.html) — A mission-based game with an editor and public levels.
+- [⏳ Time Machine](time-machine.html) — Explore eras and create time-travel adventures.
+- [♻️ Ship Destroyer](ship-destroyer.html) — Friendly harbor cleanup: destroy the mess, not ships.
+
+[**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
+
+<!-- CONFIGKIT-GAME-CATALOG:END -->

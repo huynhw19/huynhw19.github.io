@@ -41,3 +41,23 @@ Team rooms and chat are account-backed. Messages are visible to members of the r
 ## Verification notes
 
 Repository presence confirms that source files exist; it does not confirm that GitHub Pages deployment or a live browser session has succeeded. Verify deployment, account sign-in, room creation/joining, the five-member limit, chat permissions and each game launch separately. Voice controls vary by browser.
+
+<!-- CONFIGKIT-GAME-CATALOG:START -->
+## 🎮 ConfigKit game catalogue
+
+Automatically generated from `games-catalog.json` · 10 browser games.
+
+- [🦆 Crossly Duck](crossly-duck.html) — A browser crossing game with level-building and map sharing.
+- [🎨 ConfigKit Anime](anime-game.html) — A creative anime-themed browser game.
+- [🧩 Maze](maze-game.html) — Explore and solve maze challenges.
+- [🏃 Platformer](platformer-game.html) — A platform-jumping browser game.
+- [🔷 Geometry Dash](geometry-dash.html) — A rhythm-inspired obstacle game.
+- [🐦 Flappy Bird](flappy-bird.html) — A simple flying-and-obstacle browser game.
+- [🍄 Mario](mario.html) — A classic-inspired platform adventure.
+- [🗺️ Mission Game](mission-game.html) — A mission-based game with an editor and public levels.
+- [⏳ Time Machine](time-machine.html) — Explore eras and create time-travel adventures.
+- [♻️ Ship Destroyer](ship-destroyer.html) — Friendly harbor cleanup: destroy the mess, not ships.
+
+[**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
+
+<!-- CONFIGKIT-GAME-CATALOG:END -->

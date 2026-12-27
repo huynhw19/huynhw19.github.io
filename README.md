@@ -798,3 +798,23 @@ Explore the ten game pages from the [Team Multiplayer game directory](https://hu
 [**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) is account-based: create a named team, share a six-digit invite code, join a room of up to five people, and use team chat with emoji (up to 5,000 message characters) and browser-dependent speak/listen controls.
 
 **Multiplayer accuracy:** the team page provides team rooms, chat and game launch links. Passing a team reference to a game does not itself synchronize gameplay, player positions, scores or progress across devices. Do not describe a game as live co-op unless that game has separately implemented and passed an end-to-end multiplayer test. Source presence does not prove deployment; check the live pages and workflow results.
+
+<!-- CONFIGKIT-GAME-CATALOG:START -->
+## 🎮 ConfigKit game catalogue
+
+Automatically generated from `games-catalog.json` · 10 browser games.
+
+- [🦆 Crossly Duck](crossly-duck.html) — A browser crossing game with level-building and map sharing.
+- [🎨 ConfigKit Anime](anime-game.html) — A creative anime-themed browser game.
+- [🧩 Maze](maze-game.html) — Explore and solve maze challenges.
+- [🏃 Platformer](platformer-game.html) — A platform-jumping browser game.
+- [🔷 Geometry Dash](geometry-dash.html) — A rhythm-inspired obstacle game.
+- [🐦 Flappy Bird](flappy-bird.html) — A simple flying-and-obstacle browser game.
+- [🍄 Mario](mario.html) — A classic-inspired platform adventure.
+- [🗺️ Mission Game](mission-game.html) — A mission-based game with an editor and public levels.
+- [⏳ Time Machine](time-machine.html) — Explore eras and create time-travel adventures.
+- [♻️ Ship Destroyer](ship-destroyer.html) — Friendly harbor cleanup: destroy the mess, not ships.
+
+[**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
+
+<!-- CONFIGKIT-GAME-CATALOG:END -->
