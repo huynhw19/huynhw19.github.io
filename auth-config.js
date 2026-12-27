@@ -651,6 +651,21 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     client.auth.getSession().then(({data,error})=>{if(!error&&data?.session?.user)start(data.session.user);}).catch(()=>{});
     window.addEventListener('pagehide',()=>{closed=true;stop();},{once:true});
   };
+  window.addEventListener('load', () => {
+    if (isCommunity() || config._globalPresenceStarted) return;
+    const initialize = () => {
+      try {
+        const client = config.getClient ? config.getClient() : config.createClient?.();
+        if (client) config.startGlobalPresence(client);
+      } catch (error) { console.debug('ConfigKit global presence was not started on this page.',error?.message||error); }
+    };
+    if (window.supabase?.createClient) { initialize(); return; }
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
+    script.async=true; script.onload=initialize;
+    script.onerror=()=>console.debug('ConfigKit presence SDK unavailable on this page.');
+    document.head.append(script);
+  },{once:true});
 })();
 
 // Route sessions with enabled recovery codes and no verified second factor through
