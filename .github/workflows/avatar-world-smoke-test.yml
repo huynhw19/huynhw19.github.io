@@ -8,6 +8,8 @@ on:
       - "avatar-world-studio.html"
       - "avatar-world-public.html"
       - "avatar-world.js"
+      - "team-multiplayer.html"
+      - "team-multiplayer.js"
       - "games-catalog.json"
       - "index.html"
       - ".github/workflows/avatar-world-smoke-test.yml"
@@ -37,6 +39,9 @@ jobs:
           const studio = await fs.readFile('avatar-world-studio.html', 'utf8');
           const pub = await fs.readFile('avatar-world-public.html', 'utf8');
           const home = await fs.readFile('index.html', 'utf8');
+          const teamHtml = await fs.readFile('team-multiplayer.html', 'utf8');
+          const teamJs = await fs.readFile('team-multiplayer.js', 'utf8');
+          new Function(teamJs);
           const catalog = JSON.parse(await fs.readFile('games-catalog.json', 'utf8'));
           for (const [file, html] of [['avatar-world.html', main], ['avatar-world-studio.html', studio], ['avatar-world-public.html', pub]]) {
             for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
@@ -52,9 +57,14 @@ jobs:
             ['draft and publish actions', js.includes('async function saveDraft') && js.includes('async function publishWorld')],
             ['public search', pub.includes('id="publicSearch"') && js.includes("includes(q)")],
             ['homepage shortcut', home.includes('href="avatar-world.html"')],
-            ['catalogue entry', catalog.games.some(game => game.slug === 'avatar-world' && game.path === 'avatar-world.html')]
+            ['catalogue entry', catalog.games.some(game => game.slug === 'avatar-world' && game.path === 'avatar-world.html')],
+            ['multiplayer entry', main.includes('team-multiplayer.html?game=avatar-world')],
+            ['player name input', teamHtml.includes('id="playerName"') && teamJs.includes("$('playerName')?.value")],
+            ['named multiplayer chat', teamJs.includes('members.find(member=>member.user_id===m.user_id)')],
+            ['live roster and chat updates', teamJs.includes("table:'configkit_team_play_messages'") && teamJs.includes("table:'configkit_team_play_members'")],
+            ['Avatar World room reconnect', teamJs.includes("get('team')") && worldJs.includes('setupTeamRoomShortcut')]
           ]) if (!ok) throw new Error('Missing Avatar World requirement: ' + label);
-          console.log('PASS: Avatar World scripts parse; 500 places, 50 characters, 1,000 items, preview scrolling, drafts, publishing, public search, homepage and catalogue are wired.');
+          console.log('PASS: Avatar World scripts parse; world, studio, public gallery, multiplayer room entry, named roster, realtime chat and catalogue wiring verified.');
           NODE
       - name: Install Playwright
         run: |
@@ -113,6 +123,9 @@ jobs:
             if (!(await page.locator('#studioStatus').innerText()).includes('Guest draft saved on this device')) errors.push('Guest draft save did not report success.');
             await page.locator('#publishWorld').click();
             if (!(await page.locator('#studioStatus').innerText()).includes('Sign in with your ConfigKit account')) errors.push('Guest publishing was not correctly gated.');
+            await page.goto(base + '/team-multiplayer.html?game=avatar-world&check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForSelector('#signInGate:not([hidden])', { timeout: 15000 });
+            if (!(await page.locator('#createGame').count())) errors.push('Team Multiplayer game selector did not load.');
             await page.goto(base + '/avatar-world-public.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.waitForFunction(() => document.querySelector('#publicStatus')?.textContent.includes('public place(s) found') || document.querySelector('#publicStatus')?.classList.contains('error'), null, { timeout: 20000 });
             await page.locator('#publicSearch').fill('No matching test place');
