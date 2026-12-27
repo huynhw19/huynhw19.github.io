@@ -336,7 +336,7 @@ The README is the project overview; this file remains the documentation index. T
 <!-- CONFIGKIT-GAME-CATALOG:START -->
 ## 🎮 ConfigKit game catalogue
 
-Automatically generated from `games-catalog.json` · 11 browser games.
+Automatically generated from `games-catalog.json` · 12 browser games.
 
 - [🦆 Crossly Duck](crossly-duck.html) — A browser crossing game with level-building and map sharing.
 - [🎨 ConfigKit Anime](anime-game.html) — A creative anime-themed browser game.
@@ -349,6 +349,7 @@ Automatically generated from `games-catalog.json` · 11 browser games.
 - [⏳ Time Machine](time-machine.html) — Explore eras and create time-travel adventures.
 - [♻️ Ship Destroyer](ship-destroyer.html) — Friendly harbor cleanup: destroy the mess, not ships.
 - [🌸 ConfigKit Sakura School Simulator](sakura-school-simulator.html) — Explore 500 places and 1,000 NPCs, create and publish props, and meet friends in six-digit multiplayer rooms.
+- [🌍 ConfigKit Avatar World](avatar-world.html) — Explore 500 clickable places, customise up to 50 characters, and create, preview, draft and publish places with up to 1,000 items.
 
 [**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
 
