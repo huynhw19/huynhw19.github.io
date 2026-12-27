@@ -4,9 +4,9 @@ const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co';
 const KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';
 const $=id=>document.getElementById(id);
 const emoji=['😀','😃','😄','😁','😆','😅','😂','🙂','🙃','😉','😊','😍','🥰','😘','😎','🤩','🥳','😇','🤗','🤔','🤓','😴','😭','😮','😅','🙌','👏','👍','👎','👌','✌️','🤝','🙏','💪','🫶','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💖','💯','✨','⭐','🌟','🔥','🎉','🎊','🎈','🎁','🏆','🥇','🎮','🕹️','🎯','🎨','🎵','🎧','🚀','🌈','☀️','🌙','⚡','☁️','🌸','🌻','🌷','🍀','🌳','🌊','🐶','🐱','🐼','🦊','🐸','🐵','🦄','🐝','🦋','🐢','🐬','🐳','🦖','🍎','🍉','🍓','🍕','🍔','🍟','🍩','🍪','🍰','🧁','🍦','☕','🧋','⚽','🏀','🏈','🎾','🏓','🎳','🚗','🚲','✈️','🚂','🏠','🏰','🧩','📚','💡','🔔','🔑','💎','🛠️','🧭','🕰️','🚤','♻️'];
-let sb=null,user=null,team=null,games=[],features=[],timer=null,autoSpeak=false;
+let sb=null,user=null,team=null,games=[],features=[],members=[],timer=null,autoSpeak=false,teamChannel=null;
 const say=(msg)=>{$('feedback').textContent=msg};
-const displayName=()=>user?.user_metadata?.display_name||user?.user_metadata?.full_name||'Player';
+const displayName=()=>($('playerName')?.value||user?.user_metadata?.display_name||user?.user_metadata?.full_name||'Player').trim().slice(0,40)||'Player';
 const gameFor=slug=>games.find(g=>g.game_slug===slug);
 function playUrl(game){return game.game_url+(game.game_url.includes('?')?'&':'?')+'team='+encodeURIComponent(team?.id||'');}
 async function init(){
@@ -25,6 +25,7 @@ async function loadGames(){
  const {data,error}=await sb.from('configkit_team_play_games').select('game_slug,title,icon,game_url,description').eq('is_active',true).order('title');
  if(error){say('Games could not load: '+error.message);return}games=data||[];
  const sel=$('createGame');sel.innerHTML='';games.forEach(g=>{const o=document.createElement('option');o.value=g.game_slug;o.textContent=g.icon+' '+g.title;sel.appendChild(o)});
+ const requestedGame=new URLSearchParams(location.search).get('game');if(requestedGame&&games.some(g=>g.game_slug===requestedGame))sel.value=requestedGame;if(requestedGame==='avatar-world'&&!$('teamName').value)$('teamName').value='Avatar World Crew';
  renderGames();
 }
 function renderGames(){
@@ -63,18 +64,18 @@ async function joinTeam(){
 async function loadTeam(id){
  const [tr,mr]=await Promise.all([sb.from('configkit_team_play_teams').select('id,team_name,invite_code,owner_id,game_slug,created_at,expires_at').eq('id',id).single(),sb.from('configkit_team_play_members').select('user_id,display_name,is_ready,joined_at').eq('team_id',id).order('joined_at')]);
  if(tr.error){say('Team details could not load: '+tr.error.message);return}if(mr.error){say('Team roster could not load: '+mr.error.message);return}
- team=tr.data;$('teamPanel').hidden=false;$('teamTitle').textContent=team.team_name;$('teamCode').textContent=team.invite_code;$('teamMeta').textContent='Playing '+(gameFor(team.game_slug)?.title||team.game_slug)+' · Team owner: '+(team.owner_id===user.id?'You':'Team member');
+ team=tr.data;members=mr.data||[];$('teamPanel').hidden=false;$('teamTitle').textContent=team.team_name;$('teamCode').textContent=team.invite_code;$('teamMeta').textContent='Playing '+(gameFor(team.game_slug)?.title||team.game_slug)+' · Team owner: '+(team.owner_id===user.id?'You':'Team member');
  $('memberCount').textContent=(mr.data||[]).length+' / 5 players';const roster=$('roster');roster.innerHTML='';
  (mr.data||[]).forEach(m=>{const tag=document.createElement('span');tag.className='member';tag.textContent=(m.display_name||'Player')+(m.user_id===team.owner_id?' · Owner':'')+(m.is_ready?' · Ready':'');roster.appendChild(tag)});
  const g=gameFor(team.game_slug);$('selectedGameTitle').textContent=(g?.icon||'🎮')+' '+(g?.title||'Selected game');$('selectedGameDescription').textContent=g?.description||'Open the selected ConfigKit game.';$('playSelected').href=playUrl(g||{game_url:'#'});$('playSelected').textContent='▶ Play '+(g?.title||'together');
- await loadMessages();if(timer)clearInterval(timer);timer=setInterval(()=>{if(team?.id===id){loadMessages();refreshRoster(id)}},3000);renderGames();
+ await loadMessages();if(teamChannel)await sb.removeChannel(teamChannel);teamChannel=sb.channel('team-play:'+id).on('postgres_changes',{event:'*',schema:'public',table:'configkit_team_play_messages',filter:'team_id=eq.'+id},()=>loadMessages()).on('postgres_changes',{event:'*',schema:'public',table:'configkit_team_play_members',filter:'team_id=eq.'+id},()=>refreshRoster(id).then(()=>loadMessages())).subscribe();if(timer)clearInterval(timer);timer=setInterval(()=>{if(team?.id===id){loadMessages();refreshRoster(id)}},15000);renderGames();
 }
-async function refreshRoster(id){const {data,error}=await sb.from('configkit_team_play_members').select('user_id,display_name,is_ready').eq('team_id',id).order('joined_at');if(error)return;$('memberCount').textContent=(data||[]).length+' / 5 players';const roster=$('roster');roster.innerHTML='';(data||[]).forEach(m=>{const tag=document.createElement('span');tag.className='member';tag.textContent=(m.display_name||'Player')+(m.user_id===team?.owner_id?' · Owner':'')+(m.is_ready?' · Ready':'');roster.appendChild(tag)})}
+async function refreshRoster(id){const {data,error}=await sb.from('configkit_team_play_members').select('user_id,display_name,is_ready,joined_at').eq('team_id',id).order('joined_at');if(error)return;members=data||[];$('memberCount').textContent=members.length+' / 5 players';const roster=$('roster');roster.innerHTML='';members.forEach(m=>{const tag=document.createElement('span');tag.className='member';tag.textContent=(m.display_name||'Player')+(m.user_id===team?.owner_id?' · Owner':'')+(m.is_ready?' · Ready':'');roster.appendChild(tag)})}
 async function loadMessages(){
  if(!team)return;const {data,error}=await sb.from('configkit_team_play_messages').select('id,user_id,body,created_at').eq('team_id',team.id).order('created_at',{ascending:true}).limit(100);
  if(error){$('voiceStatus').textContent='Chat refresh failed: '+error.message;return}
  const log=$('chatLog'),wasBottom=log.scrollHeight-log.scrollTop-log.clientHeight<50;log.innerHTML='';
- (data||[]).forEach(m=>{const item=document.createElement('div');item.className='message';const name=document.createElement('strong');name.textContent=m.user_id===user.id?'You':'Team member';const body=document.createElement('div');body.textContent=m.body;const time=document.createElement('time');time.textContent=new Date(m.created_at).toLocaleTimeString();item.append(name,body,time);log.appendChild(item)});
+ (data||[]).forEach(m=>{const item=document.createElement('div');item.className='message';const name=document.createElement('strong');name.textContent=members.find(member=>member.user_id===m.user_id)?.display_name||(m.user_id===user.id?'You':'Player');const body=document.createElement('div');body.textContent=m.body;const time=document.createElement('time');time.textContent=new Date(m.created_at).toLocaleTimeString();item.append(name,body,time);log.appendChild(item)});
  if(wasBottom)log.scrollTop=log.scrollHeight;
  const newest=data?.[data.length-1];if(autoSpeak&&newest&&newest.id!==loadMessages.lastSpoken){loadMessages.lastSpoken=newest.id;if(newest.user_id!==user.id)speak(newest.body)}
 }
@@ -85,7 +86,7 @@ async function sendMessage(){
 }
 function insertEmoji(char){const el=$('chatInput'),start=el.selectionStart,end=el.selectionEnd;el.value=el.value.slice(0,start)+char+el.value.slice(end);el.focus();el.selectionStart=el.selectionEnd=start+char.length}
 async function copyCode(){if(!team)return;try{await navigator.clipboard.writeText(team.invite_code);say('Team code copied!')}catch(_){say('Your team code is '+team.invite_code+'. You can select and copy it.')}}
-async function leaveTeam(){if(!team)return;const id=team.id;const {error}=await sb.from('configkit_team_play_members').delete().eq('team_id',id).eq('user_id',user.id);if(error){say('Could not leave team: '+error.message);return}if(timer)clearInterval(timer);timer=null;team=null;$('teamPanel').hidden=true;renderGames();say('You left the team. You can create or join another one anytime.')}
+async function leaveTeam(){if(!team)return;const id=team.id;const {error}=await sb.from('configkit_team_play_members').delete().eq('team_id',id).eq('user_id',user.id);if(error){say('Could not leave team: '+error.message);return}if(timer)clearInterval(timer);timer=null;if(teamChannel){await sb.removeChannel(teamChannel);teamChannel=null}team=null;members=[];$('teamPanel').hidden=true;renderGames();say('You left the team. You can create or join another one anytime.')}
 function dictate(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voiceStatus').textContent='Speech recognition is not supported in this browser. You can type your message instead.';return}
  const rec=new SR();rec.lang=navigator.language||'en-AU';rec.interimResults=false;rec.maxAlternatives=1;$('voiceStatus').textContent='Listening… speak your message.';rec.onresult=e=>{$('chatInput').value+=($('chatInput').value?' ':'')+e.results[0][0].transcript;$('voiceStatus').textContent='Speech added to your message. Press Send when ready.'};rec.onerror=e=>$('voiceStatus').textContent='Microphone unavailable: '+e.error;rec.onend=()=>{};rec.start();
