@@ -110,7 +110,7 @@
       'remove-items':()=>location.href='avatar-world-studio.html#preview',
       'draft-autosave':()=>saveLocalCharacters(),
       'public-gallery':()=>location.href='avatar-world-public.html',
-      'gallery-search':()=>location.href='avatar-world-public.html#search',
+      'gallery-search':()=>location.href='avatar-world-public.html#publicSearch',
       'account-sync':()=>loadAccountData(),
       'character-cloud-save':()=>saveSelectedCharacter(),
       'character-cloud-load':()=>loadAccountData(),
@@ -157,7 +157,7 @@
     else{state.characters.push(c);saveLocalCharacters();}
     state.selectedCharacter=c.id;renderCharacters();say('characterStatus','Created '+c.name+(cloud?' in your account.':' as a local draft.'));
   }
-  function saveLocalCharacters(){writeLocal('characters',state.characters);say('characterStatus','Character drafts saved on this device.');}
+  function saveLocalCharacters(){writeLocal('characters',state.characters.filter(c=>!c._cloud));say('characterStatus','Character drafts saved on this device.');}
   async function saveSelectedCharacter(){
     const id=state.selectedCharacter;if(!id){say('characterStatus','Select a character first.');return;}
     const form=characterForm(),idx=state.characters.findIndex(c=>(c.id||String(state.characters.indexOf(c)))===id);
