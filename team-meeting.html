@@ -114,7 +114,19 @@ footer{padding:2rem 0;color:var(--muted)}
  if(!session){$('hostSetup').hidden=true;say('You can join as a guest. Hosting requires a signed-in ConfigKit account.')}
  else if(session.user.is_anonymous)say('Guest session ready. You can join a meeting without a full account.')
  else say('Signed in. You can host a meeting or join as a guest.');
- const callApi=async(action,extra={})=>{const {data,error}=await client.functions.invoke('configkit-team-meetings',{body:{action,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data};
+ const callApi=async(action,extra={})=>{
+  const {data,error}=await client.functions.invoke('configkit-team-meetings',{body:{action,...extra}});
+  if(error){
+   // FunctionsHttpError carries the Edge Function response. Read its JSON so
+   // guests see useful messages such as "Incorrect meeting code" instead of
+   // a generic non-2xx error.
+   let detail=null;
+   try{detail=await error.context?.clone?.().json()}catch{}
+   throw new Error(detail?.error||error.message||'The meeting request could not be completed.');
+  }
+  if(data?.error)throw new Error(data.error);
+  return data;
+ };
  async function ensureGuestSession(){let s=(await client.auth.getSession()).data.session;if(!s){const {data,error}=await client.auth.signInAnonymously();if(error)throw new Error('Guest joining is unavailable right now: '+error.message);s=data.session}session=s;uid=s.user.id}
  function setNotice(t,bad=false){$('callStatus').textContent=t;$('callStatus').classList.toggle('error',bad)}
  function showDetails(m,r,n){meeting=m;role=r;nickname=n; $('meetingDetails').hidden=false;$('lobby').hidden=true;$('detailTitle').textContent=m.title;$('detailCode').textContent=m.code;$('detailMeta').textContent='Your nickname: '+n+' · Role: '+r+' · Created '+new Date(m.created_at).toLocaleString();$('detailState').textContent=m.status==='live'?'The host has started this meeting. You can join the call.':m.status==='ended'?'This meeting has ended.':'Waiting for the host to start the meeting.';$('enterMeeting').disabled=m.status==='ended';}
