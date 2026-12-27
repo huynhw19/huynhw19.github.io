@@ -126,7 +126,7 @@ function selectObject(o){
 selected=o;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}
 if(o){selectionBox=new THREE.BoxHelper(o,0xff4f9a);scene.add(selectionBox);const r=recordFor(o);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · ID '+(r?.id??'Unsaved');$('selectedName').value=r?.label||r?.prop_type||'';$('selectedColor').value=r?.color||'#efafd0';$('selectedScale').value=Number(r?.scale)||1;syncSelectionFields()}else{$('selectionInfo').textContent='Select an object in the 3D world.';$('selectedName').value=''}
 }
-function syncSelectionFields(){if(!selected)return;const r=recordFor(selected);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · X '+selected.position.x.toFixed(1)+' · Y '+selected.position.y.toFixed(1)+' · Z '+selected.position.z.toFixed(1);if(r){$('x')?.setAttribute('value',selected.position.x);}}
+function syncSelectionFields(){if(!selected)return;const r=recordFor(selected);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · X '+selected.position.x.toFixed(1)+' · Y '+selected.position.y.toFixed(1)+' · Z '+selected.position.z.toFixed(1);}
 function addToScene(record){
 const o=geometryFor(record.prop_type,record.color);o.position.set(Number(record.x)||0,Number(record.y)||0,Number(record.z)||0);o.rotation.y=Number(record.rotation)||0;o.scale.setScalar(Number(record.scale)||1);o.userData.record=record;scene.add(o);objects.push(o);return o
 }
