@@ -153,7 +153,8 @@
   async function createCharacter(cloud=false){
     if(state.characters.length>=50){say('characterStatus','Maximum reached: 50 characters. Delete one before creating another.','error');return;}
     const c=characterForm();c.id=uid();c.created_at=new Date().toISOString();
-    if(cloud&&state.user&&state.sb){const {data,error}=await state.sb.from('configkit_avatar_characters').insert({user_id:state.user.id,name:c.name,avatar:c.avatar}).select('id,name,avatar,created_at,updated_at').single();if(error){say('characterStatus','Cloud save failed: '+error.message,'error');return;}state.characters.push(data);}
+    if(cloud&&(!state.user||!state.sb)){say('characterStatus','Sign in to save a character to your account.','error');return;}
+    if(cloud&&state.user&&state.sb){const {data,error}=await state.sb.from('configkit_avatar_characters').insert({user_id:state.user.id,name:c.name,avatar:c.avatar}).select('id,name,avatar,created_at,updated_at').single();if(error){say('characterStatus','Cloud save failed: '+error.message,'error');return;}state.characters.push({...data,_cloud:true});c.id=data.id;}
     else{state.characters.push(c);saveLocalCharacters();}
     state.selectedCharacter=c.id;renderCharacters();say('characterStatus','Created '+c.name+(cloud?' in your account.':' as a local draft.'));
   }
@@ -162,14 +163,15 @@
     const id=state.selectedCharacter;if(!id){say('characterStatus','Select a character first.');return;}
     const form=characterForm(),idx=state.characters.findIndex(c=>(c.id||String(state.characters.indexOf(c)))===id);
     if(idx<0)return;
-    if(state.user&&state.sb&&state.characters[idx].id){const {data,error}=await state.sb.from('configkit_avatar_characters').update({name:form.name,avatar:form.avatar,updated_at:new Date().toISOString()}).eq('id',id).select('id,name,avatar,created_at,updated_at').single();if(error){say('characterStatus','Update failed: '+error.message,'error');return;}state.characters[idx]=data;}
+    if(state.user&&state.sb&&state.characters[idx]._cloud){const {data,error}=await state.sb.from('configkit_avatar_characters').update({name:form.name,avatar:form.avatar,updated_at:new Date().toISOString()}).eq('id',id).select('id,name,avatar,created_at,updated_at').single();if(error){say('characterStatus','Update failed: '+error.message,'error');return;}state.characters[idx]={...data,_cloud:true};}
+    else if(state.user&&state.sb&&!state.characters[idx]._cloud){const {data,error}=await state.sb.from('configkit_avatar_characters').insert({user_id:state.user.id,name:form.name,avatar:form.avatar}).select('id,name,avatar,created_at,updated_at').single();if(error){say('characterStatus','Cloud save failed: '+error.message,'error');return;}state.characters[idx]={...data,_cloud:true};}
     else state.characters[idx]={...state.characters[idx],...form};
     saveLocalCharacters();renderCharacters();
   }
   async function deleteSelectedCharacter(forceCloud=false){
     const id=state.selectedCharacter;if(!id){say('characterStatus','Select a character first.');return;}
     const c=state.characters.find((x,i)=>(x.id||String(i))===id);if(!c)return;
-    if(forceCloud&&state.user&&state.sb&&c.id){const {error}=await state.sb.from('configkit_avatar_characters').delete().eq('id',id);if(error){say('characterStatus','Delete failed: '+error.message,'error');return;}}
+    if(c._cloud&&state.user&&state.sb){const {error}=await state.sb.from('configkit_avatar_characters').delete().eq('id',id);if(error){say('characterStatus','Delete failed: '+error.message,'error');return;}}
     state.characters=state.characters.filter(x=>x!==c);saveLocalCharacters();state.selectedCharacter=null;renderCharacters();say('characterStatus','Character deleted.');
   }
   function duplicateCharacter(){const id=state.selectedCharacter,c=state.characters.find((x,i)=>(x.id||String(i))===id);if(!c){say('characterStatus','Select a character to duplicate.');return;}if(state.characters.length>=50){say('characterStatus','Maximum reached: 50 characters.','error');return;}const copy={id:uid(),name:c.name+' Copy',avatar:{...c.avatar},created_at:new Date().toISOString()};state.characters.push(copy);saveLocalCharacters();renderCharacters();}
