@@ -1,4 +1,4 @@
-(()=>{const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co',KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';let sb=null,user=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function status(t,bad=false){const e=$('status');if(e){e.textContent=t;e.className='status'+(bad?' error':'')}}function loadLibrary(urls,label,timeoutMs,ready){
+(()=>{const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co',KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';let sb=null,user=null,cloudUnavailable=false;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function status(t,bad=false){const e=$('status');if(e){e.textContent=t;e.className='status'+(bad?' error':'')}}function loadLibrary(urls,label,timeoutMs,ready){
 if(ready())return Promise.resolve();
 return new Promise((resolve,reject)=>{
 let index=0,lastError=null;
@@ -21,20 +21,25 @@ const b=document.createElement('button');b.type='button';b.textContent='Retry lo
 async function init(){
 const p=document.body.dataset.page;
 try{
-if(p==='game'){
-status('Starting Sakura 3D world… loading graphics first.');
+if(p==='editor'||p==='game'){
+status(p==='editor'?'Starting 3D Prop Studio… loading graphics engine.':'Starting Sakura 3D world… loading graphics engine.');
 await loadLibrary(['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js','https://unpkg.com/three@0.152.2/build/three.min.js'],'Three.js graphics engine',8000,()=>!!window.THREE);
-try{await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'],'Supabase account service',5000,()=>!!window.supabase?.createClient)}catch(e){status('3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
+}
+if(p==='game'||p==='editor'){
+status(p==='editor'?'3D engine ready. Connecting optional account services…':'3D engine ready. Connecting account services…');
+try{
+await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',3500,()=>!!window.supabase?.createClient);
+}catch(e){cloudUnavailable=true;status(p==='editor'?'Guest 3D Studio is available. Cloud account services are temporarily offline.':'3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
 }else{
 status('Starting Sakura Studio… loading account services.');
-await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'],'Supabase account service',8000,()=>!!window.supabase?.createClient);
-if(p==='editor')await loadLibrary(['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js','https://unpkg.com/three@0.152.2/build/three.min.js'],'Three.js graphics engine',8000,()=>!!window.THREE);
+await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',8000,()=>!!window.supabase?.createClient);
 }
 }catch(e){showStartupRetry('Sakura could not finish starting: '+(e.message||'A required library did not load.'));return}
 sb=window.supabase?.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let a={data:{user:null}};
 if(sb)a=await Promise.race([sb.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Auth check timed out')),6500))]).catch(()=>({data:{user:null}}));
 user=a.data?.user||null;
+if(p==='editor'&&sb&&!user)cloudUnavailable=true;
 document.querySelectorAll('[data-account]').forEach(e=>e.hidden=!user);
 document.querySelectorAll('[data-guest]').forEach(e=>e.hidden=!!user);
 if(p==='game')await game();if(p==='editor')await editor();if(p==='public'&&sb)await publicProps();if(p==='multiplayer'&&sb)await multiplayer();
@@ -342,8 +347,10 @@ $('collection').addEventListener('change',async()=>{if(!user)return;const id=$('
 try{
 if(user){const r=await sb.from('configkit_sakura_collections').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false}).abortSignal(timeout());if(r.error)throw r.error;(r.data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.status+' · '+Number(c.prop_count||0).toLocaleString();$('collection').append(o)});if(r.data?.length){current=r.data[0];$('collection').value=current.id;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}else{$('props').innerHTML='<div class="empty">No saved collections yet. Add a prop to create your first world.</div>'}}
 else{try{records=JSON.parse(localStorage.getItem(guestKey)||'[]')}catch{records=[]}records.forEach(addToScene);$('guestProps').textContent=records.length+' guest props stored locally.'}
-const pr=await sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout());if(!pr.error){places=pr.data||[];$('placePicker').innerHTML=places.map(p=>'<option value="'+p.id+'">#'+p.id+' · '+esc(p.place_name)+' ('+esc(p.category)+')</option>').join('')||'<option value="">No places available</option>'}
-capacity();status(user?'3D Studio ready — drag props to move, scroll to zoom, and use the palette to build.':'Guest 3D Studio ready — your draft is stored on this device. Sign in to publish.');
+places=[{id:'local-school',place_name:'Sakura Academy',category:'School',map_x:40,map_y:40},{id:'local-garden',place_name:'Cherry Blossom Garden',category:'Garden',map_x:65,map_y:35},{id:'local-library',place_name:'School Library',category:'Library',map_x:50,map_y:55},{id:'local-cafe',place_name:'Campus Cafe',category:'Cafe',map_x:30,map_y:65},{id:'local-park',place_name:'Sakura Park',category:'Park',map_x:75,map_y:70}];
+if(sb){try{const pr=await sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout());if(!pr.error&&pr.data?.length)places=pr.data}catch(e){cloudUnavailable=true;status('Guest editor is ready. Campus place list is using built-in examples while cloud data reconnects.')}} 
+$('placePicker').innerHTML=places.map(p=>'<option value="'+esc(p.id)+'">#'+esc(p.id)+' · '+esc(p.place_name)+' ('+esc(p.category)+')</option>').join('');
+capacity();status(user?'3D Studio ready — drag props to move, scroll to zoom, and use the palette to build.':cloudUnavailable?'Guest 3D Studio ready — local drafts work. Account service is unavailable, so cloud collections and publishing are paused.':'Guest 3D Studio ready — your draft is stored on this device. Sign in to publish.');
 }catch(e){status('Studio loaded, but saved collections could not be fetched: '+(e.message||'Request timed out'),true)}
 }
 async function publicProps(){
