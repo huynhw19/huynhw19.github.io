@@ -99,7 +99,7 @@ await loadLibrary(['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.j
 if(p==='game'||p==='editor'){
 status(p==='editor'?'3D engine ready. Connecting optional account services…':'3D engine ready. Connecting account services…');
 try{
-await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',1500,()=>!!window.supabase?.createClient);
+await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js'],'Supabase account service',5000,()=>!!window.supabase?.createClient);
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');cloudUnavailable=true;status(p==='editor'?'Guest 3D Studio is available. Cloud account services are temporarily offline.':'3D world is starting in offline visitor mode. Account and cloud data are temporarily unavailable.')}
 }else{
 status('Starting Sakura Studio… loading account services.');
@@ -107,15 +107,35 @@ await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/d
 }
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');showStartupRetry('Sakura could not finish starting: '+(e.message||'A required library did not load.'));return}
 sb=window.supabase?.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-if(sb&&pageKind()!=='multiplayer')sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)flushSakuraDiagnostics()});
-let a={data:{user:null}},authCheckTimedOut=false,authTimer;
-if(sb){try{a=await Promise.race([sb.auth.getUser(),new Promise(resolve=>{authTimer=setTimeout(()=>resolve({data:{user:null},error:{message:'Account check timed out'}}),4000)})]);}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');authCheckTimedOut=true}finally{clearTimeout(authTimer)}}
-user=a.data?.user||null;
-if(authCheckTimedOut||a.error)cloudUnavailable=true;
-flushSakuraDiagnostics();
-if(p==='editor'&&sb&&!user)cloudUnavailable=true;
+const updateAccountPanels=()=>{
 document.querySelectorAll('[data-account]').forEach(e=>e.hidden=!user);
 document.querySelectorAll('[data-guest]').forEach(e=>e.hidden=!!user);
+};
+if(sb&&pageKind()!=='multiplayer')sb.auth.onAuthStateChange((_event,session)=>{
+user=session?.user||null;
+updateAccountPanels();
+if(user)flushSakuraDiagnostics();
+});
+if(sb){
+try{
+const sessionResult=await Promise.race([
+sb.auth.getSession(),
+new Promise((_,reject)=>setTimeout(()=>reject(new Error('Local session lookup timed out')),3000))
+]);
+if(sessionResult.error)throw sessionResult.error;
+user=sessionResult.data?.session?.user||null;
+}catch(e){
+reportSakuraError('Sakura account session lookup',e?.message||e,'Initial local session lookup');
+cloudUnavailable=true;
+user=null;
+}
+}else{
+cloudUnavailable=true;
+user=null;
+}
+updateAccountPanels();
+flushSakuraDiagnostics();
+if(p==='editor'&&sb&&!user)cloudUnavailable=true;
 if(p==='game')await game();if(p==='editor')await editor();if(p==='public'&&sb)await publicProps();if(p==='multiplayer'&&sb)await multiplayer();
 }function featureCard(f){const b=document.createElement('button');b.className='feature';b.type='button';b.innerHTML='<span>✿</span><span><b>'+esc(f.title)+'</b><small>'+esc(f.description)+'</small></span>';b.addEventListener('click',()=>activate(f.feature_key));return b}function activate(key){const msgs={walk:'Explore the Sakura campus.',sprint:'Sprint mode enabled.',jump:'Jump! Your character hops in place.',interact:'Choose a nearby NPC or place to interact.',camera:'Camera mode changed.',map:'The place directory is ready below.',clock:'Time of day changed.',weather:'Weather view changed.',music:'Music toggle changed.',emotes:'Your character waves hello!',outfit:'Outfit colour changed.',hair:'Hair style changed.',school:'School places are listed below.',garden:'Garden places are listed below.',library:'Library places are listed below.',cafeteria:'Cafeteria places are listed below.',gym:'Sports hall places are listed below.',classroom:'Classrooms are listed below.',noticeboard:'Noticeboard opened.',photo:'Photo mode is ready — use your browser screenshot.',zoom:'Zoom mode toggled.',compass:'Compass points north.',sparkles:'Sakura petals are floating!',seasons:'Season changed.',markers:'Place markers toggled.',reset:'Your position has been reset.',help:'Use the arrow controls or WASD to explore.',accessibility:'Large-control mode toggled.',theme:'Theme switched.',hideui:'Interface visibility toggled.',cloudsave:'Your account workspace is available in Sakura Prop Studio.',drafts:'Open Sakura Prop Studio to manage drafts.',publish:'Publish from Sakura Prop Studio.',myprops:'Open Sakura Prop Studio to view your creations.',loadprops:'Open Public Props to load by ID.',editor:'Sakura Prop Studio opened.',multiplayer:'Open Multiplayer to create or join a room.',chat:'Room chat is available in Multiplayer.',profile:'Your signed-in profile is active.',avatar:'Avatar settings selected.',wardrobe:'Wardrobe presets selected.',bookmarks:'Bookmarks selected.',recent:'Recent props selected.',export:'Export tools are in Sakura Prop Studio.',import:'Import tools are in Sakura Prop Studio.',version:'Version history selected.',duplicate:'Duplicate a collection in Sakura Prop Studio.',rename:'Rename your collection in Sakura Prop Studio.',description:'Edit collection details in Sakura Prop Studio.',visibility:'Choose draft or published visibility.',share:'Copy a public collection ID from Public Props.',search:'Use the public props search.',sort:'Gallery sorting selected.',filters:'Gallery filters selected.',bulk:'Bulk placement tools selected.',align:'Alignment tools selected.',snap:'Grid snap toggled.',undo:'Undo selected.',redo:'Redo selected.',accounthelp:'Account help selected.'};status(msgs[key]||'Feature selected: '+key);if(key==='editor')location.href='sakura-school-editor.html';if(key==='multiplayer')location.href='sakura-school-multiplayer.html';if(key==='loadprops'||key==='myprops'||key==='publish')location.href='sakura-school-public.html'}async function game(){
 const timeout=()=>typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined;
