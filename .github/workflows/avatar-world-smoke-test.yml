@@ -62,7 +62,7 @@ jobs:
             ['player name input', teamHtml.includes('id="playerName"') && teamJs.includes("$('playerName')?.value")],
             ['named multiplayer chat', teamJs.includes('members.find(member=>member.user_id===m.user_id)')],
             ['live roster and chat updates', teamJs.includes("table:'configkit_team_play_messages'") && teamJs.includes("table:'configkit_team_play_members'")],
-            ['Avatar World room reconnect', teamJs.includes("get('team')") && worldJs.includes('setupTeamRoomShortcut')]
+            ['Avatar World room reconnect', teamJs.includes("get('team')") && js.includes('setupTeamRoomShortcut')]
           ]) if (!ok) throw new Error('Missing Avatar World requirement: ' + label);
           console.log('PASS: Avatar World scripts parse; world, studio, public gallery, multiplayer room entry, named roster, realtime chat and catalogue wiring verified.');
           NODE
