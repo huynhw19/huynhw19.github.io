@@ -142,7 +142,9 @@ Release note: platform download links, package names, sizes and supported operat
 | [Community Wiki](https://huynhw19.github.io/community-wiki.html) | Separate member-authored knowledge articles and publishing guidance. |
 | [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html) | Public feature ideas and their exploring, planned, building or shipped status. |
 
-### Version and publication note
+| [Team Meeting](https://huynhw19.github.io/team-meeting.html) | Browser meetings, media controls, collaboration tools, breakout rooms, privacy boundaries and test caveats. See [technical guide](TEAM-MEETING.md). |
+
+### Version and publication note### Version and publication note
 
 As of December 15, 2026, the desktop package configuration is **v1.0.4**. The latest published desktop installer is **v1.0.3** until the v1.0.4 platform build completes and attaches its assets to the official GitHub Release. The hosted website remains the primary full ConfigKit experience.
 
