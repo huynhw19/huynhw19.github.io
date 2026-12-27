@@ -20,6 +20,7 @@ async function init(){
  $('gameSearch').addEventListener('input',renderGames);$('speakMessage').addEventListener('click',dictate);$('listenChat').addEventListener('click',listenLatest);$('speakerToggle').addEventListener('click',toggleSpeaker);$('stopSpeech').addEventListener('click',()=>window.speechSynthesis?.cancel());
  $('emojiTray').innerHTML='';emoji.forEach(char=>{const b=document.createElement('button');b.type='button';b.textContent=char;b.title='Insert '+char;b.addEventListener('click',()=>insertEmoji(char));$('emojiTray').appendChild(b)});
  await Promise.all([loadGames(),loadFeatures()]);
+ const requestedTeam=new URLSearchParams(location.search).get('team');if(requestedTeam&&/^[0-9a-f-]{36}$/i.test(requestedTeam)){say('Reconnecting to your Avatar World team…');await loadTeam(requestedTeam);}
 }
 async function loadGames(){
  const {data,error}=await sb.from('configkit_team_play_games').select('game_slug,title,icon,game_url,description').eq('is_active',true).order('title');
