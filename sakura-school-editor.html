@@ -1,1 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sakura Prop Studio — ConfigKit</title><link rel="stylesheet" href="sakura-school.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="sakura-school.js"></script></head><body data-page="editor"><div class="wrap"><header><a class="brand" href="sakura-school-simulator.html">🌸 Sakura Prop Studio</a><nav><a href="sakura-school-simulator.html">Simulator</a><a href="sakura-school-public.html">Public Props</a><a href="sakura-school-multiplayer.html">Multiplayer</a></nav></header><section class="hero"><span class="pill">Draft · Publish · Share</span><h1>Build your own Sakura props ✨</h1><p>Create decorations, furniture, plants and scene items. Guest drafts stay on this device; signed-in collections sync to ConfigKit.</p><div id="status" class="status">Loading editor…</div></section><section class="panel"><h2>Collection</h2><div class="field-grid"><label>Collection title<input id="title" maxlength="80" value="My Sakura Props"></label><label>Collection description<input id="description" maxlength="500" placeholder="Describe your build"></label><label data-account>Choose a collection<select id="collection"><option value="">New collection</option></select></label></div><div class="controls"><button id="saveCollection" class="secondary">Save draft</button><button id="publish">Publish collection</button></div><p class="muted small">No fixed limit on the number of collections. Each collection supports up to 500,000 props, with paginated loading.</p></section><section class="panel"><h2>Add a prop</h2><div class="field-grid"><label>Prop type<input id="propType" maxlength="40" value="flower"></label><label>Display name<input id="label" maxlength="80" placeholder="Pink sakura tree"></label><label>X position<input id="x" type="number" value="0"></label><label>Y position<input id="y" type="number" value="0"></label><label>Z position<input id="z" type="number" value="0"></label><label>Colour<input id="color" type="color" value="#f3b5d5"></label></div><div class="controls"><button id="saveProp">＋ Add prop to draft</button></div><div id="guestProps" class="notice"></div></section><section class="panel" data-account><h2>Your saved props</h2><div id="props" class="list"></div><div class="controls"><span id="propPage" class="muted"></span><button id="loadMore" class="secondary">Load next 100</button></div></section><section class="panel" data-guest><h2>Guest workspace</h2><p>Guest props are stored locally in this browser. Sign in to publish and sync them to your ConfigKit account.</p><a class="btn" href="login.html">Sign in</a></section><footer class="footer"><a href="sakura-school-simulator.html">Back to simulator</a></footer></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakura 3D Prop Studio — ConfigKit</title>
+<link rel="stylesheet" href="sakura-school.css">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="sakura-school.js"></script>
+</head>
+<body data-page="editor">
+<div class="wrap sakura-editor-wrap">
+<header><a class="brand" href="sakura-school-simulator.html">🌸 Sakura 3D Prop Studio</a><nav><a href="sakura-school-simulator.html">Simulator</a><a href="sakura-school-public.html">Public Props</a><a href="sakura-school-multiplayer.html">Multiplayer</a></nav></header>
+<section class="hero"><span class="pill">3D Build · Move · Delete · Draft · Publish</span><h1>Build your Sakura world ✨</h1><p>Choose a prop, place it in the 3D world, drag it to move it, and scroll to zoom. Collections support up to 500,000 props with paginated editing.</p><div id="status" class="status">Loading 3D studio…</div></section>
+<section class="panel">
+<div class="field-grid"><label>Collection title<input id="title" maxlength="80" value="My Sakura World"></label><label>Description<input id="description" maxlength="500" placeholder="Describe your world"></label><label data-account>Saved collection<select id="collection"><option value="">New collection</option></select></label></div>
+<div class="controls"><button id="saveCollection" class="secondary">Save draft</button><button id="publish">Publish world</button><span id="capacity" class="pill">0 / 500,000 props</span></div>
+</section>
+<section class="sakura-studio-layout">
+<aside class="panel studio-tools">
+<h2>🧰 Prop palette</h2><p class="muted small">Tap a prop to add it to the scene.</p>
+<div class="prop-palette">
+<button class="prop-choice" data-kind="sakura-tree">🌸 Sakura tree</button><button class="prop-choice" data-kind="tree">🌳 Tree</button><button class="prop-choice" data-kind="flower">🌷 Flower</button><button class="prop-choice" data-kind="bench">🪑 Bench</button><button class="prop-choice" data-kind="lamp">💡 Street lamp</button><button class="prop-choice" data-kind="classroom">🏫 Classroom</button><button class="prop-choice" data-kind="house">🏠 House</button><button class="prop-choice" data-kind="fountain">⛲ Fountain</button><button class="prop-choice" data-kind="playground">🛝 Playground</button><button class="prop-choice" data-kind="fence">🚧 Fence</button><button class="prop-choice" data-kind="sign">🪧 Sign</button><button class="prop-choice" data-kind="rock">🪨 Rock</button><button class="prop-choice" data-kind="table">🧺 Table</button><button class="prop-choice" data-kind="chair">💺 Chair</button>
+</div>
+<h3>Place items</h3><label>Choose one of 500 places<select id="placePicker"><option value="">Loading places…</option></select></label><button id="addPlace" class="secondary">＋ Add place marker</button>
+<hr>
+<h3>Selected item</h3><div id="selectionInfo" class="notice">Select an object in the 3D world.</div>
+<div class="field-grid"><label>Name<input id="selectedName" maxlength="80" placeholder="Selected prop name"></label><label>Colour<input id="selectedColor" type="color" value="#efafd0"></label></div>
+<div class="controls"><button id="applyDetails" class="secondary">Apply changes</button><button id="duplicateProp" class="secondary">Duplicate</button><button id="deleteProp" class="danger">Remove item</button></div>
+<div class="controls"><button id="moveUp" class="secondary">↑ Move</button><button id="moveDown" class="secondary">↓ Move</button><button id="moveLeft" class="secondary">← Move</button><button id="moveRight" class="secondary">→ Move</button></div>
+<div class="controls"><button id="rotateLeft" class="secondary">↶ Rotate</button><button id="rotateRight" class="secondary">↷ Rotate</button></div>
+</aside>
+<div class="panel studio-viewport-panel">
+<div class="viewport-toolbar"><b>🌸 3D World</b><span class="muted small">Drag empty space to orbit · drag objects to move · scroll to zoom</span><button id="resetCamera" class="secondary">Reset view</button></div>
+<div id="studioViewport" class="studio-viewport" aria-label="Interactive 3D building area"></div>
+<div class="studio-hint">Tip: Select any object to edit it. Use the prop palette to build your school, garden, shops and neighbourhood.</div>
+</div>
+</section>
+<section class="panel" data-account><div class="section-heading"><div><h2>📦 Collection items</h2><p class="muted small">Browse 100 items at a time. You can work through the full 500,000-item collection without loading it all into the 3D scene.</p></div><span id="propPage" class="pill">Page 1</span></div><div id="props" class="list"></div><div class="controls"><button id="prevPage" class="secondary">Previous 100</button><button id="loadMore" class="secondary">Next 100</button></div></section>
+<section class="panel" data-guest><h2>Guest workspace</h2><p>Guest drafts are stored in this browser. Sign in to sync collections and publish them to the community.</p><a class="btn" href="login.html">Sign in</a><div id="guestProps" class="notice"></div></section>
+<footer class="footer"><a href="sakura-school-simulator.html">Back to Sakura School</a></footer>
+</div>
+</body></html>
