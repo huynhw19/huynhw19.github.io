@@ -46,7 +46,7 @@ const roof=new THREE.Mesh(new THREE.ConeGeometry(width*.78,school?2.1:1.5,4),roo
 const door=new THREE.Mesh(new THREE.BoxGeometry(.9,1.8,.12),new THREE.MeshStandardMaterial({color:'#78556b'}));door.position.set(0,.9,depth/2+.07);g.add(door);
 for(let k=-1;k<=1;k+=2){const win=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.1),new THREE.MeshStandardMaterial({color:'#9eddf0',metalness:.1,roughness:.25}));win.position.set(k*width*.27,2,depth/2+.08);g.add(win)}
 const label=makeLabel(place.place_name);label.position.y=(school?6:4.8);g.add(label);
-g.position.set((Number(place.map_x)||((index*17)%90))-50,0,(Number(place.map_y)||((index*23)%90))-50);
+g.position.set((Number(place.map_x)||((index*17)%90))-50,0,(Number(place.map_y)||((index*23)%90))-50);g.userData.place=place;g.userData.enterable=true;
 return g;
 }
 function treeAt(x,z,pink=true){
@@ -80,6 +80,24 @@ const path=new THREE.Mesh(new THREE.PlaneGeometry(14,220),new THREE.MeshStandard
 const paths=new THREE.Mesh(new THREE.PlaneGeometry(220,10),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));paths.rotation.x=-Math.PI/2;paths.position.set(0,.005,-8);scene.add(paths);
 const worldGroup=new THREE.Group();scene.add(worldGroup);
 const npcGroup=new THREE.Group();scene.add(npcGroup);
+const interiorGroup=new THREE.Group();scene.add(interiorGroup);interiorGroup.visible=false;
+let insideBuilding=false;
+const exitBuilding=document.createElement('button');exitBuilding.type='button';exitBuilding.textContent='← Exit building';exitBuilding.style.cssText='position:absolute;z-index:5;top:12px;left:12px;padding:10px 16px;border:0;border-radius:12px;background:#fff;color:#563b58;font-weight:700;box-shadow:0 3px 14px #49314b33;display:none';viewport.append(exitBuilding);
+function enterBuilding(place,building){
+interiorGroup.clear();
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,16),new THREE.MeshStandardMaterial({color:'#f3e9df'}));floor.rotation.x=-Math.PI/2;interiorGroup.add(floor);
+const wallMat=new THREE.MeshStandardMaterial({color:'#fff0f6'}),wall=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);o.position.set(x,y,z);interiorGroup.add(o)};
+wall(18,5,.35,0,2.5,-8);wall(18,5,.35,0,2.5,8);wall(.35,5,16,-9,2.5,0);wall(.35,5,16,9,2.5,0);
+const deskMat=new THREE.MeshStandardMaterial({color:'#b98669'}),legMat=new THREE.MeshStandardMaterial({color:'#76566a'});
+for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=(col-1)*4,z=(row-.5)*4;const top=new THREE.Mesh(new THREE.BoxGeometry(2,.18,1.2),deskMat);top.position.set(x,1.1,z);interiorGroup.add(top);const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,1,.12),legMat);leg.position.set(x, .5,z);interiorGroup.add(leg)}
+const board=new THREE.Mesh(new THREE.BoxGeometry(5,1.7,.15),new THREE.MeshStandardMaterial({color:'#568b83'}));board.position.set(0,2.5,-7.7);interiorGroup.add(board);
+const title=makeLabel(place.place_name+' · Welcome!');title.position.set(0,4.2,-7.4);title.scale.set(7,1.6,1);interiorGroup.add(title);
+worldGroup.visible=false;npcGroup.visible=false;ground.visible=false;water.visible=false;path.visible=false;paths.visible=false;playerGroup.visible=false;
+insideBuilding=true;exitBuilding.style.display='block';target.set(0,1.4,0);theta=0;phi=.9;radius=17;updateCamera();
+status('Entered '+place.place_name+'. Explore the room, then use Exit building to return to campus.');
+}
+function leaveBuilding(){if(!insideBuilding)return;insideBuilding=false;interiorGroup.clear();interiorGroup.visible=false;worldGroup.visible=true;npcGroup.visible=true;ground.visible=true;water.visible=true;path.visible=true;paths.visible=true;playerGroup.visible=true;exitBuilding.style.display='none';target.set(player.x,0,player.z);radius=25;updateCamera();status('Back on the Sakura campus.');}
+exitBuilding.addEventListener('click',leaveBuilding);
 const playerGroup=npcModel({display_name:'You',role:'Player'},9999);playerGroup.position.set(player.x,0,player.z);scene.add(playerGroup);
 let theta=0,phi=.95,radius=25,target=new THREE.Vector3(player.x,0,player.z),drag=null;
 function updateCamera(){phi=Math.max(.18,Math.min(1.45,phi));radius=Math.max(7,Math.min(90,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
@@ -90,7 +108,7 @@ const drawFrame=()=>{renderer.render(scene,camera);requestAnimationFrame(drawFra
 viewport.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(7,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:false});
 viewport.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,theta,phi};viewport.setPointerCapture(e.pointerId)});
 viewport.addEventListener('pointermove',e=>{if(!drag)return;theta=drag.theta-(e.clientX-drag.x)*.006;phi=drag.phi+(e.clientY-drag.y)*.005;updateCamera()});
-viewport.addEventListener('pointerup',()=>drag=null);viewport.addEventListener('pointercancel',()=>drag=null);
+viewport.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7&&!insideBuilding){const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(worldGroup.children,true);if(hits.length){let node=hits[0].object;while(node&&node.parent!==worldGroup)node=node.parent;if(node?.userData?.enterable)enterBuilding(node.userData.place,node)}}drag=null});viewport.addEventListener('pointercancel',()=>drag=null);
 const move=(dx,dz)=>{player.x=Math.max(-95,Math.min(95,player.x+dx));player.z=Math.max(-95,Math.min(95,player.z+dz));playerGroup.position.set(player.x,0,player.z);target.set(player.x,0,player.z);updateCamera()};
 const keyMap={ArrowUp:[0,-2],w:[0,-2],ArrowDown:[0,2],s:[0,2],ArrowLeft:[-2,0],a:[-2,0],ArrowRight:[2,0],d:[2,0]};
 const keyHandler=e=>{const m=keyMap[e.key];if(m&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();move(...m)}};
