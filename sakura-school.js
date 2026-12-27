@@ -108,7 +108,7 @@ function cameraUpdate(){phi=Math.max(.22,Math.min(1.48,phi));radius=Math.max(8,M
 cameraUpdate();
 function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(viewport);resize();
-function render(){renderer.render(scene,camera);requestAnimationFrame(render)}render();
+function render(){if(selectionBox)selectionBox.update();renderer.render(scene,camera);requestAnimationFrame(render)}render();
 const dom=renderer.domElement;
 function pointerRay(e){const rect=dom.getBoundingClientRect();return new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1)}
 function hitObject(e){raycaster.setFromCamera(pointerRay(e),camera);const hits=raycaster.intersectObjects(objects.flatMap(o=>o.children),true);return hits.length?objects.find(o=>{let p=hits[0].object;while(p&&p.parent!==scene)p=p.parent;return p===o}):null}
@@ -128,7 +128,7 @@ if(o){selectionBox=new THREE.BoxHelper(o,0xff4f9a);scene.add(selectionBox);const
 }
 function syncSelectionFields(){if(!selected)return;const r=recordFor(selected);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · X '+selected.position.x.toFixed(1)+' · Y '+selected.position.y.toFixed(1)+' · Z '+selected.position.z.toFixed(1);if(r){$('x')?.setAttribute('value',selected.position.x);}}
 function addToScene(record){
-const o=geometryFor(record.prop_type,record.color);o.position.set(Number(record.x)||0,Number(record.y)||0,Number(record.z)||0);o.rotation.y=Number(record.rotation_y)||0;o.userData.record=record;scene.add(o);objects.push(o);return o
+const o=geometryFor(record.prop_type,record.color);o.position.set(Number(record.x)||0,Number(record.y)||0,Number(record.z)||0);o.rotation.y=Number(record.rotation)||0;o.scale.setScalar(Number(record.scale)||1);o.userData.record=record;scene.add(o);objects.push(o);return o
 }
 function updateCapacityFromRows(){capacity();if(current){$('capacity').textContent=(Number(current.prop_count||0)).toLocaleString()+' / 500,000 props';}}
 async function ensureCollection(){
@@ -138,15 +138,15 @@ const opt=document.createElement('option');opt.value=current.id;opt.textContent=
 }
 async function refreshCount(){if(!current||!user){capacity();return}const r=await sb.from('configkit_sakura_props').select('id',{count:'exact',head:true}).eq('collection_id',current.id).abortSignal(timeout());if(!r.error){current.prop_count=r.count||0;updateCapacityFromRows()}}
 async function saveRecord(record){
-if(user){const c=await ensureCollection();const r=await sb.from('configkit_sakura_props').insert({collection_id:c.id,owner_id:user.id,prop_type:record.prop_type,label:record.label,x:record.x,y:record.y,z:record.z,color:record.color,rotation_y:record.rotation_y||0}).select('id,collection_id,prop_type,label,x,y,z,color,rotation_y').single();if(r.error)throw r.error;record.id=r.data.id;record.collection_id=c.id;record._saved=true;await refreshCount()}else{record.id=record.id||'guest-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);if(!records.some(x=>x.id===record.id))records.push(record);guestSave()}
+if(user){const c=await ensureCollection();const r=await sb.from('configkit_sakura_props').insert({collection_id:c.id,owner_id:user.id,prop_type:record.prop_type,label:record.label,x:record.x,y:record.y,z:record.z,color:record.color,rotation:record.rotation||0,scale:record.scale||1}).select('id,collection_id,prop_type,label,x,y,z,color,rotation').single();if(r.error)throw r.error;record.id=r.data.id;record.collection_id=c.id;record._saved=true;await refreshCount()}else{record.id=record.id||'guest-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);if(!records.some(x=>x.id===record.id))records.push(record);guestSave()}
 }
 async function persistSelectedPosition(){
-if(!selected)return;const r=recordFor(selected);if(!r)return;Object.assign(r,{x:+selected.position.x.toFixed(2),y:+selected.position.y.toFixed(2),z:+selected.position.z.toFixed(2),rotation_y:+selected.rotation.y.toFixed(3)});
-if(user&&r._saved){const q=await sb.from('configkit_sakura_props').update({x:r.x,y:r.y,z:r.z,rotation_y:r.rotation_y}).eq('id',r.id).eq('collection_id',current.id);if(q.error)status('Move is visible, but cloud save failed: '+q.error.message,true);else status('Item moved and saved.')}else if(!user){const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;guestSave()}
+if(!selected)return;const r=recordFor(selected);if(!r)return;Object.assign(r,{x:+selected.position.x.toFixed(2),y:+selected.position.y.toFixed(2),z:+selected.position.z.toFixed(2),rotation:+selected.rotation.y.toFixed(3),scale:+selected.scale.x.toFixed(2)});
+if(user&&r._saved){const q=await sb.from('configkit_sakura_props').update({x:r.x,y:r.y,z:r.z,rotation:r.rotation,scale:r.scale}).eq('id',r.id).eq('collection_id',current.id);if(q.error)status('Move is visible, but cloud save failed: '+q.error.message,true);else status('Item moved and saved.')}else if(!user){const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;guestSave()}
 }
 function addProp(kind,overrides={}){
 if((Number(current?.prop_count)||records.length)>=limit){status('This collection reached its 500,000 prop capacity.',true);return}
-const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation_y:0};
+const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation:0};
 const o=addToScene(record);selectObject(o);
 saveRecord(record).then(()=>{if(user)loadPage(page);status('Added '+record.label+' to your 3D world.')}).catch(e=>{scene.remove(o);objects=objects.filter(x=>x!==o);selectObject(null);status(e.message||'Could not save this prop.',true)});
 }
@@ -155,7 +155,7 @@ async function loadPage(nextPage=0){
 if(!user){records.forEach(r=>{if(!objects.some(o=>recordFor(o)?.id===r.id))addToScene(r)});$('guestProps').textContent=records.length+' guest props in this draft.';return}
 if(!current){$('props').innerHTML='<div class="empty">Create your first collection by adding a prop.</div>';return}
 page=Math.max(0,nextPage);const from=page*pageSize,to=from+pageSize-1;
-const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color,rotation_y').eq('collection_id',current.id).order('id').range(from,to).abortSignal(timeout());
+const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color,rotation,scale').eq('collection_id',current.id).order('id').range(from,to).abortSignal(timeout());
 if(r.error){status(r.error.message,true);return}
 clearSceneProps();records=r.data||[];records.forEach(addToScene);
 $('props').innerHTML=records.map(p=>'<button class="list-item prop-row" data-id="'+p.id+'"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop #'+p.id+' · X '+p.x+' · Y '+p.y+' · Z '+p.z+'</small></span><span class="pill">'+esc(p.prop_type)+'</span></button>').join('')||'<div class="empty">No props on this page yet. Choose a prop from the palette.</div>';
@@ -165,7 +165,7 @@ updateCapacityFromRows();
 }
 function selectedUpdate(payload){
 if(!selected)return;const r=recordFor(selected);if(!r)return;
-Object.assign(r,payload);const old=selected;const pos=old.position.clone(),rot=old.rotation.y;scene.remove(old);objects=objects.filter(o=>o!==old);const fresh=addToScene({...r,x:pos.x,y:pos.y,z:pos.z,rotation_y:rot});selectObject(fresh);
+Object.assign(r,payload);const old=selected;const pos=old.position.clone(),rot=old.rotation.y;scene.remove(old);objects=objects.filter(o=>o!==old);const fresh=addToScene({...r,x:pos.x,y:pos.y,z:pos.z,rotation:rot});selectObject(fresh);
 if(user&&r._saved)sb.from('configkit_sakura_props').update(payload).eq('id',r.id).eq('collection_id',current.id).then(q=>{if(q.error)status(q.error.message,true)});
 else guestSave();
 }
