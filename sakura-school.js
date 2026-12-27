@@ -124,7 +124,7 @@ threeReady=true;
 function recordFor(o){return o?.userData.record||null}
 function selectObject(o){
 selected=o;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}
-if(o){selectionBox=new THREE.BoxHelper(o,0xff4f9a);scene.add(selectionBox);const r=recordFor(o);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · ID '+(r?.id??'Unsaved');$('selectedName').value=r?.label||r?.prop_type||'';$('selectedColor').value=r?.color||'#efafd0';syncSelectionFields()}else{$('selectionInfo').textContent='Select an object in the 3D world.';$('selectedName').value=''}
+if(o){selectionBox=new THREE.BoxHelper(o,0xff4f9a);scene.add(selectionBox);const r=recordFor(o);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · ID '+(r?.id??'Unsaved');$('selectedName').value=r?.label||r?.prop_type||'';$('selectedColor').value=r?.color||'#efafd0';$('selectedScale').value=Number(r?.scale)||1;syncSelectionFields()}else{$('selectionInfo').textContent='Select an object in the 3D world.';$('selectedName').value=''}
 }
 function syncSelectionFields(){if(!selected)return;const r=recordFor(selected);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · X '+selected.position.x.toFixed(1)+' · Y '+selected.position.y.toFixed(1)+' · Z '+selected.position.z.toFixed(1);if(r){$('x')?.setAttribute('value',selected.position.x);}}
 function addToScene(record){
@@ -146,7 +146,7 @@ if(user&&r._saved){const q=await sb.from('configkit_sakura_props').update({x:r.x
 }
 function addProp(kind,overrides={}){
 if((Number(current?.prop_count)||records.length)>=limit){status('This collection reached its 500,000 prop capacity.',true);return}
-const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation:0};
+const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation:0,scale:1};
 const o=addToScene(record);selectObject(o);
 saveRecord(record).then(()=>{if(user)loadPage(page);status('Added '+record.label+' to your 3D world.')}).catch(e=>{scene.remove(o);objects=objects.filter(x=>x!==o);selectObject(null);status(e.message||'Could not save this prop.',true)});
 }
@@ -175,7 +175,7 @@ scene.remove(selected);objects=objects.filter(o=>o!==selected);selectObject(null
 }
 init3D();
 document.querySelectorAll('.prop-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.prop-choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');addProp(b.dataset.kind)}));
-$('applyDetails').onclick=()=>{if(!selected)return;selectedUpdate({label:$('selectedName').value.trim()||'Sakura prop',color:$('selectedColor').value})};
+$('applyDetails').onclick=()=>{if(!selected)return;selectedUpdate({label:$('selectedName').value.trim()||'Sakura prop',color:$('selectedColor').value,scale:Number($('selectedScale').value)||1})};
 $('deleteProp').onclick=deleteSelected;
 $('duplicateProp').onclick=()=>{if(!selected)return;const r=recordFor(selected);addProp(r.prop_type,{label:(r.label||r.prop_type)+' copy',x:selected.position.x+2,z:selected.position.z+2,color:r.color})};
 $('moveUp').onclick=()=>{if(selected){selected.position.z-=1;syncSelectionFields();persistSelectedPosition()}};
