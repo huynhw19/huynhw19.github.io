@@ -127,7 +127,7 @@ try{
 const rows=sb?await waitFor(sb.from('configkit_sakura_features').select('*').eq('is_active',true).order('id').abortSignal(timeout()),'Feature list',5000).then(r=>{if(r.error)throw r.error;return r.data||[]}):await publicRows('configkit_sakura_features','select=*&is_active=eq.true&order=id.asc&limit=100');
 rows.filter(x=>x.access_tier==='guest').forEach(x=>$('guestFeatures').append(featureCard(x)));
 rows.filter(x=>x.access_tier==='account').forEach(x=>$('accountFeatures').append(featureCard(x)));
-}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');featureBox('guestFeatures','Cloud features unavailable. The 3D campus remains playable.');featureBox('accountFeatures','Sign-in features will return when the connection is available.')}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');try{const rows=await publicRows('configkit_sakura_features','select=*&is_active=eq.true&order=id.asc&limit=100');rows.filter(x=>x.access_tier==='guest').forEach(x=>$('guestFeatures').append(featureCard(x)));rows.filter(x=>x.access_tier==='account').forEach(x=>$('accountFeatures').append(featureCard(x)))}catch(_){featureBox('guestFeatures','Cloud features unavailable. The 3D campus remains playable.');featureBox('accountFeatures','Sign-in features will return when the connection is available.')}}
 let worldPlaces=[],worldNpcs=[],player={x:0,z:8};
 const oldWorld=$('world');
 const viewport=document.createElement('div');viewport.id='sakura3DWorld';
@@ -274,7 +274,7 @@ publicRows('configkit_sakura_npcs','select=id,display_name,role,home_place_id,pe
 }
 if(places.length){worldPlaces=places;worldGroup.clear();worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));for(let i=0;i<36;i++){const a=i*Math.PI*2/36;worldGroup.add(treeAt(Math.cos(a)*58,Math.sin(a)*58,i%3!==0))}pc.count=worldPlaces.length}
 if(npcs.length){worldNpcs=npcs;npcGroup.clear();worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));nc.count=worldNpcs.length}
-}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');status('Sakura is using its built-in campus while cloud places and NPCs reconnect.');}
+}catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');try{const [places,npcs]=await Promise.all([publicRows('configkit_sakura_places','select=id,place_name,category,map_x,map_y,district_name,description&order=id.asc&limit=500'),publicRows('configkit_sakura_npcs','select=id,display_name,role,home_place_id,personality&is_active=eq.true&order=id.asc&limit=1000')]);if(places.length){worldPlaces=places;worldGroup.clear();worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));pc.count=places.length}if(npcs.length){worldNpcs=npcs;npcGroup.clear();worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));nc.count=npcs.length}}catch(restError){reportSakuraError('Sakura REST fallback failed',restError?.message||restError,'Public campus data fallback');status('Sakura is using its built-in campus while cloud places and NPCs reconnect.')}}
 $('placeCount').textContent=pc.count??worldPlaces.length;$('npcCount').textContent=nc.count??worldNpcs.length;
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');
 viewport.innerHTML='<div style="padding:22px;color:#513a50;font-weight:600">The 3D campus could not load: '+esc(e.message||'Unknown graphics or network error')+'. Refresh the page to retry.</div>';
