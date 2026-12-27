@@ -967,3 +967,96 @@ jobs:
           }
           console.log('PASS: exactly 50 unique guest features + 50 unique account features, editor, Realtime multiplayer, public gallery and all homepage links.');
           NODE
+
+  sakura-school:
+    name: sakura-school
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Sakura source, feature wiring and homepage fix
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const files = ['sakura-school-simulator.html','sakura-school-editor.html','sakura-school-public.html','sakura-school-multiplayer.html'];
+          const pages = {};
+          for (const file of files) {
+            const html = await fs.readFile(file,'utf8');
+            pages[file] = html;
+            const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+            const duplicates = ids.filter((id,index)=>ids.indexOf(id)!==index);
+            if (duplicates.length) throw new Error(file+' duplicate IDs: '+duplicates.join(', '));
+            if (!html.includes('sakura-school.js') || !html.includes('sakura-school.css')) throw new Error(file+' missing shared assets');
+          }
+          const js = await fs.readFile('sakura-school.js','utf8');
+          new Function(js);
+          const css = await fs.readFile('sakura-school.css','utf8');
+          if (!css.includes('.feature-list') || !css.includes('.chat-log')) throw new Error('Sakura shared styles are incomplete');
+          for (const id of ['placeSearch','npcSearch','guestFeatures','accountFeatures','placePrev','npcNext']) if (!pages['sakura-school-simulator.html'].includes('id="'+id+'"')) throw new Error('Simulator control missing: '+id);
+          for (const id of ['saveProp','saveCollection','publish','loadMore']) if (!pages['sakura-school-editor.html'].includes('id="'+id+'"')) throw new Error('Prop editor control missing: '+id);
+          for (const id of ['propId','loadId','collections']) if (!pages['sakura-school-public.html'].includes('id="'+id+'"')) throw new Error('Public props control missing: '+id);
+          for (const id of ['playerName','roomCode','createRoom','joinRoom','chatLog','sendChat']) if (!pages['sakura-school-multiplayer.html'].includes('id="'+id+'"')) throw new Error('Multiplayer control missing: '+id);
+          if (!js.includes("from('configkit_sakura_features')") || !js.includes("from('configkit_sakura_places')") || !js.includes("from('configkit_sakura_npcs')")) throw new Error('Supabase catalogue/world queries missing');
+          if (!js.includes("rpc('configkit_sakura_create_room'") || !js.includes("rpc('configkit_sakura_join_room'")) throw new Error('Six-digit room RPC wiring missing');
+          if (!js.includes("from('configkit_sakura_room_messages')")) throw new Error('Room chat wiring missing');
+          const catalog = JSON.parse(await fs.readFile('games-catalog.json','utf8'));
+          if (!catalog.games.some(g=>g.slug==='sakura-school-simulator' && g.path==='sakura-school-simulator.html')) throw new Error('Sakura game catalogue entry missing');
+          const home = await fs.readFile('index.html','utf8');
+          if (!home.includes('href="sakura-school-simulator.html"')) throw new Error('Homepage Sakura quick link missing');
+          if (!/\\.topbar\\s*\\{\\s*position:\\s*relative;\\s*top:\\s*auto;/.test(home)) throw new Error('Homepage topbar still uses sticky positioning');
+          console.log('PASS: four Sakura pages, shared JS syntax, feature/world queries, editor, public IDs, multiplayer/chat, catalogue and non-sticky homepage navigation.');
+          NODE
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify published Sakura game and guest workflows
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const base = process.env.SITE_URL;
+          let ready = false;
+          for (let i=0;i<30;i++) {
+            const response = await fetch(base+'/sakura-school-simulator.html?check='+Date.now(),{cache:'no-store'});
+            if (response.ok && (await response.text()).includes('ConfigKit Sakura School Simulator')) { ready=true; break; }
+            await new Promise(resolve=>setTimeout(resolve,3000));
+          }
+          if (!ready) throw new Error('Sakura School Simulator is not published yet.');
+          const browser = await chromium.launch({headless:true});
+          try {
+            const page = await browser.newPage();
+            const errors = [];
+            page.on('pageerror',e=>errors.push(e.stack||e.message));
+            await page.goto(base+'/sakura-school-simulator.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.waitForFunction(()=>document.querySelector('#placeCount')?.textContent==='500' && document.querySelector('#npcCount')?.textContent==='1000',null,{timeout:30000});
+            await page.waitForFunction(()=>document.querySelectorAll('#guestFeatures .feature').length===30,null,{timeout:20000});
+            const guestCount = await page.locator('#guestFeatures .feature').count();
+            const accountHidden = await page.locator('#accountFeatures').isHidden();
+            if (guestCount!==30 || !accountHidden) errors.push('Guest/account feature visibility is incorrect.');
+            await page.locator('#placeSearch').fill('Petal Park');
+            await page.waitForFunction(()=>document.querySelector('#places')?.textContent.includes('Petal Park'),null,{timeout:15000});
+            await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.locator('#propType').fill('flower');
+            await page.locator('#label').fill('Smoke test blossom');
+            await page.locator('#saveProp').click();
+            await page.waitForFunction(()=>document.querySelector('#guestProps')?.textContent.includes('1 guest props'),null,{timeout:10000});
+            await page.goto(base+'/sakura-school-public.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.locator('#propId').waitFor({state:'visible'});
+            await page.goto(base+'/sakura-school-multiplayer.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.locator('#multiplayerGate').waitFor({state:'visible'});
+            await page.goto(base+'/?sakura-smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            const topbarPosition = await page.locator('.topbar').evaluate(el=>getComputedStyle(el).position);
+            const quickLink = await page.locator('a[href="sakura-school-simulator.html"]').count();
+            if (topbarPosition!=='relative') errors.push('Homepage top bar is still sticky or fixed.');
+            if (!quickLink) errors.push('Homepage quick link is missing.');
+            if (errors.length) throw new Error(errors.join('\\n'));
+            console.log('PASS: live 500-place/1,000-NPC counts, 30 guest features, place search, guest prop draft, public props page, multiplayer sign-in gate and homepage navigation.');
+          } finally { await browser.close(); }
+          NODE
