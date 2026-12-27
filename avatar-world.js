@@ -73,7 +73,7 @@
     const guest=$('guestFeatures'),account=$('accountFeatures');if(!guest||!account)return;
     const draw=(root,audience)=>{root.replaceChildren();state.features.filter(f=>f.audience===audience&&f.active).forEach(f=>{
       const b=document.createElement('button');b.className='feature';b.type='button';b.dataset.featureKey=f.feature_key;b.innerHTML='<strong>'+safe(f.title)+'</strong><small>'+safe(f.description)+'</small>';
-      b.addEventListener('click',()=>runFeature(f.feature_key));root.append(b);
+      b.addEventListener('click',()=>{if(audience==='account'&&!state.user){say('worldStatus','Sign in to use account features. Guest features are available without an account.');return;}runFeature(f.feature_key);});root.append(b);
     });};
     draw(guest,'guest');draw(account,'account');
     const gc=state.features.filter(f=>f.audience==='guest'&&f.active).length,ac=state.features.filter(f=>f.audience==='account'&&f.active).length;
@@ -127,10 +127,10 @@
       'world-public-preview':()=>location.href='avatar-world-public.html',
       'world-item-limit':()=>location.href='avatar-world-studio.html#palette',
       'world-item-counter':()=>location.href='avatar-world-studio.html#preview',
-      'world-duplicate':()=>location.href='avatar-world-studio.html',
-      'world-rename':()=>location.href='avatar-world-studio.html',
-      'world-description':()=>location.href='avatar-world-studio.html',
-      'world-search-own':()=>location.href='avatar-world-studio.html#myWorlds',
+      'world-duplicate':()=>location.href='avatar-world-studio.html#myWorlds',
+      'world-rename':()=>{location.href='avatar-world-studio.html#worldTitle';},
+      'world-description':()=>{location.href='avatar-world-studio.html#worldDescription';},
+      'world-search-own':()=>location.href='avatar-world-studio.html#myWorldSearch',
       'world-status':()=>location.href='avatar-world-studio.html#myWorlds',
       'gallery-manage':()=>location.href='avatar-world-studio.html#myWorlds',
       'gallery-edit-link':()=>location.href='avatar-world-studio.html#myWorlds',
@@ -195,7 +195,7 @@
   }
   function renderWorldList(){
     const root=$('myWorlds');if(!root)return;root.replaceChildren();
-    state.worlds.forEach(w=>{const card=document.createElement('article');card.className='card';card.innerHTML='<strong>'+safe(w.title)+'</strong><p>'+safe(w.description)+'</p><small>'+safe(w.status)+' · '+safe(w.visibility)+'</small><div class="controls"><button type="button" data-load-world="'+safe(w.id)+'">Load</button><button type="button" data-delete-world="'+safe(w.id)+'" class="secondary">Delete</button></div>';root.append(card);});
+    const q=($('myWorldSearch')?.value||'').trim().toLowerCase();state.worlds.filter(w=>(w.title+' '+w.description).toLowerCase().includes(q)).forEach(w=>{const card=document.createElement('article');card.className='card';card.innerHTML='<strong>'+safe(w.title)+'</strong><p>'+safe(w.description)+'</p><small>'+safe(w.status)+' · '+safe(w.visibility)+'</small><div class="controls"><button type="button" data-load-world="'+safe(w.id)+'">Load / edit</button><button type="button" data-duplicate-world="'+safe(w.id)+'" class="secondary">Duplicate</button>'+(w.status==='published'?'<button type="button" data-unpublish-world="'+safe(w.id)+'" class="secondary">Unpublish</button>':'')+'<button type="button" data-delete-world="'+safe(w.id)+'" class="secondary">Delete</button></div>';root.append(card);});
   }
   function bindStudio(){
     state.items=readLocal('items',[]).slice(0,1000);state.currentWorldTitle=readLocal('title','My Creative Place');state.currentWorldDescription=readLocal('description','A place made in ConfigKit Avatar World.');
@@ -206,8 +206,8 @@
     $('scrollLeft')?.addEventListener('click',()=>$('previewViewport').scrollBy({left:-420,behavior:'smooth'}));$('scrollRight')?.addEventListener('click',()=>$('previewViewport').scrollBy({left:420,behavior:'smooth'}));
     $('saveDraft')?.addEventListener('click',saveDraft);$('publishWorld')?.addEventListener('click',publishWorld);$('newWorld')?.addEventListener('click',()=>{state.currentWorldId=null;state.items=[];state.currentWorldTitle='My Creative Place';state.currentWorldDescription='A place made in ConfigKit Avatar World.';$('worldTitle').value=state.currentWorldTitle;$('worldDescription').value=state.currentWorldDescription;saveItemsLocal();renderItems();});
     $('exportWorld')?.addEventListener('click',exportWorld);$('worldImport')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||d.items.length>1000)throw new Error('Item limit exceeded');state.items=d.items;state.currentWorldTitle=String(d.title||'Imported Place').slice(0,80);state.currentWorldDescription=String(d.description||'').slice(0,500);$('worldTitle').value=state.currentWorldTitle;$('worldDescription').value=state.currentWorldDescription;saveItemsLocal();renderItems();say('studioStatus','Place imported.');}catch(err){say('studioStatus',err.message,'error');}});
-    $('myWorlds')?.addEventListener('click',async e=>{const load=e.target.closest('[data-load-world]'),del=e.target.closest('[data-delete-world]');if(load){const w=state.worlds.find(x=>x.id===load.dataset.loadWorld);if(w){state.currentWorldId=w.id;state.items=w.items||[];state.currentWorldTitle=w.title;state.currentWorldDescription=w.description;$('worldTitle').value=w.title;$('worldDescription').value=w.description;saveItemsLocal();renderItems();say('studioStatus','Loaded '+w.title+'.');}}if(del){const id=del.dataset.deleteWorld;if(state.sb&&state.user){const {error}=await state.sb.from('configkit_avatar_worlds').delete().eq('id',id);if(error){say('studioStatus','Delete failed: '+error.message,'error');return;}state.worlds=state.worlds.filter(x=>x.id!==id);renderWorldList();}}});
-    renderItems();if(state.user)loadAccountData();
+    $('myWorlds')?.addEventListener('click',async e=>{const load=e.target.closest('[data-load-world]'),del=e.target.closest('[data-delete-world]'),dup=e.target.closest('[data-duplicate-world]'),unpub=e.target.closest('[data-unpublish-world]');if(load){const w=state.worlds.find(x=>x.id===load.dataset.loadWorld);if(w){state.currentWorldId=w.id;state.items=w.items||[];state.currentWorldTitle=w.title;state.currentWorldDescription=w.description;$('worldTitle').value=w.title;$('worldDescription').value=w.description;saveItemsLocal();renderItems();say('studioStatus','Loaded '+w.title+'.');}}if(dup){const w=state.worlds.find(x=>x.id===dup.dataset.duplicateWorld);if(w&&state.sb&&state.user){const {data,error}=await state.sb.from('configkit_avatar_worlds').insert({user_id:state.user.id,title:(w.title+' Copy').slice(0,80),description:w.description,items:w.items,status:'draft',visibility:'private'}).select('id,title,description,items,status,visibility,published_at,updated_at').single();if(error){say('studioStatus','Duplicate failed: '+error.message,'error');return;}state.worlds=[data,...state.worlds];renderWorldList();say('studioStatus','Created a private draft copy.');}}if(unpub){const id=unpub.dataset.unpublishWorld;const {data,error}=await state.sb.from('configkit_avatar_worlds').update({status:'draft',visibility:'private',published_at:null,updated_at:new Date().toISOString()}).eq('id',id).select('id,title,description,items,status,visibility,published_at,updated_at').single();if(error){say('studioStatus','Unpublish failed: '+error.message,'error');return;}state.worlds=state.worlds.map(w=>w.id===id?data:w);renderWorldList();say('studioStatus','Place unpublished and returned to private drafts.');}if(del){const id=del.dataset.deleteWorld;if(state.sb&&state.user){const {error}=await state.sb.from('configkit_avatar_worlds').delete().eq('id',id);if(error){say('studioStatus','Delete failed: '+error.message,'error');return;}state.worlds=state.worlds.filter(x=>x.id!==id);renderWorldList();}}});
+    $('myWorldSearch')?.addEventListener('input',renderWorldList);renderItems();if(state.user)loadAccountData();
   }
   function saveItemsLocal(){writeLocal('items',state.items);writeLocal('title',state.currentWorldTitle);writeLocal('description',state.currentWorldDescription);}
   async function saveDraft(){
