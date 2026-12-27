@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const page = document.body.dataset.avatarPage || 'world';
   const KEY = 'configkit-avatar-world-v1';
-  const state = { sb:null, user:null, places:[], features:[], characters:[], items:[], worlds:[], currentPlace:null, currentWorldId:null, currentWorldTitle:'My Creative Place', currentWorldDescription:'A place made in ConfigKit Avatar World.', visited:[], favourites:[], sort:'id', category:'all', region:'all' };
+  const state = { sb:null, user:null, places:[], features:[], characters:[], items:[], worlds:[], currentPlace:null, currentWorldId:null, currentWorldTitle:'My Creative Place', currentWorldDescription:'A place made in ConfigKit Avatar World.', visited:[], favourites:[], sort:'id', category:'all', region:'all', movement:{x:480,y:240,colour:'#8b72e8',place_id:null}, remotePlayers:{}, movementChannel:null, movementTeamId:null, playerName:'Player', movementKeys:{}, movementFrame:0, lastMoveAt:0 };
   const say = (id,msg,type='') => { const el=$(id); if(el){el.textContent=msg;el.className='notice '+type;} };
   const readLocal = (key,fallback) => { try{return JSON.parse(localStorage.getItem(KEY+':'+key)) ?? fallback;}catch(_){return fallback;} };
   const writeLocal = (key,value) => { try{localStorage.setItem(KEY+':'+key,JSON.stringify(value));return true;}catch(_){return false;} };
@@ -65,7 +65,7 @@
   }
   function visitPlace(id){
     const p=state.places.find(x=>Number(x.id)===Number(id));if(!p)return;
-    state.currentPlace=p;state.visited=[p.id,...state.visited.filter(x=>x!==p.id)].slice(0,20);writeLocal('visited',state.visited);
+    state.currentPlace=p;if(state.movement){state.movement.place_id=p.id;broadcastAvatarPosition();}state.visited=[p.id,...state.visited.filter(x=>x!==p.id)].slice(0,20);writeLocal('visited',state.visited);
     const panel=$('placeDetails');if(panel){panel.hidden=false;$('placeTitle').textContent=p.name;$('placeDescription').textContent=p.description;$('placeMeta').textContent=p.category+' · '+p.region+' · Place '+p.id;panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
     if($('visitCount'))$('visitCount').textContent=String(Number($('visitCount').textContent||0)+1);
   }
@@ -251,6 +251,107 @@
     rows.forEach(w=>{const card=document.createElement('article');card.className='card';const items=Array.isArray(w.items)?w.items:[];card.innerHTML='<h2>🌍 '+safe(w.title)+'</h2><p>'+safe(w.description)+'</p><p class="muted">'+items.length+' items · Published '+(w.published_at?new Date(w.published_at).toLocaleDateString():'recently')+'</p><div class="mini-preview">'+items.slice(0,8).map(x=>'<span title="'+safe(x.name)+'">'+safe(x.icon)+'</span>').join('')+'</div>';root.append(card);});
     say('publicStatus',rows.length+' public place(s) found.');
   }
+
+  function cleanPlayerName(value){
+    const name=String(value||'').trim().replace(/\s+/g,' ').slice(0,24);
+    if(name.length<2||/@|https?:|www\./i.test(name))return '';
+    return name;
+  }
+  function avatarMovementStatus(message,type=''){say('movementStatus',message,type);}
+  function drawAvatarWorld(){
+    const canvas=$('avatarWorldCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#dff3e8';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#c6e8d1';for(let x=25;x<w;x+=95)for(let y=25;y<h;y+=90){ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#f7e6bd';ctx.fillRect(0,205,w,68);ctx.fillRect(425,0,75,h);
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,239);ctx.lineTo(w,239);ctx.moveTo(462,0);ctx.lineTo(462,h);ctx.stroke();ctx.setLineDash([]);
+    const buildings=[['Sakura Town',110,85],['Garden',710,80],['School',120,345],['Cafe',710,345]];
+    buildings.forEach(([label,x,y])=>{ctx.fillStyle='#fff';ctx.fillRect(x,y,145,72);ctx.strokeStyle='#9e8bd8';ctx.lineWidth=3;ctx.strokeRect(x,y,145,72);ctx.fillStyle='#5543a4';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText(label,x+72,y+43);});
+    const drawPlayer=(p,isMe)=>{const x=Math.max(20,Math.min(w-20,Number(p.x)||0)),y=Math.max(35,Math.min(h-20,Number(p.y)||0));ctx.fillStyle=p.colour||'#8b72e8';ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y-4,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#282344';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(String(p.player_name||'Player').slice(0,24),x,y-23);if(isMe){ctx.strokeStyle='#f2c94c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.stroke();}};
+    Object.values(state.remotePlayers).forEach(p=>drawPlayer(p,false));drawPlayer({...state.movement,player_name:state.playerName},true);
+    ctx.textAlign='left';ctx.fillStyle='#3d365f';ctx.font='12px system-ui';ctx.fillText('Use WASD / arrows or the touch pad to explore',16,h-12);
+    renderAvatarRoster();
+  }
+  function renderAvatarRoster(){
+    const root=$('avatarPlayerRoster');if(!root)return;root.replaceChildren();
+    const add=(name,me=false)=>{const tag=document.createElement('span');tag.textContent=(me?'You — ':'')+name;root.append(tag);};
+    add(state.playerName,true);Object.values(state.remotePlayers).forEach(p=>add(p.player_name||'Player'));
+  }
+  function syncAvatarPresence(){
+    if(!state.movementChannel)return;
+    const roster=state.movementChannel.presenceState();const next={};
+    Object.entries(roster).forEach(([key,rows])=>(rows||[]).forEach(p=>{if(p.user_id&&p.user_id!==state.user?.id)next[p.user_id]={x:Number(p.x)||480,y:Number(p.y)||240,player_name:cleanPlayerName(p.player_name)||'Player',colour:p.colour||'#e28ab8',place_id:p.place_id||null};}));
+    state.remotePlayers=next;drawAvatarWorld();
+  }
+  async function broadcastAvatarPosition(){
+    if(!state.movementChannel||!state.user)return;
+    const payload={user_id:state.user.id,player_name:state.playerName,x:Math.round(state.movement.x),y:Math.round(state.movement.y),colour:state.movement.colour,place_id:state.movement.place_id||null};
+    try{await state.movementChannel.send({type:'broadcast',event:'player-move',payload});}catch(e){console.warn('Avatar movement broadcast failed:',e);}
+  }
+  async function connectAvatarMovement(){
+    const canvas=$('avatarWorldCanvas');if(!canvas)return;
+    const input=$('avatarPlayerName');const meta=state.user?.user_metadata||{};
+    state.playerName=cleanPlayerName(meta.display_name||meta.full_name||'Player')||'Player';
+    if(input)input.value=state.playerName;
+    drawAvatarWorld();
+    const params=new URLSearchParams(location.search),teamId=params.get('team');
+    if(teamId&&/^[0-9a-f-]{36}$/i.test(teamId)&&state.user&&state.sb){
+      const [teamResult,memberResult]=await Promise.all([
+        state.sb.from('configkit_team_play_teams').select('id,game_slug,status,expires_at').eq('id',teamId).maybeSingle(),
+        state.sb.from('configkit_team_play_members').select('display_name').eq('team_id',teamId).eq('user_id',state.user.id).maybeSingle()
+      ]);
+      const team=teamResult.data,member=memberResult.data;
+      if(!teamResult.error&&team&&member&&team.game_slug==='avatar-world'&&team.status==='active'&&new Date(team.expires_at)>new Date()){
+        state.movementTeamId=teamId;state.playerName=cleanPlayerName(member.display_name)||state.playerName;if(input)input.value=state.playerName;
+        try{
+          const session=(await state.sb.auth.getSession()).data?.session;if(session?.access_token)await state.sb.realtime.setAuth(session.access_token);
+          const channel=state.sb.channel('avatar-world-team:'+teamId,{config:{private:true,presence:{key:state.user.id}}});
+          state.movementChannel=channel;
+          channel.on('presence',{event:'sync'},syncAvatarPresence)
+            .on('broadcast',{event:'player-move'},({payload})=>{
+              if(!payload||payload.user_id===state.user.id)return;
+              const name=cleanPlayerName(payload.player_name);const x=Number(payload.x),y=Number(payload.y);
+              if(!name||!Number.isFinite(x)||!Number.isFinite(y))return;
+              state.remotePlayers[payload.user_id]={player_name:name,x:Math.max(20,Math.min(940,x)),y:Math.max(35,Math.min(460,y)),colour:/^#[0-9a-f]{6}$/i.test(payload.colour||'')?payload.colour:'#e28ab8',place_id:payload.place_id||null};drawAvatarWorld();
+            }).subscribe(async status=>{
+              if(status==='SUBSCRIBED'){
+                await channel.track({user_id:state.user.id,player_name:state.playerName,x:state.movement.x,y:state.movement.y,colour:state.movement.colour,place_id:state.movement.place_id});
+                avatarMovementStatus('🟢 Multiplayer connected — your name and movement are live for your team.');
+                syncAvatarPresence();
+              }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+                avatarMovementStatus('Multiplayer connection unavailable. Solo movement still works.','error');
+              }
+            });
+          window.addEventListener('pagehide',()=>{if(state.movementChannel)state.sb.removeChannel(state.movementChannel);});
+        }catch(e){avatarMovementStatus('Could not connect multiplayer: '+e.message,'error');}
+      }else avatarMovementStatus('This team link is not an active Avatar World team for your account. Solo movement remains available.','error');
+    }else if(teamId)avatarMovementStatus('Sign in and join this Avatar World team to see teammates. Solo movement remains available.');
+    else avatarMovementStatus('Solo movement ready. Open Multiplayer + Chat, create or join an Avatar World team, then choose Play together to sync movement.');
+    $('setAvatarPlayerName')?.addEventListener('click',async()=>{
+      const name=cleanPlayerName(input?.value);
+      if(!name){avatarMovementStatus('Choose a name with 2–24 characters. Do not use an email address or web link.','error');return;}
+      state.playerName=name;if(input)input.value=name;
+      if(state.movementChannel){await state.movementChannel.track({user_id:state.user.id,player_name:name,x:state.movement.x,y:state.movement.y,colour:state.movement.colour,place_id:state.movement.place_id});await broadcastAvatarPosition();}
+      drawAvatarWorld();avatarMovementStatus('Your player name is now '+name+'.');
+    });
+    document.querySelectorAll('[data-move-x][data-move-y]').forEach(button=>button.addEventListener('click',()=>moveAvatar(Number(button.dataset.moveX),Number(button.dataset.moveY))));
+    window.addEventListener('keydown',e=>{
+      if(/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
+      const key=e.key.toLowerCase(),map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+      if(map[key]){e.preventDefault();state.movementKeys[map[key]]=true;}
+    });
+    window.addEventListener('keyup',e=>{const key=e.key.toLowerCase(),map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};if(map[key])state.movementKeys[map[key]]=false;});
+    state.movementFrame=requestAnimationFrame(avatarMovementLoop);
+    drawAvatarWorld();
+  }
+  function moveAvatar(dx,dy){
+    const length=Math.hypot(dx,dy)||1;state.movement.x=Math.max(20,Math.min(940,state.movement.x+dx/length*22));state.movement.y=Math.max(35,Math.min(460,state.movement.y+dy/length*22));drawAvatarWorld();broadcastAvatarPosition();
+  }
+  function avatarMovementLoop(time){
+    const k=state.movementKeys,dx=(k.right?1:0)-(k.left?1:0),dy=(k.down?1:0)-(k.up?1:0);
+    if(dx||dy){const length=Math.hypot(dx,dy);state.movement.x=Math.max(20,Math.min(940,state.movement.x+dx/length*4));state.movement.y=Math.max(35,Math.min(460,state.movement.y+dy/length*4));drawAvatarWorld();if(time-state.lastMoveAt>110){state.lastMoveAt=time;broadcastAvatarPosition();}}
+    state.movementFrame=requestAnimationFrame(avatarMovementLoop);
+  }
   function setupTeamRoomShortcut(){const teamId=new URLSearchParams(location.search).get('team');const link=$('avatarTeamRoomLink');if(teamId&&link){link.href='team-multiplayer.html?game=avatar-world&team='+encodeURIComponent(teamId);link.hidden=false;}}
   async function init(){
     await connect();setupTeamRoomShortcut();
@@ -258,7 +359,7 @@
       const local=readLocal('characters',[]);state.characters=local.slice(0,50);
       if(state.sb)await loadWorldData();
       if(!state.places.length){state.places=Array.from({length:500},(_,i)=>({id:i+1,name:'Avatar World Place '+String(i+1).padStart(3,'0'),category:['Town','Nature','School','Shop','Waterfront'][i%5],region:['Central World','North District','East District','South District','West District'][i%5],description:'Explore this colourful place in ConfigKit Avatar World.',map_x:i%100,map_y:Math.floor(i/100)}));}
-      renderFilters();renderPlaces();renderFeatures();bindWorldPage();if(state.user)await loadAccountData();
+      renderFilters();renderPlaces();renderFeatures();bindWorldPage();if(state.user)await loadAccountData();await connectAvatarMovement();
     }else if(page==='studio'){bindStudio();}
     else if(page==='public'){await loadPublic();$('publicSearch')?.addEventListener('input',renderPublic);}
   }
