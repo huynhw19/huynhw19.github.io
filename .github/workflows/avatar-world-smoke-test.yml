@@ -47,13 +47,15 @@ jobs:
             for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
               if (match[1].trim()) new Function(match[1]);
             }
-            if (!html.includes('data-avatar-world-build="20261227-1"')) throw new Error(file + ': build marker missing');
+            if (!html.includes('data-avatar-world-build="20261227-2"')) throw new Error(file + ': build marker missing');
           }
           for (const [label, ok] of [
             ['500-place directory', main.includes('500 clickable places') && js.includes(".limit(500)")],
             ['50-character limit', main.includes('up to 50 characters') && js.includes('state.characters.length>=50')],
             ['1,000-item limit', studio.includes('1,000 items') && js.includes('state.items.length>=1000')],
-            ['left/right preview scrolling', studio.includes('id="scrollLeft"') && studio.includes('id="scrollRight"') && js.includes("scrollBy({left:-420") && js.includes("scrollBy({left:420")],
+            ['wide movable preview scene', studio.includes('width:2400px') && studio.includes('linear-gradient(90deg,#bce9f7')],
+            ['left/right background scrolling', studio.includes('id="scrollLeft"') && studio.includes('id="scrollRight"') && js.includes('scrollBy({left:direction*distance')],
+            ['individual item left/right movement', js.includes('state.items[i].x=Math.max') && js.includes("translateX('+Math.max")],
             ['draft and publish actions', js.includes('async function saveDraft') && js.includes('async function publishWorld')],
             ['public search', pub.includes('id="publicSearch"') && js.includes("includes(q)")],
             ['homepage shortcut', home.includes('href="avatar-world.html"')],
@@ -132,8 +134,15 @@ jobs:
             if (!itemCount.includes('15 / 1,000')) errors.push('Creative Studio item palette did not add 15 items: ' + itemCount);
             const overflow = await page.evaluate(() => document.querySelector('#previewViewport').scrollWidth > document.querySelector('#previewViewport').clientWidth);
             if (!overflow) errors.push('Inside preview did not overflow horizontally for arrow scrolling.');
+            const itemCard=page.locator('#itemStrip .placed-item').first();
+            const itemBefore=await itemCard.evaluate(el=>el.style.transform);
+            await itemCard.locator('button[data-move="1"]').click();
+            const itemAfter=await page.locator('#itemStrip .placed-item').first().evaluate(el=>el.style.transform);
+            if(itemBefore===itemAfter) errors.push('The placed item left/right controls did not move the item.');
             await page.locator('#scrollRight').click();
             await page.waitForFunction(() => document.querySelector('#previewViewport').scrollLeft > 0, null, { timeout: 5000 });
+            const sceneScroll=await page.locator('#previewViewport').evaluate(el=>el.scrollLeft);
+            if(sceneScroll<=0) errors.push('The scene background and items did not scroll right together.');
             await page.locator('#scrollLeft').click();
             await page.waitForFunction(() => document.querySelector('#previewViewport').scrollLeft === 0, null, { timeout: 5000 });
             await page.locator('#saveDraft').click();
@@ -148,6 +157,6 @@ jobs:
             await page.locator('#publicSearch').fill('No matching test place');
             await page.waitForTimeout(250);
             if (errors.length) throw new Error(errors.join('\n'));
-            console.log('PASS: published Avatar World renders 500 clickable places and 30+30 active features; keyboard/touch movement, named players, character cap, studio item placement, left/right preview scrolling, guest draft, publish gate and public search work.');
+            console.log('PASS: published Avatar World renders 500 clickable places and 30+30 active features; keyboard/touch movement, named players, character cap, studio item placement, item repositioning, moving background and preview scrolling, guest draft, publish gate and public search work.');
           } finally { await browser.close(); }
           NODE
