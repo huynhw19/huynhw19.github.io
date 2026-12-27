@@ -238,7 +238,7 @@
     state.items.push({id:uid(),icon,name,x:state.items.length*110,y:0});saveItemsLocal();renderItems();say('studioStatus',name+' added to your place.');
   }
   async function loadPublic(){
-    const root=$('publicGallery');if(!root||!state.sb)return;
+    const root=$('publicGallery');if(!root)return;if(!state.sb)return say('publicStatus','The account service is unavailable. Please refresh and try again.','error');
     say('publicStatus','Loading published places…');
     const {data,error}=await state.sb.from('configkit_avatar_worlds').select('id,title,description,items,published_at').eq('status','published').eq('visibility','public').order('published_at',{ascending:false}).limit(100);
     if(error){say('publicStatus','Could not load the public gallery: '+error.message,'error');return;}
