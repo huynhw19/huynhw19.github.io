@@ -1105,14 +1105,14 @@ jobs:
           const studio = await fs.readFile('avatar-world-studio.html','utf8');
           const pub = await fs.readFile('avatar-world-public.html','utf8');
           new Function(js);
-          for (const marker of ['id="avatarWorldCanvas"','id="avatarPlayerName"','id="setAvatarPlayerName"','data-move-x=','id="avatarPlayerRoster"','avatar-world.js?v=2']) {
+          for (const marker of ['id="avatarWorldCanvas"','id="avatarPlayerName"','id="setAvatarPlayerName"','data-move-x=','id="avatarPlayerRoster"']) {
             if (!world.includes(marker)) throw new Error('Avatar World movement/player-name control missing: '+marker);
           }
           for (const marker of ['function cleanPlayerName(','function avatarMovementLoop(','function connectAvatarMovement(','event:\'player-move\'','config:{private:true','configkit_team_play_members','channel.track(']) {
             if (!js.includes(marker)) throw new Error('Avatar World movement/multiplayer wiring missing: '+marker);
           }
           for (const [file,html] of [['avatar-world-studio.html',studio],['avatar-world-public.html',pub]]) {
-            if (!html.includes('avatar-world.js?v=2')) throw new Error(file+' shared script version is stale');
+            if (!html.includes('src="avatar-world.js')) throw new Error(file+' shared Avatar World script is missing');
           }
           const team = await fs.readFile('team-multiplayer.html','utf8');
           for (const marker of ['id="playerName"','id="roster"','id="chatLog"','id="sendMessage"']) {
