@@ -613,6 +613,46 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 })();
 
 
+// ConfigKit global online presence: ephemeral Realtime state only (no activity history table).
+(() => {
+  const config = window.CONFIGKIT_AUTH || (window.CONFIGKIT_AUTH = {});
+  const topic = 'configkit-global-presence-v1';
+  const isCommunity = () => /(^|\\/)community\\.html$/.test(location.pathname);
+  const showStatus = online => {
+    let node = document.getElementById('configkit-global-presence-status');
+    if (!online) { node?.remove(); return; }
+    if (!node) {
+      node = document.createElement('div'); node.id = 'configkit-global-presence-status';
+      node.setAttribute('role','status'); node.setAttribute('aria-live','polite');
+      node.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147482000;padding:8px 12px;border:1px solid #b8dfc7;border-radius:999px;background:#f0fbf4;color:#176b43;box-shadow:0 4px 18px #102a1a1a;font:650 12px/1.3 system-ui,sans-serif;pointer-events:none';
+      (document.body || document.documentElement).append(node);
+    }
+    node.textContent = '● Online in ConfigKit';
+  };
+  config.startGlobalPresence = client => {
+    if (isCommunity() || !client?.auth || config._globalPresenceStarted) return;
+    config._globalPresenceStarted = true;
+    let channel = null, userId = null, closed = false;
+    const stop = async () => { const old=channel; channel=null; userId=null; showStatus(false); if(old){try{await client.removeChannel(old);}catch(_){}} };
+    const start = async user => {
+      if(closed||!user?.id){await stop();return;}
+      if(channel&&userId===user.id)return;
+      await stop(); userId=user.id;
+      channel=client.channel(topic,{config:{private:true,presence:{key:user.id}}});
+      channel.subscribe(async state=>{
+        if(closed||!channel)return;
+        if(state==='SUBSCRIBED'){
+          try{await channel.track({user_id:user.id,page:location.pathname.split('/').pop()||'home',online_at:new Date().toISOString()});showStatus(true);}
+          catch(error){showStatus(false);console.debug('ConfigKit global presence unavailable.',error?.message||error);}
+        }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state))showStatus(false);
+      });
+    };
+    client.auth.onAuthStateChange((event,session)=>setTimeout(()=>{if(event==='SIGNED_OUT'||!session?.user)stop();else start(session.user);},0));
+    client.auth.getSession().then(({data,error})=>{if(!error&&data?.session?.user)start(data.session.user);}).catch(()=>{});
+    window.addEventListener('pagehide',()=>{closed=true;stop();},{once:true});
+  };
+})();
+
 // Route sessions with enabled recovery codes and no verified second factor through
 // login.html. Database RLS remains the enforcement boundary; this is the
 // user-facing redirect that lets the user complete the email challenge.
@@ -637,6 +677,7 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
         }
       });
       window.CONFIGKIT_AUTH?.trackSession?.(client);
+      window.CONFIGKIT_AUTH?.startGlobalPresence?.(client);
       if (client?.auth?.onAuthStateChange && !client.auth.__configKitRecoveryGuardInstalled) {
         client.auth.__configKitRecoveryGuardInstalled = true;
         client.auth.onAuthStateChange((event, session) => {
