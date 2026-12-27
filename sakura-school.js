@@ -36,9 +36,10 @@ await loadLibrary(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/d
 }
 }catch(e){showStartupRetry('Sakura could not finish starting: '+(e.message||'A required library did not load.'));return}
 sb=window.supabase?.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let a={data:{user:null}};
-if(sb)a=await Promise.race([sb.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Auth check timed out')),6500))]).catch(()=>({data:{user:null}}));
+let a={data:{user:null}},authCheckTimedOut=false,authTimer;
+if(sb){try{a=await Promise.race([sb.auth.getUser(),new Promise(resolve=>{authTimer=setTimeout(()=>resolve({data:{user:null},error:{message:'Account check timed out'}}),4000)})]);}catch(e){authCheckTimedOut=true}finally{clearTimeout(authTimer)}}
 user=a.data?.user||null;
+if(authCheckTimedOut||a.error)cloudUnavailable=true;
 if(p==='editor'&&sb&&!user)cloudUnavailable=true;
 document.querySelectorAll('[data-account]').forEach(e=>e.hidden=!user);
 document.querySelectorAll('[data-guest]').forEach(e=>e.hidden=!!user);
