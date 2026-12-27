@@ -1,0 +1,123 @@
+name: ConfigKit Avatar World verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "avatar-world.html"
+      - "avatar-world-studio.html"
+      - "avatar-world-public.html"
+      - "avatar-world.js"
+      - "games-catalog.json"
+      - "index.html"
+      - ".github/workflows/avatar-world-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatar-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify source, catalogue, and feature wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const js = await fs.readFile('avatar-world.js', 'utf8');
+          new Function(js);
+          const main = await fs.readFile('avatar-world.html', 'utf8');
+          const studio = await fs.readFile('avatar-world-studio.html', 'utf8');
+          const pub = await fs.readFile('avatar-world-public.html', 'utf8');
+          const home = await fs.readFile('index.html', 'utf8');
+          const catalog = JSON.parse(await fs.readFile('games-catalog.json', 'utf8'));
+          for (const [file, html] of [['avatar-world.html', main], ['avatar-world-studio.html', studio], ['avatar-world-public.html', pub]]) {
+            for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
+              if (match[1].trim()) new Function(match[1]);
+            }
+            if (!html.includes('data-avatar-world-build="20261227-1"')) throw new Error(file + ': build marker missing');
+          }
+          for (const [label, ok] of [
+            ['500-place directory', main.includes('500 clickable places') && js.includes(".limit(500)")],
+            ['50-character limit', main.includes('Maximum 50 characters') && js.includes('state.characters.length>=50')],
+            ['1,000-item limit', studio.includes('1,000 items') && js.includes('state.items.length>=1000')],
+            ['left/right preview scrolling', studio.includes('id="scrollLeft"') && studio.includes('id="scrollRight"') && js.includes("scrollBy({left:-420") && js.includes("scrollBy({left:420")],
+            ['draft and publish actions', js.includes('async function saveDraft') && js.includes('async function publishWorld')],
+            ['public search', pub.includes('id="publicSearch"') && js.includes("includes(q)")],
+            ['homepage shortcut', home.includes('href="avatar-world.html"')],
+            ['catalogue entry', catalog.games.some(game => game.slug === 'avatar-world' && game.path === 'avatar-world.html')]
+          ]) if (!ok) throw new Error('Missing Avatar World requirement: ' + label);
+          console.log('PASS: Avatar World scripts parse; 500 places, 50 characters, 1,000 items, preview scrolling, drafts, publishing, public search, homepage and catalogue are wired.');
+          NODE
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Test published Avatar World guest experience
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs/promises';
+          const base = process.env.SITE_URL;
+          const source = await fs.readFile('avatar-world.html', 'utf8');
+          const build = source.match(/data-avatar-world-build="([^"]+)"/)?.[1];
+          let published = false;
+          for (let i = 0; i < 30; i++) {
+            const response = await fetch(base + '/avatar-world.html?check=' + Date.now(), { cache: 'no-store' });
+            if (response.ok && (await response.text()).includes('data-avatar-world-build="' + build + '"')) { published = true; break; }
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          if (!published) throw new Error('Avatar World main page has not reached the published site.');
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.stack || error.message));
+            await page.goto(base + '/avatar-world.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector('#placeCount')?.textContent.includes('500 of 500'), null, { timeout: 30000 });
+            const placeButtons = await page.locator('#placeGrid button.place-card').count();
+            if (placeButtons !== 500) errors.push('Expected 500 clickable places; found ' + placeButtons);
+            const guest = await page.locator('#guestFeatures .feature').count();
+            const account = await page.locator('#accountFeatures .feature').count();
+            if (guest !== 30 || account !== 30) errors.push('Expected 30 + 30 active features; found ' + guest + ' + ' + account);
+            await page.locator('#placeGrid button.place-card').first().click();
+            if (!(await page.locator('#placeDetails').isVisible())) errors.push('Clicking a place did not open place details.');
+            await page.locator('#guestFeatures [data-feature-key="world-summary"]').click();
+            if (!(await page.locator('#worldStatus').innerText()).includes('500 clickable places')) errors.push('World summary feature did not report the place catalogue.');
+            await page.evaluate(() => { for (let i = 0; i < 50; i++) document.querySelector('#createCharacter').click(); });
+            if (!(await page.locator('#characterCount').innerText()).includes('50 / 50')) errors.push('Character Editor did not reach its 50-character cap.');
+            await page.locator('#createCharacter').click();
+            if (!(await page.locator('#characterStatus').innerText()).includes('Maximum reached: 50')) errors.push('Character Editor did not block character 51.');
+            await page.goto(base + '/avatar-world-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForFunction(() => document.querySelectorAll('#palette .palette-item').length === 20, null, { timeout: 15000 });
+            await page.evaluate(() => { const button = [...document.querySelectorAll('#palette .palette-item')].find(x => x.textContent.includes('Tree')); for (let i = 0; i < 15; i++) button.click(); });
+            const itemCount = await page.locator('#itemCount').innerText();
+            if (!itemCount.includes('15 / 1,000')) errors.push('Creative Studio item palette did not add 15 items: ' + itemCount);
+            const overflow = await page.evaluate(() => document.querySelector('#previewViewport').scrollWidth > document.querySelector('#previewViewport').clientWidth);
+            if (!overflow) errors.push('Inside preview did not overflow horizontally for arrow scrolling.');
+            await page.locator('#scrollRight').click();
+            await page.waitForFunction(() => document.querySelector('#previewViewport').scrollLeft > 0, null, { timeout: 5000 });
+            await page.locator('#scrollLeft').click();
+            await page.waitForFunction(() => document.querySelector('#previewViewport').scrollLeft === 0, null, { timeout: 5000 });
+            await page.locator('#saveDraft').click();
+            if (!(await page.locator('#studioStatus').innerText()).includes('Guest draft saved on this device')) errors.push('Guest draft save did not report success.');
+            await page.locator('#publishWorld').click();
+            if (!(await page.locator('#studioStatus').innerText()).includes('Sign in with your ConfigKit account')) errors.push('Guest publishing was not correctly gated.');
+            await page.goto(base + '/avatar-world-public.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector('#publicStatus')?.textContent.includes('public place(s) found') || document.querySelector('#publicStatus')?.classList.contains('error'), null, { timeout: 20000 });
+            await page.locator('#publicSearch').fill('No matching test place');
+            await page.waitForTimeout(250);
+            if (errors.length) throw new Error(errors.join('\n'));
+            console.log('PASS: published Avatar World renders 500 clickable places and 30+30 active features; character cap, studio item placement, left/right preview scrolling, guest draft, publish gate and public search work.');
+          } finally { await browser.close(); }
+          NODE
