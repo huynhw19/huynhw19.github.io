@@ -251,8 +251,9 @@
     rows.forEach(w=>{const card=document.createElement('article');card.className='card';const items=Array.isArray(w.items)?w.items:[];card.innerHTML='<h2>🌍 '+safe(w.title)+'</h2><p>'+safe(w.description)+'</p><p class="muted">'+items.length+' items · Published '+(w.published_at?new Date(w.published_at).toLocaleDateString():'recently')+'</p><div class="mini-preview">'+items.slice(0,8).map(x=>'<span title="'+safe(x.name)+'">'+safe(x.icon)+'</span>').join('')+'</div>';root.append(card);});
     say('publicStatus',rows.length+' public place(s) found.');
   }
+  function setupTeamRoomShortcut(){const teamId=new URLSearchParams(location.search).get('team');const link=$('avatarTeamRoomLink');if(teamId&&link){link.href='team-multiplayer.html?game=avatar-world&team='+encodeURIComponent(teamId);link.hidden=false;}}
   async function init(){
-    await connect();
+    await connect();setupTeamRoomShortcut();
     if(page==='world'){
       const local=readLocal('characters',[]);state.characters=local.slice(0,50);
       if(state.sb)await loadWorldData();
