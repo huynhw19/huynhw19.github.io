@@ -1,4 +1,75 @@
-(()=>{const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co',KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';let sb=null,user=null,cloudUnavailable=false;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function status(t,bad=false){const e=$('status');if(e){e.textContent=t;e.className='status'+(bad?' error':'')}}function loadLibrary(urls,label,timeoutMs,ready){
+(()=>{const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co',KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';let sb=null,user=null,cloudUnavailable=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pageKind=()=>document.body?.dataset?.page||'';
+const DIAG_KEY='configkit.sakura.browser-errors.v1';
+let diagnosticQueue=[],diagnosticBusy=false,lastDiagnosticKey='',lastDiagnosticAt=0;
+function cleanDiagnostic(value){
+return String(value??'').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]')
+.replace(/Bearer\s+[^\s"'<>]+/gi,'Bearer [redacted]')
+.replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[token]')
+.replace(/([?&](?:token|code|key|password|email|access_token|refresh_token)=)[^&#\s]*/gi,'$1[redacted]').slice(0,1200);
+}
+function readDiagnosticQueue(){
+try{const rows=JSON.parse(localStorage.getItem(DIAG_KEY)||'[]');return Array.isArray(rows)?rows.slice(-30):[]}catch(_){return []}
+}
+function saveDiagnosticQueue(){try{localStorage.setItem(DIAG_KEY,JSON.stringify(diagnosticQueue.slice(-30)))}catch(_){}}
+function flushSakuraDiagnostics(){
+if(pageKind()==='multiplayer'||!sb||!user||diagnosticBusy||!diagnosticQueue.length)return;
+diagnosticBusy=true;
+(async()=>{
+try{
+while(diagnosticQueue.length){
+const item=diagnosticQueue[0];
+const {error}=await sb.from('configkit_browser_error_logs').insert({
+user_id:user.id,event_type:item.type,message:item.message,detail:item.detail,
+page_path:location.pathname.slice(0,300)
+});
+if(error)break;
+diagnosticQueue.shift();saveDiagnosticQueue();
+}
+}finally{diagnosticBusy=false}
+})().catch(()=>{diagnosticBusy=false});
+}
+function reportSakuraError(type,message,detail=''){
+if(pageKind()==='multiplayer')return;
+const safeType=cleanDiagnostic(type).slice(0,80)||'Sakura error';
+const safeMessage=cleanDiagnostic(message)||'Unspecified Sakura error';
+const safeDetail=cleanDiagnostic(detail);
+const key=safeType+'|'+safeMessage+'|'+safeDetail;
+const now=Date.now();
+if(key===lastDiagnosticKey&&now-lastDiagnosticAt<15000)return;
+lastDiagnosticKey=key;lastDiagnosticAt=now;
+diagnosticQueue.push({type:safeType,message:safeMessage,detail:safeDetail,time:new Date().toISOString()});
+diagnosticQueue=diagnosticQueue.slice(-30);saveDiagnosticQueue();flushSakuraDiagnostics();
+}
+if(pageKind()!=='multiplayer'){
+diagnosticQueue=readDiagnosticQueue();
+window.addEventListener('error',event=>{
+if(event.target&&event.target!==window){
+const target=event.target,raw=target.src||target.href||'';
+let resource='unknown resource';
+try{const u=new URL(raw,location.href);resource=u.origin+u.pathname}catch(_){}
+reportSakuraError('Sakura resource load error',(target.tagName||'Resource')+' failed to load',resource);
+return;
+}
+const source=String(event.filename||'').split('?')[0];
+reportSakuraError('Sakura JavaScript error',event.message||'Uncaught browser error',
+(source?source+' ':'')+(event.lineno?'line '+event.lineno:'')+(event.colno?':'+event.colno:'')+(event.error?.stack?' '+event.error.stack:''));
+},true);
+window.addEventListener('unhandledrejection',event=>{
+const reason=event.reason;
+reportSakuraError('Sakura unhandled promise rejection',reason?.message||String(reason||'Promise rejected'),
+reason?.stack||'Unhandled rejection on '+location.pathname);
+});
+window.addEventListener('offline',()=>reportSakuraError('Sakura network offline','Browser reported that the network connection went offline'));
+window.addEventListener('online',()=>reportSakuraError('Sakura network restored','Browser reported that the network connection was restored'));
+}
+function status(t,bad=false){
+const e=$('status');
+if(e){e.textContent=t;e.className='status'+(bad?' error':'')}
+if(bad)reportSakuraError('Sakura page reported error',t,'Page: '+pageKind());
+}function loadLibrary(urls,label,timeoutMs,ready){
 if(ready())return Promise.resolve();
 return new Promise((resolve,reject)=>{
 let index=0,lastError=null;
@@ -40,6 +111,7 @@ let a={data:{user:null}},authCheckTimedOut=false,authTimer;
 if(sb){try{a=await Promise.race([sb.auth.getUser(),new Promise(resolve=>{authTimer=setTimeout(()=>resolve({data:{user:null},error:{message:'Account check timed out'}}),4000)})]);}catch(e){authCheckTimedOut=true}finally{clearTimeout(authTimer)}}
 user=a.data?.user||null;
 if(authCheckTimedOut||a.error)cloudUnavailable=true;
+flushSakuraDiagnostics();
 if(p==='editor'&&sb&&!user)cloudUnavailable=true;
 document.querySelectorAll('[data-account]').forEach(e=>e.hidden=!user);
 document.querySelectorAll('[data-guest]').forEach(e=>e.hidden=!!user);
