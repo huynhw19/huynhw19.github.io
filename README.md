@@ -791,6 +791,17 @@ ConfigKit continues to bring creation, learning, productivity and community tool
 **Accuracy note:** source changes, package version numbers and roadmap entries do not prove that a website deployment, installer publication or end-to-end test has completed. Check the live page and official release assets before describing a change as available.
 
 
+## 🎥 ConfigKit Team Meeting
+
+Open **[ConfigKit Team Meeting](https://huynhw19.github.io/team-meeting.html)** directly in a supported browser. Members can host rooms and invited guests can join with a meeting code and nickname. The workspace includes audio/video, screen sharing, participant controls, chat, polls, a local whiteboard, agenda, action items, Q&A, captions where supported, exports and diagnostics. Hosts can manage up to ten breakout rooms, auto-distribute guests, run timed sessions and broadcast announcements.
+
+- **Nova:** the meeting summary workflow prepares a prompt for review and manual copy/paste. It does not automatically send meeting content to an AI provider.
+- **Storage:** shared meeting state, signalling, chat, polls and breakout-room state use the configured Supabase service. Agenda, action items and transcripts are local browser data unless shared into chat.
+- **Connectivity:** audio/video and supported file transfer use peer-to-peer WebRTC; the current implementation uses STUN only, so some network configurations may not connect. File transfer is limited to 20 MB.
+- **Verification:** the dedicated Team Meeting smoke job passed and deployment completed. A live multi-device call has not been certified; the full-site smoke workflow also had separate Sakura School and Avatar World failures.
+
+Read the [Team Meeting technical guide](docs/TEAM-MEETING.md), [Privacy Policy](https://huynhw19.github.io/privacy.html#team-meeting-privacy), [Terms](https://huynhw19.github.io/terms.html#team-meeting-terms), [Cookie Choices](https://huynhw19.github.io/cookies.html#team-meeting-storage), [Nova](https://huynhw19.github.io/nova.html) and [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html#team-meeting-roadmap).
+
 ## 🎮 ConfigKit Games and Team Multiplayer — 26 December 2026
 
 Explore the ten game pages from the [Team Multiplayer game directory](https://huynhw19.github.io/team-multiplayer.html): [Crossly Duck](https://huynhw19.github.io/crossly-duck.html), [ConfigKit Anime](https://huynhw19.github.io/anime-game.html), [Maze](https://huynhw19.github.io/maze-game.html), [Platformer](https://huynhw19.github.io/platformer-game.html), [Geometry Dash](https://huynhw19.github.io/geometry-dash.html), [Flappy Bird](https://huynhw19.github.io/flappy-bird.html), [Mario](https://huynhw19.github.io/mario.html), [Mission Game](https://huynhw19.github.io/mission-game.html), [Time Machine](https://huynhw19.github.io/time-machine.html), and [Ship Destroyer](https://huynhw19.github.io/ship-destroyer.html) — friendly harbor cleanup; destroy the mess, not ships.
