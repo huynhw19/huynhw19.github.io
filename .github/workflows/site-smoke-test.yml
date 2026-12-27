@@ -998,7 +998,7 @@ jobs:
           const css = await fs.readFile('sakura-school.css','utf8');
           if (!css.includes('.feature-list') || !css.includes('.chat-log')) throw new Error('Sakura shared styles are incomplete');
           for (const id of ['placeSearch','npcSearch','guestFeatures','accountFeatures','placePrev','npcNext']) if (!pages['sakura-school-simulator.html'].includes('id="'+id+'"')) throw new Error('Simulator control missing: '+id);
-          for (const id of ['saveProp','saveCollection','publish','loadMore']) if (!pages['sakura-school-editor.html'].includes('id="'+id+'"')) throw new Error('Prop editor control missing: '+id);
+          for (const id of ['saveCollection','publish','loadMore','studioViewport','guestProps']) if (!pages['sakura-school-editor.html'].includes('id="'+id+'"')) throw new Error('Prop editor control missing: '+id);
           for (const id of ['propId','loadId','collections']) if (!pages['sakura-school-public.html'].includes('id="'+id+'"')) throw new Error('Public props control missing: '+id);
           for (const id of ['playerName','roomCode','createRoom','joinRoom','chatLog','sendChat']) if (!pages['sakura-school-multiplayer.html'].includes('id="'+id+'"')) throw new Error('Multiplayer control missing: '+id);
           if (!js.includes("from('configkit_sakura_features')") || !js.includes("from('configkit_sakura_places')") || !js.includes("from('configkit_sakura_npcs')")) throw new Error('Supabase catalogue/world queries missing');
@@ -1046,10 +1046,12 @@ jobs:
             await page.locator('#placeSearch').fill('Petal Park');
             await page.waitForFunction(()=>document.querySelector('#places')?.textContent.includes('Petal Park'),null,{timeout:15000});
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
-            await page.locator('#propType').fill('flower');
-            await page.locator('#label').fill('Smoke test blossom');
-            await page.locator('#saveProp').click();
+            await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
+            await page.locator('.prop-choice[data-kind="flower"]').click();
             await page.waitForFunction(()=>document.querySelector('#guestProps')?.textContent.includes('1 guest props'),null,{timeout:10000});
+            await page.locator('#saveCollection').click();
+            await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Guest draft saved on this device'),null,{timeout:5000});
+            if (await page.locator('#studioViewport canvas').count()!==1) errors.push('3D editor canvas did not remain mounted after adding a prop.');
             await page.goto(base+'/sakura-school-public.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#propId').waitFor({state:'visible'});
             await page.goto(base+'/sakura-school-multiplayer.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
