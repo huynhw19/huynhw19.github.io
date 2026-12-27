@@ -92,7 +92,7 @@ const deskMat=new THREE.MeshStandardMaterial({color:'#b98669'}),legMat=new THREE
 for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=(col-1)*4,z=(row-.5)*4;const top=new THREE.Mesh(new THREE.BoxGeometry(2,.18,1.2),deskMat);top.position.set(x,1.1,z);interiorGroup.add(top);const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,1,.12),legMat);leg.position.set(x, .5,z);interiorGroup.add(leg)}
 const board=new THREE.Mesh(new THREE.BoxGeometry(5,1.7,.15),new THREE.MeshStandardMaterial({color:'#568b83'}));board.position.set(0,2.5,-7.7);interiorGroup.add(board);
 const title=makeLabel(place.place_name+' · Welcome!');title.position.set(0,4.2,-7.4);title.scale.set(7,1.6,1);interiorGroup.add(title);
-worldGroup.visible=false;npcGroup.visible=false;ground.visible=false;water.visible=false;path.visible=false;paths.visible=false;playerGroup.visible=false;
+interiorGroup.visible=true;worldGroup.visible=false;npcGroup.visible=false;ground.visible=false;water.visible=false;path.visible=false;paths.visible=false;playerGroup.visible=false;
 insideBuilding=true;exitBuilding.style.display='block';target.set(0,1.4,0);theta=0;phi=.9;radius=17;updateCamera();
 status('Entered '+place.place_name+'. Explore the room, then use Exit building to return to campus.');
 }
