@@ -148,7 +148,7 @@ function addProp(kind,overrides={}){
 if((Number(current?.prop_count)||records.length)>=limit){status('This collection reached its 500,000 prop capacity.',true);return}
 const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation:0,scale:1};
 const o=addToScene(record);selectObject(o);
-saveRecord(record).then(()=>{if(user)loadPage(page);status('Added '+record.label+' to your 3D world.')}).catch(e=>{scene.remove(o);objects=objects.filter(x=>x!==o);selectObject(null);status(e.message||'Could not save this prop.',true)});
+saveRecord(record).then(()=>{if(user){page=Math.floor(Math.max(0,(Number(current?.prop_count||0)-1))/pageSize);loadPage(page)}status('Added '+record.label+' to your 3D world.')}).catch(e=>{scene.remove(o);objects=objects.filter(x=>x!==o);selectObject(null);status(e.message||'Could not save this prop.',true)});
 }
 function clearSceneProps(){objects.forEach(o=>scene.remove(o));objects=[];selectObject(null)}
 async function loadPage(nextPage=0){
