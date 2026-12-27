@@ -1008,7 +1008,10 @@ jobs:
           if (!catalog.games.some(g=>g.slug==='sakura-school-simulator' && g.path==='sakura-school-simulator.html')) throw new Error('Sakura game catalogue entry missing');
           const home = await fs.readFile('index.html','utf8');
           if (!home.includes('href="sakura-school-simulator.html"')) throw new Error('Homepage Sakura quick link missing');
-          if (!/\\.topbar\\s*\\{\\s*position:\\s*relative;\\s*top:\\s*auto;/.test(home)) throw new Error('Homepage topbar still uses sticky positioning');
+          const topbarStart = home.indexOf('.topbar {');
+          const topbarEnd = home.indexOf('}',topbarStart);
+          const topbarRule = home.slice(topbarStart,topbarEnd);
+          if (topbarStart < 0 || !topbarRule.includes('position: relative;') || !topbarRule.includes('top: auto;')) throw new Error('Homepage topbar still uses sticky positioning');
           console.log('PASS: four Sakura pages, shared JS syntax, feature/world queries, editor, public IDs, multiplayer/chat, catalogue and non-sticky homepage navigation.');
           NODE
       - name: Install browser test dependency
