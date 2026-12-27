@@ -15,6 +15,7 @@ async function init(){
  const {data,error}=await sb.auth.getUser();user=data?.user||null;
  if(error)console.warn(error);
  if(!user){$('accountNotice').textContent='You are in guest mode. Sign in to unlock Team Multiplayer.';$('signInGate').hidden=false;return}
+ if($('playerName')&&!$('playerName').value)$('playerName').value=user.user_metadata?.display_name||user.user_metadata?.full_name||'Player';
  $('accountNotice').textContent='Signed in — Team Multiplayer is unlocked.';$('app').hidden=false;
  $('createTeam').addEventListener('click',createTeam);$('joinTeam').addEventListener('click',joinTeam);$('leaveTeam').addEventListener('click',leaveTeam);$('refreshTeam').addEventListener('click',()=>team&&loadTeam(team.id));$('copyCode').addEventListener('click',copyCode);$('sendMessage').addEventListener('click',sendMessage);$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});$('chatInput').addEventListener('input',updateChatCount);
  $('gameSearch').addEventListener('input',renderGames);$('speakMessage').addEventListener('click',dictate);$('listenChat').addEventListener('click',listenLatest);$('speakerToggle').addEventListener('click',toggleSpeaker);$('stopSpeech').addEventListener('click',()=>window.speechSynthesis?.cancel());
