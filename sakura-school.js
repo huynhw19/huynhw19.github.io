@@ -63,7 +63,140 @@ if(places.error)throw places.error;if(npcs.error)throw npcs.error;worldPlaces=pl
 await Promise.all([loadPlaces(),loadNpcs()]);
 status(user?'Signed in — '+worldPlaces.length+' places and '+worldNpcs.length+' NPCs loaded.':'Guest mode — '+worldPlaces.length+' places and '+worldNpcs.length+' NPCs loaded. Buildings and characters are shown on the map.');
 }
-async function editor(){let current=null,items=[],page=0;const guestKey='configkit-sakura-guest-drafts';if(!user){try{items=JSON.parse(localStorage.getItem(guestKey)||'[]')}catch{items=[]}}if(user){const r=await sb.from('configkit_sakura_collections').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false});if(!r.error){r.data.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.status+' · '+c.prop_count;$('collection').append(o)});if(r.data[0]){current=r.data[0];$('collection').value=current.id;loadProps()}}}function guestSave(){localStorage.setItem(guestKey,JSON.stringify(items));$('guestProps').textContent=items.length+' guest props saved on this device.'}async function ensureCollection(){if(!user)return null;if(current)return current;const title=$('title').value.trim()||'My Sakura Props';const r=await sb.from('configkit_sakura_collections').insert({owner_id:user.id,title,description:$('description').value.trim(),status:'draft'}).select('*').single();if(r.error)throw r.error;current=r.data;const o=document.createElement('option');o.value=current.id;o.textContent=current.title+' · draft';$('collection').append(o);$('collection').value=current.id;return current}async function loadProps(){if(!current||!user)return;const r=await sb.from('configkit_sakura_props').select('id,prop_type,label,x,y,z,color,created_at').eq('collection_id',current.id).order('id').range(page*100,page*100+99);if(r.error){status(r.error.message,true);return}items=r.data;$('props').innerHTML=items.map(p=>'<div class="list-item"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop ID '+p.id+' · '+esc(p.prop_type)+' · X '+p.x+' Y '+p.y+' Z '+p.z+'</small></span><span class="pill">'+esc(p.color)+'</span></div>').join('')||'<div class="empty">No props in this page yet.</div>';$('propPage').textContent='Page '+(page+1)+' · showing '+items.length+' props';} $('collection').addEventListener('change',async()=>{if(!user)return;if(!$('collection').value){current=null;$('props').innerHTML='';return}const r=await sb.from('configkit_sakura_collections').select('*').eq('id',$('collection').value).single();if(!r.error){current=r.data;$('title').value=current.title;$('description').value=current.description;page=0;loadProps()}});$('saveProp').onclick=async()=>{try{const p={prop_type:$('propType').value.trim()||'decor',label:$('label').value.trim(),x:Number($('x').value)||0,y:Number($('y').value)||0,z:Number($('z').value)||0,color:$('color').value};if(user){const c=await ensureCollection();const r=await sb.from('configkit_sakura_props').insert({collection_id:c.id,owner_id:user.id,...p});if(r.error)throw r.error;await loadProps();status('Prop saved to your draft. Collection capacity: 500,000 props.')}else{items.push({...p,id:'guest-'+Date.now()});guestSave();status('Guest prop saved locally. Sign in to publish and sync it.')}}catch(e){status(e.message||String(e),true)}};$('saveCollection').onclick=async()=>{try{if(user){const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura Props',description:$('description').value.trim(),status:'draft'}).eq('id',c.id);if(r.error)throw r.error;current.status='draft';status('Draft saved.')}else{guestSave();status('Guest draft saved on this device.')}}catch(e){status(e.message,true)}};$('publish').onclick=async()=>{try{if(!user){status('Sign in to publish a public prop collection.',true);return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura Props',description:$('description').value.trim(),status:'published',published_at:new Date().toISOString()}).eq('id',c.id);if(r.error)throw r.error;current.status='published';status('Published! Your collection ID is '+c.id)}catch(e){status(e.message||String(e),true)}};$('loadMore').onclick=()=>{page++;loadProps()};$('guestProps').textContent=user?'Your signed-in drafts are stored in Supabase.':(JSON.parse(localStorage.getItem(guestKey)||'[]').length+' guest props saved on this device.');status(user?'Signed in — create unlimited collections, with up to 500,000 props per collection.':'Guest mode — local drafts work here; sign in to cloud-save and publish.')}async function publicProps(){
+async function editor(){
+const guestKey='configkit-sakura-guest-drafts',limit=500000,pageSize=100;
+let current=null,page=0,records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
+const viewport=$('studioViewport');
+const timeout=()=>AbortSignal.timeout(15000);
+function capacity(){const n=Number(current?.prop_count||0);$('capacity').textContent=n.toLocaleString()+' / 500,000 props';}
+function guestSave(){try{localStorage.setItem(guestKey,JSON.stringify(records));$('guestProps').textContent=records.length.toLocaleString()+' guest props stored in this browser.'}catch(e){status('Local draft storage is full. Remove some props or sign in to save a larger collection.',true)}}
+function geometryFor(kind,color){
+const group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:color||'#efafd0',roughness:.82}),dark=new THREE.MeshStandardMaterial({color:'#79566c',roughness:.9}),green=new THREE.MeshStandardMaterial({color:'#6eaa79',roughness:.9}),pink=new THREE.MeshStandardMaterial({color:'#f2a9d0',roughness:.8}),white=new THREE.MeshStandardMaterial({color:'#fff4f8',roughness:.8});
+function box(w,h,d,m,x=0,y=h/2,z=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+function sphere(r,m,x,y,z){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
+if(kind.includes('tree')||kind==='sakura-tree'){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.7,8),dark);trunk.position.y=.85;trunk.castShadow=true;group.add(trunk);sphere(.85,kind==='sakura-tree'?pink:green,0,2,0);sphere(.48,kind==='sakura-tree'?white:green,.45,2.25,.12);sphere(.42,kind==='sakura-tree'?pink:green,-.42,2.35,-.1)}
+else if(kind==='flower'){box(.08,.7,.08,green,0,.35,0);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.17,pink,Math.cos(a)*.18,.78,Math.sin(a)*.18)}sphere(.12,new THREE.MeshStandardMaterial({color:'#f4ca64'}),0,.78,0)}
+else if(kind==='bench'){box(1.7,.16,.55,mat,0,.65,0);box(1.7,.55,.13,dark,0,.95,-.22);[-.65,.65].forEach(x=>box(.12,.62,.12,dark,x,.31,0))}
+else if(kind==='lamp'){box(.12,2.2,.12,dark,0,1.1,0);sphere(.3,new THREE.MeshStandardMaterial({color:'#ffe7a4',emissive:'#a47b37',emissiveIntensity:.25}),0,2.3,0)}
+else if(kind==='classroom'||kind==='house'){const w=kind==='classroom'?4:2.7,d=kind==='classroom'?3.2:2.6;box(w,2.1,d,kind==='classroom'?white:mat,0,1.05,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(kind==='classroom'?2.8:2,1.25,4),new THREE.MeshStandardMaterial({color:'#b65e83'}));roof.position.y=2.72;roof.rotation.y=Math.PI/4;roof.scale.z=kind==='classroom'?1.15:1;roof.castShadow=true;group.add(roof);box(.65,1.25,.08,dark,0,.62,d/2+.045);[-.9,.9].forEach(x=>{box(.55,.65,.07,new THREE.MeshStandardMaterial({color:'#9ed9ee'}),x,1.3,d/2+.05)})}
+else if(kind==='fountain'){const base=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.25,.35,24),mat);base.position.y=.18;group.add(base);const water=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.12,24),new THREE.MeshStandardMaterial({color:'#8bd7ed',metalness:.2,roughness:.2}));water.position.y=.42;group.add(water);const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,.8,12),white);pillar.position.y=.8;group.add(pillar);sphere(.3,new THREE.MeshStandardMaterial({color:'#8bd7ed'}),0,1.3,0)}
+else if(kind==='playground'){box(2.4,.18,1.2,mat,0,1.2,0);[-.8,.8].forEach(x=>box(.12,1.4,.12,dark,x,.7,0));box(2,.12,.12,dark,0,1.35,0);const slide=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,1.7),new THREE.MeshStandardMaterial({color:'#8bc8ec'}));slide.position.set(0,.55,.9);slide.rotation.x=-.35;group.add(slide)}
+else if(kind==='fence'){box(2,.12,.14,mat,0,.9,0);box(2,.12,.14,mat,0,.35,0);for(let x=-.9;x<=.91;x+=.3)box(.09,1,.12,dark,x,.5,0)}
+else if(kind==='sign'){box(1.25,.7,.12,mat,0,1.2,0);box(.12,1.2,.12,dark,0,.6,0)}
+else if(kind==='rock'){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,1),mat);o.position.y=.48;o.scale.set(1.2,.8,1);o.castShadow=true;group.add(o)}
+else if(kind==='table'){box(1.5,.16,1,mat,0,.9,0);[-.55,.55].forEach(x=>[-.35,.35].forEach(z=>box(.12,.85,.12,dark,x,.42,z)))}
+else if(kind==='chair'){box(.85,.14,.8,mat,0,.55,0);box(.85,.95,.13,mat,0,1,-.33);[-.3,.3].forEach(x=>[-.28,.28].forEach(z=>box(.1,.55,.1,dark,x,.27,z)))}
+else{box(1,.8,1,mat)}
+group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return group
+}
+function addStaticWorld(){
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:'#bfe2bd',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(180,90,'#b9a7b7','#d7cbd4');grid.position.y=.005;scene.add(grid);
+const roadmat=new THREE.MeshStandardMaterial({color:'#d7c9bc'});const road=new THREE.Mesh(new THREE.BoxGeometry(9,.04,100),roadmat);road.position.set(0,0,-3);scene.add(road);
+const school=geometryFor('classroom','#fff0f6');school.position.set(-10,0,-12);school.scale.set(1.5,1.25,1.5);scene.add(school);
+const trees=[[-15,-5],[14,-12],[12,12],[-14,15],[20,2],[-22,3]];trees.forEach((p,i)=>{const t=geometryFor(i%2?'tree':'sakura-tree');t.position.set(p[0],0,p[1]);t.scale.setScalar(1.3);scene.add(t)});
+}
+function init3D(){
+if(!window.THREE){status('The 3D engine did not load. Check your connection and refresh this page.',true);return}
+scene=new THREE.Scene();scene.background=new THREE.Color('#c9eafa');scene.fog=new THREE.Fog('#c9eafa',75,170);
+camera=new THREE.PerspectiveCamera(48,1,.1,300);camera.position.set(24,22,28);camera.lookAt(0,0,0);
+renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.innerHTML='';viewport.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#ffffff','#789b7b',2));const sun=new THREE.DirectionalLight('#fff4e7',2.2);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+addStaticWorld();raycaster=new THREE.Raycaster();groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let theta=Math.PI/4,phi=1.05,radius=42,target=new THREE.Vector3(0,0,0);
+function cameraUpdate(){phi=Math.max(.22,Math.min(1.48,phi));radius=Math.max(8,Math.min(100,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+cameraUpdate();
+function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(viewport);resize();
+function render(){renderer.render(scene,camera);requestAnimationFrame(render)}render();
+const dom=renderer.domElement;
+function pointerRay(e){const rect=dom.getBoundingClientRect();return new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1)}
+function hitObject(e){raycaster.setFromCamera(pointerRay(e),camera);const hits=raycaster.intersectObjects(objects.flatMap(o=>o.children),true);return hits.length?objects.find(o=>{let p=hits[0].object;while(p&&p.parent!==scene)p=p.parent;return p===o}):null}
+function groundPoint(e){raycaster.setFromCamera(pointerRay(e),camera);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(groundPlane,p)?p:null}
+dom.addEventListener('pointerdown',e=>{const hit=hitObject(e);if(hit){selectObject(hit);const p=groundPoint(e);dragging={object:hit,pointerId:e.pointerId,offset:p?new THREE.Vector3(hit.position.x-p.x,0,hit.position.z-p.z):new THREE.Vector3()};dom.setPointerCapture(e.pointerId)}else{orbiting={x:e.clientX,y:e.clientY,theta,phi};dom.setPointerCapture(e.pointerId)}});
+dom.addEventListener('pointermove',e=>{if(dragging){const p=groundPoint(e);if(p){dragging.object.position.x=p.x+dragging.offset.x;dragging.object.position.z=p.z+dragging.offset.z;syncSelectionFields();}}else if(orbiting){theta=orbiting.theta-(e.clientX-orbiting.x)*.006;phi=orbiting.phi+(e.clientY-orbiting.y)*.005;cameraUpdate()}});
+dom.addEventListener('pointerup',()=>{if(dragging){persistSelectedPosition();dragging=null}orbiting=null});
+dom.addEventListener('pointercancel',()=>{dragging=null;orbiting=null});
+dom.addEventListener('wheel',e=>{e.preventDefault();radius+=e.deltaY*.035;cameraUpdate()},{passive:false});
+$('resetCamera').onclick=()=>{theta=Math.PI/4;phi=1.05;radius=42;target.set(0,0,0);cameraUpdate()};
+threeReady=true;
+}
+function recordFor(o){return o?.userData.record||null}
+function selectObject(o){
+selected=o;if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null}
+if(o){selectionBox=new THREE.BoxHelper(o,0xff4f9a);scene.add(selectionBox);const r=recordFor(o);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · ID '+(r?.id??'Unsaved');$('selectedName').value=r?.label||r?.prop_type||'';$('selectedColor').value=r?.color||'#efafd0';syncSelectionFields()}else{$('selectionInfo').textContent='Select an object in the 3D world.';$('selectedName').value=''}
+}
+function syncSelectionFields(){if(!selected)return;const r=recordFor(selected);$('selectionInfo').textContent=(r?.label||r?.prop_type||'Prop')+' · X '+selected.position.x.toFixed(1)+' · Y '+selected.position.y.toFixed(1)+' · Z '+selected.position.z.toFixed(1);if(r){$('x')?.setAttribute('value',selected.position.x);}}
+function addToScene(record){
+const o=geometryFor(record.prop_type,record.color);o.position.set(Number(record.x)||0,Number(record.y)||0,Number(record.z)||0);o.rotation.y=Number(record.rotation_y)||0;o.userData.record=record;scene.add(o);objects.push(o);return o
+}
+function updateCapacityFromRows(){capacity();if(current){$('capacity').textContent=(Number(current.prop_count||0)).toLocaleString()+' / 500,000 props';}}
+async function ensureCollection(){
+if(!user)return null;if(current)return current;
+const r=await sb.from('configkit_sakura_collections').insert({owner_id:user.id,title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'draft'}).select('*').single();if(r.error)throw r.error;current=r.data;
+const opt=document.createElement('option');opt.value=current.id;opt.textContent=current.title+' · draft';$('collection').append(opt);$('collection').value=current.id;return current
+}
+async function refreshCount(){if(!current||!user){capacity();return}const r=await sb.from('configkit_sakura_props').select('id',{count:'exact',head:true}).eq('collection_id',current.id).abortSignal(timeout());if(!r.error){current.prop_count=r.count||0;updateCapacityFromRows()}}
+async function saveRecord(record){
+if(user){const c=await ensureCollection();const r=await sb.from('configkit_sakura_props').insert({collection_id:c.id,owner_id:user.id,prop_type:record.prop_type,label:record.label,x:record.x,y:record.y,z:record.z,color:record.color,rotation_y:record.rotation_y||0}).select('id,collection_id,prop_type,label,x,y,z,color,rotation_y').single();if(r.error)throw r.error;record.id=r.data.id;record.collection_id=c.id;record._saved=true;await refreshCount()}else{record.id=record.id||'guest-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);if(!records.some(x=>x.id===record.id))records.push(record);guestSave()}
+}
+async function persistSelectedPosition(){
+if(!selected)return;const r=recordFor(selected);if(!r)return;Object.assign(r,{x:+selected.position.x.toFixed(2),y:+selected.position.y.toFixed(2),z:+selected.position.z.toFixed(2),rotation_y:+selected.rotation.y.toFixed(3)});
+if(user&&r._saved){const q=await sb.from('configkit_sakura_props').update({x:r.x,y:r.y,z:r.z,rotation_y:r.rotation_y}).eq('id',r.id).eq('collection_id',current.id);if(q.error)status('Move is visible, but cloud save failed: '+q.error.message,true);else status('Item moved and saved.')}else if(!user){const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;guestSave()}
+}
+function addProp(kind,overrides={}){
+if((Number(current?.prop_count)||records.length)>=limit){status('This collection reached its 500,000 prop capacity.',true);return}
+const record={prop_type:kind,label:overrides.label||kind.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),x:overrides.x??0,y:0,z:overrides.z??0,color:overrides.color||'#efafd0',rotation_y:0};
+const o=addToScene(record);selectObject(o);
+saveRecord(record).then(()=>{if(user)loadPage(page);status('Added '+record.label+' to your 3D world.')}).catch(e=>{scene.remove(o);objects=objects.filter(x=>x!==o);selectObject(null);status(e.message||'Could not save this prop.',true)});
+}
+function clearSceneProps(){objects.forEach(o=>scene.remove(o));objects=[];selectObject(null)}
+async function loadPage(nextPage=0){
+if(!user){records.forEach(r=>{if(!objects.some(o=>recordFor(o)?.id===r.id))addToScene(r)});$('guestProps').textContent=records.length+' guest props in this draft.';return}
+if(!current){$('props').innerHTML='<div class="empty">Create your first collection by adding a prop.</div>';return}
+page=Math.max(0,nextPage);const from=page*pageSize,to=from+pageSize-1;
+const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color,rotation_y').eq('collection_id',current.id).order('id').range(from,to).abortSignal(timeout());
+if(r.error){status(r.error.message,true);return}
+clearSceneProps();records=r.data||[];records.forEach(addToScene);
+$('props').innerHTML=records.map(p=>'<button class="list-item prop-row" data-id="'+p.id+'"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop #'+p.id+' · X '+p.x+' · Y '+p.y+' · Z '+p.z+'</small></span><span class="pill">'+esc(p.prop_type)+'</span></button>').join('')||'<div class="empty">No props on this page yet. Choose a prop from the palette.</div>';
+$('props').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=objects.find(x=>String(recordFor(x)?.id)===b.dataset.id);if(o){selectObject(o);target.copy(o.position);cameraUpdate()}});
+$('propPage').textContent='Page '+(page+1)+' · '+from.toLocaleString()+'–'+Math.min(from+records.length,Number(current.prop_count||0)).toLocaleString();
+updateCapacityFromRows();
+}
+function selectedUpdate(payload){
+if(!selected)return;const r=recordFor(selected);if(!r)return;
+Object.assign(r,payload);const old=selected;const pos=old.position.clone(),rot=old.rotation.y;scene.remove(old);objects=objects.filter(o=>o!==old);const fresh=addToScene({...r,x:pos.x,y:pos.y,z:pos.z,rotation_y:rot});selectObject(fresh);
+if(user&&r._saved)sb.from('configkit_sakura_props').update(payload).eq('id',r.id).eq('collection_id',current.id).then(q=>{if(q.error)status(q.error.message,true)});
+else guestSave();
+}
+async function deleteSelected(){
+if(!selected)return;const r=recordFor(selected);if(user&&r?._saved){const q=await sb.from('configkit_sakura_props').delete().eq('id',r.id).eq('collection_id',current.id);if(q.error){status(q.error.message,true);return}}else{records=records.filter(x=>x.id!==r?.id);guestSave()}
+scene.remove(selected);objects=objects.filter(o=>o!==selected);selectObject(null);await refreshCount();if(user)await loadPage(page);status('Item removed from your world.')
+}
+init3D();
+document.querySelectorAll('.prop-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.prop-choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');addProp(b.dataset.kind)}));
+$('applyDetails').onclick=()=>{if(!selected)return;selectedUpdate({label:$('selectedName').value.trim()||'Sakura prop',color:$('selectedColor').value})};
+$('deleteProp').onclick=deleteSelected;
+$('duplicateProp').onclick=()=>{if(!selected)return;const r=recordFor(selected);addProp(r.prop_type,{label:(r.label||r.prop_type)+' copy',x:selected.position.x+2,z:selected.position.z+2,color:r.color})};
+$('moveUp').onclick=()=>{if(selected){selected.position.z-=1;syncSelectionFields();persistSelectedPosition()}};
+$('moveDown').onclick=()=>{if(selected){selected.position.z+=1;syncSelectionFields();persistSelectedPosition()}};
+$('moveLeft').onclick=()=>{if(selected){selected.position.x-=1;syncSelectionFields();persistSelectedPosition()}};
+$('moveRight').onclick=()=>{if(selected){selected.position.x+=1;syncSelectionFields();persistSelectedPosition()}};
+$('rotateLeft').onclick=()=>{if(selected){selected.rotation.y-=Math.PI/8;persistSelectedPosition()}};
+$('rotateRight').onclick=()=>{if(selected){selected.rotation.y+=Math.PI/8;persistSelectedPosition()}};
+$('addPlace').onclick=()=>{const p=places.find(x=>String(x.id)===$('placePicker').value);if(!p){status('Choose a place first.',true);return}addProp('sign',{label:p.place_name,x:(Number(p.map_x)||0)-50,z:(Number(p.map_y)||0)-50,color:'#f1c4da'})};
+$('saveCollection').onclick=async()=>{try{if(!user){guestSave();status('Guest draft saved on this device.');return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'draft'}).eq('id',c.id);if(r.error)throw r.error;current.status='draft';status('Draft saved.')}catch(e){status(e.message||String(e),true)}};
+$('publish').onclick=async()=>{try{if(!user){status('Sign in to publish your world.',true);return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'published',published_at:new Date().toISOString()}).eq('id',c.id);if(r.error)throw r.error;current.status='published';status('Your 3D world is published! Collection ID: '+c.id)}catch(e){status(e.message||String(e),true)}};
+$('loadMore').onclick=()=>loadPage(page+1);$('prevPage').onclick=()=>loadPage(page-1);
+$('collection').addEventListener('change',async()=>{if(!user)return;const id=$('collection').value;if(!id){current=null;clearSceneProps();$('props').innerHTML='';capacity();return}const r=await sb.from('configkit_sakura_collections').select('*').eq('id',id).single();if(r.error){status(r.error.message,true);return}current=r.data;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)});
+try{
+if(user){const r=await sb.from('configkit_sakura_collections').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false}).abortSignal(timeout());if(r.error)throw r.error;(r.data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.status+' · '+Number(c.prop_count||0).toLocaleString();$('collection').append(o)});if(r.data?.length){current=r.data[0];$('collection').value=current.id;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}else{$('props').innerHTML='<div class="empty">No saved collections yet. Add a prop to create your first world.</div>'}}
+else{try{records=JSON.parse(localStorage.getItem(guestKey)||'[]')}catch{records=[]}records.forEach(addToScene);$('guestProps').textContent=records.length+' guest props stored locally.'}
+const pr=await sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout());if(!pr.error){places=pr.data||[];$('placePicker').innerHTML=places.map(p=>'<option value="'+p.id+'">#'+p.id+' · '+esc(p.place_name)+' ('+esc(p.category)+')</option>').join('')||'<option value="">No places available</option>'}
+capacity();status(user?'3D Studio ready — drag props to move, scroll to zoom, and use the palette to build.':'Guest 3D Studio ready — your draft is stored on this device. Sign in to publish.');
+}catch(e){status('Studio loaded, but saved collections could not be fetched: '+(e.message||'Request timed out'),true)}
+}
+async function publicProps(){
 let page=0;const timeout=()=>AbortSignal.timeout(10000);
 async function load(){
 status('Loading published collections…');
