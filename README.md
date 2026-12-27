@@ -802,7 +802,7 @@ Explore the ten game pages from the [Team Multiplayer game directory](https://hu
 <!-- CONFIGKIT-GAME-CATALOG:START -->
 ## 🎮 ConfigKit game catalogue
 
-Automatically generated from `games-catalog.json` · 10 browser games.
+Automatically generated from `games-catalog.json` · 11 browser games.
 
 - [🦆 Crossly Duck](crossly-duck.html) — A browser crossing game with level-building and map sharing.
 - [🎨 ConfigKit Anime](anime-game.html) — A creative anime-themed browser game.
@@ -814,6 +814,7 @@ Automatically generated from `games-catalog.json` · 10 browser games.
 - [🗺️ Mission Game](mission-game.html) — A mission-based game with an editor and public levels.
 - [⏳ Time Machine](time-machine.html) — Explore eras and create time-travel adventures.
 - [♻️ Ship Destroyer](ship-destroyer.html) — Friendly harbor cleanup: destroy the mess, not ships.
+- [🌸 ConfigKit Sakura School Simulator](sakura-school-simulator.html) — Explore 500 places and 1,000 NPCs, create and publish props, and meet friends in six-digit multiplayer rooms.
 
 [**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
 
