@@ -995,6 +995,7 @@ jobs:
           }
           const js = await fs.readFile('sakura-school.js','utf8');
           new Function(js);
+          if (!js.includes('configkit_browser_error_logs') || !js.includes("pageKind()!=='multiplayer'") || !js.includes('unhandledrejection') || !js.includes('Sakura resource load error')) throw new Error('Sakura browser error reporting is missing or not excluded from multiplayer.');
           const css = await fs.readFile('sakura-school.css','utf8');
           if (!css.includes('.feature-list') || !css.includes('.chat-log')) throw new Error('Sakura shared styles are incomplete');
           for (const id of ['placeSearch','npcSearch','guestFeatures','accountFeatures','placePrev','npcNext']) if (!pages['sakura-school-simulator.html'].includes('id="'+id+'"')) throw new Error('Simulator control missing: '+id);
