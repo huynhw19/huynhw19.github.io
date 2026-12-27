@@ -1084,3 +1084,78 @@ jobs:
             console.log('PASS: live 500-place/1,000-NPC counts, 30 guest features, place search, building entry/exit, NPC conversation choices, guest prop draft, public props page, multiplayer sign-in gate and homepage navigation.');
           } finally { await browser.close(); }
           NODE
+
+  avatar-world:
+    name: avatar-world
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Avatar World source, controls and private multiplayer wiring
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const world = await fs.readFile('avatar-world.html','utf8');
+          const js = await fs.readFile('avatar-world.js','utf8');
+          const studio = await fs.readFile('avatar-world-studio.html','utf8');
+          const pub = await fs.readFile('avatar-world-public.html','utf8');
+          new Function(js);
+          for (const marker of ['id="avatarWorldCanvas"','id="avatarPlayerName"','id="setAvatarPlayerName"','data-move-x=','id="avatarPlayerRoster"','avatar-world.js?v=2']) {
+            if (!world.includes(marker)) throw new Error('Avatar World movement/player-name control missing: '+marker);
+          }
+          for (const marker of ['function cleanPlayerName(','function avatarMovementLoop(','function connectAvatarMovement(','event:\'player-move\'','config:{private:true','configkit_team_play_members','channel.track(']) {
+            if (!js.includes(marker)) throw new Error('Avatar World movement/multiplayer wiring missing: '+marker);
+          }
+          for (const [file,html] of [['avatar-world-studio.html',studio],['avatar-world-public.html',pub]]) {
+            if (!html.includes('avatar-world.js?v=2')) throw new Error(file+' shared script version is stale');
+          }
+          const team = await fs.readFile('team-multiplayer.html','utf8');
+          for (const marker of ['id="playerName"','id="roster"','id="chatLog"','id="sendMessage"']) {
+            if (!team.includes(marker)) throw new Error('Team Multiplayer player-name/chat control missing: '+marker);
+          }
+          const catalog = JSON.parse(await fs.readFile('games-catalog.json','utf8'));
+          if (!catalog.games.some(g=>g.slug==='avatar-world'&&g.path==='avatar-world.html')) throw new Error('Avatar World catalogue entry missing');
+          const home = await fs.readFile('index.html','utf8');
+          if (!home.includes('avatar-world.html')) throw new Error('Avatar World homepage quick link missing');
+          console.log('PASS: Avatar World syntax, keyboard/touch movement, named players, private team channel, chat controls, catalogue and homepage link.');
+          NODE
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify published Avatar World movement and player names
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const base = process.env.SITE_URL;
+          const browser = await chromium.launch({headless:true});
+          try {
+            const page = await browser.newPage();
+            const errors = [];
+            page.on('pageerror',e=>errors.push(e.stack||e.message));
+            await page.goto(base+'/avatar-world.html?smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.locator('#avatarWorldCanvas').waitFor({state:'visible',timeout:20000});
+            await page.locator('#avatarPlayerName').fill('Smoke Explorer');
+            await page.locator('#setAvatarPlayerName').click();
+            if (!(await page.locator('#avatarPlayerRoster').innerText()).includes('Smoke Explorer')) errors.push('Player name was not shown in the player roster.');
+            const canvas=page.locator('#avatarWorldCanvas');
+            const before=await canvas.evaluate(el=>el.toDataURL());
+            await page.keyboard.down('ArrowRight');
+            await page.waitForTimeout(450);
+            await page.keyboard.up('ArrowRight');
+            await page.waitForTimeout(100);
+            const after=await canvas.evaluate(el=>el.toDataURL());
+            if (before===after) errors.push('Keyboard movement did not redraw the Avatar World scene.');
+            const count=await page.locator('#placeGrid .place-card').count();
+            if (count!==500) errors.push('Expected 500 clickable places, found '+count+'.');
+            if (errors.length) throw new Error(errors.join('\n'));
+            console.log('PASS: published Avatar World canvas loads, player name updates, keyboard movement redraws the scene, and all 500 place cards render.');
+          } finally { await browser.close(); }
+          NODE
