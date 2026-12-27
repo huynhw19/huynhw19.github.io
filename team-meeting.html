@@ -94,8 +94,18 @@ footer{padding:2rem 0;color:var(--muted)}
 <script>
 (async()=>{
  const $=id=>document.getElementById(id),status=$('status'),say=(t,error=false)=>{status.textContent=t;status.classList.toggle('error',error)};
- const client=window.CONFIGKIT_AUTH?.createClient?.();
- if(!client){say('ConfigKit authentication is unavailable on this page.',true);return}
+ let client=null;
+ try {
+  const auth=window.CONFIGKIT_AUTH;
+  if(!auth) throw new Error('ConfigKit authentication configuration did not load.');
+  // Reuse ConfigKit's shared client to avoid multiple Supabase clients competing
+  // for the same browser session storage key and auth lock.
+  client=auth.getClient?.() || auth.createClient?.();
+  if(!client) throw new Error('ConfigKit authentication library is unavailable.');
+ } catch(e) {
+  say('ConfigKit sign-in could not initialise: '+(e?.message||'Unknown error'),true);
+  return;
+ }
  let session=null;try{const r=await client.auth.getSession();if(r.error)throw r.error;session=r.data.session}catch(e){say(e.message,true);return}
  let uid=session?.user?.id||null,role=null,meeting=null,nickname='',members=[],localStream=null,screenStream=null,pcs=new Map(),signalCursor=0,chatCursor=0,timers=[],isMuted=false,isCameraOff=false,hand=false;
  $('lobby').hidden=false;
@@ -155,7 +165,7 @@ footer{padding:2rem 0;color:var(--muted)}
  ];
  const featureGrid=$('featureGrid');let enabledFeatures=new Set(JSON.parse(localStorage.getItem('ck-meeting-features')||'[]'));featureNames.forEach((name,i)=>{const label=document.createElement('label');label.className='feature';const input=document.createElement('input');input.type='checkbox';input.checked=enabledFeatures.has(i);input.addEventListener('change',()=>{input.checked?enabledFeatures.add(i):enabledFeatures.delete(i);localStorage.setItem('ck-meeting-features',JSON.stringify([...enabledFeatures]));$('featureCount').textContent=enabledFeatures.size+' of 100 enabled'});const span=document.createElement('span');span.textContent=name;label.append(input,span);featureGrid.append(label)});$('featureCount').textContent=enabledFeatures.size+' of 100 enabled';
  $('micToggle').addEventListener('click',toggleMic);$('cameraToggle').addEventListener('click',toggleCamera);$('screenToggle').addEventListener('click',toggleScreen);$('handToggle').addEventListener('click',()=>toggleHand());$('fullScreen').addEventListener('click',()=>document.documentElement.requestFullscreen?.());$('leaveMeeting').addEventListener('click',leaveMeeting);
- $('kickMember').addEventListener('click',kick);
+
  $('enterMeeting').addEventListener('click',async()=>{try{if(meeting.status==='ended')throw new Error('This meeting has ended.');if(role==='host'&&meeting.status!=='live'){await hostAction('start')}else if(meeting.status!=='live'){throw new Error('The host has not started the meeting yet. Please wait.')}$('meetingDetails').hidden=true;$('meetingRoom').hidden=false;$('roomTitle').textContent=meeting.title;$('roomCode').textContent=meeting.code;$('roomMeta').textContent='You are '+nickname+' · '+role; if(role==='host'){$('hostPanel').hidden=false;$('guestHostNote').hidden=true;buildHostButtons()}await startMedia();timers=[setInterval(pollSignals,900),setInterval(refreshMeeting,2200),setInterval(refreshChat,1500)];await refreshMeeting();await refreshChat();}catch(e){setNotice(e.message,true)}});
  const queryCode=new URLSearchParams(location.search).get('code');if(queryCode){$('joinCode').value=queryCode.replace(/\D/g,'').slice(0,14);$('joinNickname').focus()}
  window.addEventListener('beforeunload',()=>{stopLoops();cleanupMedia()});
