@@ -65,7 +65,7 @@ status(user?'Signed in — '+worldPlaces.length+' places and '+worldNpcs.length+
 }
 async function editor(){
 const guestKey='configkit-sakura-guest-drafts',limit=500000,pageSize=100;
-let current=null,page=0,records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
+let current=null,page=0,loadToken=0,records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
 const viewport=$('studioViewport');
 const timeout=()=>AbortSignal.timeout(15000);
 function capacity(){const n=Number(current?.prop_count||0);$('capacity').textContent=n.toLocaleString()+' / 500,000 props';}
@@ -97,29 +97,33 @@ const school=geometryFor('classroom','#fff0f6');school.position.set(-10,0,-12);s
 const trees=[[-15,-5],[14,-12],[12,12],[-14,15],[20,2],[-22,3]];trees.forEach((p,i)=>{const t=geometryFor(i%2?'tree':'sakura-tree');t.position.set(p[0],0,p[1]);t.scale.setScalar(1.3);scene.add(t)});
 }
 function init3D(){
-if(!window.THREE){status('The 3D engine did not load. Check your connection and refresh this page.',true);return}
+if(!window.THREE){status('The 3D engine could not load. Check your connection, then refresh.',true);viewport.innerHTML='<div class="empty">3D engine unavailable. Refresh this page to retry.</div>';return false}
+try{
 scene=new THREE.Scene();scene.background=new THREE.Color('#c9eafa');scene.fog=new THREE.Fog('#c9eafa',75,170);
 camera=new THREE.PerspectiveCamera(48,1,.1,300);camera.position.set(24,22,28);camera.lookAt(0,0,0);
-renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.innerHTML='';viewport.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight('#ffffff','#789b7b',2));const sun=new THREE.DirectionalLight('#fff4e7',2.2);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.innerHTML='';viewport.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#ffffff','#789b7b',2));const sun=new THREE.DirectionalLight('#fff4e7',2.2);sun.position.set(-25,40,20);scene.add(sun);
 addStaticWorld();raycaster=new THREE.Raycaster();groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 let theta=Math.PI/4,phi=1.05,radius=42,target=new THREE.Vector3(0,0,0);
 function cameraUpdate(){phi=Math.max(.22,Math.min(1.48,phi));radius=Math.max(8,Math.min(100,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
 cameraUpdate();
-function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-new ResizeObserver(resize).observe(viewport);resize();
-function render(){if(selectionBox)selectionBox.update();renderer.render(scene,camera);requestAnimationFrame(render)}render();
+function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);else window.addEventListener('resize',resize);
+resize();
+function render(){if(!renderer)return;try{if(selectionBox)selectionBox.update();renderer.render(scene,camera)}catch(e){status('The 3D view paused: '+(e.message||'graphics error')+'. Refresh to retry.',true);return}requestAnimationFrame(render)}render();
 const dom=renderer.domElement;
 function pointerRay(e){const rect=dom.getBoundingClientRect();return new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1)}
 function hitObject(e){raycaster.setFromCamera(pointerRay(e),camera);const hits=raycaster.intersectObjects(objects.flatMap(o=>o.children),true);return hits.length?objects.find(o=>{let p=hits[0].object;while(p&&p.parent!==scene)p=p.parent;return p===o}):null}
 function groundPoint(e){raycaster.setFromCamera(pointerRay(e),camera);const p=new THREE.Vector3();return raycaster.ray.intersectPlane(groundPlane,p)?p:null}
 dom.addEventListener('pointerdown',e=>{const hit=hitObject(e);if(hit){selectObject(hit);const p=groundPoint(e);dragging={object:hit,pointerId:e.pointerId,offset:p?new THREE.Vector3(hit.position.x-p.x,0,hit.position.z-p.z):new THREE.Vector3()};dom.setPointerCapture(e.pointerId)}else{orbiting={x:e.clientX,y:e.clientY,theta,phi};dom.setPointerCapture(e.pointerId)}});
-dom.addEventListener('pointermove',e=>{if(dragging){const p=groundPoint(e);if(p){dragging.object.position.x=p.x+dragging.offset.x;dragging.object.position.z=p.z+dragging.offset.z;syncSelectionFields();}}else if(orbiting){theta=orbiting.theta-(e.clientX-orbiting.x)*.006;phi=orbiting.phi+(e.clientY-orbiting.y)*.005;cameraUpdate()}});
+dom.addEventListener('pointermove',e=>{if(dragging){const p=groundPoint(e);if(p){dragging.object.position.x=p.x+dragging.offset.x;dragging.object.position.z=p.z+dragging.offset.z;syncSelectionFields()}}else if(orbiting){theta=orbiting.theta-(e.clientX-orbiting.x)*.006;phi=orbiting.phi+(e.clientY-orbiting.y)*.005;cameraUpdate()}});
 dom.addEventListener('pointerup',()=>{if(dragging){persistSelectedPosition();dragging=null}orbiting=null});
 dom.addEventListener('pointercancel',()=>{dragging=null;orbiting=null});
 dom.addEventListener('wheel',e=>{e.preventDefault();radius+=e.deltaY*.035;cameraUpdate()},{passive:false});
 $('resetCamera').onclick=()=>{theta=Math.PI/4;phi=1.05;radius=42;target.set(0,0,0);cameraUpdate()};
-threeReady=true;
+threeReady=true;return true;
+}catch(e){renderer=null;scene=null;threeReady=false;viewport.innerHTML='<div class="empty">Your browser could not start the 3D graphics view. Try refreshing or using a browser with WebGL enabled.</div>';status('3D graphics could not start: '+(e.message||'WebGL initialization failed'),true);return false}
 }
 function recordFor(o){return o?.userData.record||null}
 function selectObject(o){
@@ -152,16 +156,24 @@ saveRecord(record).then(()=>{if(user){page=Math.floor(Math.max(0,(Number(current
 }
 function clearSceneProps(){objects.forEach(o=>scene.remove(o));objects=[];selectObject(null)}
 async function loadPage(nextPage=0){
+if(!threeReady){status('The 3D view is not ready yet. Refresh the page and try again.',true);return}
 if(!user){records.forEach(r=>{if(!objects.some(o=>recordFor(o)?.id===r.id))addToScene(r)});$('guestProps').textContent=records.length+' guest props in this draft.';return}
 if(!current){$('props').innerHTML='<div class="empty">Create your first collection by adding a prop.</div>';return}
-page=Math.max(0,nextPage);const from=page*pageSize,to=from+pageSize-1;
+const token=++loadToken,total=Number(current.prop_count||0),maxPage=Math.max(0,Math.ceil(total/pageSize)-1);
+page=Math.min(Math.max(0,Number(nextPage)||0),maxPage);
+const from=page*pageSize,to=from+pageSize-1;
+status('Loading 3D project… fetching props '+(from+1)+'–'+Math.min(to+1,total||to+1)+'.');
+try{
 const r=await sb.from('configkit_sakura_props').select('id,collection_id,prop_type,label,x,y,z,color,rotation,scale').eq('collection_id',current.id).order('id').range(from,to).abortSignal(timeout());
-if(r.error){status(r.error.message,true);return}
+if(token!==loadToken)return;
+if(r.error)throw r.error;
 clearSceneProps();records=r.data||[];records.forEach(addToScene);
-$('props').innerHTML=records.map(p=>'<button class="list-item prop-row" data-id="'+p.id+'"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop #'+p.id+' · X '+p.x+' · Y '+p.y+' · Z '+p.z+'</small></span><span class="pill">'+esc(p.prop_type)+'</span></button>').join('')||'<div class="empty">No props on this page yet. Choose a prop from the palette.</div>';
+$('props').innerHTML=records.map(p=>'<button class="list-item prop-row" data-id="'+p.id+'"><span><b>'+esc(p.label||p.prop_type)+'</b><small>Prop #'+p.id+' · X '+p.x+' · Y '+p.y+' · Z '+p.z+'</small></span><span class="pill">'+esc(p.prop_type)+'</span></button>').join('')||'<div class="empty">This project has no props yet. Choose a prop from the palette to start building.</div>';
 $('props').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const o=objects.find(x=>String(recordFor(x)?.id)===b.dataset.id);if(o){selectObject(o);target.copy(o.position);cameraUpdate()}});
-$('propPage').textContent='Page '+(page+1)+' · '+from.toLocaleString()+'–'+Math.min(from+records.length,Number(current.prop_count||0)).toLocaleString();
+$('propPage').textContent='Page '+(page+1)+' · '+(total? (from+1).toLocaleString()+'–'+Math.min(from+records.length,total).toLocaleString():'0 items');
 updateCapacityFromRows();
+status('3D project loaded successfully · '+records.length.toLocaleString()+' props in this page · '+total.toLocaleString()+' total.');
+}catch(e){if(token===loadToken)status('Could not load this 3D project: '+(e.name==='TimeoutError'?'The request timed out. Please try again.':(e.message||'Unknown loading error')),true)}
 }
 function selectedUpdate(payload){
 if(!selected)return;const r=recordFor(selected);if(!r)return;
@@ -173,7 +185,7 @@ async function deleteSelected(){
 if(!selected)return;const r=recordFor(selected);if(user&&r?._saved){const q=await sb.from('configkit_sakura_props').delete().eq('id',r.id).eq('collection_id',current.id);if(q.error){status(q.error.message,true);return}}else{records=records.filter(x=>x.id!==r?.id);guestSave()}
 scene.remove(selected);objects=objects.filter(o=>o!==selected);selectObject(null);await refreshCount();if(user)await loadPage(page);status('Item removed from your world.')
 }
-init3D();
+if(!init3D())return;
 document.querySelectorAll('.prop-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.prop-choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');addProp(b.dataset.kind)}));
 $('applyDetails').onclick=()=>{if(!selected)return;selectedUpdate({label:$('selectedName').value.trim()||'Sakura prop',color:$('selectedColor').value,scale:Number($('selectedScale').value)||1})};
 $('deleteProp').onclick=deleteSelected;
@@ -188,7 +200,7 @@ $('addPlace').onclick=()=>{const p=places.find(x=>String(x.id)===$('placePicker'
 $('saveCollection').onclick=async()=>{try{if(!user){guestSave();status('Guest draft saved on this device.');return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'draft'}).eq('id',c.id);if(r.error)throw r.error;current.status='draft';status('Draft saved.')}catch(e){status(e.message||String(e),true)}};
 $('publish').onclick=async()=>{try{if(!user){status('Sign in to publish your world.',true);return}const c=await ensureCollection();const r=await sb.from('configkit_sakura_collections').update({title:$('title').value.trim()||'My Sakura World',description:$('description').value.trim(),status:'published',published_at:new Date().toISOString()}).eq('id',c.id);if(r.error)throw r.error;current.status='published';status('Your 3D world is published! Collection ID: '+c.id)}catch(e){status(e.message||String(e),true)}};
 $('loadMore').onclick=()=>loadPage(page+1);$('prevPage').onclick=()=>loadPage(page-1);
-$('collection').addEventListener('change',async()=>{if(!user)return;const id=$('collection').value;if(!id){current=null;clearSceneProps();$('props').innerHTML='';capacity();return}const r=await sb.from('configkit_sakura_collections').select('*').eq('id',id).single();if(r.error){status(r.error.message,true);return}current=r.data;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)});
+$('collection').addEventListener('change',async()=>{if(!user)return;const id=$('collection').value;loadToken++;if(!id){current=null;clearSceneProps();$('props').innerHTML='';capacity();status('New 3D project ready. Add a prop to begin.');return}status('Opening selected 3D project…');try{const r=await sb.from('configkit_sakura_collections').select('*').eq('id',id).single().abortSignal(timeout());if(r.error)throw r.error;current=r.data;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}catch(e){status('Could not open this 3D project: '+(e.name==='TimeoutError'?'The request timed out.':(e.message||'Unknown loading error')),true)}});
 try{
 if(user){const r=await sb.from('configkit_sakura_collections').select('*').eq('owner_id',user.id).order('updated_at',{ascending:false}).abortSignal(timeout());if(r.error)throw r.error;(r.data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.status+' · '+Number(c.prop_count||0).toLocaleString();$('collection').append(o)});if(r.data?.length){current=r.data[0];$('collection').value=current.id;$('title').value=current.title;$('description').value=current.description;await refreshCount();await loadPage(0)}else{$('props').innerHTML='<div class="empty">No saved collections yet. Add a prop to create your first world.</div>'}}
 else{try{records=JSON.parse(localStorage.getItem(guestKey)||'[]')}catch{records=[]}records.forEach(addToScene);$('guestProps').textContent=records.length+' guest props stored locally.'}
