@@ -1,5 +1,5 @@
 (()=>{const URL='https://gwhqnqzzlgslwgijkkpt.supabase.co',KEY='sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';let sb=null,user=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function status(t,bad=false){const e=$('status');if(e){e.textContent=t;e.className='status'+(bad?' error':'')}}async function init(){if(!window.supabase?.createClient){status('Account service is loading. Refresh if it does not appear.',true);return}sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const a=await Promise.race([sb.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Auth check timed out')),6500))]).catch(()=>({data:{user:null}}));user=a.data?.user||null;document.querySelectorAll('[data-account]').forEach(e=>e.hidden=!user);document.querySelectorAll('[data-guest]').forEach(e=>e.hidden=!!user);const p=document.body.dataset.page;if(p==='game')await game();if(p==='editor')await editor();if(p==='public')await publicProps();if(p==='multiplayer')await multiplayer()}function featureCard(f){const b=document.createElement('button');b.className='feature';b.type='button';b.innerHTML='<span>✿</span><span><b>'+esc(f.title)+'</b><small>'+esc(f.description)+'</small></span>';b.addEventListener('click',()=>activate(f.feature_key));return b}function activate(key){const msgs={walk:'Explore the Sakura campus.',sprint:'Sprint mode enabled.',jump:'Jump! Your character hops in place.',interact:'Choose a nearby NPC or place to interact.',camera:'Camera mode changed.',map:'The place directory is ready below.',clock:'Time of day changed.',weather:'Weather view changed.',music:'Music toggle changed.',emotes:'Your character waves hello!',outfit:'Outfit colour changed.',hair:'Hair style changed.',school:'School places are listed below.',garden:'Garden places are listed below.',library:'Library places are listed below.',cafeteria:'Cafeteria places are listed below.',gym:'Sports hall places are listed below.',classroom:'Classrooms are listed below.',noticeboard:'Noticeboard opened.',photo:'Photo mode is ready — use your browser screenshot.',zoom:'Zoom mode toggled.',compass:'Compass points north.',sparkles:'Sakura petals are floating!',seasons:'Season changed.',markers:'Place markers toggled.',reset:'Your position has been reset.',help:'Use the arrow controls or WASD to explore.',accessibility:'Large-control mode toggled.',theme:'Theme switched.',hideui:'Interface visibility toggled.',cloudsave:'Your account workspace is available in Sakura Prop Studio.',drafts:'Open Sakura Prop Studio to manage drafts.',publish:'Publish from Sakura Prop Studio.',myprops:'Open Sakura Prop Studio to view your creations.',loadprops:'Open Public Props to load by ID.',editor:'Sakura Prop Studio opened.',multiplayer:'Open Multiplayer to create or join a room.',chat:'Room chat is available in Multiplayer.',profile:'Your signed-in profile is active.',avatar:'Avatar settings selected.',wardrobe:'Wardrobe presets selected.',bookmarks:'Bookmarks selected.',recent:'Recent props selected.',export:'Export tools are in Sakura Prop Studio.',import:'Import tools are in Sakura Prop Studio.',version:'Version history selected.',duplicate:'Duplicate a collection in Sakura Prop Studio.',rename:'Rename your collection in Sakura Prop Studio.',description:'Edit collection details in Sakura Prop Studio.',visibility:'Choose draft or published visibility.',share:'Copy a public collection ID from Public Props.',search:'Use the public props search.',sort:'Gallery sorting selected.',filters:'Gallery filters selected.',bulk:'Bulk placement tools selected.',align:'Alignment tools selected.',snap:'Grid snap toggled.',undo:'Undo selected.',redo:'Redo selected.',accounthelp:'Account help selected.'};status(msgs[key]||'Feature selected: '+key);if(key==='editor')location.href='sakura-school-editor.html';if(key==='multiplayer')location.href='sakura-school-multiplayer.html';if(key==='loadprops'||key==='myprops'||key==='publish')location.href='sakura-school-public.html'}async function game(){
-const timeout=()=>AbortSignal.timeout(12000);
+const timeout=()=>AbortSignal.timeout(15000);
 const featureBox=(id,msg)=>{const e=$(id);if(e)e.textContent=msg};
 try{
 const f=await sb.from('configkit_sakura_features').select('*').eq('is_active',true).order('id').abortSignal(timeout());
@@ -12,35 +12,105 @@ sb.from('configkit_sakura_places').select('id',{count:'exact',head:true}).abortS
 sb.from('configkit_sakura_npcs').select('id',{count:'exact',head:true}).eq('is_active',true).abortSignal(timeout())
 ]);
 $('placeCount').textContent=pc.count??'—';$('npcCount').textContent=nc.count??'—';
-let x=450,y=230,worldPlaces=[],worldNpcs=[];
-const canvas=$('world'),ctx=canvas.getContext('2d');
-function mapPoint(v){return 55+(Math.max(0,Math.min(99,Number(v)||0))/99)*790}
-function draw(){
-ctx.clearRect(0,0,900,460);
-const bg=ctx.createLinearGradient(0,0,900,460);bg.addColorStop(0,'#dff3dc');bg.addColorStop(1,'#bfe5d5');ctx.fillStyle=bg;ctx.fillRect(0,0,900,460);
-ctx.fillStyle='#a8dbea';ctx.fillRect(0,350,900,68);ctx.fillStyle='#fff';for(let i=0;i<18;i++)ctx.fillRect(i*52,381,28,5);
-ctx.fillStyle='#d6c6ad';ctx.fillRect(0,205,900,42);ctx.fillRect(425,0,45,460);
-ctx.fillStyle='#f4dce9';ctx.fillRect(350,135,200,110);ctx.fillStyle='#a66c99';ctx.fillRect(375,155,45,40);ctx.fillRect(480,155,45,40);ctx.fillStyle='#f3c96f';ctx.fillRect(435,190,32,55);
-ctx.fillStyle='#69466a';ctx.font='bold 15px system-ui';ctx.fillText('SAKURA ACADEMY',365,126);
-const shownPlaces=worldPlaces.slice(0,Math.min(42,worldPlaces.length));
-shownPlaces.forEach((p,i)=>{
-const px=mapPoint(p.map_x),py=mapPoint(p.map_y)*0.72+35;
-const cat=String(p.category||'').toLowerCase();
-const color=cat.includes('food')?'#e8a85e':cat.includes('park')||cat.includes('garden')?'#6ba978':cat.includes('sport')?'#6e9ed1':cat.includes('library')?'#9b82bd':'#d88eb4';
-ctx.fillStyle=color;ctx.fillRect(px-9,py-7,18,14);ctx.fillStyle='#fff';ctx.fillRect(px-5,py-4,4,4);ctx.fillRect(px+2,py-4,4,4);ctx.fillStyle='#74536d';ctx.fillRect(px-2,py+1,5,6);
+let worldPlaces=[],worldNpcs=[],player={x:0,z:8};
+const oldWorld=$('world');
+const viewport=document.createElement('div');viewport.id='sakura3DWorld';
+viewport.style.cssText='width:100%;height:clamp(380px,65vh,720px);min-height:380px;position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(#c9eafa,#d9efd4);touch-action:none;outline:none';
+viewport.setAttribute('role','application');viewport.setAttribute('aria-label','Scrollable 3D Sakura School Simulator world. Drag to look around, scroll to zoom, use WASD or arrow keys to move.');
+oldWorld.replaceWith(viewport);
+function loadThree(){
+return new Promise((resolve,reject)=>{
+if(window.THREE)return resolve();
+const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js';script.async=true;
+script.onload=()=>window.THREE?resolve():reject(new Error('3D engine did not initialize'));
+script.onerror=()=>reject(new Error('Could not download the 3D engine'));
+document.head.append(script);
 });
-const placeById=new Map(worldPlaces.map(p=>[p.id,p]));
-worldNpcs.slice(0,100).forEach((n,i)=>{
-const p=placeById.get(n.home_place_id);const baseX=p?mapPoint(p.map_x):80+(i*67)%740;const baseY=p?mapPoint(p.map_y)*0.72+35:70+(i*43)%260;
-const px=Math.max(18,Math.min(880,baseX+((i%5)-2)*8)),py=Math.max(35,Math.min(330,baseY+((i%7)-3)*7));
-ctx.fillStyle=['#5b7fc5','#d36f8d','#6e9c73','#8d72b8','#d49a51'][i%5];ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px-1.5,py-1.5,1.2,0,Math.PI*2);ctx.fill();
-});
-ctx.fillStyle='#47314b';ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText('☺',x-8,y+5);ctx.fillStyle='#47314b';ctx.font='bold 11px system-ui';ctx.fillText('YOU',x-12,y+25);
-ctx.fillStyle='#45364b';ctx.font='12px system-ui';ctx.fillText('Buildings: '+shownPlaces.length+' visible · NPCs: '+Math.min(100,worldNpcs.length)+' visible on map',14,22);
 }
-function move(dx,dy){x=Math.max(20,Math.min(880,x+dx));y=Math.max(30,Math.min(430,y+dy));draw()}
-document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>{const [dx,dy]=b.dataset.move.split(',').map(Number);move(dx,dy)}));
-document.addEventListener('keydown',e=>{const m={ArrowUp:[0,-12],w:[0,-12],ArrowDown:[0,12],s:[0,12],ArrowLeft:[-12,0],a:[-12,0],ArrowRight:[12,0],d:[12,0]};if(m[e.key]&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();move(...m[e.key])}});
+function makeLabel(text){
+const c=document.createElement('canvas'),cx=c.getContext('2d');c.width=512;c.height=128;
+cx.fillStyle='rgba(255,255,255,.88)';cx.beginPath();cx.roundRect(8,8,496,112,22);cx.fill();
+cx.fillStyle='#563b58';cx.font='bold 34px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(text||'Sakura place').slice(0,25),256,64);
+const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+const m=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false});const s=new THREE.Sprite(m);s.scale.set(5,1.25,1);return s;
+}
+function buildingFor(place,index){
+const g=new THREE.Group(),cat=String(place.category||'').toLowerCase(),name=String(place.place_name||'').toLowerCase();
+const school=cat.includes('school')||name.includes('school')||name.includes('class');
+const park=cat.includes('park')||cat.includes('garden')||name.includes('garden');
+const width=school?9:park?3.5:5.5,depth=school?7:park?3.5:5;
+const wall=new THREE.MeshStandardMaterial({color:school?'#fff0f6':park?'#a8d5a0':['#f2d7bd','#e9d2ef','#f6e7b5','#d4e9ef'][index%4],roughness:.9});
+const roofMat=new THREE.MeshStandardMaterial({color:['#b66f91','#8f779e','#c58a68'][index%3],roughness:.9});
+const base=new THREE.Mesh(new THREE.BoxGeometry(width,school?3.6:2.8,depth),wall);base.position.y=school?1.8:1.4;base.castShadow=true;base.receiveShadow=true;g.add(base);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(width*.78,school?2.1:1.5,4),roofMat);roof.position.y=school?4.55:3.55;roof.rotation.y=Math.PI/4;roof.scale.z=depth/width;roof.castShadow=true;g.add(roof);
+const door=new THREE.Mesh(new THREE.BoxGeometry(.9,1.8,.12),new THREE.MeshStandardMaterial({color:'#78556b'}));door.position.set(0,.9,depth/2+.07);g.add(door);
+for(let k=-1;k<=1;k+=2){const win=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.1),new THREE.MeshStandardMaterial({color:'#9eddf0',metalness:.1,roughness:.25}));win.position.set(k*width*.27,2,depth/2+.08);g.add(win)}
+const label=makeLabel(place.place_name);label.position.y=(school?6:4.8);g.add(label);
+g.position.set((Number(place.map_x)||((index*17)%90))-50,0,(Number(place.map_y)||((index*23)%90))-50);
+return g;
+}
+function treeAt(x,z,pink=true){
+const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.8,8),new THREE.MeshStandardMaterial({color:'#76566a'}));trunk.position.y=.9;g.add(trunk);
+const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15,12,10),new THREE.MeshStandardMaterial({color:pink?'#efa9ce':'#70ae79',roughness:.9}));crown.position.y=2.25;crown.scale.set(1.15,.85,1);g.add(crown);g.position.set(x,0,z);return g;
+}
+function npcModel(n,index){
+const g=new THREE.Group(),colors=['#6487c5','#d8789a','#6e9b75','#9a7bc1','#d19b54','#59aeb1'];
+const skin=new THREE.MeshStandardMaterial({color:['#f2c9a8','#e8b994','#d99c78'][index%3]});
+const outfit=new THREE.MeshStandardMaterial({color:colors[index%colors.length]});
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.42,1.05,8),outfit);body.position.y=.9;g.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);head.position.y=1.65;g.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshStandardMaterial({color:['#493c45','#76533e','#292b38'][index%3]}));hair.position.set(0,1.82,-.04);hair.scale.set(1,.65,1);g.add(hair);
+const home=worldPlaces.find(p=>String(p.id)===String(n.home_place_id));
+const x=home?(Number(home.map_x)||0)-50:((index*13)%86)-43;
+const z=home?(Number(home.map_y)||0)-50:((index*19)%86)-43;
+g.position.set(x,0,z);g.userData.npc=n;return g;
+}
+try{
+status('Loading Sakura 3D world…');
+await loadThree();
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c8eafa');scene.fog=new THREE.Fog('#c8eafa',100,230);
+const camera=new THREE.PerspectiveCamera(55,1,.1,350);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.innerHTML='';viewport.append(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#ffffff','#72956e',2.1));
+const sun=new THREE.DirectionalLight('#fff3dc',2.2);sun.position.set(-30,60,25);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({color:'#a9d49d',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(220,18),new THREE.MeshStandardMaterial({color:'#83cce6',roughness:.28,metalness:.08}));water.rotation.x=-Math.PI/2;water.position.set(0,-.02,82);scene.add(water);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(14,220),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,0,0);scene.add(path);
+const paths=new THREE.Mesh(new THREE.PlaneGeometry(220,10),new THREE.MeshStandardMaterial({color:'#d6c5b8',roughness:1}));paths.rotation.x=-Math.PI/2;paths.position.set(0,.005,-8);scene.add(paths);
+const worldGroup=new THREE.Group();scene.add(worldGroup);
+const npcGroup=new THREE.Group();scene.add(npcGroup);
+const playerGroup=npcModel({display_name:'You',role:'Player'},9999);playerGroup.position.set(player.x,0,player.z);scene.add(playerGroup);
+let theta=0,phi=.95,radius=25,target=new THREE.Vector3(player.x,0,player.z),drag=null;
+function updateCamera(){phi=Math.max(.18,Math.min(1.45,phi));radius=Math.max(7,Math.min(90,radius));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+updateCamera();
+const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);else window.addEventListener('resize',resize);resize();
+const drawFrame=()=>{renderer.render(scene,camera);requestAnimationFrame(drawFrame)};drawFrame();
+viewport.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(7,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:false});
+viewport.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,theta,phi};viewport.setPointerCapture(e.pointerId)});
+viewport.addEventListener('pointermove',e=>{if(!drag)return;theta=drag.theta-(e.clientX-drag.x)*.006;phi=drag.phi+(e.clientY-drag.y)*.005;updateCamera()});
+viewport.addEventListener('pointerup',()=>drag=null);viewport.addEventListener('pointercancel',()=>drag=null);
+const move=(dx,dz)=>{player.x=Math.max(-95,Math.min(95,player.x+dx));player.z=Math.max(-95,Math.min(95,player.z+dz));playerGroup.position.set(player.x,0,player.z);target.set(player.x,0,player.z);updateCamera()};
+const keyMap={ArrowUp:[0,-2],w:[0,-2],ArrowDown:[0,2],s:[0,2],ArrowLeft:[-2,0],a:[-2,0],ArrowRight:[2,0],d:[2,0]};
+const keyHandler=e=>{const m=keyMap[e.key];if(m&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();move(...m)}};
+document.addEventListener('keydown',keyHandler);
+document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>{const [dx,dz]=b.dataset.move.split(',').map(Number);move(dx*0.18,dz*0.18)}));
+window.addEventListener('pagehide',()=>document.removeEventListener('keydown',keyHandler),{once:true});
+const [places,npcs]=await Promise.all([
+sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y,district_name,description').order('id').range(0,499).abortSignal(timeout()),
+sb.from('configkit_sakura_npcs').select('id,display_name,role,home_place_id,personality').eq('is_active',true).order('id').range(0,999).abortSignal(timeout())
+]);
+if(places.error)throw places.error;if(npcs.error)throw npcs.error;
+worldPlaces=places.data||[];worldNpcs=npcs.data||[];
+worldPlaces.forEach((p,i)=>worldGroup.add(buildingFor(p,i)));
+for(let i=0;i<36;i++){const a=i*Math.PI*2/36;worldGroup.add(treeAt(Math.cos(a)*58,Math.sin(a)*58,i%3!==0))}
+worldNpcs.forEach((n,i)=>npcGroup.add(npcModel(n,i)));
+$('placeCount').textContent=pc.count??worldPlaces.length;$('npcCount').textContent=nc.count??worldNpcs.length;
+}catch(e){
+viewport.innerHTML='<div style="padding:22px;color:#513a50;font-weight:600">The 3D campus could not load: '+esc(e.message||'Unknown graphics or network error')+'. Refresh the page to retry.</div>';
+throw e;
+}
 let placePage=0,npcPage=0;
 async function loadPlaces(){
 const term=$('placeSearch').value.trim();let q=sb.from('configkit_sakura_places').select('id,place_name,district_name,category,description',{count:'exact'}).order('id').range(placePage*50,placePage*50+49).abortSignal(timeout());
@@ -53,17 +123,9 @@ try{const r=await q;if(r.error)throw r.error;$('npcs').innerHTML=r.data.map(n=>'
 $('placeSearch').addEventListener('input',()=>{placePage=0;loadPlaces()});$('npcSearch').addEventListener('input',()=>{npcPage=0;loadNpcs()});
 $('placePrev').onclick=()=>{placePage=Math.max(0,placePage-1);loadPlaces()};$('placeNext').onclick=()=>{placePage++;loadPlaces()};
 $('npcPrev').onclick=()=>{npcPage=Math.max(0,npcPage-1);loadNpcs()};$('npcNext').onclick=()=>{npcPage++;loadNpcs()};
-try{
-const [places,npcs]=await Promise.all([
-sb.from('configkit_sakura_places').select('id,place_name,category,map_x,map_y').order('id').range(0,499).abortSignal(timeout()),
-sb.from('configkit_sakura_npcs').select('id,display_name,role,home_place_id').eq('is_active',true).order('id').range(0,999).abortSignal(timeout())
-]);
-if(places.error)throw places.error;if(npcs.error)throw npcs.error;worldPlaces=places.data||[];worldNpcs=npcs.data||[];draw();
-}catch(e){draw();status('World map loaded with fallback scenery. Directory data: '+(e.message||'request timed out'),true)}
 await Promise.all([loadPlaces(),loadNpcs()]);
-status(user?'Signed in — '+worldPlaces.length+' places and '+worldNpcs.length+' NPCs loaded.':'Guest mode — '+worldPlaces.length+' places and '+worldNpcs.length+' NPCs loaded. Buildings and characters are shown on the map.');
-}
-async function editor(){
+status('Sakura 3D campus loaded — '+worldPlaces.length+' buildings/places and '+worldNpcs.length+' NPCs. Drag to look around, scroll to zoom, use WASD or arrows to walk.');
+}async function editor(){
 const guestKey='configkit-sakura-guest-drafts',limit=500000,pageSize=100;
 let current=null,page=0,loadToken=0,focusCameraAt=()=>{},records=[],objects=[],selected=null,selectionBox=null,places=[],renderer,scene,camera,raycaster,groundPlane,dragging=null,orbiting=null,threeReady=false;
 const viewport=$('studioViewport');
