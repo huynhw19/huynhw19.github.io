@@ -364,6 +364,16 @@ dom.addEventListener('pointerup',()=>{if(dragging){persistSelectedPosition();dra
 dom.addEventListener('pointercancel',()=>{dragging=null;orbiting=null});
 dom.addEventListener('wheel',e=>{e.preventDefault();radius+=e.deltaY*.035;cameraUpdate()},{passive:false});
 $('resetCamera').onclick=()=>{theta=Math.PI/4;phi=1.05;radius=42;target.set(0,0,0);cameraUpdate()};
+function panCamera(direction){
+const step=5,forward=new THREE.Vector3(-Math.sin(theta),0,-Math.cos(theta)),right=new THREE.Vector3(Math.cos(theta),0,-Math.sin(theta));
+if(direction==='up')target.addScaledVector(forward,step);
+if(direction==='down')target.addScaledVector(forward,-step);
+if(direction==='left')target.addScaledVector(right,-step);
+if(direction==='right')target.addScaledVector(right,step);
+cameraUpdate();
+}
+[['panUp','up'],['panDown','down'],['panLeft','left'],['panRight','right']].forEach(([id,direction])=>{const button=$(id);if(button)button.addEventListener('click',()=>panCamera(direction))});
+
 threeReady=true;return true;
 }catch(e){reportSakuraError('Sakura handled exception',e?.message||e,'Captured by Sakura page handler');renderer=null;scene=null;threeReady=false;viewport.innerHTML='<div class="empty">Your browser could not start the 3D graphics view. Try refreshing or using a browser with WebGL enabled.</div>';status('3D graphics could not start: '+(e.message||'WebGL initialization failed'),true);return false}
 }
