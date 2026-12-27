@@ -122,7 +122,7 @@ jobs:
           import fs from 'node:fs/promises';
           for (const file of ['scratch-studio.html', 'scratch-project.html']) {
             const html = await fs.readFile(file, 'utf8');
-            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
               .map(match => match[1]).filter(source => source.trim());
             if (!scripts.length) throw new Error(file + ': no inline script found');
             for (const source of scripts) new Function(source);
@@ -621,7 +621,7 @@ jobs:
           import fs from 'node:fs/promises';
           const html = await fs.readFile('super-studio.html', 'utf8');
           if (!html.includes('data-studio-build="super-studio-2.1-cloud-20261216-r6"')) throw new Error('Super Studio build marker missing.');
-          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
           if (!scripts.length) throw new Error('Super Studio inline script missing.');
           for (const source of scripts) new Function(source);
           for (const marker of ['configkit_super_studio_data', 'revision:cloudRevision+1', "KEY+'.user.'+user.id", 'localDirtyKey', 'refreshCloudIfNewer', 'Import guest workspace', 'Load cloud copy', 'Replace cloud copy', 'data.boardStrokes', 'data.activeRun', 'data.statusUpdates', 'version:2,schema_version:2']) {
@@ -897,7 +897,7 @@ jobs:
           const home = fs.readFileSync('index.html', 'utf8');
           const sections = (html.match(/<section class="feature" id="section-/g) || []).length;
           const games = (html.match(/<article class="game"/g) || []).length;
-          const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
           const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
           const scriptStart = html.indexOf('<script>');
           const scriptEnd = html.indexOf('</script>', scriptStart);
@@ -947,10 +947,10 @@ jobs:
           for (const file of files) {
             const html = await fs.readFile(file, 'utf8');
             pages[file] = html;
-            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
             if (!scripts.length) throw new Error(file + ': inline app script missing');
             for (const source of scripts) new Function(source);
-            const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
             const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
             if (duplicates.length) throw new Error(file + ': duplicate element IDs: ' + duplicates.join(', '));
             console.log('PASS: ' + file + ' (' + scripts.length + ' inline scripts parsed)');
@@ -997,7 +997,7 @@ jobs:
           for (const file of files) {
             const html = await fs.readFile(file,'utf8');
             pages[file] = html;
-            const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
             const duplicates = ids.filter((id,index)=>ids.indexOf(id)!==index);
             if (duplicates.length) throw new Error(file+' duplicate IDs: '+duplicates.join(', '));
             if (!html.includes('sakura-school.js') || !html.includes('sakura-school.css')) throw new Error(file+' missing shared assets');
@@ -1199,15 +1199,15 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
           const html = await fs.readFile('team-meeting.html','utf8');
-          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]);
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
           if (!scripts.length) throw new Error('Team Meeting inline script is missing.');
           for (const source of scripts) new Function(source);
-          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
           const duplicates = ids.filter((id,index)=>ids.indexOf(id)!==index);
           if (duplicates.length) throw new Error('Duplicate Team Meeting IDs: '+duplicates.join(', '));
           const required = ['meetingFileInput','shareMeetingFile','featureGrid','meetingWhiteboard','whiteboardClear','whiteboardDownload','meetingAgenda','agendaSave','agendaShare','actionItemForm','actionItemList','actionItemsShare','meetingQuestion','submitMeetingQuestion','exportRoster','exportChat','runMeetingDiagnostics','listMediaDevices','meetingLargerText','meetingNormalText','meetingHighContrast','meetingReduceMotion'];
           for (const id of required) if (!html.includes('id="'+id+'"')) throw new Error('Team Meeting control missing: '+id);
-          const names = html.match(/const featureNames=\\[([\\s\\S]*?)\\];/);
+          const names = html.match(/const featureNames=\[([\s\S]*?)\];/);
           if (!names) throw new Error('100-feature catalogue is missing.');
           const count = [...names[1].matchAll(/'[^']+'/g)].length;
           if (count !== 100) throw new Error('Expected 100 feature shortcuts, found '+count+'.');
