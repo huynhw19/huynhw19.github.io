@@ -1143,6 +1143,7 @@ jobs:
           SITE_URL: https://huynhw19.github.io
         run: |
           node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
           import { chromium } from 'playwright';
           const base = process.env.SITE_URL;
           const source = await fs.readFile('avatar-world.html','utf8');
@@ -1180,4 +1181,36 @@ jobs:
             if (errors.length) throw new Error(errors.join('\n'));
             console.log('PASS: published Avatar World canvas loads, player name updates, keyboard movement redraws the scene, and all 500 place cards render.');
           } finally { await browser.close(); }
+          NODE
+
+  team-meeting:
+    name: team-meeting
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Team Meeting controls and collaboration tools
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const html = await fs.readFile('team-meeting.html','utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]);
+          if (!scripts.length) throw new Error('Team Meeting inline script is missing.');
+          for (const source of scripts) new Function(source);
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+          const duplicates = ids.filter((id,index)=>ids.indexOf(id)!==index);
+          if (duplicates.length) throw new Error('Duplicate Team Meeting IDs: '+duplicates.join(', '));
+          const required = ['meetingFileInput','shareMeetingFile','featureGrid','meetingWhiteboard','whiteboardClear','whiteboardDownload','meetingAgenda','agendaSave','agendaShare','actionItemForm','actionItemList','actionItemsShare','meetingQuestion','submitMeetingQuestion','exportRoster','exportChat','runMeetingDiagnostics','listMediaDevices','meetingLargerText','meetingNormalText','meetingHighContrast','meetingReduceMotion'];
+          for (const id of required) if (!html.includes('id="'+id+'"')) throw new Error('Team Meeting control missing: '+id);
+          const names = html.match(/const featureNames=\\[([\\s\\S]*?)\\];/);
+          if (!names) throw new Error('100-feature catalogue is missing.');
+          const count = [...names[1].matchAll(/'[^']+'/g)].length;
+          if (count !== 100) throw new Error('Expected 100 feature shortcuts, found '+count+'.');
+          for (const marker of ['function runMeetingFeature(index)','function openPoll()','function toggleCaptions()','function testSpeaker()','attachFileChannel','file-meta']) if (!html.includes(marker)) throw new Error('Meeting feature wiring missing: '+marker);
+          console.log('PASS: Team Meeting script syntax, unique IDs, file transfer, 100 shortcuts, whiteboard, agenda, action items, Q&A, exports, diagnostics and accessibility controls.');
           NODE
