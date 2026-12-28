@@ -188,7 +188,7 @@ function setMode(){const guestMode=!user;$('mode-tag').textContent=guestMode?'Gu
 async function runGitHubChatEdit(question){
  const connection=selectedGitHubConnection(),fullName=$('github-repository').value;
  if(!connection||!fullName){await saveMessage('assistant','Connect GitHub and select a repository in Nova Workspace first.');return true;}
- const m=question.match(/(?:edit|update|change|fix|modify)\\s+(?:the\\s+)?(?:file\\s+)?([A-Za-z0-9_./-]+\\.[A-Za-z0-9_-]+)/i)||question.match(/\\bwiki\\b/i);
+ const m=question.match(/(?:edit|update|change|fix|modify)\s+(?:the\s+)?(?:file\s+)?([A-Za-z0-9_./-]+\.[A-Za-z0-9_-]+)/i)||question.match(/\bwiki\b/i);
  const path=m?(m[1]||'wiki.html'):'';
  if(!path){await saveMessage('assistant','Tell me which file to edit, for example: “Edit wiki.html and add a new section.”');return true;}
  if(path.startsWith('/')||path.split('/').some(x=>!x||x==='.'||x==='..'))throw new Error('Use a safe relative file path.');
@@ -197,7 +197,7 @@ async function runGitHubChatEdit(question){
  if(read.error)throw read.error;
  const file=read.data&&read.data.result;
  if(!read.data?.ok||!file?.content||!file?.sha)throw new Error(read.data?.error||'Could not read the file and its current SHA.');
- const encoded=String(file.content).replace(/\\s/g,'');
+ const encoded=String(file.content).replace(/\s/g,'');
  const binary=atob(encoded),original=new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
  if(original.length>45000)throw new Error('File is larger than Nova’s 45,000-character safe editing limit.');
  const prompt='Return ONLY the complete updated file, no Markdown fences or explanation. Preserve unrelated functionality. Apply this request: '+question+'\n\nCurrent file ('+path+'):\n'+original;
