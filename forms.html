@@ -336,10 +336,12 @@ async function loadFromDrive(){const id=$('drive-form-select').value;if(!id){say
 async function loadFromDevice(file){if(!file)return;try{if(file.size>2*1024*1024)throw new Error('Form files must be smaller than 2 MB.');await importPortable(JSON.parse(await file.text()))}catch(e){say(e.message||'Could not read this form file.',true)}finally{$('load-device-input').value=''}}
 $('responsive-preview')?.addEventListener('click',()=>{const panel=$('responsive-preview-panel'),frame=$('responsive-preview-frame');panel.hidden=false;frame.src=$('share-url').value;frame.style.width='375px'});$('responsive-preview-panel')?.addEventListener('click',e=>{const button=e.target.closest('[data-preview-width]');if(button)$('responsive-preview-frame').style.width=button.dataset.previewWidth+'px'});$('show-qr')?.addEventListener('click',renderShareQr);$('download-qr')?.addEventListener('click',downloadShareQr);$('print-responses')?.addEventListener('click',printResponses);
 $('save-device').addEventListener('click',saveToDevice);$('load-device').addEventListener('click',()=>$('load-device-input').click());$('load-device-input').addEventListener('change',e=>loadFromDevice(e.target.files?.[0]));$('save-drive').addEventListener('click',saveToDrive);$('load-drive').addEventListener('click',loadFromDrive);
-init().catch(e=>{if(token){$('public-view').hidden=false;showPublicError(e.message||'Could not load this form.')}else say(e.message||'Could not load ConfigKit Forms.',true)});
+init().then(()=>window.dispatchEvent(new Event('configkit-forms-ready'))).catch(e=>{if(token){$('public-view').hidden=false;showPublicError(e.message||'Could not load this form.')}else say(e.message||'Could not load ConfigKit Forms.',true)});
+window.CONFIGKIT_FORMS_UPGRADE={db,getSelected:()=>selected,getUser:()=>user,getToken:()=>token,saveForm,loadResponses,renderEditor,say,esc,getForms:()=>forms};
 })();
 </script>
   <script src="forms-quality-checker.js?v=forms-upgrade-20261211" defer></script>
   <script src="forms-power-suite.js?v=20261228-150-tools-1" defer></script>
+  <script src="forms-privacy-suite.js?v=20261228-privacy-1" defer></script>
   <script src="/cookie-consent.js?v=global-loader-1" defer></script>
 </body></html>
