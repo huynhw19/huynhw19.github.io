@@ -17,7 +17,7 @@
 <section class="panel" id="nova-github-panel" style="margin-top:16px;border-top:4px solid #24292f">
   <div class="item-head"><div><h2>🐙 Nova GitHub Workspace</h2><p class="small muted">Connect your own GitHub account. Nova can only see repositories granted to the GitHub App installation you authorize.</p></div><span id="github-connection-tag" class="tag">Not connected</span></div>
   <div id="github-connection-status" class="status" role="status" aria-live="polite">Sign in to ConfigKit to connect GitHub.</div>
-  <div class="actions"><button id="github-connect" class="primary" type="button">Connect GitHub</button><button id="github-refresh" type="button">Refresh connections</button></div>
+  <div class="actions"><a class="button" id="github-install-app" href="https://github.com/apps/nova-configkit/installations/new/permissions?target_id=314480611&amp;target_type=User" target="_blank" rel="noopener noreferrer">⚙️ Install / update Nova ConfigKit permissions</a><button id="github-connect" class="primary" type="button">Connect GitHub</button><button id="github-refresh" type="button">Refresh connections</button></div><p class="small muted">First install or update the Nova ConfigKit app permissions using the link above. Choose the repositories Nova may access, then return here and select Connect GitHub.</p>
   <div class="grid">
     <div class="field"><label for="github-installation">Connected GitHub account / installation</label><select id="github-installation" disabled><option value="">No connection yet</option></select></div>
     <div class="field"><label for="github-repository">Repository Nova should use</label><select id="github-repository" disabled><option value="">Connect GitHub and load repositories</option></select></div>
@@ -143,7 +143,7 @@ $('github-disconnect').addEventListener('click',async()=>{
 });
 function handleGitHubReturn(){
   const params=new URLSearchParams(location.search),state=params.get('github');if(!state)return;
-  const messages={connected:'GitHub authorization succeeded. Loading your available installations…',cancelled:'GitHub authorization was cancelled.',expired:'The GitHub authorization request expired. Please try again.',not_installed:'GitHub account authorized, but the ConfigKit GitHub App is not installed on any account you can access. Install the app on the repositories you want Nova to use.', 'no-installations':'No GitHub App installations were available to this account.',error:'GitHub connection could not be completed. Check the GitHub App callback configuration and try again.'};
+  const messages={connected:'GitHub authorization succeeded. Loading your available installations…',cancelled:'GitHub authorization was cancelled.',expired:'The GitHub authorization request expired. Please try again.',not_installed:'GitHub account authorized, but the ConfigKit GitHub App is not installed on any account you can access. Use the Install / update Nova ConfigKit permissions link above, choose the repositories Nova should access, then return and connect again.', 'no-installations':'No GitHub App installations were available. Use the Install / update Nova ConfigKit permissions link above, choose repositories, then reconnect.',error:'GitHub connection could not be completed. Check the GitHub App callback configuration and try again.'};
   githubSay(messages[state]||'GitHub returned: '+state,state==='error'||state==='expired');
   history.replaceState({},document.title,location.pathname);
 }
