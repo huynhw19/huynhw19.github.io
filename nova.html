@@ -22,7 +22,7 @@
     <div class="field"><label for="github-installation">Connected GitHub account / installation</label><select id="github-installation" disabled><option value="">No connection yet</option></select></div>
     <div class="field"><label for="github-repository">Repository Nova should use</label><select id="github-repository" disabled><option value="">Connect GitHub and load repositories</option></select></div>
   </div>
-  <div class="actions"><button id="github-load-repositories" class="green" type="button" disabled>Load my repositories</button><button id="github-disconnect" class="danger" type="button" disabled>Disconnect selected account</button></div>
+  <div class="actions"><button id="github-load-repositories" class="green" type="button" disabled>Load my repositories</button><button id="github-count-files" type="button" disabled>Count repository files</button><button id="github-disconnect" class="danger" type="button" disabled>Disconnect selected account</button></div><div id="github-file-count" class="status" role="status" aria-live="polite">Choose a repository to count its files. Nova only sees repositories granted to this GitHub App.</div>
   <p class="small muted">Nova starts with read-only repository access. Editing, committing and other write actions will require a separate permission review and explicit confirmation.</p>
 </section>
 <div id="global-status" class="status" role="status" aria-live="polite">Starting Nova…</div>
@@ -134,6 +134,8 @@ $('github-connect').addEventListener('click',async()=>{
 $('github-refresh').addEventListener('click',()=>refreshGitHubConnections().catch(e=>githubSay(e.message,true)));
 $('github-load-repositories').addEventListener('click',loadGitHubRepositories);
 $('github-installation').addEventListener('change',()=>{githubState.repositories=[];$('github-repository').replaceChildren(new Option('Load repositories to choose one',''));$('github-repository').disabled=true});
+$('github-repository').addEventListener('change',()=>{$('github-count-files').disabled=!$('github-repository').value;$('github-file-count').textContent='Ready to count files in '+($('github-repository').value||'the selected repository')+'.'});
+$('github-count-files').addEventListener('click',async()=>{const connection=selectedGitHubConnection(),fullName=$('github-repository').value;if(!connection||!fullName){githubSay('Choose a connected account and repository first.',true);return}const [owner,repo]=fullName.split('/');const button=$('github-count-files'),box=$('github-file-count');button.disabled=true;box.textContent='Counting files recursively in '+fullName+'…';try{const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:'tree',installation_id:String(connection.installation_id),owner,repo}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Could not count repository files.');const result=data.result||{};box.textContent=result.exact?'Exact count: '+result.files.toLocaleString()+' files in '+result.repository+' ('+result.branch+').':'Partial count: at least '+result.files.toLocaleString()+' files in '+result.repository+' ('+result.branch+'). GitHub marked this tree as truncated, so the total may be higher.'; }catch(error){box.textContent=error.message||'Could not count repository files.'}finally{button.disabled=!$('github-repository').value}});
 $('github-disconnect').addEventListener('click',async()=>{
   const connection=selectedGitHubConnection();if(!connection)return;
   if(!confirm('Disconnect '+connection.account_login+' from Nova?'))return;
