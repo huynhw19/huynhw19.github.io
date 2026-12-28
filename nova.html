@@ -186,7 +186,7 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
     if(wantsFiles&&Array.isArray(result)){
       answer='I read the selected GitHub directory for '+repositoryName+'.\\n\\n'+result.slice(0,60).map(item=>(item.type==='dir'?'📁 ':'📄 ')+item.name).join('\\n')+'\\n\\nRepository: https://github.com/'+repositoryName;
     }else if(wantsFiles&&!Array.isArray(result)){
-      answer='I read '+(fileMatch?fileMatch[1]:'the selected repository content')+' from '+repositoryName+'.\\n\\n'+String(result.content||'No text content was returned.').slice(0,12000)+'\\n\\nRepository: https://github.com/'+repositoryName;
+      const encoded=String(result.content||'').replace(/\\s/g,'');const binary=encoded?atob(encoded):'';const decoded=encoded?new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0))):'No text content was returned.';answer='I read '+(fileMatch?fileMatch[1]:'the selected repository content')+' from '+repositoryName+'.\\n\\n'+decoded.slice(0,12000)+'\\n\\nRepository: https://github.com/'+repositoryName;
     }else{
       answer='I connected to '+(result.full_name||repositoryName)+' using your own authorized GitHub installation.\\n\\nDefault branch: '+(result.default_branch||'not reported')+'\\nVisibility: '+(result.private?'Private':'Public')+'\\nDescription: '+(result.description||'No description set.')+'\\n\\nOpen GitHub: '+(result.html_url||'https://github.com/'+repositoryName);
     }
