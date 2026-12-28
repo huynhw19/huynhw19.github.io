@@ -1075,7 +1075,7 @@ jobs:
             const dialogue = page.locator('#sakura3DWorld section[aria-live="polite"]');
             await dialogue.waitFor({state:'visible',timeout:5000});
             await dialogue.getByRole('button',{name:'Ask about school'}).click();
-            if (!(await dialogue.innerText()).includes('classrooms')) errors.push('NPC conversation did not respond to the school question.');
+            await page.waitForFunction(() => document.querySelector('#sakura3DWorld section[aria-live="polite"]')?.textContent.includes('classrooms'), null, { timeout: 8000 }).catch(() => errors.push('NPC conversation did not respond to the school question. Dialogue: ' + (document.querySelector('#sakura3DWorld section[aria-live="polite"]')?.innerText || 'not visible')));
             await dialogue.getByRole('button',{name:'Goodbye'}).click();
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
@@ -1166,7 +1166,7 @@ jobs:
             page.on('pageerror',e=>errors.push(e.stack||e.message));
             await page.goto(base+'/avatar-world.html?smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#avatarWorldCanvas').waitFor({state:'visible',timeout:20000});
-            await page.waitForFunction(() => /Solo movement ready|Solo movement remains available/.test(document.querySelector('#movementStatus')?.textContent || ''), null, { timeout: 20000 });
+            await page.waitForFunction(() => /Solo movement ready|Solo movement remains available/.test(document.querySelector('#movementStatus')?.textContent || '') && document.querySelector('#setAvatarPlayerName')?.dataset.avatarNameReady === 'true', null, { timeout: 20000 });
             await page.locator('#avatarPlayerName').fill('Smoke Explorer');
             await page.locator('#setAvatarPlayerName').click();
             await page.waitForFunction(() => document.querySelector('#avatarPlayerRoster')?.textContent.includes('Smoke Explorer'), null, { timeout: 5000 });
