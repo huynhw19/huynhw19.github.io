@@ -170,7 +170,9 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
  if(!user){messages.push({role:'system',content:'Guest preview: your message is saved in this browser. Sign in to use Nova AI replies and sync conversations privately with Supabase.'});renderMessages();say('Guest draft saved on this device. Sign in to activate AI chat.');}
  else{
    const selectedRepo=Boolean(selectedGitHubConnection()&&$('github-repository').value);
-   const githubIntent=(/\b(github|repo|repository)\b/i.test(question)&&/\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain|count|analyze|summarize|task)\b/i.test(question))||(selectedRepo&&/\b(inspect|read|browse|list|show|check|count|analyze|summarize|open)\b/i.test(question));
+   const wantsCount=/\b(count|how many|number of|total)\b/i.test(question)&&/\b(files?|repository|repo|github)\b/i.test(question);
+  const globalGitHubCountIntent=/\b(global|worldwide|all of github|across github|entire github|github overall)\b/i.test(question)&&wantsCount;
+  const githubIntent=(/\b(github|repo|repository)\b/i.test(question)&&/\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain|count|how many|number of|total|analyze|summarize|task)\b/i.test(question))||(selectedRepo&&/\b(inspect|read|browse|list|show|check|count|how many|number of|total|analyze|summarize|open)\b/i.test(question));
   if(githubIntent){
    const githubWriteIntent=/\b(create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question);
    const connection=selectedGitHubConnection();
@@ -178,18 +180,24 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    if(githubWriteIntent){const answer='Nova GitHub is currently read-only. I can inspect repositories, list folders and files, read file contents, and count files, but I cannot create, edit, delete, commit, or push changes. No repository changes were made.';await saveMessage('assistant',answer);say('This GitHub connection is read-only.');}
    else if(!connection){const answer='To use GitHub, first select Connect GitHub in the Nova GitHub Workspace above. Each ConfigKit user must authorize their own GitHub account.';await saveMessage('assistant',answer);say('Connect your GitHub account above to continue.');}
    else if(!repositoryName){const answer='Your GitHub account is connected. Choose the installation above, select Load my repositories, then choose the repository Nova should inspect.';await saveMessage('assistant',answer);say('Choose a repository in the GitHub Workspace above.');}
+   else if(globalGitHubCountIntent){
+    const answer='GitHub does not publish one reliable global count of every file across all repositories. I can count the files in your selected repository instead: '+repositoryName+'. Use the Count repository files button in Nova GitHub Workspace for an exact or clearly labelled partial count.';
+    await saveMessage('assistant',answer);say('A platform-wide GitHub file total is not available; repository counting is supported.');
+   }
    else{
     const parts=repositoryName.split('/');
     if(parts.length!==2)throw new Error('Choose a valid owner/repository entry.');
      const fileMatch=question.match(/\b(?:file|path|read|inspect)\s+([A-Za-z0-9_./-]+\.[A-Za-z0-9_-]+)\b/i);
      const wantsFiles=/\b(files|file list|contents|directory|folder|readme|file|read)\b/i.test(question)||Boolean(fileMatch);
-    say('Nova is securely reading '+repositoryName+' using your authorized GitHub installation…');
-    const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:wantsFiles?'contents':'repository',installation_id:String(connection.installation_id),owner:parts[0],repo:parts[1],...(fileMatch?{path:fileMatch[1]}:{})}});
+    say(wantsCount?'Counting all files in '+repositoryName+'…':'Nova is securely reading '+repositoryName+' using your authorized GitHub installation…');
+    const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:wantsCount?'tree':wantsFiles?'contents':'repository',installation_id:String(connection.installation_id),owner:parts[0],repo:parts[1],...(fileMatch?{path:fileMatch[1]}:{})}});
     if(error)throw error;
     if(!data?.ok||!data?.result)throw new Error(data?.error||'GitHub did not return a repository result.');
     const result=data.result;
     let answer='';
-    if(wantsFiles&&Array.isArray(result)){
+    if(wantsCount){
+      answer=result.exact?'Exact count: '+result.files.toLocaleString()+' files in '+(result.repository||repositoryName)+' ('+(result.branch||'default branch')+').':'Partial count: at least '+Number(result.files||0).toLocaleString()+' files in '+(result.repository||repositoryName)+' ('+(result.branch||'default branch')+'). GitHub marked the tree as truncated, so the total may be higher.';
+    }else if(wantsFiles&&Array.isArray(result)){
       answer='I read the selected GitHub directory for '+repositoryName+'.\n\n'+result.slice(0,60).map(item=>(item.type==='dir'?'📁 ':'📄 ')+item.name).join('\n')+'\n\nRepository: https://github.com/'+repositoryName;
     }else if(wantsFiles&&!Array.isArray(result)){
       const encoded=String(result.content||'').replace(/\s/g,'');const binary=encoded?atob(encoded):'';const decoded=encoded?new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0))):'No text content was returned.';answer='I read '+(fileMatch?fileMatch[1]:'the selected repository content')+' from '+repositoryName+'.\n\n'+decoded.slice(0,12000)+'\n\nRepository: https://github.com/'+repositoryName;
