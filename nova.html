@@ -87,7 +87,33 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
  if(!activeConversation){if(user){const {data,error}=await db.from('nova_conversations').insert({user_id:user.id,title:question.slice(0,64)||'New conversation'}).select().single();if(error)throw error;activeConversation=data.id;conversations.unshift(data);}else{const c={id:crypto.randomUUID(),title:question.slice(0,64)||'New conversation',messages:[],is_pinned:false,is_archived:false};guest.conversations.unshift(c);activeConversation=c.id;conversations=guest.conversations;persistGuest();}}
  await saveMessage('user',question);
  if(!user){messages.push({role:'system',content:'Guest preview: your message is saved in this browser. Sign in to use Nova AI replies and sync conversations privately with Supabase.'});renderMessages();say('Guest draft saved on this device. Sign in to activate AI chat.');}
- else{const history=messages.filter(m=>m.role==='user'||m.role==='assistant').slice(-8).map(m=>({role:m.role,content:m.content}));const {data,error}=await db.functions.invoke('mobileconfig-ai',{body:{question,context:'unsure',history:history.slice(0,-1)}});if(error)throw error;if(!data?.answer)throw new Error(data?.error||'Nova did not return an answer.');await saveMessage('assistant',data.answer);say('Nova replied. Conversation saved to your account.');}
+ else{
+  const githubIntent=/\\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show)\\b.{0,55}\\b(github|repo|repository)\\b|\\b(github|repo|repository)\\b.{0,55}\\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show)\\b/i.test(question);
+  if(githubIntent){
+   say('Nova is securely connecting to the ConfigKit GitHub repository…');
+   const wantsFiles=/\\b(files|file list|contents|directory|folder)\\b/i.test(question);
+   const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:wantsFiles?'contents':'repository',owner:'huynhw19',repo:'huynhw19.github.io'}});
+   if(error)throw error;
+   if(!data?.ok||!data?.result)throw new Error(data?.error||'GitHub did not return a repository result.');
+   const result=data.result;
+   let answer='';
+   if(wantsFiles&&Array.isArray(result)){
+    const names=result.slice(0,60).map(item=>(item.type==='dir'?'📁 ':'📄 ')+item.name);
+    answer='I opened the ConfigKit GitHub repository and read its root directory.\\n\\n'+(names.length?names.join('\\n'):'The root directory is empty or no files were returned.')+'\\n\\nRepository: https://github.com/huynhw19/huynhw19.github.io';
+   }else{
+    answer='I connected to the ConfigKit GitHub repository successfully.\\n\\nRepository: '+(result.full_name||'huynhw19/huynhw19.github.io')+'\\nDefault branch: '+(result.default_branch||'not reported')+'\\nVisibility: '+(result.private?'Private':'Public')+'\\nDescription: '+(result.description||'No description set.')+'\\n\\nOpen GitHub: '+(result.html_url||'https://github.com/huynhw19/huynhw19.github.io');
+   }
+   await saveMessage('assistant',answer);
+   say('GitHub read-only connection succeeded. Conversation saved.');
+  }else{
+   const history=messages.filter(m=>m.role==='user'||m.role==='assistant').slice(-8).map(m=>({role:m.role,content:m.content}));
+   const {data,error}=await db.functions.invoke('mobileconfig-ai',{body:{question,context:'unsure',history:history.slice(0,-1)}});
+   if(error)throw error;
+   if(!data?.answer)throw new Error(data?.error||'Nova did not return an answer.');
+   await saveMessage('assistant',data.answer);
+   say('Nova replied. Conversation saved to your account.');
+  }
+ }
  await refreshChatList();renderConversations();
  }catch(err){say(err.message||'Could not send this message.',true);}finally{$('send-chat').disabled=false;}});
 $('new-chat').addEventListener('click',newChat);
