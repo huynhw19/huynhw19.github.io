@@ -98,4 +98,37 @@ function run(f){try{const s=ed.value,n=(ti.value||'configkit-note').toLowerCase(
 const categories=[...new Set(data.map(x=>x.category))];categories.forEach((c,i)=>{const d=document.createElement('details');d.className='notes-150-group';d.open=i===0;d.innerHTML='<summary>'+esc(c)+' — 15 tools</summary><div class="notes-150-grid"></div>';const grid=d.querySelector('div');data.filter(x=>x.category===c).forEach(f=>{const b=document.createElement('button');b.type='button';b.textContent=f.name;b.addEventListener('click',()=>run(f));grid.appendChild(b)});host.appendChild(d)});
 const css=document.createElement('style');css.textContent='#notes-150-suite{background:linear-gradient(145deg,#142d25,#202443);border:1px solid #9b83db;color:#fff}#notes-150-suite h2{color:#fff}#notes-150-suite p{color:#dedbf0}.notes-150-group{border:1px solid #65718f;border-radius:10px;margin:.5rem 0;padding:.6rem}.notes-150-group summary{cursor:pointer;font-weight:800}.notes-150-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.4rem;margin-top:.6rem}.notes-150-grid button{background:#2a4260;color:#fff;border-color:#7487b3;text-align:left}.notes-150-grid button:hover{border-color:#ffe28a}';document.head.appendChild(css);
 document.getElementById('notes-2-workspace')?.insertAdjacentElement('afterend',panel);
+const history=document.createElement('section');
+history.id='notes-history-section';
+history.className='notes-2-tools';
+history.innerHTML='<h2>🕘 History</h2><p>Recent note activity from the notes currently shown in your Notes list. Open a note to continue editing; use Version History for saved content snapshots and restore.</p><div class="notes-history-toolbar"><label for="notes-history-filter">Show </label><select id="notes-history-filter"><option value="all">All visible notes</option><option value="recent">Updated in the last 7 days</option></select><button type="button" id="notes-history-refresh">↻ Refresh history</button></div><div id="notes-history-list" aria-live="polite"></div>';
+panel.insertAdjacentElement('afterend',history);
+const historyList=history.querySelector('#notes-history-list');
+function renderHistory(){
+ const cutoff=Date.now()-7*86400000;
+ const rows=[...document.querySelectorAll('#note-list article.note-item[data-id]')].map(card=>{
+  const title=(card.querySelector('h3')?.textContent||'Untitled note').replace(/^\s*[☑□]?\s*/,'').trim();
+  const meta=card.querySelector('.note-meta')?.textContent||'';
+  const dateText=meta.split(' · ').slice(-1)[0]||'';
+  const stamp=Date.parse(dateText);
+  return {card,title,meta,dateText,stamp};
+ }).filter(x=>document.getElementById('notes-history-filter').value!=='recent'||(Number.isFinite(x.stamp)&&x.stamp>=cutoff))
+ .sort((a,b)=>(b.stamp||0)-(a.stamp||0));
+ historyList.replaceChildren();
+ if(!rows.length){const empty=document.createElement('p');empty.className='power-note';empty.textContent='No notes match this history filter. Clear your Notes filters or create a note to see activity here.';historyList.appendChild(empty);return}
+ rows.slice(0,30).forEach((row,index)=>{
+  const item=document.createElement('article');item.className='notes-history-item';
+  const marker=document.createElement('span');marker.className='notes-history-marker';marker.textContent=index===0?'Latest':'Note';
+  const body=document.createElement('div');body.className='notes-history-body';
+  const title=document.createElement('strong');title.textContent=row.title;
+  const detail=document.createElement('small');detail.textContent=row.meta||'Saved note';
+  const open=document.createElement('button');open.type='button';open.textContent='Open note';open.addEventListener('click',()=>row.card.click());
+  body.append(title,detail);item.append(marker,body,open);historyList.appendChild(item);
+ });
+}
+history.querySelector('#notes-history-refresh').addEventListener('click',renderHistory);
+history.querySelector('#notes-history-filter').addEventListener('change',renderHistory);
+const noteList=document.getElementById('note-list');
+if(noteList){new MutationObserver(renderHistory).observe(noteList,{childList:true,subtree:true,characterData:true});}
+renderHistory();
 })();
