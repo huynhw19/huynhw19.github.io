@@ -397,3 +397,17 @@ An authorised administrator can open the Admin Portal, choose **Community News**
 6. After publishing, open the public reader and confirm the story appears as expected.
 
 **Status note:** the first story was reported as successfully published with no error on 28 December 2026. This documentation records that report; future announcements should still be checked in the live reader after publication.
+
+
+## ConfigKit Entrance — Developer workspace
+
+- **Launch:** https://huynhw19.github.io/configkit-entrance.html
+- **Dashboard quick link:** https://huynhw19.github.io/dashboard.html
+- **Purpose:** a developer-focused launchpad with 20 sidebar destinations and exactly 150 feature cards.
+- **Areas:** overview, projects, Code Lab, HTML Studio, CSS Studio, JavaScript Lab, JSON Tools, XML & Config, API Lab, Git Studio, Release Centre, Debug Bench, Security Lab, Performance Lab, Accessibility Lab, Data Workshop, Documentation, Templates, Snippets and Settings.
+- **Browser workbench:** provides focused text utilities, formatters, validators, converters, checklists and templates. Pasted source is handled as text; arbitrary code is not executed.
+- **Supabase project tracker:** signed-in users can create, list, update and archive their own projects. The page uses the authenticated ConfigKit session and the existing Row Level Security policies on `public.configkit_projects`.
+- **Local snippets:** saved in the current browser's local storage under `ckEntranceSnippets`; these are not cloud-synced.
+- **Guest mode:** browser-based tools are available without signing in; account sign-in is needed for project storage.
+
+Use the [ConfigKit Entrance page](https://huynhw19.github.io/configkit-entrance.html) directly or open it through the main [Dashboard](https://huynhw19.github.io/dashboard.html). Keep secrets and confidential or identifiable student information out of tool inputs and project descriptions. The feature directory describes the available utility cards; it does not mean each card is a separate hosted service.
