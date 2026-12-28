@@ -334,6 +334,7 @@
       if(state.movementChannel){await state.movementChannel.track({user_id:state.user.id,player_name:name,x:state.movement.x,y:state.movement.y,colour:state.movement.colour,place_id:state.movement.place_id});await broadcastAvatarPosition();}
       drawAvatarWorld();avatarMovementStatus('Your player name is now '+name+'.');
     });
+    const nameButton=$('setAvatarPlayerName');if(nameButton)nameButton.dataset.avatarNameReady='true';
     document.querySelectorAll('[data-move-x][data-move-y]').forEach(button=>button.addEventListener('click',()=>moveAvatar(Number(button.dataset.moveX),Number(button.dataset.moveY))));
     window.addEventListener('keydown',e=>{
       if(/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
