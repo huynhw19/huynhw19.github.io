@@ -841,3 +841,22 @@ Automatically generated from `games-catalog.json` · 12 browser games.
 [**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
 
 <!-- CONFIGKIT-GAME-CATALOG:END -->
+
+
+---
+
+## 📰 The ConfigKit Newsroom is open — first story published!
+
+A new chapter for the community: **ConfigKit Community News has published its first story.** The public newsroom gives visitors one place to read official ConfigKit announcements and community-facing updates.
+
+- **Read the newsroom:** [ConfigKit Community News](https://huynhw19.github.io/community-news.html)
+- **Manage announcements:** authorised administrators can use the Community News area in the [Admin Portal](https://huynhw19.github.io/admin-portal.html) to prepare drafts, publish, unpublish, archive or manage announcements.
+- **Find more help:** browse the [Official Wiki](https://huynhw19.github.io/wiki.html), [Documentation Index](https://huynhw19.github.io/docs/README.md), [ConfigKit Search](https://huynhw19.github.io/configkit-search.html) and [Universal Search](https://huynhw19.github.io/universal-search.html).
+
+Published news is intended for public reading. Keep private account details, passwords, recovery codes, student information and confidential material out of public announcements. For account or moderation matters, use the relevant private account workflow rather than a public news post.
+
+### ✨ A friendlier ConfigKit experience
+
+ConfigKit aims to make its help and product information welcoming, understandable and practical. The Wiki is the friendly starting point, the Documentation Index is the technical library, the Privacy Policy explains data handling, the Terms describe service boundaries, the Roadmap distinguishes shipped work from plans, and Downloads points to official release information.
+
+**A useful promise to readers:** a feature is described as available only when its actual page and required services support it. A source-code commit, a project version number or a roadmap card alone is not proof of a successful live deployment or a published installer.
