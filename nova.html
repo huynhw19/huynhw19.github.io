@@ -169,7 +169,8 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
  await saveMessage('user',question);
  if(!user){messages.push({role:'system',content:'Guest preview: your message is saved in this browser. Sign in to use Nova AI replies and sync conversations privately with Supabase.'});renderMessages();say('Guest draft saved on this device. Sign in to activate AI chat.');}
  else{
-  const githubIntent=/\\b(github|repo|repository)\\b/i.test(question) && /\\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain)\\b/i.test(question);
+   const selectedRepo=Boolean(selectedGitHubConnection()&&$('github-repository').value);
+   const githubIntent=(/\b(github|repo|repository)\b/i.test(question)&&/\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain|count|analyze|summarize|task)\b/i.test(question))||(selectedRepo&&/\b(inspect|read|browse|list|show|check|count|analyze|summarize|open)\b/i.test(question));
   if(githubIntent){
    const connection=selectedGitHubConnection();
    const repositoryName=$('github-repository').value;
@@ -178,8 +179,8 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    else{
     const parts=repositoryName.split('/');
     if(parts.length!==2)throw new Error('Choose a valid owner/repository entry.');
-    const wantsFiles=/\\b(files|file list|contents|directory|folder|readme)\\b/i.test(question);
-    const fileMatch=question.match(/\\b(?:file|path)\\s+([A-Za-z0-9_./-]+\\.[A-Za-z0-9_-]+)\\b/i);
+     const wantsFiles=/\b(files|file list|contents|directory|folder|readme|file|read)\b/i.test(question)||Boolean(fileMatch);
+     const fileMatch=question.match(/\b(?:file|path|read|inspect)\s+([A-Za-z0-9_./-]+\.[A-Za-z0-9_-]+)\b/i);
     say('Nova is securely reading '+repositoryName+' using your authorized GitHub installation…');
     const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:wantsFiles?'contents':'repository',installation_id:String(connection.installation_id),owner:parts[0],repo:parts[1],...(fileMatch?{path:fileMatch[1]}:{})}});
     if(error)throw error;
@@ -187,11 +188,11 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
     const result=data.result;
     let answer='';
     if(wantsFiles&&Array.isArray(result)){
-      answer='I read the selected GitHub directory for '+repositoryName+'.\\n\\n'+result.slice(0,60).map(item=>(item.type==='dir'?'📁 ':'📄 ')+item.name).join('\\n')+'\\n\\nRepository: https://github.com/'+repositoryName;
+      answer='I read the selected GitHub directory for '+repositoryName+'.\n\n'+result.slice(0,60).map(item=>(item.type==='dir'?'📁 ':'📄 ')+item.name).join('\n')+'\n\nRepository: https://github.com/'+repositoryName;
     }else if(wantsFiles&&!Array.isArray(result)){
-      const encoded=String(result.content||'').replace(/\\s/g,'');const binary=encoded?atob(encoded):'';const decoded=encoded?new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0))):'No text content was returned.';answer='I read '+(fileMatch?fileMatch[1]:'the selected repository content')+' from '+repositoryName+'.\\n\\n'+decoded.slice(0,12000)+'\\n\\nRepository: https://github.com/'+repositoryName;
+      const encoded=String(result.content||'').replace(/\s/g,'');const binary=encoded?atob(encoded):'';const decoded=encoded?new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0))):'No text content was returned.';answer='I read '+(fileMatch?fileMatch[1]:'the selected repository content')+' from '+repositoryName+'.\n\n'+decoded.slice(0,12000)+'\n\nRepository: https://github.com/'+repositoryName;
     }else{
-      answer='I connected to '+(result.full_name||repositoryName)+' using your own authorized GitHub installation.\\n\\nDefault branch: '+(result.default_branch||'not reported')+'\\nVisibility: '+(result.private?'Private':'Public')+'\\nDescription: '+(result.description||'No description set.')+'\\n\\nOpen GitHub: '+(result.html_url||'https://github.com/'+repositoryName);
+      answer='I connected to '+(result.full_name||repositoryName)+' using your own authorized GitHub installation.\n\nDefault branch: '+(result.default_branch||'not reported')+'\nVisibility: '+(result.private?'Private':'Public')+'\nDescription: '+(result.description||'No description set.')+'\n\nOpen GitHub: '+(result.html_url||'https://github.com/'+repositoryName);
     }
     await saveMessage('assistant',answer);
     say('GitHub read completed. Conversation saved.');
