@@ -194,11 +194,6 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
     say('GitHub read completed. Conversation saved.');
    }
   }else{
-    answer='I connected to the ConfigKit GitHub repository successfully.\\n\\nRepository: '+(result.full_name||'huynhw19/huynhw19.github.io')+'\\nDefault branch: '+(result.default_branch||'not reported')+'\\nVisibility: '+(result.private?'Private':'Public')+'\\nDescription: '+(result.description||'No description set.')+'\\n\\nOpen GitHub: '+(result.html_url||'https://github.com/huynhw19/huynhw19.github.io');
-   }
-   await saveMessage('assistant',answer);
-   say('GitHub read-only connection succeeded. Conversation saved.');
-  }else{
    const history=messages.filter(m=>m.role==='user'||m.role==='assistant').slice(-8).map(m=>({role:m.role,content:m.content}));
    const {data,error}=await db.functions.invoke('mobileconfig-ai',{body:{question,context:'unsure',history:history.slice(0,-1)}});
    if(error)throw error;
