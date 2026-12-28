@@ -860,3 +860,18 @@ Published news is intended for public reading. Keep private account details, pas
 ConfigKit aims to make its help and product information welcoming, understandable and practical. The Wiki is the friendly starting point, the Documentation Index is the technical library, the Privacy Policy explains data handling, the Terms describe service boundaries, the Roadmap distinguishes shipped work from plans, and Downloads points to official release information.
 
 **A useful promise to readers:** a feature is described as available only when its actual page and required services support it. A source-code commit, a project version number or a roadmap card alone is not proof of a successful live deployment or a published installer.
+
+
+## ConfigKit Entrance — Developer workspace
+
+**[Open ConfigKit Entrance](https://huynhw19.github.io/configkit-entrance.html)** from the web or use the **ConfigKit Entrance** quick link on the [main Dashboard](https://huynhw19.github.io/dashboard.html).
+
+ConfigKit Entrance is a developer-focused launchpad with **20 sidebar destinations and exactly 150 feature cards**. Its areas include project planning, Code Lab, HTML, CSS, JavaScript, JSON, XML and configuration, API preparation, Git, releases, debugging, security, performance, accessibility, data tools, documentation, templates, snippets and workspace settings.
+
+- **Browser-based workbench:** focused text utilities, formatters, validators, checklists, converters and starter templates. Pasted source is treated as text; the page does not execute arbitrary code.
+- **Private project tracker:** signed-in users can create, list, update status and archive their own project records through Supabase. Access relies on the existing account-scoped Row Level Security policies.
+- **Local snippets:** the Save local snippet action stores snippets in this browser's local storage; it is not a Supabase backup or cross-device sync.
+- **Guest access:** browser-based tools can be explored without signing in. Sign in to use the Supabase project tracker.
+- **Safety:** never paste passwords, recovery codes, private keys, production tokens or confidential student information into the workbench.
+
+The Entrance complements rather than replaces the existing [Developer Dashboard](https://huynhw19.github.io/developer-dashboard.html). Its feature cards are a directory of focused utilities; not every card is a separate hosted service or an automated integration.
