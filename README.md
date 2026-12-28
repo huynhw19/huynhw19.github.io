@@ -810,6 +810,16 @@ Explore the ten game pages from the [Team Multiplayer game directory](https://hu
 
 **Multiplayer accuracy:** the team page provides team rooms, chat and game launch links. Passing a team reference to a game does not itself synchronize gameplay, player positions, scores or progress across devices. Do not describe a game as live co-op unless that game has separately implemented and passed an end-to-end multiplayer test. Source presence does not prove deployment; check the live pages and workflow results.
 
+
+
+## 🔄 Release checks and desktop auto-update
+
+- The [Downloads page](https://huynhw19.github.io/downloads.html) checks the public GitHub Releases feed when opened and links to the latest published stable release.
+- The release check is informational: it does not silently download, install or replace a desktop application.
+- A published website commit, a package version in source code and a downloadable installer are three different things. Confirm the release contains the correct platform asset before installing.
+- Desktop automatic installation remains a roadmap item until the updater is implemented and tested for each supported platform, release integrity checks are in place, and platform signing/distribution requirements are resolved. iOS is not included in the desktop auto-update plan.
+- See the [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html#desktop-auto-update) for status and the [release checker](https://huynhw19.github.io/downloads.html#live-release-check).
+
 <!-- CONFIGKIT-GAME-CATALOG:START -->
 ## 🎮 ConfigKit game catalogue
 
