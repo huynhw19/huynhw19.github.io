@@ -39,6 +39,57 @@
 .release-footnote{margin-top:16px}
 .release-download-note{margin-top:18px;padding:13px 15px;border:1px solid #80642f;border-radius:12px;background:#302816;color:#f4dfb8;font-size:.9rem}
 </style>
+
+<section id="live-release-check" aria-labelledby="live-release-check-title" style="margin:24px 0;padding:20px;border:1px solid #cbded0;border-radius:18px;background:linear-gradient(135deg,#f1faf3,#fff 72%)">
+  <p style="margin:0 0 6px;font-size:.78rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#176344">Automatic release check</p>
+  <h2 id="live-release-check-title" style="margin:0 0 8px">Check the latest official ConfigKit release</h2>
+  <p style="margin:0 0 12px">This page checks the public GitHub Releases feed when it opens. It reports published release information and matching assets; it does not download, install or silently update software.</p>
+  <p id="configkit-release-status" role="status" aria-live="polite">Checking the latest release…</p>
+  <div id="configkit-release-details"></div>
+  <button id="configkit-release-retry" type="button" style="padding:9px 13px;border:1px solid #176344;border-radius:9px;background:#176344;color:#fff;font:inherit;font-weight:750;cursor:pointer">Check again</button>
+  <p style="margin:12px 0 0;font-size:.86rem;color:#586b60">For a desktop update, confirm that a compatible installer is attached to the release. Keep your current installation until the new package is verified.</p>
+</section>
+<script>
+(function(){
+  const endpoint='https://api.github.com/repos/huynhw19/huynhw19.github.io/releases/latest';
+  const status=document.getElementById('configkit-release-status');
+  const details=document.getElementById('configkit-release-details');
+  const button=document.getElementById('configkit-release-retry');
+  if(!status||!details)return;
+  async function check(){
+    status.textContent='Checking the official public release feed…';
+    details.replaceChildren();
+    if(button)button.disabled=true;
+    try{
+      const response=await fetch(endpoint,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+      if(!response.ok)throw new Error('Release feed returned '+response.status);
+      const release=await response.json();
+      if(!release||release.draft||release.prerelease)throw new Error('No stable published release was found.');
+      const title=document.createElement('strong');
+      title.textContent=(release.name||release.tag_name||'Latest release')+' ('+release.tag_name+')';
+      const date=document.createElement('p');
+      date.textContent='Published: '+(release.published_at?new Date(release.published_at).toLocaleString():'Date not supplied');
+      const assets=document.createElement('p');
+      assets.textContent='Published installer assets: '+((release.assets||[]).length);
+      const link=document.createElement('a');
+      link.href=release.html_url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.textContent='Open official release and inspect files';
+      details.append(title,date,assets,link);
+      status.textContent='Latest stable release found. Compare its version with your installed version.';
+    }catch(error){
+      status.textContent='The live release check is temporarily unavailable. Open the official Releases page to verify manually.';
+      const link=document.createElement('a');
+      link.href='https://github.com/huynhw19/huynhw19.github.io/releases';
+      link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open all official releases';
+      details.append(link);
+    }finally{if(button)button.disabled=false;}
+  }
+  if(button)button.addEventListener('click',check);
+  check();
+})();
+</script>
 <div class="section-head"><div><h2>Choose your device</h2><p>Official ConfigKit downloads and profile tools</p></div><span class="tag">LATEST RELEASE</span></div>
 <section class="grid" aria-label="Platform downloads">
 <article class="card featured"><div class="card-top"><div class="os-icon">▣</div><div><h3>Windows</h3><span class="sub">Windows 10 / 11 · 64-bit</span></div></div><p>Desktop app with Start Menu and desktop shortcuts.</p><div class="card-foot"><span class="meta">Installer · EXE</span><a class="download" href="https://github.com/huynhw19/huynhw19.github.io/releases/latest/download/ConfigKit-Windows-Setup.exe">↓ Download EXE</a></div></article>
