@@ -187,7 +187,7 @@ function setMode(){const guestMode=!user;$('mode-tag').textContent=guestMode?'Gu
 async function runNativeWorkspaceAction(question){
   const q=String(question||'').trim();
   let match;
-  if((match=q.match(/^(?:please\\s+)?(?:add|create|make|new)\\s+(?:a\\s+)?task\\s*[:：-]?\\s*(.+)$/i))){
+  if((match=q.match(/^(?:please\s+)?(?:add|create|make|new)\s+(?:a\s+)?task\s*[:：-]?\s*(.+)$/i))){
     const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180);
     if(!title)return false;
     const row={title,project_id:null,due_at:null,priority:'normal',status:'todo'};
@@ -195,20 +195,20 @@ async function runNativeWorkspaceAction(question){
     else{guest.tasks.unshift({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});persistGuest();}
     await refreshWork();await saveMessage('assistant','Done — I added the task “'+title+'” to your Nova task board.');say('Task created directly in Nova.');return true;
   }
-  if((match=q.match(/^(?:please\\s+)?(?:add|create|make|new)\\s+(?:a\\s+)?project\\s*[:：-]?\\s*(.+)$/i))){
+  if((match=q.match(/^(?:please\s+)?(?:add|create|make|new)\s+(?:a\s+)?project\s*[:：-]?\s*(.+)$/i))){
     const name=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,120);
     if(!name)return false;
     await saveProject({name,description:'Created directly from a Nova chat instruction.',due_date:null,priority:'normal'});
     await saveMessage('assistant','Done — I created the project “'+name+'” in your Nova workspace.');say('Project created directly in Nova.');return true;
   }
-  if((match=q.match(/^(?:please\\s+)?(?:save|create|add|write)\\s+(?:a\\s+)?note\\s*[:：-]\\s*(.{1,180}?)(?:\\s*[|]\\s*([\\s\\S]*))?$/i))){
+  if((match=q.match(/^(?:please\s+)?(?:save|create|add|write)\s+(?:a\s+)?note\s*[:：-]\s*(.{1,180}?)(?:\s*[|]\s*([\s\S]*))?$/i))){
     const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180),content=(match[2]||'').trim();
     const row={title,document_type:'note',content,project_id:null,updated_at:new Date().toISOString()};
     if(user){const {error}=await db.from('nova_documents').insert({user_id:user.id,...row});if(error)throw error;log('created','document',null,'Saved note '+title);}
     else{guest.documents.unshift({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});persistGuest();}
     await refreshWork();await saveMessage('assistant','Done — I saved the note “'+title+'” in Nova Documents.');say('Note saved directly in Nova.');return true;
   }
-  if((match=q.match(/^(?:please\\s+)?(?:save|capture|create|add)\\s+(?:a\\s+)?idea\\s*[:：-]\\s*(.{1,180}?)(?:\\s*[|]\\s*([\\s\\S]*))?$/i))){
+  if((match=q.match(/^(?:please\s+)?(?:save|capture|create|add)\s+(?:a\s+)?idea\s*[:：-]\s*(.{1,180}?)(?:\s*[|]\s*([\s\S]*))?$/i))){
     const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180),description=(match[2]||'').trim();
     const row={title,description,category:'General',priority:'normal',tags:[],status:'captured',is_favourite:false};
     if(user){const {error}=await db.from('nova_ideas').insert({user_id:user.id,...row});if(error)throw error;log('created','idea',null,'Captured idea '+title);}
