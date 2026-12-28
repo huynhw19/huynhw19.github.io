@@ -101,6 +101,7 @@ async function refreshGitHubConnections(){
   githubState.repositories=[];
   $('github-connection-tag').textContent=githubState.connections.length?'Connected':'Not connected';
   githubSay(githubState.connections.length?'Connected to '+githubState.connections.length+' GitHub installation(s). Choose one and load its repositories.':'No GitHub account connected yet. Select Connect GitHub to authorize your own account.');
+  if(githubState.connections.length===1){install.value=String(githubState.connections[0].installation_id);await loadGitHubRepositories();}
 }
 async function loadGitHubRepositories(){
   const connection=selectedGitHubConnection();
