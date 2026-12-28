@@ -179,8 +179,8 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    else{
     const parts=repositoryName.split('/');
     if(parts.length!==2)throw new Error('Choose a valid owner/repository entry.');
-     const wantsFiles=/\b(files|file list|contents|directory|folder|readme|file|read)\b/i.test(question)||Boolean(fileMatch);
      const fileMatch=question.match(/\b(?:file|path|read|inspect)\s+([A-Za-z0-9_./-]+\.[A-Za-z0-9_-]+)\b/i);
+     const wantsFiles=/\b(files|file list|contents|directory|folder|readme|file|read)\b/i.test(question)||Boolean(fileMatch);
     say('Nova is securely reading '+repositoryName+' using your authorized GitHub installation…');
     const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:wantsFiles?'contents':'repository',installation_id:String(connection.installation_id),owner:parts[0],repo:parts[1],...(fileMatch?{path:fileMatch[1]}:{})}});
     if(error)throw error;
