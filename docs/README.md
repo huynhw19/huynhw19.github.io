@@ -335,6 +335,15 @@ The README is the project overview; this file remains the documentation index. T
 - [Games and Team Multiplayer guide](GAMES-AND-TEAM-MULTIPLAYER.md) — ten game destinations, team room rules, chat and voice notes, and the difference between launching a game and synchronized gameplay.
 - [Team Multiplayer](https://huynhw19.github.io/team-multiplayer.html) — account-based team rooms, six-digit codes, up to five members, chat and game launch links.
 
+
+
+## Release checks and desktop auto-update
+
+- [Downloads and live release checker](https://huynhw19.github.io/downloads.html#live-release-check) — checks the public GitHub Releases feed and shows the latest stable release and asset count.
+- [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html#desktop-auto-update) — tracks desktop updater work separately from the live release checker.
+- The browser check does not install updates. Confirm platform compatibility, release notes and installer assets before installing. Desktop auto-install remains planned until platform-specific updater and signing requirements are verified.
+- The release check uses GitHub's public repository endpoint; it does not require a ConfigKit login, API key or phone number.
+
 <!-- CONFIGKIT-GAME-CATALOG:START -->
 ## 🎮 ConfigKit game catalogue
 
