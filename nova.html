@@ -172,9 +172,11 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    const selectedRepo=Boolean(selectedGitHubConnection()&&$('github-repository').value);
    const githubIntent=(/\b(github|repo|repository)\b/i.test(question)&&/\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain|count|analyze|summarize|task)\b/i.test(question))||(selectedRepo&&/\b(inspect|read|browse|list|show|check|count|analyze|summarize|open)\b/i.test(question));
   if(githubIntent){
+   const githubWriteIntent=/\b(create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question);
    const connection=selectedGitHubConnection();
    const repositoryName=$('github-repository').value;
-   if(!connection){const answer='To use GitHub, first select Connect GitHub in the Nova GitHub Workspace above. Each ConfigKit user must authorize their own GitHub account.';await saveMessage('assistant',answer);say('Connect your GitHub account above to continue.');}
+   if(githubWriteIntent){const answer='Nova GitHub is currently read-only. I can inspect repositories, list folders and files, read file contents, and count files, but I cannot create, edit, delete, commit, or push changes. No repository changes were made.';await saveMessage('assistant',answer);say('This GitHub connection is read-only.');}
+   else if(!connection){const answer='To use GitHub, first select Connect GitHub in the Nova GitHub Workspace above. Each ConfigKit user must authorize their own GitHub account.';await saveMessage('assistant',answer);say('Connect your GitHub account above to continue.');}
    else if(!repositoryName){const answer='Your GitHub account is connected. Choose the installation above, select Load my repositories, then choose the repository Nova should inspect.';await saveMessage('assistant',answer);say('Choose a repository in the GitHub Workspace above.');}
    else{
     const parts=repositoryName.split('/');
