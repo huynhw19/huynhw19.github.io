@@ -184,6 +184,46 @@ function log(event_type,entity_type,entity_id,summary){if(!user)return;db.from('
 function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('hidden',p.id!=='tab-'+tab));}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 function setMode(){const guestMode=!user;$('mode-tag').textContent=guestMode?'Guest preview':'Signed in · private sync';$('mode-tag').className='tag '+(guestMode?'pink':'good');}
+
+async function runGitHubChatEdit(question){
+ const connection=selectedGitHubConnection(),fullName=$('github-repository').value;
+ if(!connection||!fullName){await saveMessage('assistant','Connect GitHub and select a repository in Nova Workspace first.');return true;}
+ const m=question.match(/(?:edit|update|change|fix|modify)\\s+(?:the\\s+)?(?:file\\s+)?([A-Za-z0-9_./-]+\\.[A-Za-z0-9_-]+)/i)||question.match(/\\bwiki\\b/i);
+ const path=m?(m[1]||'wiki.html'):'';
+ if(!path){await saveMessage('assistant','Tell me which file to edit, for example: “Edit wiki.html and add a new section.”');return true;}
+ if(path.startsWith('/')||path.split('/').some(x=>!x||x==='.'||x==='..'))throw new Error('Use a safe relative file path.');
+ const parts=fullName.split('/'),owner=parts[0],repo=parts[1];
+ const read=await db.functions.invoke('nova-github-tasks',{body:{action:'contents',installation_id:String(connection.installation_id),owner,repo,path}});
+ if(read.error)throw read.error;
+ const file=read.data&&read.data.result;
+ if(!read.data?.ok||!file?.content||!file?.sha)throw new Error(read.data?.error||'Could not read the file and its current SHA.');
+ const encoded=String(file.content).replace(/\\s/g,'');
+ const binary=atob(encoded),original=new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
+ if(original.length>45000)throw new Error('File is larger than Nova’s 45,000-character safe editing limit.');
+ const prompt='Return ONLY the complete updated file, no Markdown fences or explanation. Preserve unrelated functionality. Apply this request: '+question+'\n\nCurrent file ('+path+'):\n'+original;
+ const ai=await db.functions.invoke('mobileconfig-ai',{body:{question:prompt,context:'code_edit',history:[]}});
+ if(ai.error)throw ai.error;
+ let proposed=String(ai.data?.answer||'').trim();
+ if(!proposed)throw new Error(ai.data?.error||'Nova could not generate the edit.');
+ if(proposed.startsWith('```')){proposed=proposed.slice(proposed.indexOf('\n')+1);const end=proposed.lastIndexOf('```');if(end>=0)proposed=proposed.slice(0,end).trimEnd();}
+ if(proposed.length>900000)throw new Error('Updated file exceeds the 900 KB limit.');
+ const dlg=document.createElement('dialog');dlg.style.cssText='width:min(1100px,94vw);max-height:90vh;padding:20px;border-radius:16px';
+ const heading=node('h2','Review proposed edit: '+path),note=node('p','Nothing is committed yet. Compare both versions, then confirm.','small muted');
+ const cols=node('div','','grid');cols.style.gridTemplateColumns='1fr 1fr';
+ const before=node('textarea'),after=node('textarea');before.value=original;after.value=proposed;
+ [before,after].forEach(x=>{x.readOnly=true;x.style.cssText='width:100%;height:55vh;font:12px monospace;white-space:pre;overflow:auto'});
+ const left=node('div','','field'),right=node('div','','field');left.append(node('strong','Current'),before);right.append(node('strong','Proposed'),after);cols.append(left,right);
+ const cancel=node('button','Cancel'),confirm=node('button','Confirm and commit','primary'),buttons=node('div','','actions');buttons.append(cancel,confirm);
+ dlg.append(heading,note,cols,buttons);document.body.append(dlg);
+ cancel.onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+ confirm.onclick=async()=>{confirm.disabled=true;cancel.disabled=true;note.textContent='Committing the reviewed version…';try{
+  const saved=await db.functions.invoke('nova-github-tasks',{body:{action:'write',installation_id:String(connection.installation_id),owner,repo,path,content:proposed,message:'Nova: '+question.slice(0,150),sha:file.sha,confirm_write:true}});
+  if(saved.error)throw saved.error;if(!saved.data?.ok)throw new Error(saved.data?.error||'GitHub did not confirm the commit.');
+  await saveMessage('assistant','Committed '+path+' to '+fullName+'. Commit: '+saved.data.result.commit);say('GitHub confirmed the Nova edit.');dlg.close();
+ }catch(err){note.textContent='Commit failed: '+err.message;confirm.disabled=false;cancel.disabled=false;}};
+ dlg.showModal();await saveMessage('assistant','I prepared an edit for '+path+'. Review the side-by-side preview and confirm before committing.');return true;
+}
+
 async function runNativeWorkspaceAction(question){
   const q=String(question||'').trim();
   let match;
@@ -236,7 +276,7 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    const githubWriteIntent=/\b(create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question);
    const connection=selectedGitHubConnection();
    const repositoryName=$('github-repository').value;
-   if(githubWriteIntent){const answer='I can help make repository changes; I cannot make a commit from this chat message alone yet. Your GitHub connection supports a confirmed file write: choose the repository, enter the target path (for the ConfigKit wiki, use wiki.html), provide the complete updated file content in the GitHub file editor, then select Save file to GitHub. Nova checks the installation write permission and asks you to confirm before committing. I will not claim a change was made until GitHub confirms the commit.';await saveMessage('assistant',answer);say('Repository change requested. Use the confirmed GitHub file editor.');}
+   if(githubWriteIntent){await runGitHubChatEdit(question);}
    else if(!connection){const answer='To use GitHub, first select Connect GitHub in the Nova GitHub Workspace above. Each ConfigKit user must authorize their own GitHub account.';await saveMessage('assistant',answer);say('Connect your GitHub account above to continue.');}
    else if(!repositoryName){const answer='Your GitHub account is connected. Choose the installation above, select Load my repositories, then choose the repository Nova should inspect.';await saveMessage('assistant',answer);say('Choose a repository in the GitHub Workspace above.');}
    else if(globalGitHubCountIntent){
