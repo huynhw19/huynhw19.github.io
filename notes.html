@@ -240,6 +240,29 @@ $('offline-draft').onclick=()=>{const n=current(),d=draft();localStorage.setItem
 $('restore-offline').onclick=()=>{const n=current(),key='configkit-notes-offline-'+(n?.id||'new'),raw=localStorage.getItem(key);if(!raw){extraOut('No local offline draft found for this note in this browser.');return}try{const x=JSON.parse(raw);$('note-title').value=x.draft.title;$('note-content').value=x.draft.content;$('note-folder').value=x.draft.folder;$('note-tags').value=(x.draft.tags||[]).join(', ');$('note-color').value=x.draft.color;changed();extraOut('Offline draft restored. Save to sync it to Supabase.')}catch(e){status('Could not restore offline draft: '+e.message,true)}};
 $('export-pdf').onclick=()=>{if(dirty)save();$('print-note').click()};
 
+window.CONFIGKIT_NOTES_CONNECTIONS={
+ getSnapshot:async()=>{
+  if(!db||!user)throw new Error('Sign in to load your private Connections data.');
+  const owned=notes.filter(n=>!n.deleted_at);
+  const {data:links,error}=await db.from('configkit_note_links').select('id,source_note_id,target_note_id,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+  if(error)throw error;
+  const ids=new Set(owned.map(n=>n.id));
+  return {notes:owned.map(n=>({id:n.id,title:n.title,content:n.content||'',folder:n.folder||'Personal',tags:n.tags||[],updated_at:n.updated_at})),links:(links||[]).filter(x=>ids.has(x.source_note_id)&&ids.has(x.target_note_id)),userId:user.id};
+ },
+ createLink:async(sourceId,targetId)=>{
+  if(!db||!user)throw new Error('Sign in first.');
+  if(sourceId===targetId)throw new Error('A note cannot link to itself.');
+  const owned=new Set(notes.filter(n=>!n.deleted_at).map(n=>n.id));
+  if(!owned.has(sourceId)||!owned.has(targetId))throw new Error('Both notes must belong to your account.');
+  const {data,error}=await db.from('configkit_note_links').upsert({user_id:user.id,source_note_id:sourceId,target_note_id:targetId},{onConflict:'user_id,source_note_id,target_note_id'}).select('id').single();
+  if(error)throw error;return data;
+ },
+ removeLink:async(linkId)=>{
+  if(!db||!user)throw new Error('Sign in first.');
+  const {error}=await db.from('configkit_note_links').delete().eq('id',linkId).eq('user_id',user.id);
+  if(error)throw error;
+ }
+};
 async function start(){if(!db){status('Supabase could not be initialized.',true);$('login-panel').classList.remove('hidden');return}const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user;if(!user){$('login-panel').classList.remove('hidden');status('Sign in to access your notes');return}$('app').classList.remove('hidden');status('Loading notes…');await refresh();status(notes.length+' notes synced');const n=notes.find(x=>!x.deleted_at&&!x.is_archived)||notes[0];setEditor(n||null);db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'){user=null;notes=[];$('app').classList.add('hidden');$('login-panel').classList.remove('hidden');status('Signed out')}else if(event==='SIGNED_IN'&&s?.user){user=s.user;start().catch(e=>status(e.message,true))}})}
 start().catch(e=>status(e.message||'Could not load notes',true));
 })();
