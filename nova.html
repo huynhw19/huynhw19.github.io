@@ -184,6 +184,39 @@ function log(event_type,entity_type,entity_id,summary){if(!user)return;db.from('
 function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('hidden',p.id!=='tab-'+tab));}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 function setMode(){const guestMode=!user;$('mode-tag').textContent=guestMode?'Guest preview':'Signed in · private sync';$('mode-tag').className='tag '+(guestMode?'pink':'good');}
+async function runNativeWorkspaceAction(question){
+  const q=String(question||'').trim();
+  let match;
+  if((match=q.match(/^(?:please\\s+)?(?:add|create|make|new)\\s+(?:a\\s+)?task\\s*[:：-]?\\s*(.+)$/i))){
+    const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180);
+    if(!title)return false;
+    const row={title,project_id:null,due_at:null,priority:'normal',status:'todo'};
+    if(user){const {error}=await db.from('nova_tasks').insert({user_id:user.id,...row});if(error)throw error;log('created','task',null,'Added task '+title);}
+    else{guest.tasks.unshift({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});persistGuest();}
+    await refreshWork();await saveMessage('assistant','Done — I added the task “'+title+'” to your Nova task board.');say('Task created directly in Nova.');return true;
+  }
+  if((match=q.match(/^(?:please\\s+)?(?:add|create|make|new)\\s+(?:a\\s+)?project\\s*[:：-]?\\s*(.+)$/i))){
+    const name=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,120);
+    if(!name)return false;
+    await saveProject({name,description:'Created directly from a Nova chat instruction.',due_date:null,priority:'normal'});
+    await saveMessage('assistant','Done — I created the project “'+name+'” in your Nova workspace.');say('Project created directly in Nova.');return true;
+  }
+  if((match=q.match(/^(?:please\\s+)?(?:save|create|add|write)\\s+(?:a\\s+)?note\\s*[:：-]\\s*(.{1,180}?)(?:\\s*[|]\\s*([\\s\\S]*))?$/i))){
+    const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180),content=(match[2]||'').trim();
+    const row={title,document_type:'note',content,project_id:null,updated_at:new Date().toISOString()};
+    if(user){const {error}=await db.from('nova_documents').insert({user_id:user.id,...row});if(error)throw error;log('created','document',null,'Saved note '+title);}
+    else{guest.documents.unshift({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});persistGuest();}
+    await refreshWork();await saveMessage('assistant','Done — I saved the note “'+title+'” in Nova Documents.');say('Note saved directly in Nova.');return true;
+  }
+  if((match=q.match(/^(?:please\\s+)?(?:save|capture|create|add)\\s+(?:a\\s+)?idea\\s*[:：-]\\s*(.{1,180}?)(?:\\s*[|]\\s*([\\s\\S]*))?$/i))){
+    const title=match[1].trim().replace(/^["“]|["”]$/g,'').slice(0,180),description=(match[2]||'').trim();
+    const row={title,description,category:'General',priority:'normal',tags:[],status:'captured',is_favourite:false};
+    if(user){const {error}=await db.from('nova_ideas').insert({user_id:user.id,...row});if(error)throw error;log('created','idea',null,'Captured idea '+title);}
+    else{guest.ideas.unshift({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});persistGuest();}
+    await refreshIdeas();await saveMessage('assistant','Done — I saved “'+title+'” to your Nova Idea Library.');say('Idea saved directly in Nova.');return true;
+  }
+  return false;
+}
 function renderMessages(){const box=$('chat-messages');box.replaceChildren();if(!messages.length)box.append(node('div','Welcome to Nova! What would you like to explore?','bubble system'));messages.forEach(m=>{const b=node('div',m.content,'bubble '+(m.role==='user'?'user':m.role==='assistant'?'assistant':'system'));b.title=new Date(m.created_at||Date.now()).toLocaleString();if(m.role!=='system'){const copy=node('button','Copy','small');copy.addEventListener('click',()=>navigator.clipboard?.writeText(m.content).then(()=>say('Message copied.')).catch(()=>say('Could not copy this message.',true)));b.append(document.createTextNode('\n'),copy)}box.append(b);});box.scrollTop=box.scrollHeight;}
 function renderConversations(){const box=$('conversation-list');box.replaceChildren();const term=$('chat-search').value.toLowerCase();const rows=conversations.filter(c=>!c.is_archived&&c.title.toLowerCase().includes(term));if(!rows.length)box.append(node('p','No conversations yet.','small muted'));rows.forEach(c=>{const item=node('div','', 'item '+(activeConversation===c.id?'selected':''));const head=node('div','', 'item-head');const title=node('strong',(c.is_pinned?'📌 ':'')+c.title);head.append(title);item.append(head);const actions=node('div','','actions');[['Pin',async()=>togglePin(c)],['Archive',async()=>archiveChat(c)],['Rename',async()=>renameConversation(c)],['Delete',async()=>deleteConversation(c)]].forEach(([label,fn])=>{const b=node('button',label);b.addEventListener('click',e=>{e.stopPropagation();fn()});actions.append(b)});item.append(actions);item.addEventListener('click',()=>openConversation(c.id));box.append(item);});}
 async function refreshChatList(){if(user){const {data,error}=await db.from('nova_conversations').select('*').order('is_pinned',{ascending:false}).order('updated_at',{ascending:false});if(error)throw error;conversations=data||[]}else conversations=guest.conversations;renderConversations();}
@@ -199,7 +232,7 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    const wantsCount=/\b(count|how many|number of|total)\b/i.test(question)&&/\b(files?|repository|repo|github)\b/i.test(question);
   const globalGitHubCountIntent=/\b(global|worldwide|all of github|across github|entire github|github overall)\b/i.test(question)&&wantsCount;
   const githubIntent=(/\b(github|repo|repository|wiki|website|site|file|page)\b/i.test(question)&&/\b(open|go to|visit|connect|access|check|inspect|read|browse|list|show|explain|count|how many|number of|total|analyze|summarize|task|create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question))||(selectedRepo&&/\b(inspect|read|browse|list|show|check|count|how many|number of|total|analyze|summarize|open|create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify|wiki|website|site|page)\b/i.test(question));
-  if(githubIntent){
+  const nativeHandled=await runNativeWorkspaceAction(question);\n  if(nativeHandled){ /* executed locally through Nova workspace APIs */ }\n  else if(githubIntent){
    const githubWriteIntent=/\b(create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question);
    const connection=selectedGitHubConnection();
    const repositoryName=$('github-repository').value;
