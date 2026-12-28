@@ -350,6 +350,12 @@
         status.className = isError ? 'status error' : 'status';
         status.textContent = message;
       }
+      function redirectBanned(message, accountEmail='') {
+        if (!/banned|ban_duration/i.test(String(message||''))) return false;
+        try { if (accountEmail) sessionStorage.setItem('configkit_ban_email', accountEmail); } catch (_) {}
+        window.location.replace('banned.html');
+        return true;
+      }
       async function invokeRecoveryCodes(body) {
         const {data, error} = await client.functions.invoke('recovery-codes', {body});
         if (error) {
@@ -466,6 +472,13 @@
         ]).finally(() => clearTimeout(sessionTimeout));
         if (error) { setStatus('Could not read the sign-in session. Please try again.', true); return; }
         if (data.session) {
+          try {
+            const {data:banStatus,error:banStatusError}=await client.functions.invoke('configkit-account-status');
+            if (!banStatusError && banStatus?.banned) {
+              redirectBanned('Your account is banned.',data.session.user?.email||'');
+              return;
+            }
+          } catch (banCheckError) { console.warn('Account restriction check unavailable.',banCheckError); }
           let recoveryCodes = {enabled:false,verified:false,remaining:0};
           try { recoveryCodes = await invokeRecoveryCodes({action:'status'}); }
           catch (error) { console.warn('Recovery-code status unavailable; authenticator sign-in remains available.', error); }
@@ -817,6 +830,7 @@
           }
         } catch (error) {
           const message = error.message || '';
+          if (redirectBanned(message,email.value.trim())) return;
           setStatus(message || 'Authentication failed. Please try again.', true);
         }
         finally { setBusy(false); }
@@ -1039,7 +1053,10 @@
       const params = new URLSearchParams(window.location.search);
       if (params.has('error_description') || params.has('error')) {
         sessionStorage.removeItem(accountIntentKey);
-        setStatus('The identity provider could not complete sign-in. Check the provider setup and try again.', true);
+        const providerError=params.get('error_description')||params.get('error')||'';
+        if (!redirectBanned(providerError,sessionStorage.getItem('configkit_ban_email')||'')) {
+          setStatus('The identity provider could not complete sign-in. Check the provider setup and try again.', true);
+        }
       }
       const authCheckMessages = {
         'shared-recovery': 'Diagnostic: the shared account-security check redirected this session. Reference: SHARED_RECOVERY_CHECK.',
