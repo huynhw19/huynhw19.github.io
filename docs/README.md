@@ -365,3 +365,35 @@ Automatically generated from `games-catalog.json` · 12 browser games.
 [**Open Team Multiplayer**](https://huynhw19.github.io/team-multiplayer.html) for account-based teams, invite codes, team chat and game launch links. A launch link does not itself synchronize gameplay, scores or progress across devices.
 
 <!-- CONFIGKIT-GAME-CATALOG:END -->
+
+
+---
+
+## 📰 ConfigKit Community News — newsroom and publishing guide
+
+**The first ConfigKit Community News story has been published.** The newsroom is the public reading destination for official ConfigKit announcements.
+
+- Public reader: [community-news.html](https://huynhw19.github.io/community-news.html)
+- Administration: [Admin Portal](https://huynhw19.github.io/admin-portal.html) → **Community News**
+- Product help: [Official Wiki](https://huynhw19.github.io/wiki.html)
+- External discovery: [ConfigKit Search](https://huynhw19.github.io/configkit-search.html)
+- Internal destination discovery: [Universal Search](https://huynhw19.github.io/universal-search.html)
+
+### Reader behaviour
+
+The public reader displays announcements that have been published. Draft, archived or unpublished material is not intended to appear in the public news feed. The page provides a simple way to browse and search published stories. Public visibility is intentional: do not place private account information, authentication codes, student records or confidential content in an announcement.
+
+### Administrator workflow
+
+An authorised administrator can open the Admin Portal, choose **Community News**, create or edit a draft, and then publish it when the content is ready. Existing controls support publishing, returning an item to draft/unpublishing, archiving and deleting. These actions are protected by the platform's administrator permissions; a public reader cannot publish announcements.
+
+### Publishing checklist
+
+1. Use a clear, descriptive headline.
+2. Explain what changed, who the update affects and where readers can find it.
+3. Keep the tone welcoming and avoid promising features that have not been verified.
+4. Do not include passwords, recovery codes, private contact details or student information.
+5. Preview the text and links before publishing.
+6. After publishing, open the public reader and confirm the story appears as expected.
+
+**Status note:** the first story was reported as successfully published with no error on 28 December 2026. This documentation records that report; future announcements should still be checked in the live reader after publication.
