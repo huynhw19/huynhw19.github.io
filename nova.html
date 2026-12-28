@@ -23,7 +23,14 @@
     <div class="field"><label for="github-repository">Repository Nova should use</label><select id="github-repository" disabled><option value="">Connect GitHub and load repositories</option></select></div>
   </div>
   <div class="actions"><button id="github-load-repositories" class="green" type="button" disabled>Load my repositories</button><button id="github-count-files" type="button" disabled>Count repository files</button><button id="github-disconnect" class="danger" type="button" disabled>Disconnect selected account</button></div><div id="github-file-count" class="status" role="status" aria-live="polite">Choose a repository to count its files. Nova only sees repositories granted to this GitHub App.</div>
-  <p class="small muted">Nova starts with read-only repository access. Editing, committing and other write actions will require a separate permission review and explicit confirmation.</p>
+  <p class="small muted">Nova can inspect repositories and, when your GitHub App installation grants Contents: read and write, create or update files. Every commit requires your confirmation.</p>
+  <div class="grid" style="margin-top:12px">
+    <div class="field"><label for="github-write-path">File path to create or update</label><input id="github-write-path" maxlength="500" placeholder="e.g. docs/notes.md"></div>
+    <div class="field"><label for="github-write-message">Commit message</label><input id="github-write-message" maxlength="200" value="Update file with ConfigKit Nova"></div>
+  </div>
+  <div class="field"><label for="github-write-content">New file content</label><textarea id="github-write-content" maxlength="900000" style="min-height:190px" placeholder="Paste the complete file content Nova should save…"></textarea></div>
+  <div class="actions"><button id="github-write-file" class="primary" type="button" disabled>✍️ Save file to GitHub</button></div>
+  <div id="github-write-status" class="status" role="status" aria-live="polite">Select a repository to enable file writing. Nova will ask for confirmation before committing.</div>
 </section>
 <div id="global-status" class="status" role="status" aria-live="polite">Starting Nova…</div>
 <div class="tabs" role="tablist" aria-label="Nova workspace sections">
@@ -134,8 +141,27 @@ $('github-connect').addEventListener('click',async()=>{
 $('github-refresh').addEventListener('click',()=>refreshGitHubConnections().catch(e=>githubSay(e.message,true)));
 $('github-load-repositories').addEventListener('click',loadGitHubRepositories);
 $('github-installation').addEventListener('change',()=>{githubState.repositories=[];$('github-repository').replaceChildren(new Option('Load repositories to choose one',''));$('github-repository').disabled=true});
-$('github-repository').addEventListener('change',()=>{$('github-count-files').disabled=!$('github-repository').value;$('github-file-count').textContent='Ready to count files in '+($('github-repository').value||'the selected repository')+'.'});
+$('github-repository').addEventListener('change',()=>{$('github-count-files').disabled=!$('github-repository').value;$('github-write-file').disabled=!$('github-repository').value;$('github-file-count').textContent='Ready to count files in '+($('github-repository').value||'the selected repository')+'.';$('github-write-status').textContent=$('github-repository').value?'Ready to create or update a file in '+$('github-repository').value+'. A confirmation is required before commit.':'Select a repository to enable file writing.';});
 $('github-count-files').addEventListener('click',async()=>{const connection=selectedGitHubConnection(),fullName=$('github-repository').value;if(!connection||!fullName){githubSay('Choose a connected account and repository first.',true);return}const [owner,repo]=fullName.split('/');const button=$('github-count-files'),box=$('github-file-count');button.disabled=true;box.textContent='Counting files recursively in '+fullName+'…';try{const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:'tree',installation_id:String(connection.installation_id),owner,repo}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Could not count repository files.');const result=data.result||{};box.textContent=result.exact?'Exact count: '+result.files.toLocaleString()+' files in '+result.repository+' ('+result.branch+').':'Partial count: at least '+result.files.toLocaleString()+' files in '+result.repository+' ('+result.branch+'). GitHub marked this tree as truncated, so the total may be higher.'; }catch(error){box.textContent=error.message||'Could not count repository files.'}finally{button.disabled=!$('github-repository').value}});
+$('github-write-file').addEventListener('click',async()=>{
+  const connection=selectedGitHubConnection(),fullName=$('github-repository').value;
+  const path=$('github-write-path').value.trim(),content=$('github-write-content').value,message=$('github-write-message').value.trim();
+  const box=$('github-write-status'),button=$('github-write-file');
+  if(!connection||!fullName){box.textContent='Choose a connected account and repository first.';return}
+  if(!path||!content||!message){box.textContent='Enter a file path, complete file content and commit message.';return}
+  if(path.startsWith('/')||path.split('/').some(part=>!part||part==='.'||part==='..')){box.textContent='Use a relative repository path without empty, . or .. path segments.';return}
+  const [owner,repo]=fullName.split('/');
+  if(!confirm('Commit this file to '+fullName+'?\n\nPath: '+path+'\n\nThis will create or update the file on GitHub. Continue?'))return;
+  button.disabled=true;box.textContent='Checking repository write permission…';
+  try{
+    const {data,error}=await db.functions.invoke('nova-github-tasks',{body:{action:'write',installation_id:String(connection.installation_id),owner,repo,path,content,message,confirm_write:true}});
+    if(error)throw error;
+    if(!data?.ok)throw new Error(data?.error||'GitHub did not save the file.');
+    box.textContent='Saved successfully: '+data.result.path+' · commit '+data.result.commit;
+    say('GitHub file committed successfully.');
+  }catch(error){box.textContent=error.message||'Could not write this file.';say(box.textContent,true)}
+  finally{button.disabled=!$('github-repository').value}
+});
 $('github-disconnect').addEventListener('click',async()=>{
   const connection=selectedGitHubConnection();if(!connection)return;
   if(!confirm('Disconnect '+connection.account_login+' from Nova?'))return;
@@ -177,7 +203,7 @@ $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const ques
    const githubWriteIntent=/\b(create|edit|update|delete|remove|rename|commit|push|merge|fix|change|modify)\b/i.test(question);
    const connection=selectedGitHubConnection();
    const repositoryName=$('github-repository').value;
-   if(githubWriteIntent){const answer='Nova GitHub is currently read-only. I can inspect repositories, list folders and files, read file contents, and count files, but I cannot create, edit, delete, commit, or push changes. No repository changes were made.';await saveMessage('assistant',answer);say('This GitHub connection is read-only.');}
+   if(githubWriteIntent){const answer='Nova can now create or update repository files. Select your repository in Nova GitHub Workspace, enter the file path, paste the complete content, and choose Save file to GitHub. Nova will check your repository write permission and ask you to confirm before creating a commit. I will not delete or overwrite anything without that confirmation.';await saveMessage('assistant',answer);say('Use the Nova GitHub file editor to make a confirmed change.');}
    else if(!connection){const answer='To use GitHub, first select Connect GitHub in the Nova GitHub Workspace above. Each ConfigKit user must authorize their own GitHub account.';await saveMessage('assistant',answer);say('Connect your GitHub account above to continue.');}
    else if(!repositoryName){const answer='Your GitHub account is connected. Choose the installation above, select Load my repositories, then choose the repository Nova should inspect.';await saveMessage('assistant',answer);say('Choose a repository in the GitHub Workspace above.');}
    else if(globalGitHubCountIntent){
