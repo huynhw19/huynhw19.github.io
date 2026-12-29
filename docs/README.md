@@ -403,11 +403,20 @@ An authorised administrator can open the Admin Portal, choose **Community News**
 
 - **Launch:** https://huynhw19.github.io/configkit-entrance.html
 - **Dashboard quick link:** https://huynhw19.github.io/dashboard.html
-- **Purpose:** a developer-focused launchpad with 20 sidebar destinations and exactly 150 feature cards.
-- **Areas:** overview, projects, Code Lab, HTML Studio, CSS Studio, JavaScript Lab, JSON Tools, XML & Config, API Lab, Git Studio, Release Centre, Debug Bench, Security Lab, Performance Lab, Accessibility Lab, Data Workshop, Documentation, Templates, Snippets and Settings.
-- **Browser workbench:** provides focused text utilities, formatters, validators, converters, checklists and templates. Pasted source is handled as text; arbitrary code is not executed.
-- **Supabase project tracker:** signed-in users can create, list, update and archive their own projects. The page uses the authenticated ConfigKit session and the existing Row Level Security policies on `public.configkit_projects`.
-- **Local snippets:** saved in the current browser's local storage under `ckEntranceSnippets`; these are not cloud-synced.
-- **Guest mode:** browser-based tools are available without signing in; account sign-in is needed for project storage.
+- **Purpose:** developer launchpad with 20 sidebar destinations and exactly 150 feature cards.
+- **Supabase project tracker:** signed-in users can create, list, update and archive their own projects through account-scoped Row Level Security.
+- **Local snippets:** stored in the current browser under ckEntranceSnippets; not cloud-synced.
 
-Use the [ConfigKit Entrance page](https://huynhw19.github.io/configkit-entrance.html) directly or open it through the main [Dashboard](https://huynhw19.github.io/dashboard.html). Keep secrets and confidential or identifiable student information out of tool inputs and project descriptions. The feature directory describes the available utility cards; it does not mean each card is a separate hosted service.
+## ✍️ ConfigKit Editor — 200-feature workspace
+
+**[Open ConfigKit Editor](https://huynhw19.github.io/configkit-editor.html)** or use its quick link from the main [Dashboard](https://huynhw19.github.io/dashboard.html).
+
+ConfigKit Editor is a browser-based workspace for HTML, CSS, JavaScript, JSON, Markdown and plain text. Its feature directory is loaded from Supabase and currently contains **200 active feature records across 20 categories**. The catalogue includes editing and formatting helpers, language-specific snippets, validation checks, preview and output tools, file import/export, accessibility and productivity guidance.
+
+**Supabase Cloud Workspace:** signed-in ConfigKit users can create, save, list, load and archive their own editor documents. Document records include a title, filename, language, text content and timestamps. The document table uses Row Level Security policies scoped to the authenticated owner; anonymous access to document rows is revoked. The feature catalogue is public so the directory can load for guests.
+
+**Local drafts remain separate:** automatic browser drafts use local storage on the current browser. They are not the same as Supabase cloud documents and do not automatically sync across devices. Export important local work before clearing browser site data.
+
+The HTML preview is sandboxed and intended for static preview; pasted JavaScript is not executed by the editor preview. File import is limited to text files up to 2 MB, and cloud document content is limited to 250,000 characters. Do not paste passwords, recovery codes, private keys, production secrets or identifiable student information.
+
+The 200 feature entries are a catalogue of editor capabilities and helpers, not 200 separate hosted applications or integrations.
