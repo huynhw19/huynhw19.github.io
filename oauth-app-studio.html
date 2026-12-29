@@ -20,7 +20,7 @@
 <span class="eyebrow">SUPABASE OAUTH 2.1 · PUBLIC BETA</span>
 <h1>Build apps. Explain access. Let users choose.</h1>
 <p class="muted">Register OAuth clients with Supabase Auth, design a clear consent message, and manage the apps connected to ConfigKit. The OAuth server issues tokens; ConfigKit's existing Row Level Security still controls data access.</p>
-<div id="page-status" class="status" role="status" aria-live="polite">Checking your ConfigKit owner session…</div>
+<div id="page-status" class="status" role="status" aria-live="polite">Checking your ConfigKit account…</div>
 <div class="toolbar"><button class="green" id="refresh-all" type="button">Refresh Studio</button><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/oauth-server" target="_blank" rel="noopener"><button type="button">Open Supabase OAuth Server</button></a></div>
 </section>
 
@@ -88,7 +88,7 @@
 <section class="panel">
 <div class="toolbar"><div><h2 style="margin:0">3. Registered OAuth apps</h2><p class="small muted" style="margin:.2rem 0">Native Supabase clients plus their ConfigKit consent metadata.</p></div><input id="app-search" type="search" placeholder="Search apps…" style="max-width:280px"></div>
 <div class="toolbar"><select id="app-filter" style="max-width:210px"><option value="all">All apps</option><option value="studio">Created in OAuth App Studio</option><option value="existing">Existing registrations</option><option value="public">Public clients</option><option value="confidential">Confidential clients</option></select><span class="small muted" id="app-count">Not loaded</span></div>
-<div id="app-list" class="grid"><div class="card muted">Verify owner access to load OAuth apps.</div></div>
+<div id="app-list" class="grid"><div class="card muted">Sign in to load your private OAuth apps.</div></div>
 <div id="secret-panel" class="secret hidden" style="margin-top:1rem">
  <h3>Confidential client secret · shown once</h3>
  <p class="small">Copy this value now and store it in your own server-side secret manager. ConfigKit has also stored an encrypted copy in Supabase Vault. This value will not be saved in browser storage or shown again here.</p>
@@ -297,9 +297,9 @@
  if(!db){setStatus("ConfigKit authentication is unavailable. Sign in again.","error");return;}
  const userResult=await db.auth.getUser();
  if(userResult.error||!userResult.data?.user){const next="oauth-app-studio.html";window.location.replace("login.html?next="+encodeURIComponent(next));return;}
- if(userResult.data.user.id!==OWNER){setStatus("Access denied. OAuth App Studio is restricted to the verified ConfigKit owner.","error");return;}
+
  $("main").hidden=false;
- try{setStatus("Owner verified. Loading OAuth Server status and registered apps…");await Promise.all([loadServer(),loadApps()]);setStatus("Owner verified. OAuth App Studio is ready.");}
+ try{setStatus("ConfigKit account verified. Loading your private OAuth workspace…");await Promise.all([loadServer(),loadApps()]);setStatus("Your private OAuth workspace is ready.");}
  catch(e){setStatus(e.message,"error");}
  updatePreview();
 })();
