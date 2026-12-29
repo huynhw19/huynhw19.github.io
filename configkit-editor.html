@@ -15,7 +15,7 @@
 <div class="layout">
 <aside class="panel sidebar"><h2>Editor workspace</h2><nav id="workspaceNav"><button class="active" data-mode="html">🌐 HTML</button><button data-mode="css">🎨 CSS</button><button data-mode="javascript">⚡ JavaScript</button><button data-mode="json">🧩 JSON</button><button data-mode="markdown">📝 Markdown</button><button data-mode="text">📄 Plain text</button></nav><hr style="border:0;border-top:1px solid var(--line);margin:1rem 0"><h2>Quick tools</h2><nav><button id="formatBtn">Format document</button><button id="validateBtn">Validate</button><button id="findBtn">Find text</button><button id="replaceBtn">Find & replace</button><button id="duplicateBtn">Duplicate document</button><button id="clearBtn">Clear editor</button><button id="copyBtn">Copy content</button><button id="wordBtn">Word count</button></nav><p class="status" id="sideStatus" aria-live="polite">Ready. Drafts are stored in this browser.</p></aside>
 <main class="main">
-<section class="hero"><span class="stat">✨ 150-feature workspace</span><h1>Make something brilliant.</h1><p class="muted">A free, colourful editor for code, configuration and everyday writing. Work locally in your browser and export your files whenever you need.</p><div class="stats"><span class="stat" id="modeStat">Mode: HTML</span><span class="stat" id="countStat">0 characters</span><span class="stat" id="saveStat">Not saved yet</span></div></section>
+<section class="hero"><span class="stat">✨ 200-feature workspace</span><h1>Make something brilliant.</h1><p class="muted">A free, colourful editor for code, configuration and everyday writing. Work locally in your browser and export your files whenever you need.</p><div class="stats"><span class="stat" id="modeStat">Mode: HTML</span><span class="stat" id="countStat">0 characters</span><span class="stat" id="saveStat">Not saved yet</span></div></section>
 <section class="work">
 <div class="workhead"><input class="docname" id="docName" value="untitled.html" aria-label="Document filename"><div class="toolbar"><button id="undoBtn">↶ Undo</button><button id="redoBtn">↷ Redo</button><button id="themeBtn">Switch editor theme</button></div></div>
 <div class="tabs" id="tabs"><button aria-pressed="true" data-mode="html">HTML</button><button aria-pressed="false" data-mode="css">CSS</button><button aria-pressed="false" data-mode="javascript">JavaScript</button><button aria-pressed="false" data-mode="json">JSON</button><button aria-pressed="false" data-mode="markdown">Markdown</button><button aria-pressed="false" data-mode="text">Text</button></div>
@@ -29,32 +29,22 @@
 </html></textarea></div><section class="preview"><div class="previewhead"><strong>Preview / output</strong><button id="refreshPreview">Refresh</button></div><div class="previewbox" id="preview" aria-live="polite"><p class="muted">Your preview appears here.</p></div><p class="status" id="previewStatus">Preview is static and scripts are not executed.</p></section></div>
 </section>
 <div class="notice"><strong>Privacy note:</strong> Your drafts stay in this browser's local storage unless you download or share them. Don't paste passwords, recovery codes, private keys or confidential student information.</div>
-<section class="panel featurepanel"><h2>Explore the 150 features</h2><p class="muted">Search the editor's feature catalogue by name or category.</p><div class="featuretools"><input id="featureSearch" placeholder="Search features…" aria-label="Search features"><select id="featureCategory" aria-label="Filter feature category"><option value="">All categories</option></select><span class="status" id="featureCount">150 features</span></div><div class="featuregrid" id="featureGrid"></div></section>
+<section class="panel featurepanel" id="cloudWorkspace">
+<h2>☁️ Supabase Cloud Workspace</h2>
+<p class="muted">Save your editor documents privately to your ConfigKit account. Supabase Row Level Security protects document ownership.</p>
+<div class="featuretools"><span class="stat" id="cloudStatus" aria-live="polite">Connecting to ConfigKit Supabase…</span><select id="cloudDocumentSelect" aria-label="Your cloud documents"><option value="">Choose a cloud document</option></select></div>
+<div class="toolbar"><button id="cloudNewBtn">＋ New cloud document</button><button id="cloudLoadBtn">Load selected</button><button id="cloudSaveBtn" class="primary">Save to Supabase</button><button id="cloudArchiveBtn">Archive selected</button><button id="cloudRefreshBtn">Refresh list</button></div>
+<p class="status" id="cloudHelp">Sign in to save and load private cloud documents. Guest editing and local downloads remain available.</p>
+</section>
+<section class="panel featurepanel"><h2>Explore the 200 features</h2><p class="muted">Search the editor's feature catalogue by name or category.</p><div class="featuretools"><input id="featureSearch" placeholder="Search features…" aria-label="Search features"><select id="featureCategory" aria-label="Filter feature category"><option value="">All categories</option></select><span class="status" id="featureCount">200 features</span></div><div class="featuregrid" id="featureGrid"></div></section>
 </main></div><footer>ConfigKit Editor · Free browser workspace · Your work stays under your control</footer>
+<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),modes=['html','css','javascript','json','markdown','text'];
 const samples={html:'<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>New page</title></head>\n<body>\n  <h1>Hello!</h1>\n</body>\n</html>',css:'/* Your styles */\n:root {\n  color-scheme: light;\n}\nbody {\n  font-family: system-ui, sans-serif;\n}',javascript:'// Write JavaScript here. Preview does not execute scripts.\nconst message = "Hello, ConfigKit!";\nconsole.log(message);',json:'{\n  "name": "My ConfigKit project",\n  "version": "1.0.0"\n}',markdown:'# Hello, ConfigKit!\n\nWrite your **Markdown** notes here.',text:'Start writing here…'};
 let mode='html',dark=false,history=[],future=[],lastValue=editor.value,saveTimer=null;
-const featureGroups=[
-['Workspace & documents',['Create document','Rename document','Duplicate document','Clear document','Open local file','Download document','Save browser draft','Restore browser draft','Multiple editor modes','Filename extension helper']],
-['Editing controls',['Undo changes','Redo changes','Select all text','Cut selected text','Copy document','Paste support','Find text','Find and replace','Trim line whitespace','Insert current date']],
-['Code formatting',['Format JSON','Validate JSON','Indent JSON','Minify JSON','Format HTML indentation','Format CSS indentation','Format JavaScript indentation','Normalise line endings','Remove blank lines','Sort selected lines']],
-['Code navigation',['Line and column indicator','Character count','Word count','Line count','Selection length','Jump to document start','Jump to document end','Keyboard shortcuts','Tab indentation','Automatic draft status']],
-['HTML tools',['HTML starter template','HTML document preview','HTML entity reference','Escape HTML text','Unescape common entities','Heading starter','Link starter','Image markup starter','List markup starter','Accessible label reminder']],
-['CSS tools',['CSS starter template','CSS colour examples','CSS layout snippets','Flexbox snippet','Grid snippet','Media query snippet','CSS variable snippet','Gradient snippet','Border radius snippet','Responsive design reminder']],
-['JavaScript tools',['JavaScript starter template','Const declaration snippet','Function snippet','Array snippet','Object snippet','Promise snippet','Event listener snippet','Safe DOM text example','Error handling snippet','Console logging snippet']],
-['JSON & configuration',['JSON starter template','JSON syntax validation','JSON pretty print','JSON minify','JSON key inspection','Configuration template','Boolean value reminder','Array structure example','Object structure example','Trailing comma guidance']],
-['Writing & Markdown',['Markdown starter template','Markdown heading helper','Markdown list helper','Markdown link helper','Markdown code fence helper','Plain text mode','Word count helper','Line count helper','Date insertion','Text cleanup']],
-['Preview & output',['Refresh preview','Static HTML preview','Preview status indicator','Script execution disabled','HTML preview isolation','Readable text output','JSON output view','Markdown text output','Preview reset','Preview privacy notice']],
-['Search & filtering',['Search feature catalogue','Filter feature category','Search document text','Replace document text','Case-sensitive find','Search result feedback','Clear search field','Feature result count','Category result count','No-results message']],
-['Personalisation',['Light editor theme','Dark editor theme','Colourful workspace styling','Responsive layout','Compact toolbar','Readable monospace font','Adjustable editor height','Accessible focus outlines','Reduced-motion-friendly controls','Clear status messages']],
-['File handling',['Text file import','HTML file import','CSS file import','JS file import','JSON file import','Markdown file import','TXT file export','HTML file export','CSS file export','JSON file export']],
-['Quality & safety',['JSON validation feedback','Empty document handling','Safe text rendering','No remote code execution','No API key required','No paid service required','Local-only draft storage','No analytics on draft content','Sensitive data warning','Accessible button labels']],
-['Productivity',['Quick new document','Quick save','Quick download','Quick preview refresh','Document metadata summary','Autosave draft','Restore after reload','Template switching','Feature catalogue overview','Help and privacy guidance']]
-];
-const features=featureGroups.flatMap(([category,names])=>names.map((name,i)=>({name,category,description:featureDescriptions(name,category,i)})));
-function featureDescriptions(name,category,i){const map={'Create document':'Start a fresh document in the current editor mode.','Rename document':'Change the filename used for local drafts and downloads.','Duplicate document':'Create a copy of the current text in a new editor tab state.','Clear document':'Clear the current editor after confirmation.','Open local file':'Import a text-based file from your device.','Download document':'Export the current content with its filename.','Save browser draft':'Store the current draft in this browser.','Restore browser draft':'Load the most recently saved local draft.','Multiple editor modes':'Switch between HTML, CSS, JavaScript, JSON, Markdown and plain text.','HTML document preview':'Render a static HTML preview with scripts and active content removed.','JSON syntax validation':'Check JSON syntax and show a readable success or error message.','JSON pretty print':'Format valid JSON with two-space indentation.','JSON minify':'Compact valid JSON into a single line.','Find text':'Locate a phrase in the current document.','Find and replace':'Replace matching text after confirmation.','Undo changes':'Restore the previous editor value.','Redo changes':'Reapply an undone editor value.','Autosave draft':'Save a local draft automatically after a short pause.','Dark editor theme':'Switch the code area between dark and light appearances.','Text file import':'Open supported text files without uploading them to a server.','No remote code execution':'The preview does not execute scripts from the document.'};return map[name]||name+' is available as part of the '+category.toLowerCase()+' toolkit.'}
+let features=[];
 function setStatus(msg){$('sideStatus').textContent=msg}
 function setMode(next){if(!modes.includes(next))return;mode=next;$('modeStat').textContent='Mode: '+next.toUpperCase();$('docName').value=$('docName').value.replace(/\.(html|css|js|json|md|txt)$/i,'')+'.'+({html:'html',css:'css',javascript:'js',json:'json',markdown:'md',text:'txt'}[next]);document.querySelectorAll('[data-mode]').forEach(b=>{if(b.dataset.mode)b.classList.toggle('active',b.closest('#workspaceNav')?b.dataset.mode===next:false);if(b.closest('#tabs'))b.setAttribute('aria-pressed',String(b.dataset.mode===next))});if(!editor.value.trim())editor.value=samples[next];update();refresh()}
 function snapshot(){if(history.at(-1)!==editor.value){history.push(editor.value);if(history.length>100)history.shift()}future=[]}
@@ -81,10 +71,79 @@ $('undoBtn').onclick=()=>{if(history.length){future.push(editor.value);editor.va
 $('themeBtn').onclick=()=>{dark=!dark;editor.style.background=dark?'#f4f0ff':'#211d30';editor.style.color=dark?'#251d3b':'#f5edff';setStatus(dark?'Light editor theme enabled.':'Dark editor theme enabled.')};
 $('insertDate').onclick=()=>{const p=editor.selectionStart;setText(editor.value.slice(0,p)+new Date().toLocaleDateString()+editor.value.slice(editor.selectionEnd));editor.focus()};$('indentBtn').onclick=()=>{const p=editor.selectionStart;setText(editor.value.slice(0,p)+'  '+editor.value.slice(p));editor.focus();editor.setSelectionRange(p+2,p+2)};$('trimBtn').onclick=()=>setText(editor.value.split('\n').map(x=>x.trim()).join('\n'));$('selectAllBtn').onclick=()=>{editor.focus();editor.select()};
 $('featureCategory').innerHTML+=[...new Set(features.map(x=>x.category))].map(c=>'<option>'+c+'</option>').join('');
-function renderFeatures(){const q=$('featureSearch').value.toLowerCase(),cat=$('featureCategory').value,shown=features.filter(f=>(!cat||f.category===cat)&&(!q||(f.name+' '+f.description+' '+f.category).toLowerCase().includes(q)));$('featureGrid').replaceChildren();shown.forEach((f,i)=>{const card=document.createElement('article');card.className='feature';const title=document.createElement('strong'),desc=document.createElement('p'),label=document.createElement('small');title.textContent=String(features.indexOf(f)+1).padStart(3,'0')+' · '+f.name;desc.textContent=f.description;label.textContent=f.category;card.append(title,label,desc);$('featureGrid').append(card)});$('featureCount').textContent=shown.length+' of 150 shown'}
+function renderFeatures(){const q=$('featureSearch').value.toLowerCase(),cat=$('featureCategory').value,shown=features.filter(f=>(!cat||f.category===cat)&&(!q||(f.name+' '+f.description+' '+f.category).toLowerCase().includes(q)));$('featureGrid').replaceChildren();shown.forEach(f=>{const card=document.createElement('article');card.className='feature';const title=document.createElement('strong'),desc=document.createElement('p'),label=document.createElement('small');title.textContent=String(f.sort_order).padStart(3,'0')+' · '+f.name;desc.textContent=f.description;label.textContent=f.category;card.append(title,label,desc);$('featureGrid').append(card)});$('featureCount').textContent=shown.length+' of '+features.length+' Supabase features shown'}
 $('featureSearch').oninput=renderFeatures;$('featureCategory').onchange=renderFeatures;
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('findBtn').click()}if(e.key==='Tab'&&document.activeElement===editor){e.preventDefault();const p=editor.selectionStart;editor.setRangeText('  ',p,editor.selectionEnd,'end');update()}});
-if(localStorage.getItem('configkitEditorDraft'))load();renderFeatures();update();refresh();
+if(localStorage.getItem('configkitEditorDraft'))load();
+async function initSupabaseEditor(){
+ const cfg=window.CONFIGKIT_AUTH||{};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){$('cloudStatus').textContent='Supabase configuration unavailable';$('cloudHelp').textContent='Local editing still works, but cloud features cannot connect.';return}
+ try{
+  const cloudClient=cfg.createClient?cfg.createClient():window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  window.configKitEditorSupabase=cloudClient;
+  const featureResult=await cloudClient.from('configkit_editor_features').select('feature_key,category,title,description,sort_order').eq('active',true).order('sort_order',{ascending:true});
+  if(featureResult.error)throw featureResult.error;
+  features=(featureResult.data||[]).map(row=>({name:row.title,category:row.category,description:row.description,sort_order:row.sort_order}));
+  const cats=[...new Set(features.map(x=>x.category))];
+  $('featureCategory').innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option>'+c.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</option>').join('');
+  renderFeatures();
+  if(features.length!==200)$('featureCount').textContent=features.length+' active features loaded (expected 200)';
+  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
+  let activeUser=data.session?.user||null;
+  async function refreshCloudDocuments(){
+   if(!activeUser)return;
+   const {data,error}=await cloudClient.from('configkit_editor_documents').select('id,title,filename,language,updated_at').eq('user_id',activeUser.id).eq('archived',false).order('updated_at',{ascending:false}).limit(100);
+   if(error){$('cloudHelp').textContent='Could not load documents: '+error.message;return}
+   const select=$('cloudDocumentSelect'),selected=select.value;
+   select.replaceChildren(new Option('Choose a cloud document',''));
+   (data||[]).forEach(doc=>select.add(new Option(doc.title+' · '+new Date(doc.updated_at).toLocaleString(),doc.id)));
+   if((data||[]).some(doc=>doc.id===selected))select.value=selected;
+   $('cloudHelp').textContent=(data||[]).length+' private cloud document(s) available.';
+  }
+  async function updateCloudState(){
+   const sessionResult=await cloudClient.auth.getSession();activeUser=sessionResult.data?.session?.user||null;
+   $('cloudStatus').textContent=activeUser?'Connected · '+(activeUser.email||'ConfigKit account'):'Guest mode · sign in for cloud documents';
+   $('cloudHelp').textContent=activeUser?'Documents are private to your account. Cloud content is stored in Supabase; local drafts remain in this browser.':'Sign in to ConfigKit to save and load private cloud documents.';
+   ['cloudNewBtn','cloudLoadBtn','cloudSaveBtn','cloudArchiveBtn','cloudRefreshBtn'].forEach(id=>$(id).disabled=!activeUser);
+   if(activeUser)await refreshCloudDocuments();else $('cloudDocumentSelect').innerHTML='<option value="">Sign in to view your documents</option>';
+  }
+  async function saveCloudDocument(){
+   if(!activeUser){$('cloudHelp').textContent='Please sign in to ConfigKit first.';return}
+   if(editor.value.length>250000){$('cloudHelp').textContent='This document exceeds the 250,000-character cloud limit.';return}
+   const filename=$('docName').value.trim()||'untitled.txt',title=filename.replace(/\.[^.]+$/,'').slice(0,120)||'Untitled document';
+   const payload={user_id:activeUser.id,title,filename:filename.slice(0,180),language:mode,content:editor.value,updated_at:new Date().toISOString()};
+   const result=window.configKitEditorDocumentId
+    ?await cloudClient.from('configkit_editor_documents').update(payload).eq('id',window.configKitEditorDocumentId).eq('user_id',activeUser.id).select('id').single()
+    :await cloudClient.from('configkit_editor_documents').insert(payload).select('id').single();
+   if(result.error){$('cloudHelp').textContent='Cloud save failed: '+result.error.message;return}
+   window.configKitEditorDocumentId=result.data.id;$('cloudHelp').textContent='Saved privately to Supabase at '+new Date().toLocaleTimeString()+'.';
+   await refreshCloudDocuments();$('cloudDocumentSelect').value=window.configKitEditorDocumentId;
+  }
+  async function loadCloudDocument(){
+   if(!activeUser)return;const id=$('cloudDocumentSelect').value;if(!id){$('cloudHelp').textContent='Choose a cloud document first.';return}
+   const {data,error}=await cloudClient.from('configkit_editor_documents').select('id,title,filename,language,content').eq('id',id).eq('user_id',activeUser.id).maybeSingle();
+   if(error||!data){$('cloudHelp').textContent='Could not load that document. Check your sign-in and try again.';return}
+   window.configKitEditorDocumentId=data.id;mode=modes.includes(data.language)?data.language:'text';$('docName').value=data.filename;editor.value=data.content;update();refresh();
+   $('modeStat').textContent='Mode: '+mode.toUpperCase();
+   document.querySelectorAll('#tabs [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+   document.querySelectorAll('#workspaceNav [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+   $('cloudHelp').textContent='Loaded '+data.title+' from your private Supabase workspace.';
+  }
+  async function archiveCloudDocument(){
+   if(!activeUser)return;const id=$('cloudDocumentSelect').value;if(!id){$('cloudHelp').textContent='Choose a cloud document first.';return}
+   if(!confirm('Archive this cloud document?'))return;
+   const {error}=await cloudClient.from('configkit_editor_documents').update({archived:true,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',activeUser.id);
+   if(error){$('cloudHelp').textContent='Archive failed: '+error.message;return}
+   if(window.configKitEditorDocumentId===id)window.configKitEditorDocumentId=null;
+   await refreshCloudDocuments();$('cloudHelp').textContent='Document archived.';
+  }
+  $('cloudSaveBtn').onclick=saveCloudDocument;$('cloudLoadBtn').onclick=loadCloudDocument;$('cloudArchiveBtn').onclick=archiveCloudDocument;
+  $('cloudRefreshBtn').onclick=refreshCloudDocuments;
+  $('cloudNewBtn').onclick=()=>{window.configKitEditorDocumentId=null;editor.value=samples[mode];$('docName').value='untitled.'+({html:'html',css:'css',javascript:'js',json:'json',markdown:'md',text:'txt'}[mode]);update();refresh();$('cloudHelp').textContent='New cloud draft started. Select Save to Supabase when ready.'};
+  await updateCloudState();cloudClient.auth.onAuthStateChange(()=>setTimeout(updateCloudState,0));
+ }catch(error){$('cloudStatus').textContent='Supabase connection error';$('cloudHelp').textContent='Cloud workspace error: '+(error.message||'Unknown error');}
+}
+renderFeatures();update();refresh();initSupabaseEditor();
 })();
 </script>
 </body></html>
