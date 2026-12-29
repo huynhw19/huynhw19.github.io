@@ -57,6 +57,28 @@
 </section>
 </div>
 
+<section class="panel" id="preview-thumbnail">
+<h2>🖼️ Preview thumbnail</h2>
+<p class="note">Enter a shared Scratch project URL or ID. ConfigKit will request its public project details and display the thumbnail when it is publicly available. This preview does not require you to sign in to Scratch and does not bypass project privacy or moderation restrictions.</p>
+<div class="field"><label for="preview-project-url">Scratch project URL or ID</label><input id="preview-project-url" type="url" inputmode="url" placeholder="https://scratch.mit.edu/projects/123456789/"></div>
+<div class="actions"><button class="button" id="preview-project-button" type="button">🔎 Retrieve preview</button><button class="button secondary" id="preview-use-player-url" type="button">Use player project URL</button></div>
+<div id="preview-thumbnail-result" class="project-card" hidden style="max-width:520px">
+ <img id="preview-thumbnail-image" alt="Scratch project thumbnail" style="width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff0e4">
+ <div class="project-card-body"><h3 id="preview-thumbnail-title"></h3><p id="preview-thumbnail-creator"></p><p id="preview-thumbnail-description"></p><div class="project-meta" id="preview-thumbnail-meta"></div></div>
+</div>
+<div id="preview-thumbnail-status" class="status" role="status" aria-live="polite">Enter a shared project URL or ID to retrieve its preview.</div>
+<div id="preview-thumbnail-error" class="status error" role="alert" hidden>
+ <strong id="preview-error-number"></strong>
+ <p id="preview-error-summary"></p>
+ <p><strong>Details:</strong> <span id="preview-error-details"></span></p>
+ <p><strong>Endpoint:</strong> <code id="preview-error-endpoint"></code></p>
+ <p><strong>HTTP status:</strong> <span id="preview-error-http"></span></p>
+ <p><strong>Suggested next step:</strong> <span id="preview-error-next"></span></p>
+ <details><summary>Technical diagnostics</summary><pre id="preview-error-technical" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+ <button class="button secondary" id="preview-error-copy" type="button">Copy preview error details</button>
+</div>
+</section>
+
 <section class="panel" id="runtime-settings">
 <h2>⚙️ Runtime settings</h2>
 <p class="note">Adjust how projects run in this player. Settings apply to the current project and future projects in this session. Some options depend on the Scratch player engine.</p>
@@ -237,6 +259,87 @@ function projectIdFrom(value){
  if(!match) throw new Error('That link does not contain a Scratch project ID.');
  return match[1];
 }
+function showPreviewError(info){
+ const panel=$('preview-thumbnail-error');
+ $('preview-error-number').textContent='Error number: '+info.code;
+ $('preview-error-summary').textContent=info.summary;
+ $('preview-error-details').textContent=info.detail||'No further details were returned.';
+ $('preview-error-endpoint').textContent=info.endpoint||'Not available';
+ $('preview-error-http').textContent=info.httpStatus==null?'No HTTP response (possibly blocked by browser/network)':String(info.httpStatus);
+ $('preview-error-next').textContent=info.next||'Check the project URL and try again later.';
+ $('preview-error-technical').textContent=JSON.stringify(info,null,2);
+ panel.hidden=false;
+ $('preview-thumbnail-status').className='status error';
+ $('preview-thumbnail-status').textContent=info.code+' — Preview could not be retrieved. See the diagnostic details below.';
+}
+function previewFailure(code,summary,detail,endpoint,httpStatus,next,attempts=[]){
+ showPreviewError({code,summary,detail,endpoint,httpStatus,httpStatusText:httpStatus==null?'No HTTP response':'HTTP '+httpStatus,next,attempts,time:new Date().toISOString()});
+}
+async function retrieveProjectPreview(){
+ const button=$('preview-project-button'),input=$('preview-project-url').value.trim();
+ $('preview-thumbnail-error').hidden=true;$('preview-thumbnail-result').hidden=true;
+ let id;
+ try{id=projectIdFrom(input);}catch(error){
+  previewFailure('CK-SP-PREVIEW-INVALID-URL','The project URL or ID is not valid.',error.message,'Local URL validation',null,'Enter a numeric project ID or a link such as https://scratch.mit.edu/projects/123456789/.');
+  return;
+ }
+ button.disabled=true;
+ $('preview-thumbnail-status').className='status';
+ $('preview-thumbnail-status').textContent='Contacting Scratch project API and retrieving thumbnail details…';
+ const endpoints=['https://api.scratch.mit.edu/projects/'+id,'https://trampoline.turbowarp.org/api/projects/'+id];
+ const attempts=[];let metadata=null,lastError=null,usedEndpoint='';
+ try{
+  for(const endpoint of endpoints){
+   try{
+    const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});
+    if(!response.ok){
+     const err=new Error('Project lookup returned HTTP '+response.status+'.');err.httpStatus=response.status;err.endpoint=endpoint;
+     attempts.push({endpoint,httpStatus:response.status,result:'HTTP error'});lastError=err;continue;
+    }
+    const data=await response.json();
+    if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('The API returned invalid project metadata.');
+    metadata=data;usedEndpoint=endpoint;attempts.push({endpoint,httpStatus:response.status,result:'success'});break;
+   }catch(error){attempts.push({endpoint,httpStatus:error.httpStatus??null,result:'request failed',detail:error.message||String(error)});lastError=error;}
+  }
+  if(!metadata){
+   const http=lastError?.httpStatus??null;
+   let code='CK-SP-PREVIEW-API-UNREACHABLE',summary='ConfigKit could not retrieve project information from Scratch or its compatible public endpoint.',next='Check your connection or content blocker, then try again. You can also upload an .sb3 copy if you have one.';
+   if(http===404){code='CK-SP-PREVIEW-404';summary='Scratch reports that this project cannot be found or is not publicly available.';next='Check the project ID and whether the project page is still publicly accessible. This does not prove that its creator account is banned.';}
+   else if(http===403){code='CK-SP-PREVIEW-403';summary='The project-information request was denied (HTTP 403).';next='The project may be restricted. ConfigKit cannot bypass Scratch access controls.';}
+   else if(http===429){code='CK-SP-PREVIEW-429';summary='The project API is rate-limiting requests.';next='Wait before retrying. Avoid repeatedly refreshing the preview.';}
+   else if(lastError?.name==='TypeError'){code='CK-SP-PREVIEW-CORS-NETWORK';summary='The browser could not complete the cross-origin API request.';next='A CORS policy, network filter, or content blocker may be preventing access. ConfigKit cannot override those restrictions.';}
+   else if(http>=500){code='CK-SP-PREVIEW-SERVER-'+http;summary='The project API returned a server error (HTTP '+http+').';next='This may be temporary. Try again later.';}
+   previewFailure(code,summary,lastError?.message||'No API response was received.',lastError?.endpoint||endpoints[0],http,next,attempts);
+   return;
+  }
+  const thumbnail=metadata.thumbnail_url||('https://uploads.scratch.mit.edu/projects/thumbnails/'+id+'.png');
+  const image=$('preview-thumbnail-image');
+  image.onerror=()=>{
+   $('preview-thumbnail-result').hidden=true;
+   previewFailure('CK-SP-PREVIEW-THUMBNAIL-404','Project details were retrieved, but the thumbnail image could not be loaded.','The image request failed or the thumbnail is not available.',thumbnail,null,'The project may not have a generated thumbnail yet. Try again later or open the project page.',attempts.concat([{endpoint:thumbnail,result:'image load failed'}]));
+  };
+  image.onload=()=>{
+   $('preview-thumbnail-title').textContent=metadata.title||('Scratch project '+id);
+   $('preview-thumbnail-creator').textContent='Creator: '+(metadata.author?.username||metadata.username||'Not provided by API');
+   $('preview-thumbnail-description').textContent=metadata.description||'No project description was provided.';
+   $('preview-thumbnail-meta').textContent='Project ID: '+id+' · Views: '+Number(metadata.stats?.views||0).toLocaleString()+' · Loves: '+Number(metadata.stats?.loves||0).toLocaleString();
+   $('preview-thumbnail-result').hidden=false;
+   $('preview-thumbnail-error').hidden=true;
+   $('preview-thumbnail-status').className='status success';
+   $('preview-thumbnail-status').textContent='Preview retrieved successfully using '+new URL(usedEndpoint).hostname+'.';
+  };
+  image.src=thumbnail;
+ }catch(error){
+  previewFailure('CK-SP-PREVIEW-UNEXPECTED','An unexpected error interrupted thumbnail retrieval.',error.message||String(error),usedEndpoint||'Preview retrieval',null,'Try again. If the problem continues, copy the diagnostics and share the error number.',attempts);
+ }finally{button.disabled=false;}
+}
+$('preview-project-button').addEventListener('click',retrieveProjectPreview);
+$('preview-project-url').addEventListener('keydown',event=>{if(event.key==='Enter')retrieveProjectPreview();});
+$('preview-use-player-url').addEventListener('click',()=>{$('preview-project-url').value=$('project-url').value;});
+$('preview-error-copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText($('preview-error-technical').textContent);$('preview-error-copy').textContent='Copied!';}
+ catch(_){$('preview-error-copy').textContent='Copy unavailable — select the diagnostics text.';}
+});
 async function ensurePlayerEngine(){
  if(window.Scaffolding?.Scaffolding)return;
  const sources=['https://unpkg.com/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-min.js','https://cdn.jsdelivr.net/npm/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-min.js'];
