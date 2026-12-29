@@ -246,6 +246,7 @@ Deno.serve(async (req: Request) => {
       const state = await oauthDiscovery();
       if (!state.ok) return reply(409, { success: false, error: "Supabase OAuth Server beta is not enabled yet. Enable it from OAuth App Studio before registering clients." });
       const app = validateOAuthAppMetadata(input);
+      if (!isOwner && app.client_type === "confidential") return reply(403, { error: "Confidential client secrets remain owner-managed. ConfigKit account members can create secure public PKCE clients." });
       const created = await oauthAdminRequest("", {
         method: "POST",
         body: JSON.stringify({
