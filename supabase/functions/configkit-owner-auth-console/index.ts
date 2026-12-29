@@ -119,7 +119,9 @@ Deno.serve(async (req: Request) => {
   try {
     const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
-    if (authError || authData.user?.id !== OWNER_ID) return reply(403, { error: "This page is restricted to the verified ConfigKit owner." });
+    if (authError || !authData.user?.id) return reply(403, { error: "Sign in with a valid ConfigKit account." });
+    const userId = authData.user.id;
+    const isOwner = userId === OWNER_ID;
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false, experimental: { passkey: true } } });
     const ownerClient = createClient(url, anon, {
@@ -129,6 +131,8 @@ Deno.serve(async (req: Request) => {
     let input: any;
     try { input = await req.json(); } catch { return reply(400, { error: "Invalid JSON request." }); }
     const action = String(input?.action || "");
+    const memberOAuthActions = new Set(["oauth_server_status","oauth_studio_list","oauth_app_create","oauth_app_update","oauth_app_delete"]);
+    if (!isOwner && !memberOAuthActions.has(action)) return reply(403, { error: "This Supabase administration action is reserved for the ConfigKit owner." });
     const oauthAdminRequest = async (path = "", init: RequestInit = {}) => {
       const headers = new Headers(init.headers || {});
       headers.set("Authorization", "Bearer " + service);
@@ -222,11 +226,11 @@ Deno.serve(async (req: Request) => {
       const state = await oauthDiscovery();
       const { data: apps, error: appError } = await admin.from("configkit_oauth_apps")
         .select("id,name,description,homepage_url,client_id,provider_client_id,client_type,status,redirect_uris,scopes,requested_permissions,consent_message,logo_url,privacy_url,terms_url,environment,studio_managed,provider_secret_vault_id,created_at,updated_at")
-        .eq("owner_id", OWNER_ID).order("created_at", { ascending: false }).limit(200);
+        .eq("owner_id", userId).order("created_at", { ascending: false }).limit(200);
       if (appError) throw appError;
       let clients: any[] = [];
       let clientError: string | null = null;
-      if (state.ok) {
+      if (state.ok && isOwner) {
         try {
           const listed = await oauthAdminRequest("", { method: "GET" });
           clients = Array.isArray(listed) ? listed : (Array.isArray(listed?.clients) ? listed.clients : Array.isArray(listed?.data) ? listed.data : []);
@@ -258,7 +262,7 @@ Deno.serve(async (req: Request) => {
       let secretId: string | null = null;
       try {
         const { data: inserted, error: insertError } = await admin.from("configkit_oauth_apps").insert({
-          owner_id: OWNER_ID, name: app.name, description: app.description,
+          owner_id: userId, name: app.name, description: app.description,
           homepage_url: app.homepage_url, redirect_uris: app.redirect_uris,
           scopes: app.scopes, requested_permissions: app.requested_permissions,
           status: "approved", provider_client_id: providerClientId, client_type: app.client_type,
@@ -273,20 +277,20 @@ Deno.serve(async (req: Request) => {
           const stored = await admin.rpc("store_oauth_client_secret", { p_secret: clientSecret, p_name: "ConfigKit OAuth client " + app.name });
           if (stored.error || !stored.data) throw stored.error || new Error("The client secret could not be stored in Supabase Vault.");
           secretId = String(stored.data);
-          const { error: linkError } = await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId, updated_at: new Date().toISOString() }).eq("id", appRow.id).eq("owner_id", OWNER_ID);
+          const { error: linkError } = await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId, updated_at: new Date().toISOString() }).eq("id", appRow.id).eq("owner_id", userId);
           if (linkError) throw linkError;
         }
       } catch (error) {
         if (appRow?.id && secretId) {
-          await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId }).eq("id", appRow.id).eq("owner_id", OWNER_ID);
+          await admin.from("configkit_oauth_apps").update({ provider_secret_vault_id: secretId }).eq("id", appRow.id).eq("owner_id", userId);
           await admin.rpc("delete_oauth_client_secret", { p_app_id: appRow.id, p_secret_id: secretId });
         }
-        if (appRow?.id) await admin.from("configkit_oauth_apps").delete().eq("id", appRow.id).eq("owner_id", OWNER_ID);
+        if (appRow?.id) await admin.from("configkit_oauth_apps").delete().eq("id", appRow.id).eq("owner_id", userId);
         try { await oauthAdminRequest("/" + encodeURIComponent(providerClientId), { method: "DELETE" }); } catch { /* Preserve the original error; report the orphaned client to the owner. */ }
         throw new Error("OAuth app setup did not finish cleanly. " + safeMessage(error) + " The new provider client was rolled back where possible; refresh the list to verify.");
       }
       const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
-        actor_id: OWNER_ID, action: "owner_create_oauth_app", entity_type: "oauth_app",
+        actor_id: userId, action: "create_oauth_app", entity_type: "oauth_app",
         entity_id: appRow.id, note: "Owner created an OAuth Server beta client through ConfigKit OAuth App Studio",
         after_data: { provider_client_id: providerClientId, client_type: app.client_type, environment: app.environment }
       });
@@ -301,7 +305,7 @@ Deno.serve(async (req: Request) => {
     if (action === "oauth_app_update") {
       const id = String(input?.id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid app record ID." });
-      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,studio_managed").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,studio_managed").eq("id", id).eq("owner_id", userId).maybeSingle();
       if (findError || !existing) return reply(404, { error: "OAuth app record not found." });
       if (existing.studio_managed !== true) return reply(403, { error: "This app was registered outside OAuth App Studio. Its metadata is read-only here." });
       const description = String(input?.description || "").trim();
@@ -321,10 +325,10 @@ Deno.serve(async (req: Request) => {
         terms_url: httpsUrlOrNull(input?.terms_url, "Terms URL"),
         scopes, requested_permissions: permissions, environment, updated_at: new Date().toISOString()
       };
-      const { data: updated, error: updateError } = await admin.from("configkit_oauth_apps").update(patch).eq("id", id).eq("owner_id", OWNER_ID).eq("studio_managed", true).select("id,name,provider_client_id,updated_at").single();
+      const { data: updated, error: updateError } = await admin.from("configkit_oauth_apps").update(patch).eq("id", id).eq("owner_id", userId).eq("studio_managed", true).select("id,name,provider_client_id,updated_at").single();
       if (updateError) throw updateError;
       const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
-        actor_id: OWNER_ID, action: "owner_update_oauth_app", entity_type: "oauth_app",
+        actor_id: userId, action: "update_oauth_app", entity_type: "oauth_app",
         entity_id: id, note: "Owner updated OAuth consent metadata in ConfigKit OAuth App Studio",
         after_data: { fields: Object.keys(patch) }
       });
@@ -335,7 +339,7 @@ Deno.serve(async (req: Request) => {
       const id = String(input?.id || "");
       const confirmation = String(input?.confirm_client_id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid app record ID." });
-      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,provider_secret_vault_id,studio_managed").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+      const { data: existing, error: findError } = await admin.from("configkit_oauth_apps").select("id,name,provider_client_id,provider_secret_vault_id,studio_managed").eq("id", id).eq("owner_id", userId).maybeSingle();
       if (findError || !existing) return reply(404, { error: "OAuth app record not found." });
       if (existing.studio_managed !== true) return reply(403, { error: "Apps registered outside OAuth App Studio are protected from deletion here." });
       const providerClientId = String(existing.provider_client_id || "");
@@ -345,10 +349,10 @@ Deno.serve(async (req: Request) => {
         const { error: secretDeleteError } = await admin.rpc("delete_oauth_client_secret", { p_app_id: id, p_secret_id: existing.provider_secret_vault_id });
         if (secretDeleteError) throw secretDeleteError;
       }
-      const { error: deleteError } = await admin.from("configkit_oauth_apps").delete().eq("id", id).eq("owner_id", OWNER_ID).eq("studio_managed", true);
+      const { error: deleteError } = await admin.from("configkit_oauth_apps").delete().eq("id", id).eq("owner_id", userId).eq("studio_managed", true);
       if (deleteError) throw deleteError;
       const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
-        actor_id: OWNER_ID, action: "owner_delete_oauth_app", entity_type: "oauth_app",
+        actor_id: userId, action: "delete_oauth_app", entity_type: "oauth_app",
         entity_id: id, note: "Owner deleted an OAuth Server beta client from ConfigKit OAuth App Studio",
         before_data: { provider_client_id: providerClientId, client_type: existing.client_type || null }
       });
@@ -627,7 +631,7 @@ Deno.serve(async (req: Request) => {
     if (action === "auth_client_configs") {
       const { data, error } = await admin.from("configkit_auth_client_configs")
         .select("id,name,description,project_url,publishable_key,client_variable,auth_options,created_at,updated_at")
-        .eq("owner_id", OWNER_ID).order("updated_at", { ascending: false }).limit(100);
+        .eq("owner_id", userId).order("updated_at", { ascending: false }).limit(100);
       if (error) throw error;
       return reply(200, { success: true, configs: data || [] });
     }
@@ -667,7 +671,7 @@ Deno.serve(async (req: Request) => {
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid configuration ID." });
         const { data, error } = await admin.from("configkit_auth_client_configs")
           .update({ name, description, project_url: projectUrl, publishable_key: publishableKey, client_variable: clientVariable, auth_options: safeOptions, updated_at: new Date().toISOString() })
-          .eq("id", id).eq("owner_id", OWNER_ID)
+          .eq("id", id).eq("owner_id", userId)
           .select("id,name,description,project_url,publishable_key,client_variable,auth_options,created_at,updated_at").maybeSingle();
         if (error) throw error;
         if (!data) return reply(404, { error: "Configuration not found. Refresh the list and try again." });
@@ -690,11 +694,11 @@ Deno.serve(async (req: Request) => {
       const confirmName = String(input?.confirm_name || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(400, { error: "Invalid configuration ID." });
       const { data: existing, error: readError } = await admin.from("configkit_auth_client_configs")
-        .select("id,name,project_url").eq("id", id).eq("owner_id", OWNER_ID).maybeSingle();
+        .select("id,name,project_url").eq("id", id).eq("owner_id", userId).maybeSingle();
       if (readError) throw readError;
       if (!existing) return reply(404, { error: "Configuration not found." });
       if (confirmName !== existing.name) return reply(400, { error: "Type the exact configuration name to confirm deletion. Nothing was deleted." });
-      const { error } = await admin.from("configkit_auth_client_configs").delete().eq("id", id).eq("owner_id", OWNER_ID);
+      const { error } = await admin.from("configkit_auth_client_configs").delete().eq("id", id).eq("owner_id", userId);
       if (error) throw error;
       const { error: auditError } = await admin.from("configkit_admin_audit_logs").insert({
         actor_id: OWNER_ID, action: "owner_delete_auth_client_config",
@@ -709,7 +713,7 @@ Deno.serve(async (req: Request) => {
     if (action === "oauth_apps") {
       const { data, error } = await admin.from("configkit_oauth_apps")
         .select("id,name,description,client_id,provider_client_id,client_type,status,redirect_uris,scopes,provider_secret_vault_id,created_at,updated_at")
-        .eq("owner_id", OWNER_ID).order("created_at", { ascending: false }).limit(200);
+        .eq("owner_id", userId).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return reply(200, { success: true, apps: (data || []).map((app: any) => ({ ...app, secret_available: !!app.provider_secret_vault_id, provider_secret_vault_id: undefined })) });
     }
@@ -717,7 +721,7 @@ Deno.serve(async (req: Request) => {
     if (action === "reveal_oauth_secret") {
       const secretId = String(input?.secret_id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(secretId)) return reply(400, { error: "Invalid secret reference." });
-      const { data: app, error: appError } = await admin.from("configkit_oauth_apps").select("id").eq("owner_id", OWNER_ID).eq("provider_secret_vault_id", secretId).maybeSingle();
+      const { data: app, error: appError } = await admin.from("configkit_oauth_apps").select("id").eq("owner_id", userId).eq("provider_secret_vault_id", secretId).maybeSingle();
       if (appError || !app) return reply(404, { error: "OAuth secret not found for an owner-managed app." });
       const { data, error } = await admin.rpc("configkit_owner_console_get_oauth_secret", { p_secret_id: secretId });
       if (error) throw error;
