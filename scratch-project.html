@@ -79,6 +79,27 @@
 </div>
 </section>
 
+<section class="panel" id="offline-project-library">
+<h2>🛟 Offline Project Library &amp; Recovery Centre</h2>
+<p class="note">Keep your own .sb3 backups on this device. This library works without a Scratch account or Scratch API access. Files stay in this browser's IndexedDB until you export or delete them; clearing browser data can remove local copies.</p>
+<div class="field"><label for="offline-project-file">Add an .sb3 backup to this device</label><input id="offline-project-file" type="file" accept=".sb3,application/octet-stream"></div>
+<div class="actions"><button class="button" id="offline-project-save" type="button">💾 Save to offline library</button><button class="button secondary" id="offline-project-refresh" type="button">Refresh library</button></div>
+<div id="offline-library-status" class="status" role="status" aria-live="polite">Checking local project storage…</div>
+<div id="offline-project-list" class="project-grid" aria-live="polite"></div>
+<div class="safety"><strong>Recovery tip:</strong> Export important .sb3 files to another safe location too. Browser storage is not a permanent cloud backup.</div>
+</section>
+<section class="panel" id="scratch-connection-status">
+<h2>📡 Scratch Connection Status</h2>
+<p class="note">Check whether the public Scratch project API can be reached from this browser. This checks connectivity only; it does not test or change your account status.</p>
+<div class="actions"><button class="button" id="scratch-connection-check" type="button">Check Scratch connection</button><a class="button secondary" href="https://status.scratch.mit.edu/" target="_blank" rel="noopener noreferrer">Official Scratch status ↗</a></div>
+<div id="scratch-connection-result" class="status" role="status" aria-live="polite">Not checked yet.</div>
+</section>
+<section class="panel" id="configkit-projects">
+<h2>🌈 Independent ConfigKit Projects</h2>
+<p>Create and manage original projects independently of Scratch account access. ConfigKit's own project workspace is separate from Scratch's services and moderation decisions.</p>
+<div class="actions"><a class="button" href="scratch-studio.html">Open ConfigKit Scratch Studio</a><a class="button secondary" href="coding-studio.html">Open Coding Studio</a></div>
+<p class="note">You can create original projects in ConfigKit. Public Scratch previews and imports remain subject to Scratch's availability, sharing settings and access restrictions.</p>
+</section>
 <section class="panel" id="runtime-settings">
 <h2>⚙️ Runtime settings</h2>
 <p class="note">Adjust how projects run in this player. Settings apply to the current project and future projects in this session. Some options depend on the Scratch player engine.</p>
@@ -783,6 +804,73 @@ $('example-search').addEventListener('input',renderExamples);
 $('example-category').addEventListener('change',renderExamples);
 $('refresh-examples').addEventListener('click',loadExampleProjects);
 loadExampleProjects();
+
+
+// ConfigKit offline project library: local-only IndexedDB backups, independent of Scratch sign-in.
+const CK_OFFLINE_DB='configkit-scratch-offline-v1',CK_OFFLINE_STORE='projects';
+function openOfflineDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('This browser does not support IndexedDB.'));return;}
+  const request=indexedDB.open(CK_OFFLINE_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(CK_OFFLINE_STORE)){db.createObjectStore(CK_OFFLINE_STORE,{keyPath:'id'});}};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Local storage could not be opened.'));
+ });
+}
+async function offlineDBRequest(mode,operation){
+ const db=await openOfflineDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(CK_OFFLINE_STORE,mode),store=tx.objectStore(CK_OFFLINE_STORE);
+  let request;try{request=operation(store);}catch(error){db.close();reject(error);return;}
+  if(request){request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Local project operation failed.'));}
+  else{tx.oncomplete=()=>resolve(true);}
+  tx.onerror=()=>reject(tx.error||new Error('Local project operation failed.'));
+  tx.oncomplete=()=>db.close();
+ });
+}
+async function refreshOfflineProjects(){
+ const statusEl=$('offline-library-status'),list=$('offline-project-list');
+ try{
+  const rows=await offlineDBRequest('readonly',store=>store.getAll());
+  list.replaceChildren();
+  rows.sort((a,b)=>b.savedAt-a.savedAt).forEach(row=>{
+   const card=document.createElement('article');card.className='project-card';
+   const body=document.createElement('div');body.className='project-card-body';
+   const title=document.createElement('h3');title.textContent=row.title||'Untitled project';
+   const meta=document.createElement('p');meta.textContent=(row.size/1024/1024).toFixed(2)+' MB · Saved '+new Date(row.savedAt).toLocaleString();
+   const actions=document.createElement('div');actions.className='actions';
+   const play=document.createElement('button');play.className='button';play.type='button';play.textContent='▶ Play';play.addEventListener('click',async()=>{try{await loadProject(row.bytes,row.title);status('Offline backup loaded: '+row.title,'success');}catch(error){status('CK-SP-OFFLINE-LOAD: '+(error.message||'Could not load this backup.'),'error');}});
+   const download=document.createElement('button');download.className='button secondary';download.type='button';download.textContent='⬇ Export .sb3';download.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([row.bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=(row.title||'configkit-project').replace(/[^a-z0-9 _.-]/gi,'_')+'.sb3';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
+   const remove=document.createElement('button');remove.className='button secondary';remove.type='button';remove.textContent='Delete';remove.addEventListener('click',async()=>{if(!confirm('Delete this local backup? Export a copy first if you may need it.'))return;await offlineDBRequest('readwrite',store=>store.delete(row.id));await refreshOfflineProjects();});
+   actions.append(play,download,remove);body.append(title,meta,actions);card.append(body);list.append(card);
+  });
+  statusEl.className='status success';statusEl.textContent=rows.length+' local backup'+(rows.length===1?'':'s')+' available on this device.';
+  if(!rows.length)list.textContent='Your offline library is empty. Add an .sb3 file above.';
+ }catch(error){statusEl.className='status error';statusEl.textContent='CK-SP-OFFLINE-STORAGE: '+(error.message||'Local project storage is unavailable. You can still download .sb3 files normally.');}
+}
+$('offline-project-save').addEventListener('click',async()=>{
+ const file=$('offline-project-file').files?.[0],el=$('offline-library-status'),button=$('offline-project-save');
+ if(!file){el.textContent='Choose an .sb3 file first.';return;}
+ if(!file.name.toLowerCase().endsWith('.sb3')){el.textContent='CK-SP-OFFLINE-FILE: Choose a Scratch .sb3 file.';return;}
+ if(file.size>50*1024*1024){el.textContent='CK-SP-OFFLINE-SIZE: Files must be 50 MB or smaller.';return;}
+ button.disabled=true;el.textContent='Saving a local backup…';
+ try{const bytes=await file.arrayBuffer();await offlineDBRequest('readwrite',store=>store.put({id:uuid(),title:file.name.slice(0,-4),size:file.size,savedAt:Date.now(),bytes}));$('offline-project-file').value='';await refreshOfflineProjects();}
+ catch(error){el.className='status error';el.textContent='CK-SP-OFFLINE-SAVE: '+(error.message||'Could not save this backup. Export it to your device instead.');}
+ finally{button.disabled=false;}
+});
+$('offline-project-refresh').addEventListener('click',refreshOfflineProjects);
+void refreshOfflineProjects();
+
+// Connectivity check reports only public API reachability, never account status.
+$('scratch-connection-check').addEventListener('click',async()=>{
+ const el=$('scratch-connection-result'),button=$('scratch-connection-check');button.disabled=true;el.className='status';el.textContent='Checking the public Scratch API…';
+ const endpoint='https://api.scratch.mit.edu/';
+ try{
+  const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+  el.className='status success';el.textContent='CK-SP-CONNECTION-OK — The Scratch API host responded with HTTP '+response.status+'. This confirms host reachability only; it does not confirm that a particular project or account is accessible.';
+ }catch(error){
+  el.className='status error';el.textContent='CK-SP-CONNECTION-NETWORK — The browser could not read a response from the Scratch API. This may be a network, CORS, content-blocker or service issue. It does not prove your account is banned. Details: '+(error.message||String(error));
+ }finally{button.disabled=false;}
+});
 
 const launchId=new URLSearchParams(location.search).get('project');if(launchId){$('project-url').value='https://scratch.mit.edu/projects/'+encodeURIComponent(launchId)+'/';$('load-url').click();}
 })();
