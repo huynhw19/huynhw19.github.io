@@ -76,6 +76,17 @@
 <div class="stage-actions"><button class="button" id="green-flag" type="button" disabled>🚩 Green flag</button><button class="button secondary" id="stop" type="button" disabled>⏹ Stop</button><button class="button secondary" id="fullscreen" type="button" disabled>⛶ Full screen</button><button class="button secondary" id="download-copy" type="button" disabled>⬇ Download .sb3 copy</button></div>
 <div id="load-progress-wrap" hidden style="margin-top:.8rem"><div style="display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;font-size:.9rem;font-weight:700"><span id="load-progress-label">Preparing project…</span><span id="load-progress-number">0%</span></div><progress id="load-progress" max="100" value="0" style="width:100%;height:12px;accent-color:#e66b16"></progress></div>
 <div id="runtime-status" class="status" role="status" aria-live="polite">Choose a project to begin. The player engine loads when you first load a project.</div>
+<div id="scratch-error-panel" class="status error" role="alert" hidden>
+ <strong id="scratch-error-number">ConfigKit error</strong>
+ <p id="scratch-error-summary"></p>
+ <p><strong>What happened:</strong> <span id="scratch-error-detail"></span></p>
+ <p><strong>Request:</strong> <code id="scratch-error-endpoint"></code></p>
+ <p><strong>HTTP status:</strong> <span id="scratch-error-http"></span></p>
+ <p><strong>Time:</strong> <span id="scratch-error-time"></span></p>
+ <p><strong>Recommended next step:</strong> <span id="scratch-error-next"></span></p>
+ <details><summary>Technical diagnostics</summary><pre id="scratch-error-technical" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+ <div class="actions"><button class="button secondary" id="copy-scratch-error" type="button">Copy error details</button><button class="button secondary" id="dismiss-scratch-error" type="button">Dismiss</button></div>
+</div>
 </section>
 
 <section class="panel" id="project-packager">
@@ -164,7 +175,28 @@
 const $=id=>document.getElementById(id);
 const runtimeStatus=$('runtime-status');
 let player=null, loaded=false, paused=false, muted=false, volumeLevel=100, currentTitle='Scratch project', db=null, signedInUser=null, isLoading=false, deepLinkHandled=false, publicDeepLinkHandled=false;
-function status(message,kind=''){runtimeStatus.className='status'+(kind?' '+kind:'');runtimeStatus.textContent=message;}
+function status(message,kind=''){runtimeStatus.className='status'+(kind?' '+kind:'');runtimeStatus.textContent=message;if(kind!=='error')$('scratch-error-panel').hidden=true;}
+function clearScratchDiagnostic(){$('scratch-error-panel').hidden=true;}
+function showScratchDiagnostic(info){
+ const panel=$('scratch-error-panel');
+ $('scratch-error-number').textContent='Error number: '+info.code;
+ $('scratch-error-summary').textContent=info.summary||'ConfigKit could not retrieve this shared Scratch project.';
+ $('scratch-error-detail').textContent=info.detail||'No additional detail was provided by the browser or Scratch.';
+ $('scratch-error-endpoint').textContent=info.endpoint||'Not available';
+ $('scratch-error-http').textContent=info.httpStatus==null?'Unavailable (request may have been blocked before an HTTP response)':String(info.httpStatus);
+ $('scratch-error-time').textContent=new Date().toLocaleString();
+ $('scratch-error-next').textContent=info.next||'Check the project URL and your connection, then try again or upload an .sb3 copy.';
+ $('scratch-error-technical').textContent=JSON.stringify({code:info.code,stage:info.stage||'unknown',endpoint:info.endpoint||null,httpStatus:info.httpStatus??null,detail:info.detail||null,attempts:info.attempts||[]},null,2);
+ panel.hidden=false;
+ runtimeStatus.className='status error';
+ runtimeStatus.textContent='Could not open project. '+info.code+' — see the detailed diagnostics below.';
+}
+$('dismiss-scratch-error').addEventListener('click',()=>{$('scratch-error-panel').hidden=true;});
+$('copy-scratch-error').addEventListener('click',async()=>{
+ const text=$('scratch-error-technical').textContent;
+ try{await navigator.clipboard.writeText(text);$('copy-scratch-error').textContent='Copied!';}
+ catch(_){$('copy-scratch-error').textContent='Copy unavailable — select the diagnostics text.';}
+});
 function progress(percent,label){const wrap=$('load-progress-wrap'),bar=$('load-progress');wrap.hidden=false;bar.value=Math.max(0,Math.min(100,percent));$('load-progress-number').textContent=Math.round(bar.value)+'%';$('load-progress-label').textContent=label;}
 function hideProgress(){ $('load-progress-wrap').hidden=true; }
 function readFileWithProgress(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onprogress=e=>{if(e.lengthComputable)progress(e.loaded/e.total*25,'Reading project file…');else progress(8,'Reading project file…');};reader.onerror=()=>reject(reader.error||new Error('Could not read this file.'));reader.onabort=()=>reject(new Error('File reading was cancelled.'));reader.onload=()=>{progress(25,'File ready. Preparing Scratch player…');resolve(reader.result);};reader.readAsArrayBuffer(file);});}
@@ -281,24 +313,54 @@ $('load-url').addEventListener('click',async()=>{
  let id;try{id=projectIdFrom($('project-url').value)}catch(error){status(error.message,'error');return;}
  $('load-url').disabled=true;
  try{
-  status('Checking Scratch project…');
-  // Scratch's metadata endpoints can be intermittently rate-limited. Try the
-  // TurboWarp compatibility endpoint first, then Scratch's public API.
-  let metadata=null,lastLookupError=null;
-  for(const endpoint of [
-   'https://trampoline.turbowarp.org/api/projects/'+id,
-   'https://api.scratch.mit.edu/projects/'+id
-  ]){
+  clearScratchDiagnostic();
+  status('Connecting to api.scratch.mit.edu and checking the shared project…');
+  // Try Scratch's own public API first. If the browser blocks its cross-origin
+  // response, use the compatible public endpoint as a fallback. Neither path
+  // bypasses Scratch sharing or account permissions.
+  let metadata=null,lastLookupError=null,successfulEndpoint='',lookupAttempts=[];
+  const lookupEndpoints=[
+   'https://api.scratch.mit.edu/projects/'+id,
+   'https://trampoline.turbowarp.org/api/projects/'+id
+  ];
+  for(const endpoint of lookupEndpoints){
    try{
-    const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
-    if(response.status===404)throw new Error('Project not found or not shared publicly.');
-    if(!response.ok)throw new Error('Project lookup returned HTTP '+response.status+'.');
-    metadata=await response.json();
-    if(metadata&&typeof metadata==='object')break;
-    throw new Error('Scratch returned an invalid project response.');
-   }catch(error){lastLookupError=error;}
+    const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});
+    if(!response.ok){
+     const error=new Error('Scratch project lookup returned HTTP '+response.status+'.');
+     error.httpStatus=response.status;error.endpoint=endpoint;
+     lookupAttempts.push({endpoint,httpStatus:response.status,result:'HTTP error'});
+     lastLookupError=error;
+     if(response.status===404)continue;
+     if(response.status===403||response.status===429||response.status>=500)continue;
+     continue;
+    }
+    const parsed=await response.json();
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('The endpoint returned invalid project metadata.');
+    metadata=parsed;successfulEndpoint=endpoint;
+    lookupAttempts.push({endpoint,httpStatus:response.status,result:'success'});
+    break;
+   }catch(error){
+    lookupAttempts.push({endpoint,httpStatus:error.httpStatus??null,result:'request failed',detail:error.message||String(error)});
+    lastLookupError=error;
+   }
   }
-  if(!metadata)throw new Error(lastLookupError?.message||'Scratch project details could not be reached. Check your connection and try again.');
+  if(!metadata){
+   const statusCode=lastLookupError?.httpStatus;
+   let code='CK-SP-API-UNREACHABLE',summary='ConfigKit could not reach either public project-information endpoint.';
+   let next='Check your internet connection or content blocker. If the project is still shared, try again later or upload an .sb3 copy.';
+   if(statusCode===404){code='CK-SP-API-404';summary='Scratch returned HTTP 404. The project may no longer be publicly available, may have been removed, or the ID may be incorrect.';next='Check the project ID and whether its public project page is still available. A 404 does not prove that the creator account is banned.';}
+   else if(statusCode===403){code='CK-SP-API-403';summary='Scratch denied this project-information request (HTTP 403).';next='ConfigKit cannot bypass Scratch access restrictions. Check whether the project is publicly shared, or use a local .sb3 copy you are authorised to use.';}
+   else if(statusCode===429){code='CK-SP-API-429';summary='Scratch is rate-limiting project-information requests (HTTP 429).';next='Wait a little before trying again. Avoid repeatedly refreshing the request.';}
+   else if(statusCode>=500){code='CK-SP-API-'+statusCode;summary='Scratch or its compatible service returned a server error (HTTP '+statusCode+').';next='This is likely a temporary service-side problem. Try again later.';}
+   else if(lastLookupError?.name==='TypeError'){code='CK-SP-API-CORS-NETWORK';summary='The browser could not complete the cross-origin request. This can happen when CORS, a network filter, or a content blocker prevents access.';next='Try another network or browser setting, or upload an .sb3 copy. ConfigKit cannot override Scratch CORS rules.';}
+   const error=new Error(summary);
+   error.diagnostic={code,summary,stage:'Scratch project metadata lookup',endpoint:lastLookupError?.endpoint||lookupEndpoints[0],httpStatus:statusCode??null,detail:lastLookupError?.message||'No response was received from the Scratch API endpoints.',next,attempts:lookupAttempts};
+   throw error;
+  }
+  if(successfulEndpoint!==lookupEndpoints[0]){
+   status('Scratch API direct access was unavailable, but the public compatibility fallback responded. Continuing…');
+  }
   // Some public project responses include a token and some do not. Try the
   // tokenised download first, then the public file endpoint without a token.
   const projectUrls=[];
@@ -315,7 +377,17 @@ $('load-url').addEventListener('click',async()=>{
   const projectUrl=new URL(location.href);projectUrl.searchParams.set('project',id);history.replaceState(null,'',projectUrl.toString());
  }catch(error){
   const message=error?.message||'Network or project error';
-  status('Could not open project: '+message+' If it continues, try the project ID or upload its .sb3 file instead.','error');
+  const diagnostic=error?.diagnostic||{
+   code:error?.httpStatus?'CK-SP-DOWNLOAD-HTTP-'+error.httpStatus:'CK-SP-LOAD-FAILED',
+   summary:'The project details were found, but ConfigKit could not finish downloading or loading the project.',
+   stage:'Project download or player loading',
+   endpoint:error?.endpoint||'Scratch project data / player engine',
+   httpStatus:error?.httpStatus??null,
+   detail:message,
+   next:'Confirm that the project remains publicly shared. If Scratch blocks browser access, use an .sb3 copy you are allowed to access and upload it here.',
+   attempts:lookupAttempts||[]
+  };
+  showScratchDiagnostic({...diagnostic,detail:diagnostic.detail||message});
   progress(0,'Load failed');
  }finally{$('load-url').disabled=false;}
 });
