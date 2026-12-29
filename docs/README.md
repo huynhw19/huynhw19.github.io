@@ -420,3 +420,14 @@ ConfigKit Editor is a browser-based workspace for HTML, CSS, JavaScript, JSON, M
 The HTML preview is sandboxed and intended for static preview; pasted JavaScript is not executed by the editor preview. File import is limited to text files up to 2 MB, and cloud document content is limited to 250,000 characters. Do not paste passwords, recovery codes, private keys, production secrets or identifiable student information.
 
 The 200 feature entries are a catalogue of editor capabilities and helpers, not 200 separate hosted applications or integrations.
+
+## 🪟 Windows Guide and startup troubleshooting
+
+**[Open the ConfigKit Windows Guide](https://huynhw19.github.io/windows-guide.html)** — a public, guest-accessible directory of Windows guides and tutorials.
+
+**[Article 15: How to Fix Startup and Boot Problems in Windows 11](https://huynhw19.github.io/windows-11-startup-boot-guide.html)** is a 90-minute VIP guide containing 30 learning sections. It explains common boot symptoms, a Windows logo that does not advance, spinning dots, Automatic Repair, Windows Recovery Environment, Startup Repair, BitLocker prompts, recovery safety and when to contact technical support.
+
+Troubleshooting guidance prioritises protecting personal files: do not repeatedly force power-offs, interrupt firmware updates, change firmware settings by guesswork or reset/reinstall Windows just to test a fix. Back up important data and get help from the device owner, a trusted adult or a qualified technician before recovery actions that may affect files.
+
+**Restoration note:** A ConfigKit user reported that their Windows 11 system was restored and subsequently loaded correctly on 29 December 2026. This is an individual reported outcome, not a guarantee that the same steps will fix every device.
+
