@@ -128,13 +128,21 @@
 </section>
 </main>
 <script src="auth-config.js?v=oauth-studio-20261223"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';document.head.appendChild(fallback);"></script>
 <script>
 (async()=>{
  const $=id=>document.getElementById(id);
  const OWNER="dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
  const cfg=window.CONFIGKIT_AUTH||{};
- const db=cfg.getClient?cfg.getClient():null;
+ let db=null;
+ try{db=cfg.getClient?cfg.getClient():null;}
+ catch(error){
+  $("main").hidden=false;
+  const status=$("page-status");
+  if(status){status.textContent="ConfigKit sign-in could not initialise. Reload the page or sign in again. "+(error?.message||"");status.className="status error";}
+  document.querySelectorAll("#app-form button,#app-form input,#app-form select,#app-form textarea").forEach(el=>el.disabled=true);
+  return;
+ }
  let apps=[],serverState=null,editingId="";
  const setStatus=(message,type="")=>{const el=$("page-status");el.textContent=message;el.className="status"+(type?" "+type:"");};
  const show=(el,on)=>el.classList.toggle("hidden",!on);
@@ -294,7 +302,7 @@
  $("toggle-secret").addEventListener("click",()=>{$("created-secret").type=$("created-secret").type==="password"?"text":"password";$("toggle-secret").textContent=$("created-secret").type==="password"?"Show":"Hide";});
  $("copy-secret").addEventListener("click",()=>copy($("created-secret").value).then(()=>setStatus("Confidential client secret copied. Store it securely now.")));
  $("dismiss-secret").addEventListener("click",()=>{$("created-secret").value="";show($("secret-panel"),false);});
- if(!db){setStatus("ConfigKit authentication is unavailable. Sign in again.","error");return;}
+ if(!db){$("main").hidden=false;setStatus("ConfigKit authentication is unavailable. Sign in again.","error");document.querySelectorAll("#app-form button,#app-form input,#app-form select,#app-form textarea").forEach(el=>el.disabled=true);return;}
  const userResult=await db.auth.getUser();
  if(userResult.error||!userResult.data?.user){const next="oauth-app-studio.html";window.location.replace("login.html?next="+encodeURIComponent(next));return;}
  const isStudioOwner=userResult.data.user.id===OWNER;
