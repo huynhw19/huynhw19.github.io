@@ -297,6 +297,13 @@
  if(!db){setStatus("ConfigKit authentication is unavailable. Sign in again.","error");return;}
  const userResult=await db.auth.getUser();
  if(userResult.error||!userResult.data?.user){const next="oauth-app-studio.html";window.location.replace("login.html?next="+encodeURIComponent(next));return;}
+ const isStudioOwner=userResult.data.user.id===OWNER;
+ if(!isStudioOwner){
+  const confidentialOption=$("app-type").querySelector('option[value="confidential"]');
+  if(confidentialOption){confidentialOption.disabled=true;confidentialOption.textContent="Confidential · owner-managed only";}
+  $("enable-server").disabled=true;
+  $("server-detail").textContent="OAuth Server configuration is owner-managed. You can create and manage your own public PKCE OAuth apps below.";
+ }
 
  $("main").hidden=false;
  try{setStatus("ConfigKit account verified. Loading your private OAuth workspace…");await Promise.all([loadServer(),loadApps()]);setStatus("Your private OAuth workspace is ready.");}
