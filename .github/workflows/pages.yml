@@ -44,7 +44,7 @@ jobs:
           const pullRequests = await api('/pulls?state=all&per_page=100&sort=updated&direction=desc');
           // Snapshot review decisions and CI checks for the latest 30 open or merged pull requests.
           const pullRequestDetails = {};
-          for (const pr of pullRequests.filter(item => item.merged_at || item.state === 'open').slice(0, 30)) {
+          await Promise.all(pullRequests.filter(item => item.merged_at || item.state === 'open').slice(0, 12).map(async pr => {
             const sha = pr.head?.sha;
             if (!sha) continue;
             const [reviews, checks, combinedStatus] = await Promise.all([
@@ -57,23 +57,23 @@ jobs:
               check_runs: Array.isArray(checks?.check_runs) ? checks.check_runs : [],
               combined_status: combinedStatus
             };
-          }
-          const smoke = await api('/actions/workflows/site-smoke-test.yml/runs?per_page=20');
+          }));
+          const smoke = await api('/actions/workflows/site-smoke-test.yml/runs?per_page=8');
           const smokeJobs = {};
-          for (const run of (smoke.workflow_runs || [])) {
+          await Promise.all((smoke.workflow_runs || []).map(async run => {
             try { smokeJobs[String(run.id)] = (await api('/actions/runs/' + run.id + '/jobs?per_page=100')).jobs || []; }
             catch (error) { console.warn('Could not snapshot smoke-test jobs for run ' + run.id + ': ' + error.message); smokeJobs[String(run.id)] = []; }
-          }
-          const deployments = await api('/actions/workflows/pages.yml/runs?per_page=100');
+          }));
+          const deployments = await api('/actions/workflows/pages.yml/runs?per_page=25');
           const recentCommits = await api('/commits?sha=main&per_page=20');
           const deploymentCommits = (recentCommits || []).map(commit => ({ sha: commit.sha, html_url: commit.html_url, commit: { message: commit.commit?.message || '', author: { date: commit.commit?.author?.date || null } } }));
           const latest = deployments.workflow_runs?.find(run => String(run.id) === process.env.GH_RUN_ID);
           if (latest) { latest.status = 'completed'; latest.conclusion = 'success'; }
           const jobs = {};
-          for (const run of (deployments.workflow_runs || []).slice(0, 20)) {
+          await Promise.all((deployments.workflow_runs || []).slice(0, 8).map(async run => {
             try { jobs[String(run.id)] = (await api('/actions/runs/' + run.id + '/jobs?per_page=100')).jobs || []; }
             catch (error) { console.warn('Could not snapshot jobs for run ' + run.id + ': ' + error.message); jobs[String(run.id)] = []; }
-          }
+          }));
           const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
           const tree = [];
           for (const path of tracked) {
