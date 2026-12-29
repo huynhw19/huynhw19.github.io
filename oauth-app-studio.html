@@ -131,6 +131,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';document.head.appendChild(fallback);"></script>
 <script>
 (async()=>{
+ try{
  const $=id=>document.getElementById(id);
  const OWNER="dc7d85d3-e40c-4002-87ea-8df7f904a3ed";
  const cfg=window.CONFIGKIT_AUTH||{};
@@ -317,6 +318,19 @@
  try{setStatus("ConfigKit account verified. Loading your private OAuth workspace…");await Promise.all([loadServer(),loadApps()]);setStatus("Your private OAuth workspace is ready.");}
  catch(e){setStatus(e.message,"error");}
  updatePreview();
+ }catch(error){
+  const main=document.querySelector("main");
+  if(main)main.hidden=false;
+  const status=document.getElementById("page-status");
+  if(status){
+   status.textContent="OAuth App Studio could not finish loading: "+(error?.message||"Unexpected startup error")+". Your page is still available; reload after checking your ConfigKit sign-in.";
+   status.className="status error";
+  }
+  console.error("OAuth App Studio startup error:",error);
+ }finally{
+  const main=document.querySelector("main");
+  if(main)main.hidden=false;
+ }
 })();
 </script>
 </body>
