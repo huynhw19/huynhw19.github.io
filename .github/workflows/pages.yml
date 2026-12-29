@@ -46,7 +46,7 @@ jobs:
           const pullRequestDetails = {};
           await Promise.all(pullRequests.filter(item => item.merged_at || item.state === 'open').slice(0, 12).map(async pr => {
             const sha = pr.head?.sha;
-            if (!sha) continue;
+            if (!sha) return;
             const [reviews, checks, combinedStatus] = await Promise.all([
               api('/pulls/' + pr.number + '/reviews').catch(error => { console.warn('Reviews unavailable for PR #' + pr.number + ': ' + error.message); return []; }),
               api('/commits/' + sha + '/check-runs?per_page=100').catch(error => { console.warn('Checks unavailable for PR #' + pr.number + ': ' + error.message); return { check_runs: [] }; }),
