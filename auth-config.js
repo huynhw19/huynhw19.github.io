@@ -841,3 +841,41 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addIdentityLinks, {once:true});
   else addIdentityLinks();
 })();
+
+
+// ConfigKit Task Manager recent-page tracker.
+// Stores a small, account-scoped browsing list on this device only.
+(() => {
+  const TOKEN_KEY = 'sb-gwhqnqzzlgslwgijkkpt-auth-token';
+  const HISTORY_PREFIX = 'configkit.task-manager.recent.v1.';
+  const SKIP = new Set(['login.html','logout.html','task-manager.html']);
+  const decode = value => {
+    try {
+      const part = String(value || '').split('.')[1];
+      if (!part) return null;
+      const normalized = part.replace(/-/g,'+').replace(/_/g,'/');
+      return JSON.parse(atob(normalized + '='.repeat((4-normalized.length%4)%4)));
+    } catch (_) { return null; }
+  };
+  const record = () => {
+    try {
+      const path = location.pathname.split('/').pop() || 'index.html';
+      if (SKIP.has(path) || path.startsWith('auth-callback')) return;
+      const stored = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+      const payload = decode(stored?.access_token);
+      const userId = payload?.sub;
+      if (!userId || payload?.role !== 'authenticated') return;
+      const key = HISTORY_PREFIX + userId;
+      const rows = JSON.parse(localStorage.getItem(key) || '[]');
+      const entry = {
+        path: path + location.search + location.hash,
+        title: (document.title || path).replace(/\s*[—|·].*$/, '').slice(0,120),
+        visited_at: new Date().toISOString()
+      };
+      const next = [entry, ...rows.filter(item => item.path !== entry.path)].slice(0,100);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch (_) { /* Recent-page tracking must never interrupt ConfigKit. */ }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', record, {once:true});
+  else record();
+})();
