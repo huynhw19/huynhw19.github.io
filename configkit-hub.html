@@ -23,7 +23,7 @@ window.configkitHubSync = (async function(){
     if (error) throw error;
     if (!Array.isArray(data) || data.length === 0) throw new Error('The live feature catalogue is empty.');
     const cards = new Map([...document.querySelectorAll('.feature')].map(card => [
-      'feature_' + (card.querySelector('.number')?.textContent.match(/\\d+/)?.[0] || ''), card
+      'feature_' + (card.querySelector('.number')?.textContent.match(/\d+/)?.[0] || ''), card
     ]));
     data.forEach(item => {
       const card = cards.get(item.feature_key);
