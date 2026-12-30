@@ -844,59 +844,71 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 
 
 // ConfigKit Task Manager recent-page tracker.
-// Resolve the session through Supabase instead of guessing from localStorage's
-// internal token format. This also handles delayed auth restoration on reload.
+// Read the existing Supabase browser session directly first. This works even
+// on pages where the Supabase SDK is delayed, blocked, or never instantiated.
 (() => {
-  const HISTORY_PREFIX = 'configkit.task-manager.recent.v1.';
+  const PREFIX = 'configkit.task-manager.recent.v1.';
+  const TOKEN_KEY = window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token';
   const SKIP = new Set(['login.html','logout.html','task-manager.html']);
-  let recordedFor = '';
-  const currentPath = () => location.pathname.split('/').pop() || 'index.html';
-  const record = async session => {
+  let lastRecorded = '';
+  const page = () => location.pathname.split('/').pop() || 'index.html';
+  const decode = token => {
     try {
-      const path = currentPath();
-      const userId = session?.user?.id;
-      if (!userId || SKIP.has(path) || path.startsWith('auth-callback')) return;
-      const accessToken = session.access_token || '';
-      if (!accessToken) return;
-      const key = HISTORY_PREFIX + userId;
+      const part = String(token || '').split('.')[1];
+      if (!part) return null;
+      const normalized = part.replace(/-/g,'+').replace(/_/g,'/');
+      return JSON.parse(atob(normalized + '='.repeat((4-normalized.length%4)%4)));
+    } catch (_) { return null; }
+  };
+  const getSession = () => {
+    try {
+      const raw = localStorage.getItem(TOKEN_KEY);
+      if (!raw) return null;
+      const stored = JSON.parse(raw);
+      const accessToken = stored?.access_token || stored?.currentSession?.access_token;
+      const userId = stored?.user?.id || stored?.currentSession?.user?.id || decode(accessToken)?.sub;
+      const claims = decode(accessToken);
+      if (!accessToken || !userId || claims?.sub !== userId || claims?.role !== 'authenticated') return null;
+      if (Number(claims.exp || 0) <= Math.floor(Date.now()/1000)) return null;
+      return {userId};
+    } catch (_) { return null; }
+  };
+  const record = () => {
+    try {
+      const path = page();
+      if (SKIP.has(path) || path.startsWith('auth-callback')) return;
+      const session = getSession();
+      if (!session) return;
+      const key = PREFIX + session.userId;
+      const fullPath = path + location.search + location.hash;
+      const signature = session.userId + ':' + fullPath;
+      if (lastRecorded === signature) return;
       const rows = JSON.parse(localStorage.getItem(key) || '[]');
       const entry = {
-        path: path + location.search + location.hash,
-        title: (document.title || path).replace(/\\s*[—|·].*$/, '').slice(0,120),
+        path: fullPath,
+        title: (document.title || path).replace(/\\s*[—|·].*$/, '').slice(0,160),
         visited_at: new Date().toISOString()
       };
-      const next = [entry, ...rows.filter(item => item.path !== entry.path)].slice(0,100);
-      localStorage.setItem(key, JSON.stringify(next));
-      recordedFor = userId + ':' + entry.path;
-    } catch (_) { /* Tracking must never interrupt ConfigKit. */ }
-  };
-  const attach = () => {
-    try {
-      const client = window.CONFIGKIT_AUTH?.getClient?.();
-      if (!client?.auth) return false;
-      if (!client.auth.__configKitRecentPageTracking) {
-        client.auth.__configKitRecentPageTracking = true;
-        client.auth.onAuthStateChange((_event, session) => {
-          if (session) setTimeout(() => record(session), 0);
-        });
-      }
-      client.auth.getSession().then(({data,error}) => {
-        if (!error && data?.session) record(data.session);
-      }).catch(() => {});
-      return true;
-    } catch (_) { return false; }
-  };
-  const start = () => {
-    if (!attach()) {
-      let attempts = 0;
-      const retry = () => {
-        if (attach() || ++attempts >= 20) return;
-        setTimeout(retry, 250);
-      };
-      retry();
+      localStorage.setItem(key, JSON.stringify([entry, ...rows.filter(x => x?.path !== fullPath)].slice(0,100)));
+      lastRecorded = signature;
+    } catch (error) {
+      console.debug('ConfigKit recent-page tracking unavailable on this page.', error);
     }
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
+  const start = () => {
+    record();
+    // Auth can be restored after initial page parsing. Retry briefly without
+    // depending on the Supabase SDK or its auth lock.
+    let attempts = 0;
+    const retry = () => {
+      if (getSession() || ++attempts >= 40) { record(); return; }
+      setTimeout(retry,250);
+    };
+    retry();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
-  window.addEventListener('pageshow', start);
+  window.addEventListener('pageshow',record);
+  window.addEventListener('focus',record);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) record(); });
 })();
