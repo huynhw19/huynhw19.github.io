@@ -844,71 +844,63 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 
 
 // ConfigKit Task Manager recent-page tracker.
-// Read the existing Supabase browser session directly first. This works even
-// on pages where the Supabase SDK is delayed, blocked, or never instantiated.
+// Use Supabase Auth's resolved session instead of parsing localStorage manually.
 (() => {
   const PREFIX = 'configkit.task-manager.recent.v1.';
-  const TOKEN_KEY = window.CONFIGKIT_AUTH?.sessionStorageKey || 'sb-gwhqnqzzlgslwgijkkpt-auth-token';
   const SKIP = new Set(['login.html','logout.html','task-manager.html']);
-  let lastRecorded = '';
+  let lastSignature = '';
+  let attachedClient = null;
   const page = () => location.pathname.split('/').pop() || 'index.html';
-  const decode = token => {
-    try {
-      const part = String(token || '').split('.')[1];
-      if (!part) return null;
-      const normalized = part.replace(/-/g,'+').replace(/_/g,'/');
-      return JSON.parse(atob(normalized + '='.repeat((4-normalized.length%4)%4)));
-    } catch (_) { return null; }
-  };
-  const getSession = () => {
-    try {
-      const raw = localStorage.getItem(TOKEN_KEY);
-      if (!raw) return null;
-      const stored = JSON.parse(raw);
-      const accessToken = stored?.access_token || stored?.currentSession?.access_token;
-      const userId = stored?.user?.id || stored?.currentSession?.user?.id || decode(accessToken)?.sub;
-      const claims = decode(accessToken);
-      if (!accessToken || !userId || claims?.sub !== userId || claims?.role !== 'authenticated') return null;
-      if (Number(claims.exp || 0) <= Math.floor(Date.now()/1000)) return null;
-      return {userId};
-    } catch (_) { return null; }
-  };
-  const record = () => {
+  const saveVisit = userId => {
     try {
       const path = page();
-      if (SKIP.has(path) || path.startsWith('auth-callback')) return;
-      const session = getSession();
-      if (!session) return;
-      const key = PREFIX + session.userId;
+      if (!userId || SKIP.has(path) || path.startsWith('auth-callback')) return;
       const fullPath = path + location.search + location.hash;
-      const signature = session.userId + ':' + fullPath;
-      if (lastRecorded === signature) return;
-      const rows = JSON.parse(localStorage.getItem(key) || '[]');
+      const signature = userId + ':' + fullPath;
+      if (lastSignature === signature) return;
+      const key = PREFIX + userId;
+      let rows = [];
+      try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
       const entry = {
         path: fullPath,
-        title: (document.title || path).replace(/\\s*[—|·].*$/, '').slice(0,160),
+        title: (document.title || path).replace(/\s*[—|·].*$/, '').slice(0,160),
         visited_at: new Date().toISOString()
       };
       localStorage.setItem(key, JSON.stringify([entry, ...rows.filter(x => x?.path !== fullPath)].slice(0,100)));
-      lastRecorded = signature;
+      lastSignature = signature;
     } catch (error) {
       console.debug('ConfigKit recent-page tracking unavailable on this page.', error);
     }
   };
+  const attach = () => {
+    try {
+      const client = window.CONFIGKIT_AUTH?.getClient?.();
+      if (!client?.auth || attachedClient === client) return !!attachedClient;
+      attachedClient = client;
+      client.auth.onAuthStateChange((event, session) => {
+        if (session?.user?.id) saveVisit(session.user.id);
+        else if (event === 'SIGNED_OUT') lastSignature = '';
+      });
+      client.auth.getSession().then(({data,error}) => {
+        if (!error && data?.session?.user?.id) saveVisit(data.session.user.id);
+      }).catch(() => {});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
   const start = () => {
-    record();
-    // Auth can be restored after initial page parsing. Retry briefly without
-    // depending on the Supabase SDK or its auth lock.
+    if (attach()) return;
     let attempts = 0;
     const retry = () => {
-      if (getSession() || ++attempts >= 40) { record(); return; }
+      if (attach() || ++attempts >= 80) return;
       setTimeout(retry,250);
     };
     retry();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
-  window.addEventListener('pageshow',record);
-  window.addEventListener('focus',record);
-  document.addEventListener('visibilitychange',() => { if (!document.hidden) record(); });
+  window.addEventListener('pageshow',start);
+  window.addEventListener('focus',start);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) start(); });
 })();
