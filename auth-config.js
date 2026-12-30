@@ -844,29 +844,41 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 
 
 // ConfigKit Task Manager recent-page tracker.
-// Use Supabase Auth's resolved session instead of parsing localStorage manually.
+// Write each visit directly to Supabase; local storage is only a quick offline fallback.
 (() => {
   const PREFIX = 'configkit.task-manager.recent.v1.';
   const SKIP = new Set(['login.html','logout.html','task-manager.html']);
   let lastSignature = '';
   let attachedClient = null;
   const page = () => location.pathname.split('/').pop() || 'index.html';
-  const saveVisit = userId => {
+  const saveVisit = async (client, userId) => {
     try {
       const path = page();
       if (!userId || SKIP.has(path) || path.startsWith('auth-callback')) return;
       const fullPath = path + location.search + location.hash;
       const signature = userId + ':' + fullPath;
       if (lastSignature === signature) return;
+      const visitedAt = new Date().toISOString();
+      const entry = {
+        path: fullPath,
+        title: (document.title || path).replace(/\\s*[—|·].*$/, '').slice(0,160),
+        visited_at: visitedAt
+      };
+      // Persist locally as a fallback, but Supabase is the source of truth.
       const key = PREFIX + userId;
       let rows = [];
       try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
-      const entry = {
-        path: fullPath,
-        title: (document.title || path).replace(/\s*[—|·].*$/, '').slice(0,160),
-        visited_at: new Date().toISOString()
-      };
       localStorage.setItem(key, JSON.stringify([entry, ...rows.filter(x => x?.path !== fullPath)].slice(0,100)));
+      const {error} = await client.from('configkit_task_manager_recent_pages').upsert({
+        user_id: userId,
+        page_path: fullPath,
+        page_title: entry.title,
+        visited_at: visitedAt
+      }, {onConflict:'user_id,page_path'});
+      if (error) {
+        console.warn('ConfigKit Task Manager could not save this visit to Supabase.', error.message);
+        return;
+      }
       lastSignature = signature;
     } catch (error) {
       console.debug('ConfigKit recent-page tracking unavailable on this page.', error);
@@ -878,11 +890,11 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
       if (!client?.auth || attachedClient === client) return !!attachedClient;
       attachedClient = client;
       client.auth.onAuthStateChange((event, session) => {
-        if (session?.user?.id) saveVisit(session.user.id);
+        if (session?.user?.id) saveVisit(client, session.user.id);
         else if (event === 'SIGNED_OUT') lastSignature = '';
       });
       client.auth.getSession().then(({data,error}) => {
-        if (!error && data?.session?.user?.id) saveVisit(data.session.user.id);
+        if (!error && data?.session?.user?.id) saveVisit(client, data.session.user.id);
       }).catch(() => {});
       return true;
     } catch (_) {
