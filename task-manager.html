@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Manager · ConfigKit</title><meta name="description" content="Your private ConfigKit recently opened pages and workspace activity.">
+<link rel="stylesheet" href="brand.css?v=1">
+<style>
+:root{color-scheme:light;--ink:#20243a;--muted:#667085;--line:#e5e7ef;--paper:#f7f8fc;--purple:#6241bd;--gold:#e7bd55;--mint:#f2edff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--purple)}button,input,select{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:.62rem .85rem;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}.primary{background:linear-gradient(120deg,#39246f,#7250c9);color:white;border-color:#6042a7}.danger{color:#a12f3a}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}header{background:linear-gradient(115deg,#30205b,#6445b7 58%,#bd8b27);color:#fff}header a{color:#fff;text-decoration:none;font-weight:700}.top{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.top nav{display:flex;gap:1rem;flex-wrap:wrap}main{padding:1.5rem 0 3rem}.hero{padding:1.4rem 1.5rem;border:1px solid #e5d8ff;border-radius:18px;background:linear-gradient(125deg,#fff,#f5f0ff 65%,#fff8e8);box-shadow:0 12px 30px #30205b0d}.eyebrow{display:inline-block;padding:.25rem .65rem;border-radius:99px;background:#fff0c5;color:#725000;font-size:.8rem;font-weight:850}.hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:.55rem 0}.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin:1rem 0}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:14px}.stat{padding:.8rem}.stat strong{display:block;font-size:1.45rem}.stat span{font-size:.82rem;color:var(--muted)}.panel{padding:1rem;margin:1rem 0}.toolbar{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}.toolbar input{flex:1;min-width:190px;padding:.65rem .75rem;border:1px solid var(--line);border-radius:10px}.status{padding:.75rem 0;color:var(--muted)}.status.error{color:#a12f3a}.recent-list{display:grid;gap:.65rem}.recent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;padding:.85rem;border:1px solid var(--line);border-radius:12px;background:#fff}.recent:hover{border-color:#cbb9f5}.recent h3{margin:0;font-size:1rem;overflow-wrap:anywhere}.recent small{display:block;color:var(--muted);overflow-wrap:anywhere}.recent .open{font-weight:800;text-decoration:none;white-space:nowrap}.pin-mark{color:#9a6b00;font-weight:800}.empty{padding:2rem 1rem;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.features-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem}.feature{padding:.75rem;border:1px solid var(--line);border-radius:10px;background:#fbfbff}.feature strong{display:block}.feature small{color:var(--purple);font-weight:800}.login{padding:1.4rem;max-width:550px;margin:2rem auto;background:#fff;border:1px solid var(--line);border-radius:14px}.hidden{display:none!important}footer{padding:1rem 0 2rem;color:var(--muted);font-size:.85rem}@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.recent{grid-template-columns:auto minmax(0,1fr)}.recent .open{grid-column:2}.toolbar>*{flex:1}.toolbar button{min-width:calc(50% - .5rem)}}
+</style></head><body>
+<header><div class="wrap top"><a href="dashboard.html">✨ ConfigKit</a><nav><a href="dashboard.html">Dashboard</a><a href="configkit-hub.html">ConfigKit Hub</a><a href="wiki.html">Wiki</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><span class="eyebrow">🔐 ACCOUNT WORKSPACE · SUPABASE SYNC</span><h1>🗂️ ConfigKit Task Manager</h1><p class="muted">Pick up where you left off. See the ConfigKit pages you've recently opened, pin important destinations and keep your personal history synced to your account.</p><div><strong id="feature-total">150 features</strong> · Private to your signed-in ConfigKit account</div></section>
+<section id="login-panel" class="login hidden"><h2>Sign in to use Task Manager</h2><p class="muted">Recent pages are private and synced to your ConfigKit account. Guest mode is not available here.</p><a class="primary" href="login.html?next=task-manager.html">Sign in / Create account →</a></section>
+<section id="app" class="hidden">
+<div class="stats"><div class="stat"><strong id="total-count">0</strong><span>Recent pages</span></div><div class="stat"><strong id="pinned-count">0</strong><span>Pinned pages</span></div><div class="stat"><strong id="today-count">0</strong><span>Opened today</span></div><div class="stat"><strong id="feature-count">150</strong><span>Available features</span></div></div>
+<div class="panel"><h2>🕘 Recently opened in ConfigKit</h2><p class="muted">Your latest pages appear first. Select a page to pin or unpin it.</p>
+<div class="toolbar">
+<button id="refresh" class="primary" type="button">↻ Refresh</button><button id="focus-search" type="button">⌕ Search</button><button id="pin-selected" type="button">☆ Pin selected</button><button id="unpin-selected" type="button">★ Unpin selected</button><button id="export" type="button">⇩ Export CSV</button><button id="clear" class="danger" type="button">Clear history</button>
+</div>
+<input id="search" type="search" placeholder="Search recent page titles or paths…" aria-label="Search recent pages" style="width:100%;padding:.7rem;border:1px solid var(--line);border-radius:10px">
+<div id="status" class="status" role="status" aria-live="polite">Connecting to your account…</div><div id="recent-list" class="recent-list"><div class="empty">Loading your recent pages…</div></div></div>
+<div class="panel"><div class="features-head"><div><h2>✨ 150 Task Manager features</h2><p class="muted">Explore the full feature catalogue, loaded from Supabase.</p></div><input id="feature-search" type="search" placeholder="Search 150 features…" aria-label="Search features"></div><p id="feature-status" class="status" role="status">Loading feature catalogue…</p><div id="feature-grid" class="feature-grid"></div></div>
+</section></main><footer class="wrap">ConfigKit Task Manager · Account-only · Your history is protected by Supabase Row Level Security.</footer>
+<script src="auth-config.js?v=task-manager-20261230"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),cfg=window.CONFIGKIT_AUTH||{};
+const db=cfg.getClient?cfg.getClient():(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase?.createClient?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null);
+const HISTORY_KEY='configkit.task-manager.recent.v1.';
+let user=null,rows=[],selected=new Set(),features=[];
+const say=(message,error=false)=>{$('status').textContent=message;$('status').classList.toggle('error',error)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const localHistory=()=>{try{return JSON.parse(localStorage.getItem(HISTORY_KEY+user.id)||'[]').filter(x=>x&&typeof x.path==='string')}catch(_){return[]}};
+const safePath=p=>{try{const u=new URL(p,location.origin);return u.origin===location.origin?u.pathname.replace(/^\//,'')+u.search+u.hash:null}catch(_){return null}};
+async function syncLocal(){
+ const local=localHistory();if(!local.length)return 0;
+ const existing=new Map(rows.map(x=>[x.page_path,x]));
+ const payload=local.map(x=>({user_id:user.id,page_path:safePath(x.path),page_title:String(x.title||x.path).slice(0,160),visited_at:x.visited_at||new Date().toISOString(),is_pinned:!!existing.get(safePath(x.path))?.is_pinned})).filter(x=>x.page_path);
+ if(!payload.length)return 0;
+ const {error}=await db.from('configkit_task_manager_recent_pages').upsert(payload,{onConflict:'user_id,page_path'});if(error)throw error;
+ return payload.length;
+}
+async function loadHistory(){
+ say('Syncing recent pages to Supabase…');
+ const synced=await syncLocal();
+ const {data,error}=await db.from('configkit_task_manager_recent_pages').select('id,user_id,page_path,page_title,visited_at,is_pinned').order('visited_at',{ascending:false}).limit(100);
+ if(error)throw error;rows=data||[];selected.clear();render();
+ say('Connected · '+rows.length+' recent pages loaded'+(synced?' · '+synced+' device visits synced':'')+'.');
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),visible=rows.filter(x=>(!q||(x.page_title+' '+x.page_path).toLowerCase().includes(q)));
+ $('total-count').textContent=rows.length;$('pinned-count').textContent=rows.filter(x=>x.is_pinned).length;
+ $('today-count').textContent=rows.filter(x=>new Date(x.visited_at).toDateString()===new Date().toDateString()).length;
+ const root=$('recent-list');root.replaceChildren();
+ if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent=q?'No recent pages match your search.':'No recent pages yet. Open ConfigKit pages while signed in, then return here.';root.append(e);return;}
+ visible.forEach(x=>{
+  const card=document.createElement('article');card.className='recent';
+  const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(x.id);check.setAttribute('aria-label','Select '+x.page_title);check.addEventListener('change',()=>{check.checked?selected.add(x.id):selected.delete(x.id)});
+  const info=document.createElement('div'),title=document.createElement('h3');title.textContent=x.page_title||x.page_path;const meta=document.createElement('small');meta.textContent=x.page_path+' · '+new Date(x.visited_at).toLocaleString();info.append(title,meta);
+  const link=document.createElement('a');link.className='open';const path=safePath(x.page_path);link.href=path||'dashboard.html';link.textContent='Open →';
+  if(x.is_pinned){const pin=document.createElement('small');pin.className='pin-mark';pin.textContent='★ Pinned';info.append(pin)}
+  card.append(check,info,link);root.append(card);
+ });
+}
+async function changePins(value){
+ const ids=[...selected];if(!ids.length){say('Select one or more pages first.');return}
+ const {error}=await db.from('configkit_task_manager_recent_pages').update({is_pinned:value,updated_at:new Date().toISOString()}).in('id',ids);
+ if(error)throw error;await loadHistory();say(value?'Selected pages pinned.':'Selected pages unpinned.');
+}
+async function loadFeatures(){
+ const {data,error}=await db.from('configkit_task_manager_features').select('feature_number,category,name,description').eq('is_active',true).order('feature_number');
+ if(error)throw error;features=data||[];$('feature-total').textContent=features.length+' features';$('feature-count').textContent=features.length;
+ renderFeatures();
+}
+function renderFeatures(){
+ const q=$('feature-search').value.trim().toLowerCase(),root=$('feature-grid');root.replaceChildren();
+ const visible=features.filter(x=>(x.name+' '+x.category+' '+x.description).toLowerCase().includes(q));
+ visible.forEach(x=>{const card=document.createElement('article');card.className='feature';const number=document.createElement('small');number.textContent='FEATURE '+String(x.feature_number).padStart(3,'0')+' · '+x.category;const title=document.createElement('strong');title.textContent=x.name;const desc=document.createElement('span');desc.className='muted';desc.textContent=x.description;card.append(number,title,desc);root.append(card)});
+ $('feature-status').textContent='Showing '+visible.length+' of '+features.length+' active features.';
+}
+function exportCsv(){
+ const header=['Page title','Page path','Last opened','Pinned'],body=rows.map(x=>[x.page_title,x.page_path,x.visited_at,x.is_pinned?'Yes':'No']);
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[header,...body].map(r=>r.map(quote).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='configkit-recent-pages.csv';a.click();URL.revokeObjectURL(url);say('Your recent-page CSV export is ready.');
+}
+$('refresh').addEventListener('click',()=>loadHistory().catch(e=>say(e.message||'Could not refresh history.',true)));
+$('focus-search').addEventListener('click',()=>$('search').focus());
+$('pin-selected').addEventListener('click',()=>changePins(true).catch(e=>say(e.message||'Could not pin pages.',true)));
+$('unpin-selected').addEventListener('click',()=>changePins(false).catch(e=>say(e.message||'Could not unpin pages.',true)));
+$('export').addEventListener('click',exportCsv);
+$('clear').addEventListener('click',async()=>{if(!rows.length){say('Your history is already empty.');return}if(!confirm('Clear all recent pages from your ConfigKit account? This cannot be undone.'))return;const {error}=await db.from('configkit_task_manager_recent_pages').delete().eq('user_id',user.id);if(error){say(error.message,true);return}rows=[];selected.clear();render();say('Your recent-page history has been cleared.')});
+$('search').addEventListener('input',render);$('feature-search').addEventListener('input',renderFeatures);
+async function start(){
+ if(!db){$('login-panel').classList.remove('hidden');say('Supabase is not configured.',true);return}
+ const {data,error}=await db.auth.getUser();if(error||!data.user){$('login-panel').classList.remove('hidden');$('app').classList.add('hidden');say('Sign in to open your private Task Manager.');return}
+ user=data.user;$('app').classList.remove('hidden');$('login-panel').classList.add('hidden');
+ try{await Promise.all([loadHistory(),loadFeatures()])}catch(e){say(e.message||'Task Manager could not load. Please refresh.',true);$('feature-status').textContent='Feature catalogue could not be loaded.'}
+}
+start();
+})();
+</script></body></html>
