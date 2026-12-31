@@ -76,7 +76,7 @@ async function loadNews(){
     const url=API+"?category="+encodeURIComponent(category)+"&limit=60";
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const data=await response.json();
-    if(!response.ok||!data.ok)throw new Error(data.error||"News could not be loaded.");
+    if(!response.ok||!data.ok)throw new Error([data.error,...(Array.isArray(data.details)?data.details:[])].filter(Boolean).join(" · ")||"News could not be loaded.");
     stories=data.stories||[];
     showStatus("Updated "+new Date(data.fetchedAt||Date.now()).toLocaleString()+(data.cached?" · served from short cache":"")+(data.partial?" · some feeds were unavailable":""));
     render();
