@@ -915,3 +915,15 @@ The Windows Guide collection was expanded with Windows 12, Windows tips, CMD and
 ### Data and privacy notes
 
 Task Manager page history is account-associated and governed by its Supabase access policies; its history controls include export and clear. Movie/video projects and plans are private to the signed-in account under owner-scoped policies. Uploaded media is stored in the private video bucket. Cookie consent for optional analytics remains separate from essential account and workspace operations. See [Privacy](https://huynhw19.github.io/privacy.html), [Terms](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html).
+
+## 📰 ConfigKit News — guest-accessible headlines
+
+ConfigKit News is available at **[news.html](https://huynhw19.github.io/news.html)**. It provides a public, guest-mode news reader with category filters, search, sorting, date filters, local bookmarks, sharing, printing and a searchable catalogue of 40 feature entries.
+
+- **Data source:** ABC News RSS feeds are retrieved through the public Supabase Edge Function [configkit-news](https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-news). The function supports category filtering and search, uses alternate feed sources and caches successful results where possible.
+- **No account required:** reading the public news feed does not require a ConfigKit sign-in. Bookmarks are stored locally in the browser.
+- **Honest scope:** 40 news catalogue entries are marked available; this describes the news reader feature set and does not promise uninterrupted feed availability or independent operation of every possible news capability.
+- **Provider note:** ConfigKit News currently uses ABC RSS feeds. It does not use the private NewsAPI key, and no NewsAPI credential is exposed in the website.
+
+Useful links: [Open ConfigKit News](https://huynhw19.github.io/news.html) · [Official Wiki](https://huynhw19.github.io/wiki.html#configkit-news) · [Privacy Policy](https://huynhw19.github.io/privacy.html#configkit-news) · [Terms](https://huynhw19.github.io/terms.html#external-news-content) · [Cookie Choices](https://huynhw19.github.io/cookies.html#configkit-news) · [Downloads](https://huynhw19.github.io/downloads.html) · [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html#configkit-news-update)
+
