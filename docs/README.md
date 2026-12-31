@@ -431,3 +431,37 @@ Troubleshooting guidance prioritises protecting personal files: do not repeatedl
 
 **Restoration note:** A ConfigKit user reported that their Windows 11 system was restored and subsequently loaded correctly on 29 December 2026. This is an individual reported outcome, not a guarantee that the same steps will fix every device.
 
+
+
+## December 30–31, 2026 — Task Manager and Movie & Video Studio
+
+### Task Manager
+
+- **Page:** [task-manager.html](https://huynhw19.github.io/task-manager.html)
+- Account-only recent-page workspace with six actions: refresh, search, pin, unpin, export CSV and clear history.
+- Dashboard Quick Launcher entry.
+- Shared page tracker added to the site-wide Pages workflow; it records page path, title and visit time for the signed-in account, with a browser-local fallback.
+- Supabase tables: `configkit_task_manager_recent_pages` and `configkit_task_manager_features`. Recent history uses owner-scoped Row Level Security.
+
+### Movie & Video Studio
+
+- **Page:** [video-studio.html](https://huynhw19.github.io/video-studio.html)
+- One account-only workspace for video projects and movie production.
+- Local video preview (MP4/WebM/MOV, up to 100 MB), YouTube embed preview, trim start/end, cut markers, text overlay, colour looks, brightness/saturation/contrast, production notes and private project management.
+- Built-in text-based edit-planning helper requires no API key and does not analyse video frames or audio.
+- Supabase tables: `configkit_video_studio_projects`, `configkit_video_studio_features` and `configkit_video_studio_plans`. Media uploads use the private `configkit-videos` bucket.
+- The editor saves non-destructive instructions; final video rendering/export is not yet implemented. YouTube embeds do not receive the local preview filters.
+
+### Planning workspaces for the full catalogue
+
+Every one of the 150 Movie & Video Studio catalogue entries now has an **Open planning workspace** action. It creates a feature-specific planning template that can be saved as a private Supabase plan. The Advanced Planning Toolkit stores planning notes and settings in plan metadata. Undo/redo currently applies to the main planning-notes field in the active browser session.
+
+The catalogue currently reports **30 available controls and 120 planned capabilities**. A planning workspace is not evidence that the underlying feature (for example rendering, team permissions, or automated media analysis) is implemented.
+
+### Windows Guide refresh — 30 December 2026
+
+The guide collection includes Windows 12, general Windows tips, CMD and Run references, Recovery Mode, Control Panel, low CPU/GPU usage, FPS guidance and startup/boot troubleshooting. The Windows 11 startup guide covers recovery safety and protecting files. A reported successful restoration is an individual experience, not a guaranteed outcome.
+
+### Privacy and storage summary
+
+Recent-page history is tied to the signed-in account and protected by owner-scoped database policies. Users can inspect, export or clear history in Task Manager. Movie/video project records and planning records are private to the authenticated owner; uploaded media is stored in a private storage bucket. Browser-local fallback and consent preferences are distinct from account-backed records. Optional analytics consent does not control essential authentication or workspace storage.
