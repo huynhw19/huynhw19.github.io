@@ -20,7 +20,7 @@
 <section class="panel"><div class="split"><h2>🟢 Guest feature catalogue</h2><span class="ok">50 available · 0 planned</span></div><p class="muted">Each feature opens a usable JavaScript starter or editor action. Guest drafts stay on this device.</p><div class="toolbar"><input id="guest-search" type="search" placeholder="Search guest features"><select id="guest-category"><option value="">All categories</option><option>Editor</option><option>Code quality</option><option>Examples</option><option>Utilities</option><option>Projects</option></select></div><div id="guest-count" class="muted">Loading 50 features…</div><div id="guest-features" class="feature-grid"></div></section>
 <section class="panel" id="account-features-panel"><div class="split"><h2>🔐 Account feature catalogue</h2><span id="account-feature-status" class="warn">Sign in to load account features</span></div><p class="muted">All 50 account features are available in signed-in mode, including private cloud workflows.</p><div id="account-features-wrap" class="hidden"><div class="toolbar"><input id="account-search" type="search" placeholder="Search account features"><select id="account-category"><option value="">All categories</option><option>Editor</option><option>Code quality</option><option>Examples</option><option>Utilities</option><option>Projects</option></select></div><div id="account-count" class="muted">Loading 50 features…</div><div id="account-features" class="feature-grid"></div></div></section>
 </main><footer class="wrap footer">ConfigKit JavaScript Studio 2.0 · Guest drafts stay in your browser · Account projects are private to their owner.</footer>
-<script src="auth-config.js?v=javascript-studio-2-20261231"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 (()=>{
 const $=id=>document.getElementById(id), DRAFT='configkit-js-studio-v2-draft', names=["Code editor","Live JavaScript runner","Console output","Error details","Syntax check","Code formatter","Code minifier","Line and character counter","Search in code","Replace in code","Undo and redo","Starter templates","Functions builder","Array examples","Object examples","String tools","Number tools","Date and time tools","JSON parser","JSON formatter","CSV text helper","URL encoder","URL decoder","Base64 encoder","Base64 decoder","HTML escape helper","HTML preview","CSS snippet starter","DOM examples","Event listener examples","Fetch API example","Async and await example","Promise examples","Timer examples","Random data helper","Sorting examples","Filtering examples","Map and reduce examples","Regular expression examples","Local storage example","Clipboard copy","Download JavaScript file","Import JavaScript file","Export project JSON","Local draft save","Local draft restore","Keyboard shortcuts guide","Accessibility checks","Performance tips","Code playground reset"];
@@ -70,15 +70,37 @@ async function runCode(){
  window.addEventListener('message',listener);setTimeout(()=>{window.removeEventListener('message',listener);finish('Execution timed out after 8 seconds. Check for loops or pending async work.')},8000);
 }
 $('run').onclick=runCode;
+function loadScript(src){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src=src;s.async=true;
+  const timer=setTimeout(()=>{s.remove();reject(Error('Loading timed out: '+src))},5000);
+  s.onload=()=>{clearTimeout(timer);resolve()};
+  s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error('Could not load '+src))};
+  document.head.appendChild(s);
+ });
+}
+function withTimeout(promise,ms,label){
+ return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(Error(label+' timed out')),ms))]);
+}
 async function initAuth(){
  try{
-  if(window.CONFIGKIT_AUTH?.getClient)db=window.CONFIGKIT_AUTH.getClient();
-  else if(window.supabase?.createClient&&window.CONFIGKIT_AUTH?.supabaseUrl&&window.CONFIGKIT_AUTH?.supabaseAnonKey)db=window.supabase.createClient(window.CONFIGKIT_AUTH.supabaseUrl,window.CONFIGKIT_AUTH.supabaseAnonKey);
-  if(!db)throw Error('Shared ConfigKit authentication is unavailable.');
-  const {data}=await db.auth.getSession();const session=data?.session;
-  if(session?.user&&!session.user.is_anonymous){user=session.user;$('mode-label').textContent='Account mode · private cloud workspace';$('mode-stat').textContent='Account';$('signin').classList.add('hidden');$('account-tools').classList.remove('hidden');$('account-features-wrap').classList.remove('hidden');$('account-feature-status').textContent='50 available';$('account-feature-status').className='ok';await Promise.all([loadProjects(),loadAccountFeatures(),loadHistory()])}
-  else{$('account-feature-status').textContent='Sign in to enable account features';$('account-tools').classList.add('hidden')}
- }catch(e){$('account-feature-status').textContent='Sign in to enable account features';console.info('JavaScript Studio guest mode:',e.message)}
+  if(!window.CONFIGKIT_AUTH) await loadScript('auth-config.js?v=javascript-studio-2-20261231');
+  if(!window.supabase?.createClient) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+  if(!window.CONFIGKIT_AUTH?.getClient) throw Error('Shared ConfigKit authentication is unavailable.');
+  db=window.CONFIGKIT_AUTH.getClient();
+  const result=await withTimeout(db.auth.getSession(),7000,'Supabase session check');
+  const session=result?.data?.session;
+  if(session?.user&&!session.user.is_anonymous){
+   user=session.user;$('mode-label').textContent='Account mode · private cloud workspace';$('mode-stat').textContent='Account';$('signin').classList.add('hidden');$('account-tools').classList.remove('hidden');$('account-features-wrap').classList.remove('hidden');$('account-feature-status').textContent='Loading account features…';
+   await Promise.allSettled([loadProjects(),loadAccountFeatures(),loadHistory()]);
+   $('account-feature-status').textContent='50 available';$('account-feature-status').className='ok';
+  }else{$('account-feature-status').textContent='Sign in to enable account features';$('account-tools').classList.add('hidden')}
+  // Refresh the guest catalogue from Supabase when it is available.
+  loadGuestFeatures();
+ }catch(e){
+  $('account-feature-status').textContent='Cloud features unavailable · Guest mode is ready';
+  console.info('JavaScript Studio cloud features:',e.message);
+ }
 }
 async function loadFeatures(mode,target,searchId,categoryId,countId){
  const {data,error}=await db.from('configkit_javascript_studio_features').select('id,title,description,category,status,sort_order').eq('mode',mode).eq('status','available').order('sort_order');
@@ -101,7 +123,17 @@ function featureStarter(title,i){
  return '// '+title+' · ConfigKit JavaScript Studio 2.0\n'+snippets[i%snippets.length];
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function loadGuestFeatures(){try{await loadFeatures('guest','guest-features','guest-search','guest-category','guest-count')}catch(e){$('guest-count').textContent='Feature catalogue could not load: '+e.message}}
+function renderLocalGuestFeatures(){
+ const categories=['Editor','Code quality','Examples','Utilities','Projects'];
+ const rows=names.map((title,i)=>({id:'local-'+(i+1),title,description:'Available JavaScript Studio tool · '+categories[Math.floor(i/10)],category:categories[Math.floor(i/10)]}));
+ const render=()=>{const q=$('guest-search').value.toLowerCase(),cat=$('guest-category').value;const filtered=rows.filter(r=>(!cat||r.category===cat)&&(r.title+' '+r.description).toLowerCase().includes(q));$('guest-count').textContent=filtered.length+' of 50 available features · local catalogue';$('guest-features').innerHTML=filtered.map(r=>'<article class="feature"><strong>'+escapeHtml(r.title)+'</strong><p>'+escapeHtml(r.description)+'</p><button type="button" data-feature="'+r.id+'">Open feature →</button></article>').join('')};
+ $('guest-search').oninput=render;$('guest-category').onchange=render;render();
+ $('guest-features').onclick=e=>{const b=e.target.closest('[data-feature]');if(!b)return;const i=Number(b.dataset.feature.split('-').pop())-1;pushUndo();setSource(featureStarter(names[i],i));$('project-title').value=names[i]+' example';$('code').focus();status(names[i]+' opened. Edit the example and press Run JavaScript.','good')};
+}
+async function loadGuestFeatures(){
+ if(!db)return;
+ try{await withTimeout(loadFeatures('guest','guest-features','guest-search','guest-category','guest-count'),6000,'Guest feature catalogue')}catch(e){console.info('Using local guest feature catalogue:',e.message)}
+}
 async function loadAccountFeatures(){try{await loadFeatures('account','account-features','account-search','account-category','account-count')}catch(e){$('account-count').textContent='Could not load account features: '+e.message}}
 async function loadProjects(){
  const {data,error}=await db.from('configkit_javascript_studio_projects').select('*').order('updated_at',{ascending:false});if(error)throw error;
@@ -114,6 +146,6 @@ $('snapshot').onclick=async()=>{if(!activeProject){status('Save the project firs
 async function saveRun(output){if(!user||!db)return;try{const {error}=await db.from('configkit_javascript_studio_runs').insert({project_id:activeProject,user_id:user.id,source_code:source(),output_text:String(output).slice(0,12000),status:String(output).startsWith('ERROR:')?'error':'completed',duration_ms:lastDuration});if(error)console.info('Run history not saved:',error.message);else loadHistory()}catch(e){console.info(e.message)}}
 async function loadHistory(){const {data,error}=await db.from('configkit_javascript_studio_runs').select('id,output_text,status,duration_ms,created_at').order('created_at',{ascending:false}).limit(8);if(error)throw error;$('run-history').innerHTML=(data||[]).map(r=>'<article class="project"><strong>'+escapeHtml(r.status)+' · '+r.duration_ms+' ms</strong><p>'+escapeHtml(new Date(r.created_at).toLocaleString())+'</p><p>'+escapeHtml((r.output_text||'').slice(0,180))+'</p></article>').join('')||'<p class="muted">No saved runs yet.</p>'}
 $('refresh-projects').onclick=async()=>{try{await loadProjects();await loadHistory();status('Cloud workspace refreshed.','good')}catch(e){status(e.message,'error')}};
-stats();initAuth().then(loadGuestFeatures);
+stats();renderLocalGuestFeatures();status('JavaScript Studio is ready. Guest mode works without cloud services.','good');initAuth();
 })();
 </script></body></html>
