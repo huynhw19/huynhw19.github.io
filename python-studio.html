@@ -49,11 +49,67 @@ dates:'from datetime import datetime, timezone\nnow = datetime.now(timezone.utc)
 };
 $('sample').onchange=e=>{if(samples[e.target.value]){pushUndo();setCode(samples[e.target.value]);e.target.value=''}};
 function terminate(){if(worker){worker.terminate();worker=null}running=false;$('run').disabled=!ready;$('stop').disabled=true}
-function makeWorker(){const source=`
+function makeWorker(){
+const source = `
 importScripts('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
-(async()=>{let py;try{py=await loadPyodide();self.postMessage({type:'ready'});self.onmessage=async e=>{if(e.data.type!=='run')return;let out='',err='';const root='/home/pyodide';const before=new Map();const scan=(dir,map)=>{for(const name of py.FS.readdir(dir)){if(name==='.'||name==='..')continue;const path=dir==='/'?'/'+name:dir+'/'+name;try{const st=py.FS.stat(path);if(py.FS.isDir(st.mode)){if(name!=='__pycache__')scan(path,map)}else if(py.FS.isFile(st.mode))map.set(path,py.FS.readFile(path))}catch(_){}}};try{scan(root,before)}catch(_){}py.setStdout({batched:s=>{out+=s+'\n'}});py.setStderr({batched:s=>{err+=s+'\n'}});try{await py.runPythonAsync(e.data.code);const files=[];const walk=dir=>{for(const name of py.FS.readdir(dir)){if(name==='.'||name==='..')continue;const path=dir==='/'?'/'+name:dir+'/'+name;try{const st=py.FS.stat(path);if(py.FS.isDir(st.mode)){if(name!=='__pycache__')walk(path)}else if(py.FS.isFile(st.mode)){const bytes=py.FS.readFile(path),prior=before.get(path);let changed=!prior||prior.length!==bytes.length;if(!changed){for(let i=0;i<bytes.length;i++){if(bytes[i]!==prior[i]){changed=true;break}}}if(changed&&bytes.length<=5242880&&files.length<15)files.push({name:path.slice(root.length+1),bytes:Array.from(bytes)})}}catch(_){}}};walk(root);self.postMessage({type:'result',stdout:out,stderr:err,files})}catch(ex){self.postMessage({type:'error',stdout:out,stderr:err,error:String(ex),stack:ex?.stack||'',name:ex?.name||'PythonError'})}}}catch(ex){self.postMessage({type:'init-error',error:String(ex),stack:ex?.stack||''})}})();`;
-const blob=new Blob([source],{type:'text/javascript'});return new Worker(URL.createObjectURL(blob))}
-function initRuntime(){try{worker=makeWorker();worker.onmessage=e=>{const m=e.data;if(m.type==='ready'){ready=true;$('runtime-state').textContent='Ready';$('run').disabled=false;status('Python runtime ready. Your code runs locally in this browser.','good')}else if(m.type==='init-error'){ready=false;$('runtime-state').textContent='Unavailable';status('Python runtime could not start. Check the detailed runtime error below.','error');showError(m.error+'\n'+m.stack)}else if(m.type==='result'||m.type==='error'){const elapsed=Date.now()-(lastResult?.started||Date.now());lastResult={...m,duration:elapsed,started:lastResult?.started};running=false;$('run').disabled=false;$('stop').disabled=true;renderResult(m,elapsed);saveRun(m.type==='result'?'success':'error',m.stdout||'',(m.stderr||'')+(m.error?'\n'+m.error+'\n'+(m.stack||''):''),elapsed,m.name||'');}};worker.onerror=e=>{status('Worker error: '+(e.message||'Unknown browser worker error'),'error');showError(e.message||'Worker error');terminate()}}catch(e){status('Could not create a browser worker: '+e.message,'error');showError(e.stack||String(e))}}
+(async()=>{
+  let py;
+  try {
+    py = await loadPyodide();
+    self.postMessage({type:'ready'});
+    self.onmessage = async (event) => {
+      if (event.data.type !== 'run') return;
+      let out = '', err = '';
+      const root = '/home/pyodide';
+      const before = new Map();
+      const scan = (dir, map) => {
+        for (const name of py.FS.readdir(dir)) {
+          if (name === '.' || name === '..') continue;
+          const path = dir === '/' ? '/' + name : dir + '/' + name;
+          try {
+            const st = py.FS.stat(path);
+            if (py.FS.isDir(st.mode)) { if (name !== '__pycache__') scan(path, map); }
+            else if (py.FS.isFile(st.mode)) map.set(path, py.FS.readFile(path));
+          } catch (_) {}
+        }
+      };
+      try { scan(root, before); } catch (_) {}
+      py.setStdout({batched:value => { out += value + String.fromCharCode(10); }});
+      py.setStderr({batched:value => { err += value + String.fromCharCode(10); }});
+      try {
+        await py.runPythonAsync(event.data.code);
+        const files = [];
+        const walk = (dir) => {
+          for (const name of py.FS.readdir(dir)) {
+            if (name === '.' || name === '..') continue;
+            const path = dir === '/' ? '/' + name : dir + '/' + name;
+            try {
+              const st = py.FS.stat(path);
+              if (py.FS.isDir(st.mode)) { if (name !== '__pycache__') walk(path); }
+              else if (py.FS.isFile(st.mode)) {
+                const bytes = py.FS.readFile(path), prior = before.get(path);
+                let changed = !prior || prior.length !== bytes.length;
+                if (!changed) for (let i=0;i<bytes.length;i++) if (bytes[i] !== prior[i]) { changed=true; break; }
+                if (changed && bytes.length <= 5242880 && files.length < 15) files.push({name:path.slice(root.length+1),bytes:Array.from(bytes)});
+              }
+            } catch (_) {}
+          }
+        };
+        walk(root);
+        self.postMessage({type:'result',stdout:out,stderr:err,files});
+      } catch (error) {
+        self.postMessage({type:'error',stdout:out,stderr:err,error:String(error),stack:error && error.stack ? error.stack : '',name:error && error.name ? error.name : 'PythonError'});
+      }
+    };
+  } catch (error) {
+    self.postMessage({type:'init-error',error:String(error),stack:error && error.stack ? error.stack : ''});
+  }
+})();
+`;
+const blob = new Blob([source], {type:'text/javascript'});
+return new Worker(URL.createObjectURL(blob));
+}
+function initRuntime(){try{worker=makeWorker();worker.onmessage=e=>{const m=e.data;if(m.type==='ready'){ready=true;$('runtime-state').textContent='Ready';$('run').disabled=false;status('Python runtime ready. Your code runs locally in this browser.','good')}else if(m.type==='init-error'){ready=false;$('runtime-state').textContent='Unavailable';status('Python runtime could not start. Check the detailed runtime error below.','error');showError(m.error+'\n'+m.stack)}else if(m.type==='result'||m.type==='error'){const elapsed=Date.now()-(lastResult?.started||Date.now());lastResult={...m,duration:elapsed,started:lastResult?.started};running=false;$('run').disabled=false;$('stop').disabled=true;renderResult(m,elapsed);saveRun(m.type==='result'?'success':'error',m.stdout||'',(m.stderr||'')+(m.error?'\n'+m.error+'\n'+(m.stack||''):''),elapsed,m.name||'');}};worker.onerror=e=>{const detail=(e.message||'Unknown browser worker error')+'\\nFile: '+(e.filename||'unknown')+'\\nLine: '+(e.lineno||'?')+':'+(e.colno||'?');status('Python worker failed: '+(e.message||'Unknown error'),'error');showError(detail);terminate()};worker.onmessageerror=e=>{status('The Python worker message could not be read. Restart the page and try again.','error');showError('Worker message decoding failed.');terminate()}}catch(e){status('Could not create a browser worker: '+e.message,'error');showError(e.stack||String(e))}}
 function showError(t){$('error-detail').textContent=t;$('error-detail').classList.remove('hidden')}
 let generatedFiles=[];function renderGeneratedFiles(files){generatedFiles=files||[];const root=$('generated-files');root.replaceChildren();$('generated-count').textContent=generatedFiles.length+' files';if(!generatedFiles.length){const p=document.createElement('p');p.className='muted';p.textContent='No new files detected. Try open("report.txt", "w") in your Python program.';root.append(p);return}generatedFiles.forEach(f=>{const card=document.createElement('article');card.className='project';const title=document.createElement('strong');title.textContent=f.name;const detail=document.createElement('p');detail.textContent=f.bytes.length.toLocaleString()+' bytes';const button=document.createElement('button');button.className='primary';button.textContent='⬇ Download file';button.onclick=()=>download(f.name.split('/').pop()||'generated-file.bin','application/octet-stream',new Uint8Array(f.bytes));card.append(title,detail,button);root.append(card)})}
 function renderResult(m,ms){renderGeneratedFiles(m.files||[]);const text=(m.stdout||'')+(m.stderr?'\\n[stderr]\\n'+m.stderr:'');$('output').textContent=text.trimEnd()||'(No output)';$('output').classList.toggle('error',m.type==='error');$('run-meta').textContent=(m.type==='result'?'Completed':'Error')+' · '+ms+' ms';if(m.type==='error'){const details=(m.error||'Python execution failed')+'\n\n'+(m.stack||'')+'\n\nStandard error:\n'+(m.stderr||'(none)');showError(details);status('Python raised an error. Review the traceback and line details below.','error')}else{$('error-detail').classList.add('hidden');status('Program completed successfully in '+ms+' ms.','good')}}
