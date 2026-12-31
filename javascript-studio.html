@@ -12,7 +12,7 @@
 <section class="hero"><span class="eyebrow">⚡ VERSION 2.0 · GUEST + ACCOUNT · 100 AVAILABLE FEATURES</span><h1>ConfigKit JavaScript Studio</h1><p>Write, run, inspect and save JavaScript in your browser. Guest mode works without an account. Sign in to save private projects, version snapshots and run history to your ConfigKit account.</p><div class="stats"><div class="stat"><strong>50</strong>Guest features available</div><div class="stat"><strong>50</strong>Account features available</div><div class="stat"><strong id="project-count">0</strong>Cloud projects</div><div class="stat"><strong id="mode-stat">Guest</strong>Workspace mode</div></div><p><a class="gold-link" href="dashboard.html">✨ Back to ConfigKit Dashboard</a></p></section>
 <div id="status" class="status" role="status" aria-live="polite">Preparing JavaScript Studio…</div>
 <section class="panel"><div class="split"><h2>🧑‍💻 JavaScript workspace</h2><span id="mode-label" class="pill">Guest mode · local workspace</span></div>
-<div class="toolbar"><input id="project-title" maxlength="160" value="My JavaScript Project" aria-label="Project title"><select id="sample" aria-label="Starter template"><option value="">Choose a starter…</option><option value="hello">Hello world</option><option value="functions">Functions</option><option value="arrays">Arrays and objects</option><option value="dom">DOM basics</option><option value="async">Async and await</option><option value="json">JSON tools</option><option value="fetch">Fetch example</option><option value="classes">Classes</option></select><button id="run" class="primary">▶ Run JavaScript</button><button id="check">✓ Check syntax</button><button id="format">Format code</button><button id="minify">Minify code</button><button id="clear">Clear editor</button></div>
+<div class="toolbar"><input id="project-title" maxlength="160" value="My JavaScript Project" aria-label="Project title"><select id="sample" aria-label="Starter template"><option value="">Choose a starter…</option><option value="hello">Hello world</option><option value="functions">Functions</option><option value="arrays">Arrays and objects</option><option value="dom">DOM basics</option><option value="async">Async and await</option><option value="json">JSON tools</option><option value="fetch">Fetch example</option><option value="classes">Classes</option></select><button id="run" class="primary">▶ Run JavaScript</button><button id="stop-run" class="danger" disabled>■ Stop execution</button><button id="check">✓ Check syntax</button><button id="format">Format code</button><button id="minify">Minify code</button><button id="clear">Clear editor</button></div>
 <div class="grid2"><div><div class="editor-top"><strong>📝 main.js</strong><span id="source-stats" class="meta">0 lines</span></div><div class="field"><textarea id="code" spellcheck="false" aria-label="JavaScript code editor">console.log("Hello from ConfigKit JavaScript Studio 2.0!");</textarea></div><div class="actions"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="copy">Copy code</button><button id="download">Download .js</button><label class="btn" for="import-file">Import .js</label><input id="import-file" class="hidden" type="file" accept=".js,.mjs,text/javascript,text/plain"></div></div>
 <div><div class="split"><strong>📟 Console output</strong><span id="run-meta" class="meta">No runs yet</span></div><div id="output" class="console" aria-live="polite">Your JavaScript output will appear here.</div><div class="actions"><button id="copy-output">Copy output</button><button id="download-output">Download output .txt</button><button id="export-json">Export project JSON</button></div><p class="meta">Code runs in a sandboxed browser frame. It is not executed on a ConfigKit server. Browser permissions and cross-origin rules still apply.</p></div></div>
 <div class="actions"><button id="save-local">💾 Save local draft</button><button id="restore-local">↶ Restore local draft</button><button id="search-code">Search in code</button><button id="replace-code">Replace in code</button><button id="reset">Reset playground</button></div></section>
@@ -25,6 +25,7 @@
 (()=>{
 const $=id=>document.getElementById(id), DRAFT='configkit-js-studio-v2-draft', names=["Code editor","Live JavaScript runner","Console output","Error details","Syntax check","Code formatter","Code minifier","Line and character counter","Search in code","Replace in code","Undo and redo","Starter templates","Functions builder","Array examples","Object examples","String tools","Number tools","Date and time tools","JSON parser","JSON formatter","CSV text helper","URL encoder","URL decoder","Base64 encoder","Base64 decoder","HTML escape helper","HTML preview","CSS snippet starter","DOM examples","Event listener examples","Fetch API example","Async and await example","Promise examples","Timer examples","Random data helper","Sorting examples","Filtering examples","Map and reduce examples","Regular expression examples","Local storage example","Clipboard copy","Download JavaScript file","Import JavaScript file","Export project JSON","Local draft save","Local draft restore","Keyboard shortcuts guide","Accessibility checks","Performance tips","Code playground reset"];
 let db=null,user=null,activeProject=null,undoStack=[],redoStack=[],lastOutput='',lastDuration=0,sandboxStorage={};
+let activeFrame=null,activeTimeout=null,activeListener=null;
 const samples={
 hello:'console.log("Hello, ConfigKit!");\nconsole.log("JavaScript Studio 2.0 is ready.");',
 functions:'function greet(name) {\n  return "Hello, " + name + "!";\n}\nconsole.log(greet("ConfigKit"));',
@@ -61,15 +62,47 @@ $('copy-output').onclick=async()=>{try{await navigator.clipboard.writeText(lastO
 $('download-output').onclick=()=>downloadFile('javascript-output.txt',lastOutput,'text/plain');
 function downloadFile(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function runCode(){
- const started=performance.now(),frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.className='hidden';
+ if(activeFrame)cancelRun();
+ const started=performance.now(),frame=document.createElement('iframe');
+ frame.setAttribute('sandbox','allow-scripts');frame.className='hidden';
  const js=JSON.stringify(source()).replace(/</g,'\\u003c');
  const storageSeed=JSON.stringify(sandboxStorage).replace(/</g,'\\u003c');
- frame.srcdoc='<!doctype html><meta charset="utf-8"><title>ConfigKit code sandbox</title><scr'+'ipt>(function(){const out=[];const clean=v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}};["log","info","warn","error","debug"].forEach(k=>console[k]=(...a)=>out.push(k.toUpperCase()+": "+a.map(clean).join(" ")));window.onerror=(m)=>{out.push("ERROR: "+m);send()};function send(){parent.postMessage({type:"configkit-js-result",output:out.join("\\n")||"Code ran with no console output.",storage:store},"*")}try{const store='+storageSeed+';const memoryStorage={getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?String(store[k]):null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},clear:()=>{Object.keys(store).forEach(k=>delete store[k])},key:i=>Object.keys(store)[i]??null,get length(){return Object.keys(store).length}};try{Object.defineProperty(window,"localStorage",{value:memoryStorage,configurable:true})}catch(_){window.localStorage=memoryStorage}const code='+js+';const run=new Function(code);const result=run();if(result&&typeof result.then==="function"){result.then(v=>{if(v!==undefined)out.push("RETURN: "+clean(v));send()}).catch(e=>{out.push("ERROR: "+(e.stack||e.message));send()})}else{if(result!==undefined)out.push("RETURN: "+clean(result));send()}}catch(e){out.push("ERROR: "+(e.stack||e.message));send()}})();<\/script>';
- document.body.appendChild(frame);$('run').disabled=true;$('output').textContent='Running in a sandbox…';
- let finished=false;const finish=(text,storage)=>{if(finished)return;finished=true;if(storage&&typeof storage==='object')sandboxStorage=storage;lastOutput=text;lastDuration=Math.round(performance.now()-started);$('output').textContent=text;$('run-meta').textContent=lastDuration+' ms';frame.remove();$('run').disabled=false;saveRun(text)};
- const listener=e=>{if(e.source===frame.contentWindow&&e.data&&e.data.type==='configkit-js-result'){window.removeEventListener('message',listener);finish(e.data.output,e.data.storage)}};
- window.addEventListener('message',listener);setTimeout(()=>{window.removeEventListener('message',listener);finish('Execution timed out after 8 seconds. Check for loops or pending async work.')},8000);
+ frame.srcdoc='<!doctype html><meta charset="utf-8"><title>ConfigKit code sandbox</title><scr'+'ipt>(function(){const out=[];const clean=v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(_){return String(v)}};["log","info","warn","error","debug"].forEach(k=>console[k]=(...a)=>out.push(k.toUpperCase()+": "+a.map(clean).join(" ")));window.onerror=(m)=>{out.push("ERROR: "+m);send()};function send(){parent.postMessage({type:"configkit-js-result",output:out.join("\\n")||"Code ran with no console output.",storage:store},"*")}try{const store=\${storageSeed};const memoryStorage={getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?String(store[k]):null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},clear:()=>{Object.keys(store).forEach(k=>delete store[k])},key:i=>Object.keys(store)[i]??null,get length(){return Object.keys(store).length}};try{Object.defineProperty(window,"localStorage",{value:memoryStorage,configurable:true})}catch(_){window.localStorage=memoryStorage}const code=\${js};const run=new Function(code);const result=run();if(result&&typeof result.then==="function"){result.then(v=>{if(v!==undefined)out.push("RETURN: "+clean(v));send()}).catch(e=>{out.push("ERROR: "+(e.stack||e.message));send()})}else{if(result!==undefined)out.push("RETURN: "+clean(result));send()}}catch(e){out.push("ERROR: "+(e.stack||e.message));send()}})();<\\/script>';
+ document.body.appendChild(frame);
+ activeFrame=frame;
+ $('run').disabled=true;
+ $('stop-run').disabled=false;
+ $('output').textContent='Running in a sandbox…';
+ const finish=(text,storage)=>{
+  if(activeFrame!==frame)return;
+  if(activeTimeout){clearTimeout(activeTimeout);activeTimeout=null}
+  if(activeListener){window.removeEventListener('message',activeListener);activeListener=null}
+  if(storage&&typeof storage==='object')sandboxStorage=storage;
+  lastOutput=text;lastDuration=Math.round(performance.now()-started);
+  $('output').textContent=text;$('run-meta').textContent=lastDuration+' ms';
+  frame.remove();activeFrame=null;
+  $('run').disabled=false;$('stop-run').disabled=true;
+  saveRun(text);
+ };
+ activeListener=e=>{
+  if(e.source===frame.contentWindow&&e.data&&e.data.type==='configkit-js-result'){
+   finish(e.data.output,e.data.storage);
+  }
+ };
+ window.addEventListener('message',activeListener);
+ activeTimeout=setTimeout(()=>{
+  finish('Execution timed out after 20 seconds. Check for an infinite loop or an async operation that never finishes.');
+ },20000);
 }
+function cancelRun(){
+ if(!activeFrame)return;
+ if(activeTimeout){clearTimeout(activeTimeout);activeTimeout=null}
+ if(activeListener){window.removeEventListener('message',activeListener);activeListener=null}
+ activeFrame.remove();activeFrame=null;
+ $('run').disabled=false;$('stop-run').disabled=true;
+ $('output').textContent='Execution stopped.';
+}
+$('stop-run').onclick=cancelRun;
 $('run').onclick=runCode;
 function loadScript(src){
  return new Promise((resolve,reject)=>{
