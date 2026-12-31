@@ -91,6 +91,34 @@ jobs:
           ]);
           console.log('Published owner dashboard snapshots:', { smokeRuns: smoke.workflow_runs?.length || 0, deploymentRuns: deployments.workflow_runs?.length || 0, repositoryFiles: tree.length, pullRequests: pullRequests.length });
           NODE
+      - name: Inject the Task Manager tracker into every ConfigKit HTML page
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          const ignored = new Set(['.git', 'node_modules', '.github']);
+          const htmlFiles = [];
+          async function walk(dir) {
+            for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+              if (entry.isDirectory() && ignored.has(entry.name)) continue;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) await walk(full);
+              else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) htmlFiles.push(full);
+            }
+          }
+          await walk('.');
+          let changed = 0;
+          for (const file of htmlFiles) {
+            let html = await fs.readFile(file, 'utf8');
+            if (/\\bsrc=["'][^"']*task-manager-tracker\\.js(?:[?"'])/i.test(html)) continue;
+            const tag = '<script defer src="/task-manager-tracker.js?v=20261231d" data-configkit-task-manager-tracker></script>';
+            if (/<\\/body>/i.test(html)) html = html.replace(/<\\/body>/i, tag + '\\n</body>');
+            else html += '\\n' + tag + '\\n';
+            await fs.writeFile(file, html);
+            changed++;
+          }
+          console.log('Added the account-only Task Manager tracker to ' + changed + ' HTML pages.');
+          NODE
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
