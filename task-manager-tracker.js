@@ -66,24 +66,28 @@
         if (signature === lastSaved) return;
 
         const title = (document.title || page).replace(/\s*[—|·].*$/, '').slice(0, 160);
-        const { error } = await client.from('configkit_task_manager_recent_pages').upsert({
-          user_id: userId,
-          page_path: path,
-          page_title: title,
-          visited_at: new Date().toISOString()
-        }, { onConflict: 'user_id,page_path' });
-        if (error) throw error;
-
-        lastSaved = signature;
+        const visitedAt = new Date().toISOString();
+        // Save locally first so Task Manager can recover this visit even if
+        // the network or Supabase request fails on this page.
         try {
           const key = 'configkit.task-manager.recent.v1.' + userId;
           let rows = [];
           try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
           localStorage.setItem(key, JSON.stringify([
-            { path, title, visited_at: new Date().toISOString() },
+            { path, title, visited_at: visitedAt },
             ...rows.filter(x => x?.path !== path)
           ].slice(0, 100)));
         } catch (_) {}
+
+        const { error } = await client.from('configkit_task_manager_recent_pages').upsert({
+          user_id: userId,
+          page_path: path,
+          page_title: title,
+          visited_at: visitedAt
+        }, { onConflict: 'user_id,page_path' });
+        if (error) throw error;
+
+        lastSaved = signature;
         window.__configKitTaskManagerTrackerStatus = 'recorded';
       };
 
