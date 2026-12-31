@@ -890,3 +890,28 @@ Explore the [ConfigKit Windows Guide](https://huynhw19.github.io/windows-guide.h
 - [Read Article 15: Windows 11 Startup & Boot Problems](https://huynhw19.github.io/windows-11-startup-boot-guide.html)
 - The guide is educational; recovery options can affect data, so back up important files and involve the device owner or a trusted adult before making system changes.
 
+
+
+## ConfigKit updates — 30–31 December 2026
+
+### 🗂️ ConfigKit Task Manager
+
+**[Open Task Manager](https://huynhw19.github.io/task-manager.html)** — an account-only workspace for recently opened ConfigKit pages. It includes refresh, search, pin/unpin, CSV export and clear-history actions, plus a dashboard Quick Launcher. Recent-page tracking was extended across the website through the shared tracker and Pages workflow. Signed-in activity is associated with the account; the Task Manager uses Supabase with owner-scoped Row Level Security. Local browser fallback may be used when the online connection is unavailable.
+
+### 🎬 Movie & Video Studio
+
+**[Open Movie & Video Studio](https://huynhw19.github.io/video-studio.html)** — one account-only workspace for video editing preparation and movie production. It supports local video preview (MP4, WebM and MOV, up to 100 MB), YouTube preview, trim points, cut markers, text overlays, colour looks, image adjustments, production notes, private project saving and a no-API-key text-based edit-planning helper. Projects use the private Supabase project table and the existing private `configkit-videos` storage bucket. YouTube embeds are external content.
+
+The editor is currently non-destructive: edit settings and markers are saved as instructions; the browser workspace does not yet render a finished video file. The AI helper uses project text and settings, not video-frame or audio analysis.
+
+### 🗺️ Planning and all 150 catalogue entries
+
+Movie and Video Planning supports private Supabase plans, draft/in-progress/completed status, reopening and editing, transferring the AI edit plan, and an Advanced Planning Toolkit. All 150 catalogue entries now open a feature-specific planning workspace that can be saved as a private plan. **Catalogue status remains honest: 30 features are marked available and 120 remain planned.** A planning template does not mean the underlying editing, rendering, collaboration or AI capability is implemented.
+
+### 🪟 Windows Guide additions and restoration note
+
+The Windows Guide collection was expanded with Windows 12, Windows tips, CMD and Run references, Recovery Mode, Control Panel, low CPU/GPU usage, FPS and startup/boot troubleshooting material. The Windows 11 startup/boot article was restored after a reported boot-loop issue; a user later reported that their system loaded correctly. This is an individual outcome, not a universal repair guarantee. See the [Windows Guide](https://huynhw19.github.io/windows-guide.html).
+
+### Data and privacy notes
+
+Task Manager page history is account-associated and governed by its Supabase access policies; its history controls include export and clear. Movie/video projects and plans are private to the signed-in account under owner-scoped policies. Uploaded media is stored in the private video bucket. Cookie consent for optional analytics remains separate from essential account and workspace operations. See [Privacy](https://huynhw19.github.io/privacy.html), [Terms](https://huynhw19.github.io/terms.html) and [Cookie Choices](https://huynhw19.github.io/cookies.html).
