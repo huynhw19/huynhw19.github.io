@@ -41,7 +41,7 @@
   // Track signed-in ConfigKit page visits independently of optional analytics consent.
   if (!document.querySelector('script[data-configkit-task-manager-tracker]')) {
     const tracker = document.createElement('script');
-    tracker.src = '/task-manager-tracker.js?v=20261231b';
+    tracker.src = '/task-manager-tracker.js?v=20261231c';
     tracker.defer = true;
     tracker.dataset.configkitTaskManagerTracker = 'true';
     document.head.append(tracker);
