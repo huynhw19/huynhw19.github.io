@@ -89,7 +89,7 @@ async function runCode(){
    'const memoryStorage={getItem:key=>Object.prototype.hasOwnProperty.call(store,key)?String(store[key]):null,setItem:(key,value)=>{store[key]=String(value)},removeItem:key=>{delete store[key]},clear:()=>{Object.keys(store).forEach(key=>delete store[key])},key:index=>Object.keys(store)[index]??null,get length(){return Object.keys(store).length}};',
    "try{Object.defineProperty(self,'localStorage',{value:memoryStorage,configurable:true})}catch(_){self.localStorage=memoryStorage}",
    'self.window=self;',
-   "const send=()=>self.postMessage({type:'configkit-js-worker-result',output:output.join('\\\\n')||'Code ran with no console output.',storage:store});",
+   "const send=()=>self.postMessage({type:'configkit-js-worker-result',output:output.join(' | ')||'Code ran with no console output.',storage:store});",
    "self.onerror=event=>{output.push('ERROR: '+(event.message||'Worker error'));send();return true};",
    'try{const execute=new Function('+JSON.stringify(code)+');const result=execute();if(result&&typeof result.then==="function"){result.then(value=>{if(value!==undefined)output.push("RETURN: "+clean(value));send()}).catch(error=>{output.push("ERROR: "+(error.stack||error.message||String(error)));send()})}else{if(result!==undefined)output.push("RETURN: "+clean(result));send()}}catch(error){output.push("ERROR: "+(error.stack||error.message||String(error)));send()}'
   ].join('\n');
