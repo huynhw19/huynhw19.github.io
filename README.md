@@ -927,3 +927,18 @@ ConfigKit News is available at **[news.html](https://huynhw19.github.io/news.htm
 
 Useful links: [Open ConfigKit News](https://huynhw19.github.io/news.html) · [Official Wiki](https://huynhw19.github.io/wiki.html#configkit-news) · [Privacy Policy](https://huynhw19.github.io/privacy.html#configkit-news) · [Terms](https://huynhw19.github.io/terms.html#external-news-content) · [Cookie Choices](https://huynhw19.github.io/cookies.html#configkit-news) · [Downloads](https://huynhw19.github.io/downloads.html) · [Upgrade Roadmap](https://huynhw19.github.io/roadmap.html#configkit-news-update)
 
+
+## 🔎 ConfigKit Zoom — developer resource manager
+
+ConfigKit Zoom is a browser-based developer workspace for creating and managing resource records. Open [ConfigKit Zoom](https://huynhw19.github.io/configkit-zoom.html) from its [golden Dashboard quick link](https://huynhw19.github.io/dashboard.html).
+
+- Create, edit, duplicate, archive, restore and delete resource records.
+- Organise API/endpoint, database, application, service, project, environment and repository references.
+- Store descriptions, version labels, endpoint and documentation URLs, tags, private notes and custom JSON metadata.
+- Search, filter, sort, pin, refresh, and import/export JSON records.
+- Resource records are account-only and stored in Supabase with Row Level Security; the feature catalogue is stored separately.
+- **Feature catalogue: 50 available, 0 planned.** This count describes the catalogue entries for the current Zoom workspace, not a promise that every possible developer integration is included.
+
+Do not put passwords, API keys, access tokens or other secrets in resource notes, URLs or metadata. ConfigKit Zoom is a resource organiser, not a secrets vault or an external Zoom-meeting integration.
+
+Useful links: [Open Zoom](https://huynhw19.github.io/configkit-zoom.html) · [Dashboard](https://huynhw19.github.io/dashboard.html) · [Wiki guide](https://huynhw19.github.io/wiki.html#configkit-zoom) · [Privacy](https://huynhw19.github.io/privacy.html#configkit-zoom-privacy) · [Terms](https://huynhw19.github.io/terms.html#configkit-zoom-terms) · [Cookie Choices](https://huynhw19.github.io/cookies.html#configkit-zoom-cookies) · [Downloads](https://huynhw19.github.io/downloads.html#configkit-zoom-download) · [Roadmap](https://huynhw19.github.io/roadmap.html#configkit-zoom-roadmap)
