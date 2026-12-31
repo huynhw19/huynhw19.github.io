@@ -843,76 +843,14 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
 })();
 
 
-// ConfigKit Task Manager recent-page tracker.
-// Write each visit directly to Supabase; local storage is only a quick offline fallback.
+// Load the single canonical recent-page tracker on every page using shared auth config.
 (() => {
-  const PREFIX = 'configkit.task-manager.recent.v1.';
-  const SKIP = new Set(['login.html','logout.html','task-manager.html']);
-  let lastSignature = '';
-  let attachedClient = null;
-  const page = () => location.pathname.split('/').pop() || 'index.html';
-  const saveVisit = async (client, userId) => {
-    try {
-      const path = page();
-      if (!userId || SKIP.has(path) || path.startsWith('auth-callback')) return;
-      const fullPath = path + location.search + location.hash;
-      const signature = userId + ':' + fullPath;
-      if (lastSignature === signature) return;
-      const visitedAt = new Date().toISOString();
-      const entry = {
-        path: fullPath,
-        title: (document.title || path).replace(/\\s*[—|·].*$/, '').slice(0,160),
-        visited_at: visitedAt
-      };
-      // Persist locally as a fallback, but Supabase is the source of truth.
-      const key = PREFIX + userId;
-      let rows = [];
-      try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
-      localStorage.setItem(key, JSON.stringify([entry, ...rows.filter(x => x?.path !== fullPath)].slice(0,100)));
-      const {error} = await client.from('configkit_task_manager_recent_pages').upsert({
-        user_id: userId,
-        page_path: fullPath,
-        page_title: entry.title,
-        visited_at: visitedAt
-      }, {onConflict:'user_id,page_path'});
-      if (error) {
-        console.warn('ConfigKit Task Manager could not save this visit to Supabase.', error.message);
-        return;
-      }
-      lastSignature = signature;
-    } catch (error) {
-      console.debug('ConfigKit recent-page tracking unavailable on this page.', error);
-    }
-  };
-  const attach = () => {
-    try {
-      const client = window.CONFIGKIT_AUTH?.getClient?.();
-      if (!client?.auth || attachedClient === client) return !!attachedClient;
-      attachedClient = client;
-      client.auth.onAuthStateChange((event, session) => {
-        if (session?.user?.id) saveVisit(client, session.user.id);
-        else if (event === 'SIGNED_OUT') lastSignature = '';
-      });
-      client.auth.getSession().then(({data,error}) => {
-        if (!error && data?.session?.user?.id) saveVisit(client, data.session.user.id);
-      }).catch(() => {});
-      return true;
-    } catch (_) {
-      return false;
-    }
-  };
-  const start = () => {
-    if (attach()) return;
-    let attempts = 0;
-    const retry = () => {
-      if (attach() || ++attempts >= 80) return;
-      setTimeout(retry,250);
-    };
-    retry();
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
-  window.addEventListener('pageshow',start);
-  window.addEventListener('focus',start);
-  document.addEventListener('visibilitychange',() => { if (!document.hidden) start(); });
+  if (window.__configKitTaskManagerTrackerLoader) return;
+  window.__configKitTaskManagerTrackerLoader = true;
+  if (document.querySelector('script[data-configkit-task-manager-tracker]')) return;
+  const script = document.createElement('script');
+  script.src = '/task-manager-tracker.js?v=20261231c';
+  script.async = true;
+  script.dataset.configkitTaskManagerTracker = 'true';
+  (document.head || document.documentElement).append(script);
 })();
