@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit News — browse current headlines from ABC News, save stories and explore topics.">
+<title>ConfigKit News · ConfigKit</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#64736b;--line:#e4e9e5;--paper:#f6f8f5;--green:#21684d;--gold:#e4b94f;--purple:#6d4ca5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--green)}button,input,select{font:inherit}.wrap{max-width:1120px;margin:auto;padding:22px}
+header{background:#fff;border-bottom:1px solid var(--line)}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:850;font-size:1.2rem;color:var(--ink);text-decoration:none}.navlinks{display:flex;gap:14px;flex-wrap:wrap}
+.hero{margin:24px 0;padding:28px;border-radius:22px;background:linear-gradient(120deg,#fff1ca,#f3eaff 55%,#e6f8ed);border:2px solid #dfbd61}
+.eyebrow{font-size:.78rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#6a5120}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;margin:.35rem 0}.muted{color:var(--muted)}
+.toolbar,.filters,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+input[type=search]{flex:1;min-width:220px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+button,.button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:9px 13px;cursor:pointer;text-decoration:none;font-weight:700}
+button:hover,.button:hover{border-color:var(--gold);background:#fffaf0}button.active{background:#1f684d;color:#fff;border-color:#1f684d}
+.primary{background:#1f684d;color:#fff;border-color:#1f684d}.gold{background:#fff3cf;border-color:#dfbd61}
+.status{margin:12px 0;color:var(--muted);min-height:1.4em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.story{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 8px 22px rgba(22,45,32,.05)}
+.story h2{font-size:1.12rem;line-height:1.35;margin:.45rem 0}.story p{color:#526158;margin:.5rem 0}.story-meta{font-size:.82rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.source{font-weight:800;color:#6b4d91}.story-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.story-actions button{font-size:.86rem;padding:7px 9px}
+.compact .story{padding:10px 14px}.compact .story p{display:none}.compact .grid{grid-template-columns:1fr}
+.panel{margin:26px 0;padding:20px;background:#fff;border:1px solid var(--line);border-radius:18px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.feature{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcfa}
+.feature strong{display:block}.available{font-size:.74rem;color:#176341;font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+.empty{padding:34px;text-align:center;border:1px dashed #b9c6bd;border-radius:16px;background:#fff;color:var(--muted)}
+footer{padding:26px 0;color:var(--muted);font-size:.9rem}
+@media(max-width:650px){.wrap{padding:15px}.hero{padding:20px}.toolbar>*{width:100%}.filters button{flex:1}}
+@media print{header,.hero,.toolbar,.filters,.panel,footer,.story-actions{display:none!important}body{background:#fff}.story{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="index.html">✨ ConfigKit News</a><nav class="navlinks" aria-label="Main navigation"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="wiki.html">Wiki</a></nav></div></header>
+<main class="wrap">
+<section class="hero">
+<span class="eyebrow">Open to everyone · Guest mode</span>
+<h1>📰 News, in one friendly place.</h1>
+<p>Browse headlines, explore topics and save stories on this device. No account required.</p>
+<p class="muted">Publisher: ABC News and ABC Grandstand. ConfigKit shows headlines and short RSS descriptions; the full article stays on the publisher's website.</p>
+<div class="toolbar">
+<input id="search" type="search" placeholder="Search headlines and summaries…" aria-label="Search news">
+<button id="clearSearch">Clear search</button><button id="refresh" class="primary">↻ Refresh</button><button id="savedToggle">☆ Saved stories</button><button id="print">Print</button>
+</div>
+<div class="filters" id="categoryFilters" aria-label="News categories">
+<button class="active" data-category="all">All news</button><button data-category="top">Top stories</button><button data-category="world">World</button><button data-category="business">Business</button><button data-category="sport">Sport</button>
+</div>
+<div class="filters" style="margin-top:9px">
+<label for="dateFilter" class="muted">Date</label><select id="dateFilter"><option value="all">All dates</option><option value="today">Today</option><option value="week">Last 7 days</option></select>
+<label for="sort" class="muted">Sort</label><select id="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+<button id="layoutToggle">Compact layout</button>
+</div>
+<div id="status" class="status" role="status" aria-live="polite">Loading news…</div>
+</section>
+<section aria-labelledby="storiesTitle"><h2 id="storiesTitle">Latest stories <span id="storyCount" class="muted"></span></h2><div id="stories" class="grid"></div></section>
+<section class="panel"><h2>⭐ 40 available features</h2><p class="muted">The live feature catalogue is stored in Supabase. Every item below is marked available because its control is implemented in this page or its Edge Function.</p><div id="features" class="features"><p class="muted">Loading the Supabase feature catalogue…</p></div></section>
+<footer>ConfigKit News · Guest mode · Powered by a Supabase Edge Function and publisher RSS feeds. <a href="https://www.abc.net.au/news/" target="_blank" rel="noopener noreferrer">Visit ABC News</a>.</footer>
+</main>
+<script>
+const API = "https://gwhqnqzzlgslwgijkkpt.supabase.co/functions/v1/configkit-news";
+const $ = id => document.getElementById(id);
+let stories = [], category = "all", savedOnly = false, compact = false;
+const STORE = "configkit-news-bookmarks-v1";
+function getSaved(){try{return JSON.parse(localStorage.getItem(STORE)||"[]")}catch{return []}}
+function setSaved(items){localStorage.setItem(STORE,JSON.stringify(items.slice(0,100)))}
+function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function timeLabel(value){if(!value)return "Date unavailable";const d=new Date(value);if(Number.isNaN(d.getTime()))return "Date unavailable";const diff=Math.max(0,Date.now()-d.getTime());const mins=Math.floor(diff/60000);if(mins<60)return mins+" min ago";const hrs=Math.floor(mins/60);if(hrs<24)return hrs+" hr ago";return d.toLocaleDateString()}
+function showStatus(text){$("status").textContent=text}
+async function loadNews(){
+  showStatus("Loading the latest headlines…");$("refresh").disabled=true;
+  try{
+    const url=API+"?category="+encodeURIComponent(category)+"&limit=60";
+    const response=await fetch(url,{headers:{Accept:"application/json"}});
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error||"News could not be loaded.");
+    stories=data.stories||[];
+    showStatus("Updated "+new Date(data.fetchedAt||Date.now()).toLocaleString()+(data.cached?" · served from short cache":"")+(data.partial?" · some feeds were unavailable":""));
+    render();
+  }catch(error){showStatus((error.message||"Could not load news.")+" You can try again.");$("stories").innerHTML='<div class="empty">News is temporarily unavailable. Please try Refresh.</div>';$("storyCount").textContent="";}
+  finally{$("refresh").disabled=false}
+}
+function filteredStories(){
+  const q=$("search").value.trim().toLowerCase(), date=$("dateFilter").value, now=Date.now(), saved=getSaved();
+  let list=stories.filter(s=>!q||(s.title+" "+s.description).toLowerCase().includes(q));
+  if(date!=="all")list=list.filter(s=>s.publishedAt&&now-new Date(s.publishedAt).getTime()< (date==="today"?86400000:7*86400000));
+  if(savedOnly)list=list.filter(s=>saved.some(x=>x.link===s.link));
+  list.sort((a,b)=>{const diff=(Date.parse(a.publishedAt||"")||0)-(Date.parse(b.publishedAt||"")||0);return $("sort").value==="newest"?-diff:diff});
+  return list;
+}
+function render(){
+  const list=filteredStories();$("storyCount").textContent="("+list.length+")";
+  $("stories").className=compact?"grid compact":"grid";
+  if(!list.length){$("stories").innerHTML='<div class="empty">No stories match those filters. Try another category or clear your search.</div>';return}
+  const saved=getSaved();
+  $("stories").innerHTML=list.map(s=>{
+    const isSaved=saved.some(x=>x.link===s.link);
+    return '<article class="story"><div class="story-meta"><span class="source">'+escapeHTML(s.source)+'</span><span>'+escapeHTML(timeLabel(s.publishedAt))+'</span><span>'+escapeHTML(s.publishedAt?new Date(s.publishedAt).toLocaleString():"")+'</span></div><h2>'+escapeHTML(s.title)+'</h2><p>'+escapeHTML(s.description)+'</p><div class="story-actions"><a class="button primary" href="'+escapeHTML(s.link)+'" target="_blank" rel="noopener noreferrer">Read at source ↗</a><button data-save="'+escapeHTML(s.link)+'">'+(isSaved?"★ Saved":"☆ Save")+'</button><button data-share="'+escapeHTML(s.link)+'">Share</button><button data-copy="'+escapeHTML(s.link)+'">Copy link</button><button data-headline="'+escapeHTML(s.link)+'">Copy headline</button></div></article>';
+  }).join("");
+  $("stories").querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>toggleSave(b.dataset.save)));
+  $("stories").querySelectorAll("[data-share]").forEach(b=>b.addEventListener("click",()=>shareStory(b.dataset.share)));
+  $("stories").querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>copyText(b.dataset.copy,"Story link copied.")));
+  $("stories").querySelectorAll("[data-headline]").forEach(b=>b.addEventListener("click",()=>{const s=stories.find(x=>x.link===b.dataset.headline);copyText(s?.title||"","Headline copied.")}));
+}
+function toggleSave(link){const list=getSaved(),story=stories.find(s=>s.link===link);const next=list.some(s=>s.link===link)?list.filter(s=>s.link!==link):[story,...list].filter(Boolean);setSaved(next);render()}
+async function copyText(text,message){try{await navigator.clipboard.writeText(text);showStatus(message)}catch{showStatus("Clipboard access is unavailable in this browser.")}}
+async function shareStory(link){const s=stories.find(x=>x.link===link);if(!s)return;if(navigator.share){try{await navigator.share({title:s.title,url:s.link})}catch{}}else copyText(s.link,"Story link copied for sharing.")}
+async function loadFeatures(){
+  try{
+    const r=await fetch(API+"?action=features",{headers:{Accept:"application/json"}});
+    const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"Feature catalogue unavailable.");
+    $("features").innerHTML=(data.features||[]).map(f=>'<article class="feature"><span class="available">✓ Available · '+escapeHTML(f.feature_number)+'</span><strong>'+escapeHTML(f.name)+'</strong><span class="muted">'+escapeHTML(f.description)+'</span></article>').join("");
+    if(data.count!==40)showStatus("Feature catalogue currently contains "+data.count+" active items.");
+  }catch(error){$("features").innerHTML='<p class="muted">The feature catalogue could not be loaded. News reading still works.</p>'}
+}
+$("categoryFilters").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;$("categoryFilters").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));savedOnly=false;$("savedToggle").classList.remove("active");loadNews()}));
+$("search").addEventListener("input",render);$("dateFilter").addEventListener("change",render);$("sort").addEventListener("change",render);
+$("clearSearch").addEventListener("click",()=>{$("search").value="";render();$("search").focus()});
+$("refresh").addEventListener("click",loadNews);
+$("savedToggle").addEventListener("click",()=>{savedOnly=!savedOnly;$("savedToggle").classList.toggle("active",savedOnly);render()});
+$("layoutToggle").addEventListener("click",()=>{compact=!compact;$("layoutToggle").textContent=compact?"Card layout":"Compact layout";render()});
+$("print").addEventListener("click",()=>window.print());
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("search").focus()}});
+loadNews();loadFeatures();
+</script>
+</body></html>
