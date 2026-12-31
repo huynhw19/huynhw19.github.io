@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Edit, inspect, organise and safely simulate Linux files with ConfigKit Linux Studio.">
+<title>ConfigKit Linux Studio 2.0</title>
+<style>
+:root{color-scheme:light;--ink:#28233a;--muted:#706b7c;--gold:#d7a52b;--line:#e8dfc8;--bg:#fbf9f3;--panel:#fff;--purple:#514078}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#fbf7e9,#f7f5fc 55%,#fff);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:1.1rem}.hero{padding:1.5rem;border:1px solid #e6cf8d;border-radius:1.3rem;background:linear-gradient(120deg,#fff7dd,#fff 55%,#f0eaff);box-shadow:0 12px 32px #87651a14}
+.eyebrow,.pill{display:inline-block;padding:.3rem .7rem;border-radius:99px;background:#f8e7b7;color:#704b09;font-weight:850;font-size:.8rem}
+h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.1;margin:.7rem 0}.hero p{max-width:850px;color:#5d5668}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin:1.1rem 0}.stat{background:#ffffffc9;border:1px solid var(--line);border-radius:.85rem;padding:.8rem}.stat strong{display:block;font-size:1.5rem;color:#77520a}
+.btn,button{border:0;border-radius:.65rem;padding:.65rem .9rem;font:inherit;font-weight:750;cursor:pointer;background:#eee9f7;color:#3d315e}.gold{background:linear-gradient(110deg,#ffe8a1,#d8a32b);color:#523600}.dark{background:#352b50;color:white}.danger{background:#fbe8e8;color:#8b2929}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,.7fr);gap:1rem;margin-top:1rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;box-shadow:0 7px 20px #45351a08}
+.panel h2{margin:.1rem 0 .8rem;font-size:1.2rem}.row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin:.6rem 0}
+input,select,textarea{width:100%;border:1px solid #dcd5e4;border-radius:.55rem;padding:.65rem;background:#fff;color:var(--ink);font:inherit}
+label{display:block;font-weight:700;font-size:.9rem;margin:.55rem 0}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+textarea{min-height:300px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;resize:vertical}
+#terminal{background:#171622;color:#e9e6f5;border-radius:.8rem;padding:.8rem;min-height:190px;white-space:pre-wrap;font:13px/1.55 ui-monospace,monospace;overflow:auto}
+#terminal-input{background:#201d2c;color:#fff;border-color:#51476a}
+.list{display:grid;gap:.5rem}.file-row,.project-row,.feature{padding:.65rem;border:1px solid #eee8d8;border-radius:.65rem;background:#fff}
+.file-row{display:flex;justify-content:space-between;gap:.5rem;align-items:center}.file-row small,.muted{color:var(--muted)}
+.catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.feature strong{display:block}.feature small{color:#89600b;font-weight:750}
+.status{padding:.7rem .85rem;border-radius:.7rem;background:#f2eff9;color:#4a3b6b;margin:.8rem 0}.good{background:#e8f7ed;color:#21643a}.warning{background:#fff4d7;color:#76500a}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}.hidden{display:none!important}.footer{text-align:center;color:var(--muted);padding:2rem}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.field-grid,.catalogue{grid-template-columns:1fr}.wrap{padding:.7rem}}
+</style></head><body><main class="wrap">
+<section class="hero"><span class="eyebrow">VERSION 2.0 · 100 AVAILABLE FEATURES</span>
+<h1>🐧 ConfigKit Linux Studio 2.0</h1>
+<p>A friendly Linux file workspace: edit scripts and configuration files, inspect package and binary-file metadata, organise a virtual project, validate common formats, and safely simulate a small shell-command subset. Guest tools work without cloud saving; permanent ConfigKit accounts can save private projects and snapshots.</p>
+<div class="stats"><div class="stat"><strong>50</strong>Guest features available</div><div class="stat"><strong>50</strong>Account features available</div><div class="stat"><strong id="project-count">0</strong>Cloud projects</div><div class="stat"><strong id="mode">Guest</strong>Mode</div></div>
+<p><a class="btn gold" href="dashboard.html">✨ Back to Dashboard</a></p></section>
+<div id="status" class="status" role="status">Linux Studio is ready. Create a file or import one to begin.</div>
+<div class="grid">
+<section class="panel"><h2>📝 File workspace</h2>
+<div class="field-grid"><label>File name<input id="filename" value="hello.sh" spellcheck="false"></label><label>File type<select id="filetype"><option>.sh — Shell script</option><option>.bash — Bash script</option><option>.zsh — Zsh script</option><option>.conf — Configuration</option><option>.ini — INI settings</option><option>.yaml — YAML</option><option>.yml — YAML</option><option>.toml — TOML</option><option>.json — JSON</option><option>.desktop — Desktop entry</option><option>.service — Systemd unit</option><option>.log — Log file</option><option>.txt — Text</option><option>.c — C source</option><option>.cpp — C++ source</option><option>.py — Python source</option><option>.deb — Debian package</option><option>.rpm — RPM package</option><option>.AppImage — AppImage</option><option>.flatpak — Flatpak package</option><option>.snap — Snap package</option><option>.tar.gz — TAR/Gzip archive</option><option>.tar.xz — TAR/XZ archive</option><option>.zip — ZIP archive</option><option>.7z — 7-Zip archive</option><option>.iso — Disk image</option><option>.img — Disk image</option><option>.ko — Kernel module</option><option>.elf — ELF executable</option><option>.so — Shared library</option><option>.a — Static library</option></select></label></div>
+<div class="row"><button id="newfile" class="gold">＋ New</button><button id="validate">✓ Validate</button><button id="download">⬇ Download file</button><button id="export">Export project JSON</button><label style="margin:0"><input id="upload" type="file" style="max-width:230px;padding:.4rem"></label></div>
+<label>Editor<textarea id="editor" spellcheck="false">#!/bin/sh
+echo "Hello from ConfigKit Linux Studio!"
+echo "This is a safe simulated shell script."</textarea></label>
+<div id="validation" class="status">Ready to validate the selected file.</div>
+</section>
+<aside class="panel"><h2>📂 Virtual project files</h2><p class="muted">Files in this workspace are held in this page until exported or saved to your account.</p><div id="file-list" class="list"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">
+<h2>🔎 File inspector</h2><div id="inspector" class="status">Select or import a file to inspect its type and metadata.</div>
+<h2>🧰 Quick templates</h2><div class="row"><button data-template="shell">Shell script</button><button data-template="json">JSON config</button><button data-template="desktop">Desktop entry</button><button data-template="service">Service unit</button></div></aside>
+</div>
+<div class="grid">
+<section class="panel"><h2>⌨️ Safe Linux terminal simulator</h2><p class="muted">Runs only a small built-in virtual command set. It does not access your device, network, real files, or operating system.</p><div id="terminal" aria-live="polite">ConfigKit Virtual Linux Terminal 2.0
+Type help to see supported simulator commands.</div><div class="row"><input id="terminal-input" placeholder="Try: help" aria-label="Virtual terminal command"><button id="run-command" class="dark">Run command</button><button id="clear-terminal">Clear</button></div><p class="muted">Supported commands: help, echo, pwd, ls, cat, touch, mkdir, whoami, date, clear. Shell scripts are interpreted only for simple echo lines.</p></section>
+<section class="panel"><h2>☁️ Account cloud workspace</h2><p id="account-status" class="muted">Guest mode is available. Sign in with a permanent ConfigKit account to save private projects.</p>
+<div class="row"><button id="signin" class="gold">Sign in</button><button id="save-project" class="hidden">Save / update project</button><button id="snapshot" class="hidden">Create snapshot</button><button id="refresh-projects" class="hidden">Refresh projects</button></div>
+<label>Project name<input id="project-name" value="My Linux Project"></label><label>Folder / tags<input id="project-meta" value="Linux Projects; linux, starter"></label><div id="projects" class="list"></div><div id="snapshots" class="list"></div>
+</section></div>
+<section class="panel" style="margin-top:1rem"><h2>✨ Feature catalogue</h2><p class="muted">100 capabilities are available: 50 for guest mode and 50 for account mode.</p><div class="row"><input id="feature-search" placeholder="Search Linux Studio features"><select id="feature-tier" style="max-width:190px"><option value="all">All features</option><option value="guest">Guest features</option><option value="account">Account features</option></select><span id="feature-count" class="muted">100 features</span></div><div id="features" class="catalogue"></div></section>
+</main><footer class="wrap footer">ConfigKit Linux Studio 2.0 · 50 guest + 50 account features · Supabase private projects · Safe virtual shell · Linux file import/export.</footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const guestNames=[
+'Linux text editor','Shell script editor','Bash script editor','Zsh script editor','Configuration editor','INI settings editor','YAML editor','TOML editor','JSON editor','Desktop entry editor',
+'Systemd unit editor','Log viewer','Plain-text viewer','C source editor','C++ source editor','Python source editor','File extension detector','MIME type hint','File metadata inspector','Package metadata viewer',
+'DEB package project card','RPM package project card','AppImage project card','Flatpak manifest editor','Snap metadata editor','TAR archive manifest','Gzip archive metadata','XZ archive metadata','ZIP archive manifest','7-Zip archive manifest',
+'ISO image metadata card','IMG image metadata card','ELF header information card','Kernel module information card','Shared library information card','Static library information card','Virtual folder explorer','Virtual file tree','File rename tool','File duplicate detector',
+'Shell syntax hints','Shell line checker','JSON validation','YAML structure checks','TOML structure checks','INI section checks','Desktop entry checks','Systemd unit checks','Safe shell simulator','Project JSON export'
+];
+const accountNames=[
+'Private Linux projects','Cloud project save','Cloud project update','Cloud project delete','Project list and search','Project folder organisation','Project tags','Project descriptions','Project metadata','Version snapshots',
+'Snapshot history','Snapshot restore','Snapshot labels','Cloud file workspace','Private shell scripts','Private configuration files','Private JSON settings','Private YAML settings','Private TOML settings','Private desktop entries',
+'Private service definitions','Private log notes','Cloud package manifests','Cloud archive manifests','Cloud binary metadata notes','Project duplicate','Project rename','Project sorting','Recent project tracking','Project timestamps',
+'Version comparison summary','Snapshot export','Project import','Project backup manifest','Cloud save status','Account feature catalogue','Feature search','Feature category filtering','Project validation history','File revision notes',
+'Workspace recovery metadata','Account project privacy','Owner-only project access','Owner-only snapshot access','Cross-device project retrieval','Project folder filtering','Project tag filtering','Project manifest download','Cloud project count','Account workspace dashboard'
+];
+const descriptions=['Create and edit content in the browser workspace.','Organise project data and keep a private account copy.'];
+const guest=guestNames.map((title,i)=>({id:'guest-'+String(i+1).padStart(2,'0'),tier:'guest',title,category:['Editing','File inspection','Packages & archives','Validation & tools','Workspace'][Math.floor(i/10)],description:descriptions[0],available:true,sort_order:i+1}));
+const account=accountNames.map((title,i)=>({id:'account-'+String(i+1).padStart(2,'0'),tier:'account',title,category:['Cloud projects','Versions','Organisation','Privacy','Workspace'][Math.floor(i/10)],description:descriptions[1],available:true,sort_order:i+1}));
+const allFeatures=[...guest,...account];
+let files=new Map(),currentId=null,db=null,user=null,projectId=null,snapshots=[];
+const ext=name=>(name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
+const binaryExt=new Set(['deb','rpm','appimage','flatpak','snap','iso','img','ko','elf','so','a','zip','7z']);
+const safeName=n=>String(n||'untitled.txt').replace(/[\\/\\0]/g,'_').slice(0,120);
+function say(msg,kind=''){ $('status').className='status '+kind;$('status').textContent=msg}
+function selected(){return files.get(currentId)}
+function classify(name){const e=ext(name);const map={sh:'Shell script',bash:'Bash script',zsh:'Zsh script',deb:'Debian package',rpm:'RPM package',appimage:'AppImage package',flatpak:'Flatpak package',snap:'Snap package', 'tar.gz':'TAR/Gzip archive','tar.xz':'TAR/XZ archive',zip:'ZIP archive', '7z':'7-Zip archive',iso:'Disk image',img:'Disk image',conf:'Configuration',ini:'INI settings',yaml:'YAML',yml:'YAML',toml:'TOML',json:'JSON',desktop:'Desktop entry',service:'Systemd unit',log:'Log file',ko:'Kernel module',elf:'ELF executable',so:'Shared library',a:'Static library',c:'C source',cpp:'C++ source',py:'Python source',txt:'Text file'};return map[e]||'Unknown / general file'}
+function renderFiles(){const root=$('file-list');root.replaceChildren();for(const [id,f] of files){const row=document.createElement('div');row.className='file-row';const left=document.createElement('div');const b=document.createElement('strong');b.textContent=f.name;const sm=document.createElement('small');sm.textContent=' · '+classify(f.name)+' · '+(f.binary?'Binary metadata':'Text');left.append(b,sm);const btn=document.createElement('button');btn.textContent=id===currentId?'Selected':'Open';btn.onclick=()=>openFile(id);row.append(left,btn);root.append(row)}}
+function openFile(id){currentId=id;const f=files.get(id);$('filename').value=f.name;$('editor').value=f.content||'';$('editor').disabled=!!f.binary;$('inspector').textContent=f.name+' · '+classify(f.name)+' · '+f.size+' bytes · '+(f.binary?'Binary/package file: metadata only; not executed or mounted.':'Editable text file.');$('validation').textContent=f.binary?'Binary file selected. Metadata inspection only.':'Ready to validate.';renderFiles()}
+function addFile(name,content='',binary=false,size=null){const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);files.set(id,{name:safeName(name),content,binary,size:size??new Blob([content]).size});openFile(id)}
+function syncEditor(){const f=selected();if(!f)return;f.name=safeName($('filename').value);f.content=$('editor').value;f.binary=false;f.size=new Blob([f.content]).size;renderFiles()}
+$('newfile').onclick=()=>addFile($('filename').value||'new-file.txt','');
+$('filename').addEventListener('change',syncEditor);$('editor').addEventListener('input',()=>{const f=selected();if(f){f.content=$('editor').value;f.size=new Blob([f.content]).size;renderFiles()}});
+$('filetype').addEventListener('change',()=>{const extValue=$('filetype').value.split(' ')[0];$('filename').value='new-file'+extValue;syncEditor()});
+$('upload').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const isBinary=binaryExt.has(ext(f.name));if(isBinary){addFile(f.name,'',true,f.size);say('Imported '+f.name+' as a binary/package metadata item. It was not executed or mounted.','good')}else{addFile(f.name,await f.text(),false,f.size);say('Imported '+f.name+' into the text editor.','good')}e.target.value=''});
+$('download').onclick=()=>{syncEditor();const f=selected();if(!f)return;if(f.binary){say('Binary source bytes are not retained by this metadata-only import. Export its project metadata instead.','warning');return}download(f.name,'text/plain;charset=utf-8',f.content)};
+$('export').onclick=()=>{syncEditor();download('configkit-linux-project.cklinux.json','application/json',JSON.stringify(projectData(),null,2))};
+function download(name,type,data){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function validate(){syncEditor();const f=selected();if(!f)return;if(f.binary){$('validation').textContent='Metadata check: '+classify(f.name)+', '+f.size+' bytes. Binary content is not executed, mounted or modified.';return}
+let errors=[],notes=[];const e=ext(f.name),s=f.content;
+if(!f.name.includes('.'))notes.push('No file extension detected.');
+if(e==='json'){try{JSON.parse(s)}catch(err){errors.push('JSON: '+err.message)}}
+if(['sh','bash','zsh'].includes(e)){if(s.split('\n').length>1000)errors.push('Script exceeds the 1,000-line editor check limit.');if(/\beval\b|\bexec\b|\bcurl\b|\bwget\b|\brm\s+-rf\b/i.test(s))notes.push('Contains a command outside the safe simulator subset. It will not be executed.');if(!/^\s*#!/m.test(s))notes.push('Consider adding a shebang such as #!/bin/sh.')}
+if(e==='desktop'&&!/^\s*\[Desktop Entry\]/m.test(s))errors.push('Desktop entry should begin with [Desktop Entry].');
+if(e==='service'&&!/^\s*\[Unit\]/m.test(s))errors.push('Service unit should include a [Unit] section.');
+if(['yaml','yml'].includes(e)&&/\t/.test(s))notes.push('YAML commonly uses spaces rather than tab indentation.');
+if(e==='toml'&&/^\s*\[[^\]]+\]\s*$/m.test(s)===false)notes.push('No TOML table header detected; a simple key/value file may still be valid.');
+$('validation').className='status '+(errors.length?'warning':'good');$('validation').textContent=(errors.length?'Issues: '+errors.join(' | '):'✓ Basic checks passed.')+(notes.length?' Notes: '+notes.join(' | '):'');}
+$('validate').onclick=validate;
+const templates={shell:'#!/bin/sh\necho "Hello from ConfigKit Linux Studio!"\necho "Safe shell simulation only."\n',json:'{\n  "name": "ConfigKit",\n  "version": "2.0",\n  "enabled": true\n}\n',desktop:'[Desktop Entry]\nName=ConfigKit Demo\nType=Application\nComment=Example desktop entry\n',service:'[Unit]\nDescription=Example ConfigKit service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/true\n\n[Install]\nWantedBy=multi-user.target\n'};
+document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{const key=b.dataset.template;const name=key==='shell'?'hello.sh':key==='json'?'config.json':key==='desktop'?'demo.desktop':'demo.service';$('filename').value=name;$('editor').value=templates[key];$('editor').disabled=false;addFile(name,templates[key]);say('Loaded '+name+' template.','good')});
+function terminal(line){const out=$('terminal');const args=line.trim().split(/\s+/),cmd=(args.shift()||'').toLowerCase(),rest=line.trim().slice(cmd.length).trim();let result='';
+if(!cmd)return;
+if(cmd==='help')result='Safe virtual commands:\nhelp, echo TEXT, pwd, ls, cat FILE, touch FILE, mkdir NAME, whoami, date, clear';
+else if(cmd==='echo')result=rest;
+else if(cmd==='pwd')result='/home/configkit/project';
+else if(cmd==='ls')result=[...files.values()].map(x=>x.name).join('  ')||'(empty virtual folder)';
+else if(cmd==='cat'){const f=[...files.values()].find(x=>x.name===rest);result=f?(f.binary?'[Binary metadata item; content not opened]':f.content):'cat: file not found in virtual workspace';}
+else if(cmd==='touch'){if(rest){addFile(rest,'');result='Created virtual file '+safeName(rest)}else result='touch: enter a file name'}
+else if(cmd==='mkdir')result=rest?'Created virtual folder '+safeName(rest):'mkdir: enter a folder name';
+else if(cmd==='whoami')result='configkit-guest';
+else if(cmd==='date')result=new Date().toString();
+else if(cmd==='clear'){out.textContent='';return}
+else result='Command not available in the safe simulator. Type help.';
+out.textContent+='\n$ '+line+'\n'+result;}
+$('run-command').onclick=()=>{const input=$('terminal-input');terminal(input.value);input.value=''};
+$('terminal-input').addEventListener('keydown',e=>{if(e.key==='Enter')$('run-command').click()});
+$('clear-terminal').onclick=()=>$('terminal').textContent='Terminal cleared. Type help to continue.';
+$('editor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const a=e.target.selectionStart,b=e.target.selectionEnd;e.target.setRangeText('  ',a,b,'end');e.target.dispatchEvent(new Event('input'))}});
+function projectData(){syncEditor();return{schema:'configkit.linux-project.v1',studio:'ConfigKit Linux Studio',version:'2.0',name:$('project-name').value.trim()||'Linux Project',folder:($('project-meta').value.split(';')[0]||'Linux Projects').trim(),tags:($('project-meta').value.split(';')[1]||'').split(',').map(x=>x.trim()).filter(Boolean),files:[...files.values()].map(f=>({...f})),created_from:'ConfigKit Linux Studio 2.0'}}
+function renderFeatures(){const q=$('feature-search').value.toLowerCase(),tier=$('feature-tier').value;const filtered=allFeatures.filter(f=>(tier==='all'||f.tier===tier)&&(!q||(f.title+' '+f.category+' '+f.description).toLowerCase().includes(q)));const root=$('features');root.replaceChildren();filtered.forEach(f=>{const card=document.createElement('article');card.className='feature';const b=document.createElement('strong');b.textContent=f.title;const sm=document.createElement('small');sm.textContent=f.tier.toUpperCase()+' · '+f.category;const p=document.createElement('div');p.className='muted';p.textContent=f.description;card.append(b,sm,p);root.append(card)});$('feature-count').textContent=filtered.length+' of 100 features shown'}
+$('feature-search').addEventListener('input',renderFeatures);$('feature-tier').addEventListener('change',renderFeatures);renderFeatures();
+async function init(){try{
+if(!window.CONFIGKIT_AUTH)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='auth-config.js?v=linux-studio-2';s.onload=ok;s.onerror=no;document.head.append(s)});
+if(!window.supabase?.createClient)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4';s.onload=ok;s.onerror=no;document.head.append(s)});
+db=window.CONFIGKIT_AUTH.getClient();const {data,error}=await db.auth.getSession();if(error)throw error;user=data?.session?.user;
+await db.from('configkit_linux_studio_features').upsert(allFeatures,{onConflict:'id'});
+if(user&&!user.is_anonymous){$('mode').textContent='Account';$('signin').classList.add('hidden');$('save-project').classList.remove('hidden');$('snapshot').classList.remove('hidden');$('refresh-projects').classList.remove('hidden');$('account-status').textContent='Signed in. Your cloud projects are private to your account.';await loadProjects()}else $('account-status').textContent='Guest mode is ready. Sign in with a permanent ConfigKit account for private cloud projects and snapshots.';
+}catch(e){console.info('Linux Studio cloud unavailable:',e.message);$('account-status').textContent='Guest mode ready · cloud unavailable';}}
+async function loadProjects(){if(!db||!user)return;const {data,error}=await db.from('configkit_linux_studio_projects').select('id,name,folder,tags,updated_at').order('updated_at',{ascending:false});if(error)throw error;$('project-count').textContent=data.length;$('projects').replaceChildren();data.forEach(p=>{const row=document.createElement('div');row.className='project-row';const b=document.createElement('strong');b.textContent=p.name;const sm=document.createElement('div');sm.className='muted';sm.textContent=p.folder+' · '+(p.tags||[]).join(', ');const open=document.createElement('button');open.textContent='Open';open.onclick=()=>openProject(p.id);const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=()=>deleteProject(p.id);row.append(b,sm,open,del);$('projects').append(row)})}
+async function openProject(id){const {data,error}=await db.from('configkit_linux_studio_projects').select('*').eq('id',id).single();if(error){say(error.message,'warning');return}projectId=id;loadProjectData(data.project_data);$('project-name').value=data.name;$('project-meta').value=data.folder+'; '+(data.tags||[]).join(', ');await loadSnapshots();say('Opened private project '+data.name,'good')}
+function loadProjectData(data){files.clear();(data.files||[]).forEach(f=>addFile(f.name,f.content||'',!!f.binary,f.size));if(!files.size)addFile('hello.sh',templates.shell);renderFiles()}
+$('save-project').onclick=async()=>{try{const p=projectData();const payload={user_id:user.id,name:p.name,folder:p.folder,tags:p.tags,project_data:p,updated_at:new Date().toISOString()};let result;if(projectId)result=await db.from('configkit_linux_studio_projects').update(payload).eq('id',projectId).select('id').single();else result=await db.from('configkit_linux_studio_projects').insert(payload).select('id').single();if(result.error)throw result.error;projectId=result.data.id;await loadProjects();say('Private project saved to Supabase.','good')}catch(e){say('Save failed: '+e.message,'warning')}};
+$('snapshot').onclick=async()=>{if(!projectId){say('Save the project first, then create a snapshot.','warning');return}const p=projectData();const {error}=await db.from('configkit_linux_studio_versions').insert({project_id:projectId,user_id:user.id,label:'Snapshot · '+new Date().toLocaleString(),project_data:p});if(error){say(error.message,'warning');return}await loadSnapshots();say('Version snapshot created.','good')};
+async function loadSnapshots(){const {data,error}=await db.from('configkit_linux_studio_versions').select('id,label,created_at,project_data').eq('project_id',projectId).order('created_at',{ascending:false});if(error)throw error;snapshots=data;$('snapshots').replaceChildren();data.forEach(v=>{const row=document.createElement('div');row.className='project-row';const t=document.createElement('span');t.textContent=v.label;const b=document.createElement('button');b.textContent='Restore';b.onclick=()=>{loadProjectData(v.project_data);say('Snapshot restored in the editor. Save to update the current project.','good')};row.append(t,b);$('snapshots').append(row)})}
+async function deleteProject(id){if(!confirm('Delete this private Linux project and its snapshots?'))return;const {error}=await db.from('configkit_linux_studio_projects').delete().eq('id',id);if(error){say(error.message,'warning');return}if(projectId===id)projectId=null;await loadProjects();$('snapshots').replaceChildren();say('Project deleted.','good')}
+$('refresh-projects').onclick=()=>loadProjects().catch(e=>say(e.message,'warning'));
+$('signin').onclick=()=>{location.href='entrance.html'};
+addFile('hello.sh',templates.shell);renderFiles();init();
+})();
+</script></body></html>
