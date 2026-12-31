@@ -1,11 +1,11 @@
-/* ConfigKit Task Manager: account-only recent page tracking across the whole site. */
+/* ConfigKit Task Manager: canonical account-only recent-page tracker. */
 (() => {
   'use strict';
   if (window.__configKitTaskManagerTracker) return;
   window.__configKitTaskManagerTracker = true;
   window.__configKitTaskManagerTrackerStatus = 'starting';
 
-  const skip = new Set(['login.html', 'logout.html', 'task-manager.html']);
+  const skip = new Set(['login.html', 'logout.html', 'task-manager.html', 'reset-password.html', 'set-password.html']);
   const currentPage = () => location.pathname.split('/').filter(Boolean).pop() || 'index.html';
 
   // Poll for the global rather than relying only on a script load event.
