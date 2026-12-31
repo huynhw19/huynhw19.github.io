@@ -110,10 +110,10 @@ jobs:
           let changed = 0;
           for (const file of htmlFiles) {
             let html = await fs.readFile(file, 'utf8');
-            if (/\\bsrc=["'][^"']*task-manager-tracker\\.js(?:[?"'])/i.test(html)) continue;
+            if (/\bsrc=["'][^"']*task-manager-tracker\.js(?:[?"'])/i.test(html)) continue;
             const tag = '<script defer src="/task-manager-tracker.js?v=20261231d" data-configkit-task-manager-tracker></script>';
-            if (/<\\/body>/i.test(html)) html = html.replace(/<\\/body>/i, tag + '\\n</body>');
-            else html += '\\n' + tag + '\\n';
+            if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, tag + '\n</body>');
+            else html += '\n' + tag + '\n';
             await fs.writeFile(file, html);
             changed++;
           }
