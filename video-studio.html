@@ -1,228 +1,54 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Create, preview, edit and share videos with the ConfigKit community.">
-<title>ConfigKit Video Studio</title>
-<style>
-:root{color-scheme:light;--ink:#17251f;--muted:#607168;--line:#dce7df;--paper:#f4f8f5;--green:#176344;--mint:#e4f3e9;--red:#9b3030;--shadow:0 14px 34px rgba(18,54,37,.08}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header,main,footer{width:min(1120px,calc(100% - 32px));margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--line)}.brand{font-weight:800;text-decoration:none;color:var(--ink)}nav{display:flex;gap:1rem;flex-wrap:wrap}main{padding:2rem 0 3rem}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.5rem 0}h2{margin:.1rem 0 .7rem}.muted{color:var(--muted)}.eyebrow{display:inline-block;padding:.25rem .7rem;border-radius:99px;background:var(--mint);color:var(--green);font-weight:750;font-size:.82rem}.panel,.card{background:white;border:1px solid var(--line);border-radius:1rem;padding:1.2rem;box-shadow:var(--shadow);margin:1rem 0}.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:1rem}.field{display:flex;flex-direction:column;gap:.35rem;margin:.75rem 0}.field label{font-weight:700}.field input,.field textarea,.field select{font:inherit;padding:.7rem .8rem;border:1px solid var(--line);border-radius:.65rem;width:100%;background:#fff;color:var(--ink)}textarea{min-height:90px;resize:vertical}.actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}button,.button{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:.7rem;padding:.65rem .95rem;background:white;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button.primary,.button.primary{background:var(--green);border-color:var(--green);color:white}button.danger{color:var(--red)}button:disabled{opacity:.55;cursor:wait}.video-frame{background:#101713;aspect-ratio:16/9;border-radius:.8rem;overflow:hidden;display:grid;place-items:center}.video-frame video,.video-frame iframe{width:100%;height:100%;border:0;object-fit:contain}.video-frame .placeholder{color:white;text-align:center;padding:1rem}.status{padding:.8rem 1rem;background:var(--mint);border-radius:.7rem;margin:1rem 0}.status.error{background:#fff0f0;color:var(--red)}.status:empty{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}.video-card{border:1px solid var(--line);border-radius:.9rem;padding:.9rem;min-width:0}.video-card h3{margin:.3rem 0}.video-card p{color:var(--muted);margin:.25rem 0 .7rem;overflow-wrap:anywhere}.video-card .video-frame{margin-bottom:.6rem}.pill{font-size:.78rem;border-radius:99px;padding:.2rem .55rem;background:var(--mint);color:var(--green);font-weight:700}.small{font-size:.9rem}.hidden{display:none!important}.inline{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}.range-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.notice{border-left:4px solid var(--green);padding:.6rem .8rem;background:#f5faf6;color:var(--muted);font-size:.92rem}@media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start}nav{gap:.6rem}.range-row{grid-template-columns:1fr}}footer{padding:1.5rem 0 2.5rem;color:var(--muted)}
-</style>
-  <link rel="stylesheet" href="brand.css?v=1">
-  <link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
-</head>
-<body>
-<header><a class="brand" href="dashboard.html">⌘ ConfigKit · Video Studio</a><nav><a href="dashboard.html">Dashboard</a><a href="community.html">Community</a><a href="community-games.html">Community Games</a></nav></header>
-<main>
-<section><span class="eyebrow">Create · Edit · Share</span><h1>ConfigKit Video Studio</h1><p class="muted">Bring in a video file or a YouTube link, preview it, make a non-destructive trim, and publish it to the ConfigKit community.</p><div id="status" class="status" role="status" aria-live="polite">Checking your sign-in…</div></section>
-<div id="app" class="hidden">
-<section class="panel" aria-label="Search videos"><div class="field" style="margin:0"><label for="video-search">Search videos</label><input id="video-search" type="search" placeholder="Search titles, descriptions or video sources…" autocomplete="off"></div><p class="muted small" id="search-count">Showing all videos.</p></section>
-<div class="layout">
-<section class="panel" aria-labelledby="create-title">
-<h2 id="create-title">Create or edit a video</h2>
-<form id="video-form">
-<input id="video-id" type="hidden">
-<div class="field"><label for="video-title">Video title</label><input id="video-title" maxlength="120" required placeholder="Give your video a title"></div>
-<div class="field"><label for="video-description">Description</label><textarea id="video-description" maxlength="2000" placeholder="What is this video about?"></textarea></div>
-<div class="field"><label for="source-type">Video source</label><select id="source-type"><option value="upload">Upload a video file</option><option value="youtube">YouTube URL</option></select></div>
-<div id="upload-fields"><div class="field"><label for="video-file">Choose video (MP4, WebM or MOV · up to 100 MB)</label><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime"></div><p class="muted small" id="file-note">Uploaded files are stored privately. Drafts are visible only to you.</p></div>
-<div id="youtube-fields" class="hidden"><div class="field"><label for="youtube-url">YouTube video URL</label><input id="youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=…"></div></div>
-<div class="range-row"><div class="field"><label for="trim-start">Trim start (seconds)</label><input id="trim-start" type="number" min="0" step=".1" value="0"></div><div class="field"><label for="trim-end">Trim end (seconds, optional)</label><input id="trim-end" type="number" min="0" step=".1" placeholder="End of video"></div></div>
-<div class="notice">Editor: set in/out points and preview the selected section. This is non-destructive editing; the original uploaded file stays unchanged and the trim points are saved with the video. YouTube playback controls are subject to YouTube's player restrictions.</div>
-<div class="actions"><button class="primary" id="save-button" type="submit">Save video draft</button><button type="button" id="reset-button">Clear form</button></div>
-</form>
-</section>
-<section class="panel" aria-labelledby="preview-title"><h2 id="preview-title">Video preview &amp; editor</h2><div class="video-frame" id="preview"><div class="placeholder">Choose a video file or paste a YouTube URL to preview it.</div></div><div class="actions"><button type="button" id="preview-button">Load preview</button><button type="button" id="play-selection">Play from trim start</button></div><p id="preview-meta" class="muted small">Preview stays in this browser.</p></section>
-</div>
-<section class="panel"><div class="inline"><div><h2>Manage my videos</h2><p class="muted small">Edit details, update trim points, publish or unpublish, and delete your videos.</p></div><button id="refresh-mine" type="button">Refresh</button></div><div id="my-videos" class="grid"><p class="muted">Loading your videos…</p></div></section>
-<section class="panel"><div class="inline"><div><h2>Community videos</h2><p class="muted small">Videos published by ConfigKit members. Only videos marked public appear here.</p></div><button id="refresh-community" type="button">Refresh feed</button></div><div id="community-videos" class="grid"><p class="muted">Loading community videos…</p></div></section>
-</div>
-</main>
-<footer>ConfigKit Video Studio · Respect copyright and privacy. Only upload videos you own or have permission to share.</footer>
-<script src="auth-config.js?v=auth-activity-20261205"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-(() => {
- const $ = id => document.getElementById(id);
- const status = $('status'), app = $('app');
- const applyVideoSearch = () => {
-   const term=$('video-search').value.trim().toLocaleLowerCase(); let visible=0, total=0;
-   ['my-videos','community-videos'].forEach(id=>{const host=$(id); if(!host)return; const cards=[...host.querySelectorAll('.video-card')]; total+=cards.length; cards.forEach(card=>{const match=!term||(card.dataset.search||'').includes(term);card.classList.toggle('hidden',!match);if(match)visible++;}); let empty=host.querySelector('[data-search-empty]'); if(!empty){empty=document.createElement('p');empty.dataset.searchEmpty='true';empty.className='muted';host.append(empty);} empty.textContent=term&&cards.length&&!cards.some(card=>!card.classList.contains('hidden'))?'No videos match your search.':''; empty.classList.toggle('hidden',!empty.textContent);
-   });
-   $('search-count').textContent=term?`Showing ${visible} of ${total} videos matching “${$('video-search').value.trim()}”.`:`Showing all ${total} videos.`;
- };
- const config = window.CONFIGKIT_AUTH || {};
- const setStatus = (message, error=false) => { status.textContent=message; status.classList.toggle('error',error); };
- if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) { setStatus('Supabase authentication is not configured.',true); return; }
- const db = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let user=null, previewObjectUrl=null, previewRecord=null, editingRecord=null;
- const BUCKET='configkit-videos';
- const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const youtubeId = value => {
-   try {
-     const u=new URL(value);
-     if (u.hostname==='youtu.be') return u.pathname.split('/').filter(Boolean)[0] || null;
-     if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
-     if (u.pathname==='/watch') return u.searchParams.get('v');
-     const match=u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
-     return match ? match[1] : null;
-   } catch (_) { return null; }
- };
- const embedUrl = value => { const id=youtubeId(value); return id ? 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0' : null; };
- const signedVideoUrl = async row => {
-   if (row.source_type==='youtube') return embedUrl(row.source_url);
-   const {data,error}=await db.storage.from(BUCKET).createSignedUrl(row.storage_path,3600);
-   if(error) throw error;
-   return data.signedUrl;
- };
- const clearPreview = () => {
-   if(previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-   previewObjectUrl=null; previewRecord=null;
- };
- const renderPreview = async (source, type) => {
-   clearPreview();
-   const host=$('preview'); host.replaceChildren();
-   if(type==='youtube') {
-     const url=embedUrl(source);
-     if(!url) throw new Error('Enter a valid YouTube video URL.');
-     const frame=document.createElement('iframe'); frame.src=url; frame.title='YouTube video preview'; frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'; frame.allowFullscreen=true; frame.referrerPolicy='strict-origin-when-cross-origin'; host.append(frame);
-     $('preview-meta').textContent='YouTube preview · trim markers are saved as editor notes; YouTube does not expose frame-level trimming here.';
-   } else {
-     let url=source;
-     if(source instanceof File) { previewObjectUrl=URL.createObjectURL(source); url=previewObjectUrl; }
-     const video=document.createElement('video'); video.src=url; video.controls=true; video.preload='metadata'; video.playsInline=true; video.addEventListener('loadedmetadata',()=>{ $('preview-meta').textContent='Duration: '+video.duration.toFixed(1)+' seconds'; if(!$('trim-end').value) $('trim-end').placeholder=video.duration.toFixed(1); }); video.addEventListener('timeupdate',()=>{ const end=Number($('trim-end').value); if(end>0 && video.currentTime>=end){video.pause();video.currentTime=Math.max(0,Number($('trim-start').value)||0);} }); host.append(video);
-   }
- };
- const currentSource = () => $('source-type').value==='youtube' ? $('youtube-url').value.trim() : $('video-file').files[0];
- $('source-type').addEventListener('change',()=>{ $('upload-fields').classList.toggle('hidden',$('source-type').value!=='upload'); $('youtube-fields').classList.toggle('hidden',$('source-type').value!=='youtube'); });
- $('preview-button').addEventListener('click',async()=>{
-   try {
-     const source=currentSource();
-     if(!source) throw new Error('Choose a video file or enter a YouTube URL first.');
-     await renderPreview(source,$('source-type').value);
-   } catch(e){setStatus(e.message,true);}
- });
- $('play-selection').addEventListener('click',async()=>{
-   const video=$('preview').querySelector('video');
-   if(!video){setStatus('For YouTube, use the player controls. Uploaded videos support trim-start playback.',true);return;}
-   const start=Math.max(0,Number($('trim-start').value)||0);
-   try { if(video.readyState<1) await new Promise((resolve,reject)=>{video.addEventListener('loadedmetadata',resolve,{once:true});video.addEventListener('error',reject,{once:true});}); video.currentTime=start; await video.play(); } catch(e){setStatus('Could not start preview: '+e.message,true);}
- });
- const resetForm=()=>{
-   $('video-form').reset(); $('video-id').value=''; $('trim-start').value='0'; $('trim-end').value='';
-   $('source-type').value='upload'; $('upload-fields').classList.remove('hidden'); $('youtube-fields').classList.add('hidden');
-   $('save-button').textContent='Save video draft'; editingRecord=null; clearPreview();
-   $('preview').innerHTML='<div class="placeholder">Choose a video file or paste a YouTube URL to preview it.</div>';
-   $('preview-meta').textContent='Preview stays in this browser.';
- };
- $('reset-button').addEventListener('click',resetForm);
- const loadVideos = async (target, own) => {
-   target.innerHTML='<p class="muted">Loading…</p>';
-   let query=db.from('configkit_videos').select('*').order('created_at',{ascending:false}).limit(60);
-   if(own) query=query.eq('user_id',user.id); else query=query.eq('visibility','public');
-   const {data,error}=await query;
-   if(error) throw error;
-   if(!data?.length){target.innerHTML='<p class="muted">'+(own?'You have not created any videos yet.':'No community videos have been published yet.')+'</p>';return;}
-   target.replaceChildren();
-   for(const row of data){
-     const card=document.createElement('article');card.className='video-card';card.dataset.search=[row.title,row.description,row.source_type,row.visibility].filter(Boolean).join(' ').toLocaleLowerCase();
-     const heading=document.createElement('h3');heading.textContent=row.title;
-     const badge=document.createElement('span');badge.className='pill';badge.textContent=row.visibility==='public'?'Community':'Draft';
-     const desc=document.createElement('p');desc.textContent=row.description||'No description provided.';
-     const meta=document.createElement('p');meta.className='small muted';meta.textContent=(row.source_type==='youtube'?'YouTube link':'Uploaded video')+' · '+new Date(row.created_at).toLocaleDateString();
-     const frame=document.createElement('div');frame.className='video-frame';frame.innerHTML='<div class="placeholder">Preparing preview…</div>';
-     try{
-       const url=await signedVideoUrl(row);
-       if(url){
-         if(row.source_type==='youtube'){const f=document.createElement('iframe');f.src=url;f.title=row.title;f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';frame.replaceChildren(f);}
-         else {const v=document.createElement('video');v.src=url;v.controls=true;v.preload='metadata';v.playsInline=true;frame.replaceChildren(v);}
-       } else frame.innerHTML='<div class="placeholder">Preview unavailable</div>';
-     }catch(e){frame.innerHTML='<div class="placeholder">Preview unavailable</div>';}
-     card.append(badge,heading,desc,frame,meta);
-     if(own){
-       const actions=document.createElement('div');actions.className='actions';
-       const edit=document.createElement('button');edit.textContent='Edit';edit.addEventListener('click',()=>editVideo(row));
-       const publish=document.createElement('button');publish.textContent=row.visibility==='public'?'Unpublish':'Share with community';publish.addEventListener('click',()=>togglePublish(row));
-       const del=document.createElement('button');del.className='danger';del.textContent='Delete';del.addEventListener('click',()=>deleteVideo(row));
-       actions.append(edit,publish,del);card.append(actions);
-     } else {
-       const by=document.createElement('p');by.className='small muted';by.textContent='Shared by a ConfigKit member';card.append(by);
-     }
-     target.append(card);
-   }
-   applyVideoSearch();
- };
- const refresh=async()=>{try{await Promise.all([loadVideos($('my-videos'),true),loadVideos($('community-videos'),false)]);}catch(e){setStatus('Could not load videos: '+e.message,true);}};
- const editVideo=async row=>{
-   editingRecord=row; $('video-id').value=row.id; $('video-title').value=row.title; $('video-description').value=row.description||'';
-   $('source-type').value=row.source_type; $('trim-start').value=row.trim_start||0; $('trim-end').value=row.trim_end||'';
-   $('upload-fields').classList.toggle('hidden',row.source_type!=='upload');$('youtube-fields').classList.toggle('hidden',row.source_type!=='youtube');
-   $('youtube-url').value=row.source_url||''; $('save-button').textContent='Save changes';
-   try{const url=await signedVideoUrl(row);if(row.source_type==='youtube')await renderPreview(row.source_url,'youtube');else await renderPreview(url,'remote');}catch(e){setStatus('Could not load this video preview: '+e.message,true);}
-   window.scrollTo({top:0,behavior:'smooth'});
- };
- const togglePublish=async row=>{
-   const next=row.visibility==='public'?'draft':'public';
-   const {error}=await db.from('configkit_videos').update({visibility:next,updated_at:new Date().toISOString()}).eq('id',row.id).eq('user_id',user.id);
-   if(error){setStatus(error.message,true);return;}
-   setStatus(next==='public'?'Your video is now shared with the community.':'Your video is now private.');await refresh();
- };
- const deleteVideo=async row=>{
-   if(!confirm('Delete “'+row.title+'”? This cannot be undone.'))return;
-   if(row.storage_path){const {error:storageError}=await db.storage.from(BUCKET).remove([row.storage_path]);if(storageError){setStatus('Could not delete the stored video: '+storageError.message,true);return;}}
-   const {error}=await db.from('configkit_videos').delete().eq('id',row.id).eq('user_id',user.id);
-   if(error){setStatus(error.message,true);return;}
-   if(editingRecord?.id===row.id)resetForm();setStatus('Video deleted.');await refresh();
- };
- $('video-form').addEventListener('submit',async event=>{
-   event.preventDefault();const button=$('save-button');button.disabled=true;
-   try{
-     const title=$('video-title').value.trim(),description=$('video-description').value.trim(),type=$('source-type').value;
-     const start=Math.max(0,Number($('trim-start').value)||0),end=$('trim-end').value===''?null:Number($('trim-end').value);
-     if(!title)throw new Error('Add a video title.');
-     if(end!==null&&end<=start)throw new Error('Trim end must be greater than trim start.');
-     let sourceUrl=null,storagePath=editingRecord?.storage_path||null;
-     if(type==='youtube'){
-       sourceUrl=$('youtube-url').value.trim();if(!embedUrl(sourceUrl))throw new Error('Enter a valid YouTube video URL.');
-       storagePath=null;
-     }else{
-       const file=$('video-file').files[0];
-       if(file){
-         if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))throw new Error('Choose an MP4, WebM or MOV video.');
-         if(file.size>100*1024*1024)throw new Error('Video files must be 100 MB or smaller.');
-         const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
-         storagePath=user.id+'/'+crypto.randomUUID()+'.'+ext;
-         const {error:uploadError}=await db.storage.from(BUCKET).upload(storagePath,file,{contentType:file.type,upsert:false});
-         if(uploadError)throw uploadError;
-       }else if(!editingRecord||editingRecord.source_type!=='upload'||!storagePath)throw new Error('Choose a video file to upload.');
-       sourceUrl=null;
-     }
-     const payload={user_id:user.id,title,description,source_type:type,source_url:sourceUrl,storage_path:storagePath,trim_start:start,trim_end:end,updated_at:new Date().toISOString()};
-     if(editingRecord) {
-       payload.visibility=editingRecord.visibility;
-       const {error}=await db.from('configkit_videos').update(payload).eq('id',editingRecord.id).eq('user_id',user.id);
-       if(error)throw error;
-     } else {
-       const {error}=await db.from('configkit_videos').insert({...payload,visibility:'draft'});
-       if(error)throw error;
-     }
-     setStatus(editingRecord?'Video updated.':'Video saved as a private draft.');resetForm();await refresh();
-   }catch(e){setStatus(e.message||'Could not save this video.',true);}
-   finally{button.disabled=false;}
- });
- $('video-search').addEventListener('input',applyVideoSearch);
- $('refresh-mine').addEventListener('click',()=>loadVideos($('my-videos'),true).catch(e=>setStatus(e.message,true)));
- $('refresh-community').addEventListener('click',()=>loadVideos($('community-videos'),false).catch(e=>setStatus(e.message,true)));
- const init=async()=>{
-   try{
-     const {data,error}=await db.auth.getSession();if(error)throw error;
-     if(!data.session){setStatus('Please sign in to use Video Studio. ');const link=document.createElement('a');link.href='login.html?next=video-studio.html';link.textContent='Sign in';status.append(link);return;}
-     user=data.session.user;app.classList.remove('hidden');setStatus('Signed in. Your drafts are private until you publish them.');
-     await refresh();
-   }catch(e){setStatus('Could not start Video Studio: '+e.message,true);}
- };
- init();
- db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&!session)location.replace('login.html');});
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Create movies and videos in one ConfigKit workspace."><title>ConfigKit Movie & Video Studio</title><link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg"><style>
+:root{color-scheme:light;--ink:#18251f;--muted:#65736b;--line:#dce6df;--paper:#f4f8f5;--green:#176344;--mint:#e4f3e9;--gold:#e6bd55}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}a{color:var(--green)}header,main,footer{width:min(1200px,calc(100% - 32px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--line)}nav,.actions,.toolbar,.inline{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}main{padding:1.5rem 0 3rem}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:.5rem 0}h2{margin:.1rem 0 .65rem}.muted{color:var(--muted)}.hero,.panel{padding:1.2rem;margin:1rem 0;border:1px solid var(--line);border-radius:1rem;background:#fff}.hero{padding:clamp(1.4rem,4vw,2.6rem);border:2px solid #e8d39a;background:radial-gradient(circle at 90% 5%,#f9e9b9 0,transparent 34%),linear-gradient(125deg,#fff7dc,#fff 70%)}.eyebrow{display:inline-block;padding:.25rem .7rem;border-radius:99px;background:#f8e7b7;color:#704b09;font-weight:850;font-size:.82rem}button,.button{font:inherit;font-weight:750;border:1px solid var(--line);border-radius:.7rem;padding:.65rem .9rem;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button.primary,.button.primary{background:var(--green);border-color:var(--green);color:#fff}button.gold,.button.gold{background:linear-gradient(115deg,#ffe9a9,#d9a934);border-color:#c89622;color:#543600;box-shadow:0 7px 18px #c99b3033}.field{display:grid;gap:.3rem;margin:.7rem 0}.field label{font-weight:750}.field input,.field textarea,.field select{width:100%;min-width:0;padding:.72rem .8rem;border:1px solid #cbd7ce;border-radius:.65rem;background:#fff;color:var(--ink);font:inherit}.field textarea{min-height:85px;resize:vertical}.two-col{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:1rem}.video-frame{position:relative;background:#111916;aspect-ratio:16/9;border-radius:.8rem;overflow:hidden;display:grid;place-items:center}.video-frame video{width:100%;height:100%;object-fit:contain}.video-frame .overlay{position:absolute;left:5%;right:5%;bottom:9%;text-align:center;color:#fff;font-size:clamp(1rem,3vw,2.4rem);font-weight:900;text-shadow:0 2px 8px #000;background:#0003;pointer-events:none}.placeholder{color:#fff;text-align:center;padding:1rem}.status{padding:.8rem 1rem;border-radius:.7rem;background:var(--mint);color:#145538;margin:.8rem 0}.status.error{background:#fff0f0;color:#922f2f}.status:empty{display:none}.range{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.timeline,.feature-tools{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}.marker{border:1px solid #e3c36e;background:#fff8e7;border-radius:.6rem;padding:.45rem .65rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.75rem}.project,.feature{border:1px solid var(--line);border-radius:.8rem;padding:.85rem;background:#fff;min-width:0}.project p,.feature p{margin:.3rem 0;color:var(--muted);font-size:.9rem}.feature strong{display:block}.feature small{font-weight:800;color:var(--green)}.feature.planned small{color:#94620c}.feature-tools input,.feature-tools select{font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:#fff}.feature-tools input{flex:1;min-width:200px}.ai-box{border:1px solid #e5ca80;border-radius:.85rem;background:linear-gradient(135deg,#fff9e8,#fff);padding:1rem}.ai-output{white-space:pre-wrap;background:#fff;border:1px solid #eee0b7;border-radius:.7rem;padding:.8rem;margin-top:.7rem;min-height:60px}.note{font-size:.9rem;border-left:4px solid #d8aa36;background:#fff9e8;padding:.7rem .85rem;color:#6e531b}.small{font-size:.9rem}.hidden{display:none!important}footer{padding:1.5rem 0 2.5rem;color:var(--muted)}@media(max-width:760px){.two-col{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.range{grid-template-columns:1fr}}
+</style></head><body>
+<header><a href="dashboard.html" style="font-weight:850;text-decoration:none;color:var(--ink)">⌘ ConfigKit · Movie & Video Studio</a><nav><a href="dashboard.html">Dashboard</a><a href="movies.html">Movies</a><a href="community.html">Community</a></nav></header>
+<main><section class="hero"><span class="eyebrow">✦ ONE WORKSPACE · 150 FEATURES</span><h1>Movie & Video Studio 🎬</h1><p class="muted">Create a short video or plan a full movie in one place. Upload media, preview edits, add text, try colour looks, mark cuts, ask ConfigKit AI for an edit plan and save projects privately with Supabase.</p><div class="actions"><a class="button gold" href="#workspace">Open the Studio ↓</a><a class="button" href="#feature-catalogue">Explore all 150 features</a></div></section>
+<div id="status" class="status" role="status" aria-live="polite">Connecting to ConfigKit…</div><div id="app" class="hidden">
+<section class="panel" id="workspace"><div class="inline"><div><h2>🎞️ Your creative workspace</h2><p class="muted small">Switch between video editing and movie production without leaving this page.</p></div><span class="eyebrow">Supabase connected</span></div><div class="toolbar"><button data-mode="video" class="primary">📹 Video project</button><button data-mode="movie">🍿 Movie project</button><button id="new-project">＋ New project</button></div>
+<div class="two-col"><section><form id="project-form"><input id="project-id" type="hidden">
+<div class="field"><label for="project-title">Project title</label><input id="project-title" maxlength="180" required placeholder="Name your video or movie"></div>
+<div class="field"><label for="project-description">Description / synopsis</label><textarea id="project-description" maxlength="5000" placeholder="What's your project about?"></textarea></div>
+<div class="field"><label for="media-file">Upload a video (MP4, WebM or MOV · max 100 MB)</label><input id="media-file" type="file" accept="video/mp4,video/webm,video/quicktime"></div>
+<div class="field"><label for="source-url">Or use a YouTube URL</label><input id="source-url" type="url" placeholder="https://www.youtube.com/watch?v=…"></div>
+<div class="range"><div class="field"><label for="trim-start">Trim start (seconds)</label><input id="trim-start" type="number" min="0" step=".1" value="0"></div><div class="field"><label for="trim-end">Trim end (seconds)</label><input id="trim-end" type="number" min="0" step=".1" placeholder="End of clip"></div></div>
+<div class="field"><label for="overlay-text">Text overlay</label><input id="overlay-text" maxlength="160" placeholder="Add a title or on-screen text"></div>
+<div class="field"><label for="text-colour">Text colour</label><input id="text-colour" type="color" value="#ffffff"></div>
+<div class="field"><label for="colour-look">Colour look</label><select id="colour-look"><option value="none">Original</option><option value="cinema">Cinematic</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="mono">Black & white</option><option value="sepia">Sepia</option></select></div>
+<div class="field"><label for="brightness">Brightness <output id="brightness-value">100%</output></label><input id="brightness" type="range" min="50" max="150" value="100"></div>
+<div class="field"><label for="saturation">Saturation <output id="saturation-value">100%</output></label><input id="saturation" type="range" min="0" max="200" value="100"></div>
+<div class="field"><label for="contrast">Contrast <output id="contrast-value">100%</output></label><input id="contrast" type="range" min="50" max="160" value="100"></div>
+<div class="field"><label for="project-notes">Storyboard / production notes</label><textarea id="project-notes" placeholder="Scenes, shots, characters, music cues, credits…"></textarea></div>
+<div class="actions"><button class="primary" id="save-project" type="submit">Save project to Supabase</button><button type="button" id="reset-project">Reset editor</button></div></form></section>
+<section><h2>Preview & timeline</h2><div class="video-frame" id="preview"><div class="placeholder">Choose a local video file to preview it here.</div></div><div class="actions"><button id="load-preview" type="button">Load preview</button><button id="play-trim" type="button">Play from trim start</button><button id="add-cut" type="button">＋ Add cut marker</button></div><p id="media-meta" class="muted small">Your local preview stays in this browser.</p><h3>Timeline cut markers</h3><div id="cut-markers" class="timeline">No cut markers yet.</div><p class="note">Non-destructive editor: trim points, text overlays, colour settings and cut markers are saved as project instructions. The browser preview does not render a new finished video file yet; your original media stays unchanged.</p>
+<div class="ai-box"><span class="eyebrow">✦ CONFIGKIT AI · NO API KEY</span><h3>Creative edit assistant</h3><p class="small muted">This built-in helper reads your project title, description, notes and video metadata to suggest an edit plan. It does not analyse video frames or audio.</p><button type="button" class="gold" id="ai-plan">✨ Build my edit plan</button><div class="ai-output" id="ai-output" aria-live="polite">Your edit plan will appear here.</div></div></section></div></section>
+<section class="panel"><div class="inline"><div><h2>📁 My saved projects</h2><p class="muted small">Private to your signed-in ConfigKit account.</p></div><button id="refresh-projects" type="button">Refresh projects</button></div><div class="grid" id="my-projects">Loading projects…</div></section>
+<section class="panel" id="feature-catalogue"><div class="inline"><div><h2>✨ 150-feature studio catalogue</h2><p class="muted small">Available means the control exists in this workspace; planned items are catalogued for future implementation.</p></div><span class="eyebrow">150 FEATURES</span></div><div class="feature-tools"><input id="feature-search" type="search" placeholder="Search all 150 features…"><select id="feature-category"><option value="">All categories</option></select><select id="feature-filter-status"><option value="">All statuses</option><option value="available">Available</option><option value="planned">Planned</option></select></div><p id="feature-status-line" class="muted small">Loading feature catalogue…</p><div id="feature-grid" class="grid"></div></section></div></main>
+<footer>ConfigKit Movie & Video Studio · Save only media you own or have permission to use. Drafts remain private unless you choose to share them.</footer>
+<script src="auth-config.js?v=auth-activity-20261231"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(()=>{const $=id=>document.getElementById(id),status=$('status'),app=$('app'),cfg=window.CONFIGKIT_AUTH||{};const say=(s,e=false)=>{status.textContent=s;status.classList.toggle('error',e)};if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient){say('Supabase authentication is not configured.',true);return}const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const BUCKET='configkit-videos';let user=null,mode='video',localUrl=null,current=null,markers=[],duration=0,features=[];
+const yt=value=>{try{const u=new URL(value);if(u.hostname==='youtu.be')return u.pathname.split('/').filter(Boolean)[0]||null;if(u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')){if(u.pathname==='/watch')return u.searchParams.get('v');const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);return m?m[1]:null}return null}catch(_){return null}};
+const looks={none:'none',cinema:'contrast(1.15) saturate(.85) brightness(.92)',warm:'sepia(.22) saturate(1.2)',cool:'hue-rotate(12deg) saturate(.9)',mono:'grayscale(1)',sepia:'sepia(1)'};
+const apply=()=>{const v=$('preview').querySelector('video');if(v)v.style.filter=(looks[$('colour-look').value]||'none')+' brightness('+Number($('brightness').value)/100+') saturate('+Number($('saturation').value)/100+') contrast('+Number($('contrast').value)/100+')';const o=$('preview').querySelector('.overlay');if(o){o.textContent=$('overlay-text').value;o.style.color=$('text-colour').value;o.hidden=!o.textContent}};
+const showMarkers=()=>{$('cut-markers').replaceChildren();if(!markers.length){$('cut-markers').textContent='No cut markers yet.';return}markers.forEach((t,i)=>{const b=document.createElement('button');b.className='marker';b.textContent='Cut '+(i+1)+' · '+t.toFixed(1)+'s ×';b.title='Remove marker';b.onclick=()=>{markers.splice(i,1);showMarkers()};$('cut-markers').append(b)})};
+const reset=()=>{if(localUrl)URL.revokeObjectURL(localUrl);localUrl=null;current=null;markers=[];duration=0;$('project-form').reset();$('project-id').value='';$('trim-start').value='0';['brightness','saturation','contrast'].forEach(k=>{$(k).value=100;$(k+'-value').textContent='100%'});$('preview').innerHTML='<div class="placeholder">Choose a local video file to preview it here.</div>';$('media-meta').textContent='Your local preview stays in this browser.';$('save-project').textContent='Save project to Supabase';showMarkers()};
+const renderFile=file=>{if(localUrl)URL.revokeObjectURL(localUrl);localUrl=URL.createObjectURL(file);$('preview').replaceChildren();const v=document.createElement('video');v.src=localUrl;v.controls=true;v.playsInline=true;v.preload='metadata';v.onloadedmetadata=()=>{duration=v.duration;$('media-meta').textContent='Duration: '+duration.toFixed(1)+' seconds · '+(file.size/1048576).toFixed(1)+' MB'};v.ontimeupdate=()=>{const end=Number($('trim-end').value);if(end>0&&v.currentTime>=end){v.pause();v.currentTime=Math.max(0,Number($('trim-start').value)||0)}};$('preview').append(v);const o=document.createElement('div');o.className='overlay';o.textContent=$('overlay-text').value;o.style.color=$('text-colour').value;o.hidden=!o.textContent;$('preview').append(o);apply()};
+$('media-file').onchange=()=>{const f=$('media-file').files[0];if(!f)return;if(f.size>100*1024*1024){say('Choose a video smaller than 100 MB.',true);$('media-file').value='';return}renderFile(f)};
+$('load-preview').onclick=()=>{const f=$('media-file').files[0],url=$('source-url').value.trim();if(f){renderFile(f);return}const id=yt(url);if(!id){say('Choose a video file or enter a valid YouTube URL.',true);return}$('preview').innerHTML='<iframe title="YouTube preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'" allowfullscreen style="width:100%;height:100%;border:0"></iframe>';$('media-meta').textContent='YouTube preview · embedded playback does not support these local preview filters.'};
+$('play-trim').onclick=async()=>{const v=$('preview').querySelector('video');if(!v){say('Load a local video to use trim playback.',true);return}const start=Math.max(0,Number($('trim-start').value)||0);if(duration&&start>=duration){say('Trim start must be before the end of the video.',true);return}v.currentTime=start;try{await v.play()}catch(e){say(e.message,true)}};
+$('add-cut').onclick=()=>{const v=$('preview').querySelector('video');if(!v){say('Load a local video before adding cut markers.',true);return}markers.push(Number(v.currentTime.toFixed(2)));markers=[...new Set(markers)].sort((a,b)=>a-b);showMarkers()};
+['overlay-text','text-colour','colour-look','brightness','saturation','contrast'].forEach(id=>$(id).addEventListener('input',()=>{if(['brightness','saturation','contrast'].includes(id))$(id+'-value').textContent=$(id).value+'%';apply()}));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('primary',x===b));say(mode==='movie'?'Movie production mode selected.':'Video editing mode selected.')});
+$('new-project').onclick=reset;$('reset-project').onclick=reset;
+$('ai-plan').onclick=()=>{const title=$('project-title').value.trim()||'Untitled project',desc=$('project-description').value.trim(),notes=$('project-notes').value.trim(),start=Number($('trim-start').value)||0,end=Number($('trim-end').value)||duration;let out=['PROJECT: '+title,'MODE: '+(mode==='movie'?'Movie production':'Video edit'),'1. Open with a clear visual or title card.','2. Arrange the strongest moments before supporting scenes.','3. Review trim range '+start.toFixed(1)+'s to '+(end?end.toFixed(1)+'s':'the end')+'.','4. Keep text short and readable.','5. Preview colour on several scenes before choosing a look.','6. Add captions and credits, then review permissions.'];if(desc)out.push('STORY DIRECTION: '+desc);if(notes)out.push('PRODUCTION NOTES: '+notes);if(markers.length)out.push('CUT MARKERS: '+markers.join(', ')+' seconds');$('ai-output').textContent=out.join('\n')+'\n\nOffline planning helper: this uses your text and settings, not video-frame or audio analysis.'};
+const getSettings=()=>({trim_start:Math.max(0,Number($('trim-start').value)||0),trim_end:$('trim-end').value===''?null:Number($('trim-end').value),overlay_text:$('overlay-text').value,text_colour:$('text-colour').value,colour_look:$('colour-look').value,brightness:Number($('brightness').value),saturation:Number($('saturation').value),contrast:Number($('contrast').value)});
+$('project-form').onsubmit=async e=>{e.preventDefault();const btn=$('save-project');btn.disabled=true;try{const title=$('project-title').value.trim(),file=$('media-file').files[0],url=$('source-url').value.trim();if(!title)throw Error('Add a project title.');if(file&&url)throw Error('Choose an uploaded file or a YouTube URL, not both.');if(url&&!yt(url))throw Error('Enter a valid YouTube URL.');const s=getSettings();if(s.trim_end!==null&&s.trim_end<=s.trim_start)throw Error('Trim end must be greater than trim start.');let path=current?.media_path||null;if(file){const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';path=user.id+'/'+crypto.randomUUID()+'.'+ext;const up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error}const payload={user_id:user.id,title,project_type:mode,description:$('project-description').value.trim(),media_path:path,source_url:url||null,source_type:url?'youtube':'upload',settings:s,timeline:markers,notes:$('project-notes').value,updated_at:new Date().toISOString()};const result=current?await db.from('configkit_video_studio_projects').update(payload).eq('id',current.id).eq('user_id',user.id):await db.from('configkit_video_studio_projects').insert(payload);if(result.error)throw result.error;say('Project saved privately to Supabase.');await loadProjects()}catch(err){say('Could not save project: '+err.message,true)}finally{btn.disabled=false}};
+const loadProjects=async()=>{const host=$('my-projects');host.textContent='Loading projects…';const {data,error}=await db.from('configkit_video_studio_projects').select('*').order('updated_at',{ascending:false}).limit(60);if(error)throw error;host.replaceChildren();if(!data?.length){host.textContent='No saved projects yet. Create your first project above.';return}data.forEach(row=>{const c=document.createElement('article');c.className='project';const h=document.createElement('h3');h.textContent=row.title;const p=document.createElement('p');p.textContent=(row.project_type==='movie'?'🍿 Movie':'📹 Video')+' · '+new Date(row.updated_at).toLocaleDateString();const desc=document.createElement('p');desc.textContent=row.description||'No description';const open=document.createElement('button');open.textContent='Open project';open.onclick=()=>openProject(row);const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>deleteProject(row);c.append(h,p,desc,open,del);host.append(c)})};
+const openProject=async row=>{current=row;mode=row.project_type||'video';$('project-id').value=row.id;$('project-title').value=row.title;$('project-description').value=row.description||'';$('project-notes').value=row.notes||'';$('source-url').value=row.source_url||'';$('media-file').value='';const s=row.settings||{};Object.entries({'trim-start':s.trim_start??0,'trim-end':s.trim_end??'','overlay-text':s.overlay_text||'','text-colour':s.text_colour||'#ffffff','colour-look':s.colour_look||'none','brightness':s.brightness??100,'saturation':s.saturation??100,'contrast':s.contrast??100}).forEach(([k,v])=>$(k).value=v);['brightness','saturation','contrast'].forEach(k=>$(k+'-value').textContent=$(k).value+'%');markers=Array.isArray(row.timeline)?row.timeline.map(Number):[];showMarkers();document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('primary',b.dataset.mode===mode));$('save-project').textContent='Update saved project';if(row.source_url){$('load-preview').click()}else if(row.media_path){const signed=await db.storage.from(BUCKET).createSignedUrl(row.media_path,3600);if(signed.error)throw signed.error;$('preview').replaceChildren();const v=document.createElement('video');v.src=signed.data.signedUrl;v.controls=true;v.playsInline=true;v.onloadedmetadata=()=>{duration=v.duration;$('media-meta').textContent='Saved media · '+duration.toFixed(1)+' seconds'};$('preview').append(v);const o=document.createElement('div');o.className='overlay';o.textContent=$('overlay-text').value;o.style.color=$('text-colour').value;o.hidden=!o.textContent;$('preview').append(o);apply()}else $('preview').innerHTML='<div class="placeholder">No media attached to this project.</div>';location.hash='workspace';say('Project loaded. Make changes and save to update it.')};
+const deleteProject=async row=>{if(!confirm('Delete project “'+row.title+'”?'))return;const r=await db.from('configkit_video_studio_projects').delete().eq('id',row.id).eq('user_id',user.id);if(r.error){say(r.error.message,true);return}if(row.media_path)await db.storage.from(BUCKET).remove([row.media_path]);if(current?.id===row.id)reset();say('Project deleted.');await loadProjects()};
+const loadFeatures=async()=>{const {data,error}=await db.from('configkit_video_studio_features').select('feature_number,category,name,description,implementation_status').order('feature_number');if(error)throw error;features=data||[];[...new Set(features.map(f=>f.category))].forEach(cat=>{const o=document.createElement('option');o.value=cat;o.textContent=cat;$('feature-category').append(o)});renderFeatures()};
+const renderFeatures=()=>{const term=$('feature-search').value.trim().toLowerCase(),cat=$('feature-category').value,st=$('feature-filter-status').value;const rows=features.filter(f=>(!term||(f.name+' '+f.description+' '+f.category).toLowerCase().includes(term))&&(!cat||f.category===cat)&&(!st||f.implementation_status===st));$('feature-grid').replaceChildren();rows.forEach(f=>{const c=document.createElement('article');c.className='feature '+(f.implementation_status==='planned'?'planned':'');const h=document.createElement('strong');h.textContent=String(f.feature_number).padStart(3,'0')+' · '+f.name;const p=document.createElement('p');p.textContent=f.description;const tag=document.createElement('small');tag.textContent=f.implementation_status==='available'?'● Available in workspace':'◇ Planned';c.append(h,p,tag);$('feature-grid').append(c)});$('feature-status-line').textContent='Showing '+rows.length+' of '+features.length+' · '+features.filter(f=>f.implementation_status==='available').length+' available · '+features.filter(f=>f.implementation_status==='planned').length+' planned'};
+['feature-search','feature-category','feature-filter-status'].forEach(id=>$(id).addEventListener('input',renderFeatures));
+const init=async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){say('Sign in to use your private Movie & Video Studio.');const a=document.createElement('a');a.href='login.html?next=video-studio.html';a.textContent=' Sign in';status.append(a);return}user=data.session.user;app.classList.remove('hidden');say('Signed in. Your projects are private to your account.');await Promise.all([loadProjects(),loadFeatures()])}catch(e){say('Studio could not start: '+e.message,true)}};init();db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&!session)location.replace('login.html')});
 })();
-</script>
-  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
-</body></html>
+</script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
