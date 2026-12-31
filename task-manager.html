@@ -8,13 +8,13 @@
 </style></head><body>
 <header><div class="wrap top"><a href="dashboard.html">✨ ConfigKit</a><nav><a href="dashboard.html">Dashboard</a><a href="configkit-hub.html">ConfigKit Hub</a><a href="wiki.html">Wiki</a></nav></div></header>
 <main class="wrap">
-<section class="hero"><span class="eyebrow">🔐 ACCOUNT WORKSPACE · SUPABASE SYNC</span><h1>🗂️ ConfigKit Task Manager</h1><p class="muted">Pick up where you left off. See the ConfigKit pages you've recently opened, pin important destinations and keep your personal history synced to your account.</p><div><strong id="feature-total">150 features</strong> · Private to your signed-in ConfigKit account</div></section>
+<section class="hero"><span class="eyebrow">🔐 ACCOUNT WORKSPACE · SUPABASE SYNC</span><h1>🗂️ ConfigKit Task Manager</h1><p class="muted">Accidentally closed a ConfigKit tab? No worries — find it in Recent Pages and reopen it. Your recent history stays synced to your account.</p><div><strong id="feature-total">150 features</strong> · Private to your signed-in ConfigKit account</div></section>
 <section id="login-panel" class="login hidden"><h2>Sign in to use Task Manager</h2><p class="muted">Recent pages are private and synced to your ConfigKit account. Guest mode is not available here.</p><a class="primary" href="login.html?next=task-manager.html">Sign in / Create account →</a></section>
 <section id="app" class="hidden">
 <div class="stats"><div class="stat"><strong id="total-count">0</strong><span>Recent pages</span></div><div class="stat"><strong id="pinned-count">0</strong><span>Pinned pages</span></div><div class="stat"><strong id="today-count">0</strong><span>Opened today</span></div><div class="stat"><strong id="feature-count">150</strong><span>Available features</span></div></div>
 <div class="panel"><h2>🕘 Recently opened in ConfigKit</h2><p class="muted">Your latest pages appear first. Select a page to pin or unpin it.</p>
 <div class="toolbar">
-<button id="refresh" class="primary" type="button">↻ Refresh</button><button id="focus-search" type="button">⌕ Search</button><button id="pin-selected" type="button">☆ Pin selected</button><button id="unpin-selected" type="button">★ Unpin selected</button><button id="export" type="button">⇩ Export CSV</button><button id="clear" class="danger" type="button">Clear history</button>
+<button id="refresh" class="primary" type="button">↻ Refresh</button><button id="restore-latest" type="button">↶ Restore latest page</button><button id="focus-search" type="button">⌕ Search</button><button id="pin-selected" type="button">☆ Pin selected</button><button id="unpin-selected" type="button">★ Unpin selected</button><button id="export" type="button">⇩ Export CSV</button><button id="clear" class="danger" type="button">Clear history</button>
 </div>
 <input id="search" type="search" placeholder="Search recent page titles or paths…" aria-label="Search recent pages" style="width:100%;padding:.7rem;border:1px solid var(--line);border-radius:10px">
 <div id="status" class="status" role="status" aria-live="polite">Connecting to your account…</div><div id="recent-list" class="recent-list"><div class="empty">Loading your recent pages…</div></div></div>
@@ -56,7 +56,7 @@ function render(){
   const card=document.createElement('article');card.className='recent';
   const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(x.id);check.setAttribute('aria-label','Select '+x.page_title);check.addEventListener('change',()=>{check.checked?selected.add(x.id):selected.delete(x.id)});
   const info=document.createElement('div'),title=document.createElement('h3');title.textContent=x.page_title||x.page_path;const meta=document.createElement('small');meta.textContent=x.page_path+' · '+new Date(x.visited_at).toLocaleString();info.append(title,meta);
-  const link=document.createElement('a');link.className='open';const path=safePath(x.page_path);link.href=path||'dashboard.html';link.textContent='Open →';
+  const link=document.createElement('a');link.className='open';const path=safePath(x.page_path);link.href=path||'dashboard.html';link.textContent='Reopen ↗';
   if(x.is_pinned){const pin=document.createElement('small');pin.className='pin-mark';pin.textContent='★ Pinned';info.append(pin)}
   card.append(check,info,link);root.append(card);
  });
@@ -83,6 +83,7 @@ function exportCsv(){
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='configkit-recent-pages.csv';a.click();URL.revokeObjectURL(url);say('Your recent-page CSV export is ready.');
 }
 $('refresh').addEventListener('click',()=>loadHistory().catch(e=>say(e.message||'Could not refresh history.',true)));
+$('restore-latest').addEventListener('click',()=>{const latest=rows.find(x=>safePath(x.page_path));if(!latest){say('There is no recent page to restore yet.');return}location.href=safePath(latest.page_path)});
 $('focus-search').addEventListener('click',()=>$('search').focus());
 $('pin-selected').addEventListener('click',()=>changePins(true).catch(e=>say(e.message||'Could not pin pages.',true)));
 $('unpin-selected').addEventListener('click',()=>changePins(false).catch(e=>say(e.message||'Could not unpin pages.',true)));
