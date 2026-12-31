@@ -135,3 +135,9 @@ Confirm the correct URL, account, device, and deployment. Read the complete erro
 Keep the steps, links, examples, and known limitations aligned with the current feature. Use accessible headings, descriptive links, and plain language. Clearly label plans and assumptions so readers can distinguish them from verified behaviour.
 
 **Thanks for helping make ConfigKit easier for everyone to explore.** 💛
+
+## 500,000-Challenge Mega Arcade
+
+Open the **500,000-Challenge Mega Arcade** from the Kids Zone home page or directly at [kids-arcade.html](https://huynhw19.github.io/kids-arcade.html). It provides 500,000 numbered, browser-generated learning challenges across ten modes: Maths Dash, Word Mix, Pattern Planet, Science Sparks, Nature Quest, Space Explorer, World Mapper, Code Logic, Kindness Quest and Memory Maths. Choose a mode, enter a challenge number, play the next challenge or use the surprise button. Each round provides multiple-choice answers, feedback, hints and explanations.
+
+The 500,000 figure is the number of selectable challenge IDs, not 500,000 separately hand-coded game engines. Challenges are generated locally using reusable mode templates. The arcade does not require an API key, paid service, separate database table or upload of answers and progress. It is separate from the 525,000-entry generated game catalogue described above.
