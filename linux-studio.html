@@ -77,7 +77,7 @@ const account=accountNames.map((title,i)=>({id:'account-'+String(i+1).padStart(2
 const allFeatures=[...guest,...account];
 let files=new Map(),currentId=null,db=null,user=null,projectId=null,snapshots=[];
 const ext=name=>{const n=String(name||'').toLowerCase();if(n.endsWith('.tar.gz'))return 'tar.gz';if(n.endsWith('.tar.xz'))return 'tar.xz';return (n.match(/\.([^.]+)$/)||[])[1]||''};
-const binaryExt=new Set(['deb','rpm','appimage','flatpak','snap','iso','img','ko','elf','so','a','zip','7z']);
+const binaryExt=new Set(['deb','rpm','appimage','flatpak','snap','tar','tar.gz','tar.xz','iso','img','ko','elf','so','a','zip','7z']);
 const safeName=n=>String(n||'untitled.txt').replace(/[\\/\\0]/g,'_').slice(0,120);
 function say(msg,kind=''){ $('status').className='status '+kind;$('status').textContent=msg}
 function selected(){return files.get(currentId)}
