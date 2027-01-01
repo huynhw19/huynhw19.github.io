@@ -1475,7 +1475,8 @@
           });
           await loadConfigKitCoins();
           const metadata = user.user_metadata || {};
-          const achievementDefinitions = ['welcome','🎉','Welcome aboard','Create your ConfigKit account.'],
+          const achievementDefinitions = [
+            ['welcome','🎉','Welcome aboard','Create your ConfigKit account.'],
             ['profile_complete','🪪','Make it yours','Add a name or profile detail.'],
             ['authenticator','🔐','Authenticator secured','Verify an authenticator app as a second factor.'],
             ['passkey','🗝️','Passkey pioneer','Register and verify a passkey.'],
@@ -1494,7 +1495,7 @@
             ['game_creator','🎮','Game creator','Publish your first community game.'],
             ['marketplace_creator','🛍️','Marketplace maker','Publish your first marketplace listing.'],
             ['first_purchase','🧾','First purchase','Complete your first ConfigKit marketplace purchase.'],
-            ['prolific_creator','🏆','Prolific creator','Publish three ConfigKit tools.']
+            ['prolific_creator','🏆','Prolific creator','Publish three ConfigKit tools.'],
             ["daily_visitor","🌅","Daily explorer","Visit ConfigKit on a new day."],
             ["week_warrior","📆","Week-long explorer","Visit ConfigKit on seven different days."],
             ["month_member","🗓️","Monthly regular","Visit ConfigKit on 30 different days."],
@@ -1574,7 +1575,7 @@
             ["open_source_reader","🐙","Open-source explorer","Explore a ConfigKit open-source repository."],
             ["bug_reporter","🐞","Bug reporter","Submit a helpful bug report."],
             ["feedback_giver","💬","Feedback giver","Send product feedback."],
-            ["email_2fa","📧","Email verification","Verify your email address for your ConfigKit account."]
+            ["email_2fa","📧","Email verification","Verify your email address for your ConfigKit account."],
             ["first_workspace","🏠","Workspace opener","Open your ConfigKit workspace."],
             ["workspace_organizer","🗃️","Workspace organiser","Organise your workspace shortcuts."],
             ["quick_link_creator","🔗","Quick-link creator","Add a personal quick link."],
@@ -1656,8 +1657,7 @@
             ["release_notes_reader","📰","Release notes reader","Read the notes for a ConfigKit release."],
             ["feature_suggester","💡","Feature suggester","Suggest a useful ConfigKit feature."]
           ];
-          try {
-            const {data: earnedRows, error: achievementsError} = await client
+          const {data: earnedRows, error: achievementsError} = await client
               .from('user_achievements').select('achievement_key,earned_at').eq('user_id', user.id);
             if (achievementsError) throw achievementsError;
             const earned = new Map((earnedRows || []).map(row => [row.achievement_key, row.earned_at]));
