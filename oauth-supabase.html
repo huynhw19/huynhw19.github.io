@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174b39">
+<meta name="description" content="The friendly ConfigKit VIP guide to OAuth, OpenID Connect, Supabase Auth, OAuth App Studio, custom providers, callbacks, testing and security.">
+<title>ConfigKit OAuth + Supabase VIP Guide</title>
+<link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#17251e;--muted:#617067;--line:#dce7df;--paper:#f4f8f5;--white:#fff;--green:#176344;--deep:#104b33;--mint:#e7f3eb;--gold:#fff3c9;--goldline:#e3b83d;--shadow:0 12px 34px #183b2a10}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--green)}header,main,footer{width:min(1120px,calc(100% - 32px));margin:auto}header{padding:1.2rem 0;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:900;text-decoration:none;color:var(--deep)}nav{display:flex;gap:.9rem;flex-wrap:wrap}.hero,.panel,.toc,.callout{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.hero{padding:clamp(1.3rem,4vw,2.7rem);background:linear-gradient(125deg,#fff 5%,#fff8df 48%,#eaf7ee)}.eyebrow{display:inline-block;background:var(--mint);color:var(--deep);border-radius:99px;padding:.25rem .7rem;font-weight:850;font-size:.78rem;letter-spacing:.07em}.hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.08;margin:.8rem 0}.lead{font-size:1.12rem;max-width:850px;color:#43564a}.actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem}.button{display:inline-block;text-decoration:none;border-radius:12px;padding:.7rem 1rem;font-weight:850;border:1px solid var(--line);background:#fff}.button.gold{background:linear-gradient(115deg,#fff1b8,#e8b937 48%,#fff0a9);border-color:#d5a52b;color:#543800;box-shadow:0 4px 0 #b98113}.button.green{background:var(--deep);color:#fff;border-color:var(--deep)}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:1.1rem;align-items:start;margin:1.2rem 0}.toc{padding:1rem;position:sticky;top:12px}.toc h2{font-size:1.05rem;margin:.2rem 0 .6rem}.toc a{display:block;padding:.27rem 0;text-decoration:none;font-size:.92rem}.content{min-width:0}.panel{padding:clamp(1rem,3vw,1.6rem);margin:0 0 1rem}.panel h2{font-size:1.55rem;line-height:1.2;margin:.1rem 0 .65rem}.panel h3{font-size:1.12rem;margin:1.2rem 0 .35rem}.panel p:first-of-type{margin-top:.4rem}.note{border-left:4px solid var(--goldline);background:#fff9e8;padding:.85rem 1rem;border-radius:0 12px 12px 0;margin:1rem 0}.success{border-left-color:#3a9b69;background:#eef9f1}.warning{border-left-color:#bd7a26;background:#fff5e8}.steps{counter-reset:step;list-style:none;padding:0}.steps li{counter-increment:step;padding:.3rem 0 .8rem 2.6rem;position:relative}.steps li:before{content:counter(step);position:absolute;left:0;top:.2rem;width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:50%;background:var(--gold);border:1px solid var(--goldline);font-weight:900;color:#684600}.code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;background:#14251c;color:#e9f6ec;border-radius:12px;padding:.85rem 1rem;font: .9rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:left;vertical-align:top;padding:.65rem;border-bottom:1px solid var(--line)}th{background:#f0f6f1}footer{padding:1rem 0 2rem;color:var(--muted)}.muted{color:var(--muted)}@media(max-width:780px){.layout{grid-template-columns:1fr}.toc{position:static}.toc nav{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .7rem}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="dashboard.html">✦ ConfigKit · OAuth VIP Guide</a><nav><a href="oauth-app-studio.html">OAuth App Studio</a><a href="dashboard.html">Dashboard</a><a href="wiki.html">Wiki</a></nav></header>
+<main>
+<section class="hero">
+<span class="eyebrow">👑 CONFIGKIT VIP TECHNICAL GUIDE · OAUTH + SUPABASE</span>
+<h1>OAuth, OpenID Connect &amp; Supabase — made friendly.</h1>
+<p class="lead">Welcome to the ConfigKit identity and app-connection guide! This is the long-form handbook for understanding the two OAuth paths used around ConfigKit, configuring a Supabase custom provider, registering OAuth applications, setting callback URLs, testing safely and knowing exactly where each credential belongs.</p>
+<div class="actions"><a class="button gold" href="oauth-app-studio.html">✨ Open OAuth App Studio</a><a class="button green" href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/providers" target="_blank" rel="noopener">Open Supabase Auth Providers ↗</a><a class="button" href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/oauth-server" target="_blank" rel="noopener">OAuth Server settings ↗</a></div>
+<p class="muted">Friendly reminder: a configuration page being saved is not the same as a complete end-to-end sign-in test. Follow the test checklist before calling an integration finished.</p>
+</section>
+<div class="layout">
+<aside class="toc"><h2>📚 Guide contents</h2><nav>
+<a href="#start">Start here</a><a href="#concepts">OAuth basics</a><a href="#two-paths">Two different flows</a><a href="#studio">OAuth App Studio</a><a href="#custom-provider">Custom OIDC provider</a><a href="#provider-values">Provider values</a><a href="#callbacks">Callback URLs</a><a href="#test-page">ConfigKit test page</a><a href="#scopes">Scopes &amp; consent</a><a href="#secrets">Secrets &amp; safety</a><a href="#troubleshooting">Troubleshooting</a><a href="#checklist">VIP checklist</a><a href="#glossary">Glossary</a>
+</nav></aside>
+<div class="content">
+<section class="panel" id="start">
+<h2>🌈 1. Start here: what are we building?</h2>
+<p>OAuth is the standard way for one application to request limited access through another service without asking the user to hand over their password to the app. OpenID Connect (OIDC) adds a standard identity layer on top of OAuth, so an application can receive verified sign-in information such as a subject identifier and, when permitted, basic profile claims.</p>
+<p>ConfigKit uses Supabase Auth for account sessions and has an OAuth App Studio for registering and managing OAuth clients. The current setup work also includes a Supabase <strong>Custom OAuth/OIDC Provider</strong> entry identified as <code>custom:configkit</code>, plus a test page at <a href="oauth-test.html">oauth-test.html</a>.</p>
+<div class="note success"><strong>Quick map:</strong> OAuth App Studio is where you manage ConfigKit's OAuth applications. Supabase Auth → Providers is where you configure an external identity provider that Supabase can use for sign-in. They are related technologies, but they are not the same switch or the same workflow.</div>
+<p>This guide deliberately explains both paths. If you are following a particular setup, use the heading that matches the page you are currently configuring instead of copying values from one flow into the other.</p>
+</section>
+<section class="panel" id="concepts">
+<h2>🔎 2. OAuth and OIDC in plain language</h2>
+<h3>OAuth 2.1</h3><p>OAuth is an authorization framework. It lets a user approve an application to request specific access, represented by scopes and grants. A client application receives authorization results from an authorization server and uses the resulting access token according to the server's rules.</p>
+<h3>OpenID Connect</h3><p>OIDC is an identity layer built on OAuth. It uses the <code>openid</code> scope and defines standard identity information. An OIDC relying party uses the provider's discovery metadata and validates the identity response according to the protocol.</p>
+<h3>Who does what?</h3>
+<div class="table-wrap"><table><thead><tr><th>Role</th><th>Meaning</th><th>ConfigKit / Supabase example</th></tr></thead><tbody>
+<tr><td>End user</td><td>The person choosing whether to sign in or approve access.</td><td>A ConfigKit member.</td></tr>
+<tr><td>Client application</td><td>The app requesting sign-in or access.</td><td>An app registered in OAuth App Studio, or the ConfigKit test page.</td></tr>
+<tr><td>Authorization server</td><td>Issues authorization responses and tokens.</td><td>The Supabase OAuth Server when using ConfigKit's OAuth client-registration path.</td></tr>
+<tr><td>Identity provider</td><td>Authenticates a person and supplies OIDC identity claims.</td><td>The external provider configured as a Supabase Custom OAuth/OIDC Provider.</td></tr>
+<tr><td>Relying party</td><td>An OIDC client that trusts an identity provider.</td><td>Supabase Auth when it signs a user in through a configured custom OIDC provider.</td></tr>
+</tbody></table></div>
+</section>
+<section class="panel" id="two-paths">
+<h2>🧭 3. The two OAuth paths — don't mix them up!</h2>
+<h3>Path A — ConfigKit apps use the Supabase OAuth Server</h3>
+<p>Use this when the goal is to register an OAuth application that connects to ConfigKit. OAuth App Studio registers the client and its redirect information. Supabase acts as the authorization server. The app sends the user through the authorization flow, receives a callback, and exchanges the authorization code according to the server's supported flow. ConfigKit's data access must still be enforced by the user's session, granted scopes and database Row Level Security (RLS).</p>
+<code class="code">Client app → Supabase OAuth authorization → user approval → callback to client → code exchange → scoped access</code>
+<p>PKCE is an important protection for public clients. A client ID is not a secret. A confidential client may also have a client secret, which must only be used in a trusted server environment.</p>
+<h3>Path B — Supabase Auth signs in through a Custom OAuth/OIDC Provider</h3>
+<p>Use this when Supabase Auth should delegate authentication to an external OIDC identity provider. In this arrangement, Supabase Auth is the relying party/client, and the configured custom provider is the identity provider. The provider's issuer and discovery metadata describe that identity provider. Supabase handles the provider redirect and its own callback before returning the signed-in session to the ConfigKit page.</p>
+<code class="code">ConfigKit page → Supabase Auth signInWithOAuth → custom OIDC provider → Supabase callback → Supabase session → ConfigKit redirect page</code>
+<div class="note warning"><strong>Important distinction:</strong> registering an OAuth client in OAuth App Studio does not automatically create a Custom OAuth/OIDC Provider in Supabase Auth. Likewise, adding a custom provider does not register an app in OAuth App Studio. Configure the correct side for the flow you are building.</div>
+</section>
+<section class="panel" id="studio">
+<h2>👑 4. OAuth App Studio: register and manage ConfigKit apps</h2>
+<p><a href="oauth-app-studio.html">OAuth App Studio</a> is the ConfigKit workspace for the OAuth Server beta. It is designed to help the authorised owner register clients, maintain app metadata, explain requested access and manage app records. The Studio also links to the Supabase OAuth Server settings.</p>
+<h3>Typical registration journey</h3>
+<ol class="steps">
+<li><strong>Open the Studio.</strong> Sign in to ConfigKit with an account that has the required owner permission. The Studio is not a public client-registration form.</li>
+<li><strong>Check server status.</strong> Review the OAuth Server discovery/status information. If the server is not enabled, use the Studio's documented setup action only when the required trusted Management API connection is available.</li>
+<li><strong>Register the client.</strong> Enter the app's name, redirect URI and the supported client settings. Use an exact HTTPS redirect URI for production; local development should use only a redirect URI explicitly supported by the provider.</li>
+<li><strong>Choose the client type.</strong> A browser-only or native public client must not contain a client secret. A confidential client can authenticate from a protected server environment.</li>
+<li><strong>Explain the app.</strong> Give users a clear app name, purpose and plain-language explanation of the access being requested.</li>
+<li><strong>Review scopes.</strong> Request only the scopes the app needs. A scope label is not a replacement for server-side authorization or database RLS.</li>
+<li><strong>Save and record the client ID.</strong> The client ID identifies the registration and is not a password. Keep a secure record of the redirect URI and client type.</li>
+<li><strong>Protect the secret if one is issued.</strong> A confidential client secret is displayed once during creation in the Studio's secret panel. Copy it directly into an approved secret manager or server-side environment. Do not put it into a web page.</li>
+<li><strong>Test the complete flow.</strong> Confirm the callback, code exchange, granted scopes and actual data permissions using a test account before sharing the integration.</li>
+</ol>
+<div class="note"><strong>Studio safety:</strong> dynamic client registration is intentionally disabled in the current documented setup. Do not assume that any app can self-register or that a visible UI action means the server is enabled in every environment.</div>
+</section>
+<section class="panel" id="custom-provider">
+<h2>🔐 5. Supabase Custom OAuth/OIDC Provider setup</h2>
+<p>This section describes the separate Custom OAuth/OIDC Provider configuration in Supabase Auth. In the current ConfigKit setup, the provider entry was configured with the identifier <code>custom:configkit</code> and Auto discovery was selected. Use the provider's real issuer and client credentials supplied by the identity provider you intend to trust.</p>
+<ol class="steps">
+<li><strong>Open Supabase Auth Providers.</strong> Use the project dashboard's Authentication → Sign In / Providers area, then open the Custom OAuth/OIDC provider configuration.</li>
+<li><strong>Choose the custom OIDC provider option.</strong> This is not the same as the OAuth Server settings page.</li>
+<li><strong>Set the provider identifier.</strong> The ConfigKit integration currently uses <code>custom:configkit</code>. Some form versions display or add the <code>custom:</code> prefix automatically; if so, enter only <code>configkit</code> in the suffix field. Do not create a duplicated prefix.</li>
+<li><strong>Choose discovery mode.</strong> Auto discovery is the convenient option when the provider publishes valid OIDC discovery metadata at the issuer's standard discovery location. Manual configuration is for cases where the provider requires explicit endpoint and key configuration.</li>
+<li><strong>Enter the issuer URL.</strong> The issuer must exactly match the issuer declared by the provider's discovery document. For the previously configured ConfigKit test setup, the entered issuer was <code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1</code>. Treat this as the value used in that setup, not as a universal issuer for every provider. Confirm the provider's metadata and issuer before reusing it elsewhere.</li>
+<li><strong>Enter the provider client ID and client secret.</strong> These are the credentials for Supabase as a client at the external identity provider. They are not the client ID/secret of an unrelated app registered in OAuth App Studio. Keep the secret in Supabase's protected provider configuration, never in JavaScript or a public repository.</li>
+<li><strong>Save the provider.</strong> A successful save confirms that the configuration was accepted. It does not by itself prove the complete sign-in and callback exchange.</li>
+<li><strong>Register the Supabase callback at the identity provider.</strong> The provider must allow Supabase's callback URL exactly as shown in the next section.</li>
+<li><strong>Configure allowed return URLs in Supabase.</strong> Add the ConfigKit test page or production page to the Supabase Auth redirect URL allow-list, as appropriate for the environment.</li>
+</ol>
+<div class="note warning"><strong>Issuer accuracy matters:</strong> the discovery document's <code>issuer</code> value must match the issuer configured in the relying party. Do not guess an issuer from a project URL. If Auto discovery fails, inspect the provider's official OIDC metadata and use the exact supported values.</div>
+</section>
+<section class="panel" id="provider-values">
+<h2>🧩 6. Configuration values at a glance</h2>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Value / meaning</th><th>Where it belongs</th></tr></thead><tbody>
+<tr><td>Provider identifier</td><td><code>custom:configkit</code> (or <code>configkit</code> if the UI adds the prefix)</td><td>Supabase Auth → Custom OAuth/OIDC Provider.</td></tr>
+<tr><td>Discovery mode</td><td>Auto discovery, when supported by the provider.</td><td>Custom provider configuration.</td></tr>
+<tr><td>Previously entered issuer</td><td><code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1</code></td><td>The current ConfigKit test setup only; verify its discovery metadata before reuse.</td></tr>
+<tr><td>Supabase callback</td><td><code>https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/callback</code></td><td>Allowed callback/redirect URI at the external identity provider.</td></tr>
+<tr><td>ConfigKit test redirect</td><td><code>https://huynhw19.github.io/oauth-test.html</code></td><td>Supabase Auth redirect URL allow-list and the test page's redirect target.</td></tr>
+<tr><td>Provider scopes</td><td><code>openid email profile</code></td><td>Requested OIDC scopes in the test page, subject to provider support and consent.</td></tr>
+<tr><td>Client ID / secret</td><td>Credentials issued to Supabase by the external identity provider.</td><td>Supabase's protected provider settings; secret must not be public.</td></tr>
+</tbody></table></div>
+<p>URLs are exact-match configuration values in many OAuth systems. Check for accidental trailing slashes, different hostnames, wrong protocol, incorrect path casing or an unapproved callback. Do not copy a callback from one flow into another without checking which service owns it.</p>
+</section>
+<section class="panel" id="callbacks">
+<h2>↪️ 7. Callback URLs: which one goes where?</h2>
+<p>This is one of the most important parts of the setup. The callback URL tells the identity provider where to send the browser after authentication. In the Custom OIDC path there are two separate hops, and each hop has its own destination.</p>
+<h3>Callback A — identity provider back to Supabase</h3>
+<code class="code">https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/callback</code>
+<p>Add this to the allowed redirect/callback URI list in the external identity provider's app configuration. Supabase receives the provider's response here and completes the upstream provider exchange.</p>
+<h3>Callback B — Supabase back to the ConfigKit test page</h3>
+<code class="code">https://huynhw19.github.io/oauth-test.html</code>
+<p>Add this destination to Supabase Auth's allowed redirect URLs, and ensure the test page uses this exact redirect target. This is where the browser returns after Supabase completes its own sign-in flow.</p>
+<div class="note success"><strong>Easy way to remember:</strong> external provider → Supabase callback; Supabase → ConfigKit page. Two hops, two registrations, two different owners.</div>
+<h3>OAuth App Studio callback</h3><p>For a client registered in OAuth App Studio, use the redirect URI belonging to that particular client application. It is not automatically either of the two Custom OIDC callback URLs above. Register the exact client redirect URI with the OAuth authorization server and use the same URI in the authorization request.</p>
+</section>
+<section class="panel" id="test-page">
+<h2>🧪 8. ConfigKit OAuth test page</h2>
+<p>The ConfigKit test page is <a href="oauth-test.html">OAuth Test</a>. Its current implementation uses the Supabase JavaScript client and requests a sign-in through the custom provider identifier <code>custom:configkit</code>. It asks for the <code>openid email profile</code> scopes and returns to the configured ConfigKit callback page.</p>
+<h3>What the test page checks</h3>
+<ul>
+<li>Whether a Supabase session is available after the redirect.</li>
+<li>Whether the signed-in user can be retrieved through the Supabase client.</li>
+<li>Whether the identity/provider information expected by the page is present.</li>
+<li>Whether the sign-out action clears the local Supabase session.</li>
+</ul>
+<p>The page is designed to show a limited status summary, not to display access tokens, refresh tokens or client secrets. Keep that boundary: diagnostic pages should prove the flow without printing credentials.</p>
+<h3>Suggested test sequence</h3>
+<ol class="steps">
+<li>Use a dedicated test account and a browser profile where you can clearly identify the session.</li>
+<li>Open the test page over HTTPS.</li>
+<li>Choose the custom ConfigKit provider sign-in action.</li>
+<li>Complete the identity provider's sign-in and consent steps.</li>
+<li>Confirm that the browser returns to the exact ConfigKit callback URL.</li>
+<li>Confirm that the page can read the signed-in Supabase user and session state.</li>
+<li>Use the sign-out control and confirm that the local session is cleared.</li>
+<li>Repeat once with a second test account if you need to confirm account separation.</li>
+</ol>
+<p>A saved provider configuration or a successful redirect alone is not an end-to-end success. The complete check includes a valid callback, successful code exchange, a usable session and the expected user identity.</p>
+</section>
+<section class="panel" id="scopes">
+<h2>🎟️ 9. Scopes, claims and consent</h2>
+<p>Scopes describe what a client is asking for. In OIDC, <code>openid</code> requests the identity layer. <code>email</code> and <code>profile</code> request standard profile claims when the provider supports them and the user has granted access.</p>
+<ul>
+<li><strong>Ask for the minimum.</strong> Do not request broad permissions just because they are available.</li>
+<li><strong>Explain the purpose.</strong> A friendly consent screen should say what the app does and why each permission is needed.</li>
+<li><strong>Do not over-trust claims.</strong> A profile claim is identity information from a provider, not proof of a real-world role, age, employment or authority.</li>
+<li><strong>Enforce authorization separately.</strong> Validate the session and enforce database RLS or server-side permission checks for every protected operation.</li>
+<li><strong>Handle missing claims.</strong> Email or profile claims may be absent, unverified or unavailable depending on provider configuration and consent.</li>
+</ul>
+</section>
+<section class="panel" id="secrets">
+<h2>🛡️ 10. Client secrets, tokens and account safety</h2>
+<div class="note warning"><strong>Never paste secrets into chat, public issue reports, screenshots, browser JavaScript, HTML, Git commits or public configuration files.</strong> If a secret has been exposed, rotate it at the provider and update the trusted server-side configuration.</div>
+<h3>Public vs confidential clients</h3>
+<p>A public client cannot reliably keep a secret. Browser-based apps and native apps distributed to users must be treated as public clients and should use the provider's supported PKCE flow. A confidential client can protect a secret only when the secret stays on a trusted server that users cannot inspect.</p>
+<h3>What can be public?</h3>
+<ul>
+<li>OAuth client ID: generally an identifier, not a credential.</li>
+<li>Provider identifier and public callback URL: configuration values, not passwords.</li>
+<li>Supabase publishable/anonymous key: designed for browser use when database policies and server configuration are correctly secured.</li>
+</ul>
+<h3>What must remain private?</h3>
+<ul>
+<li>OAuth client secrets.</li>
+<li>Supabase service-role or secret keys.</li>
+<li>Private signing keys and private certificates.</li>
+<li>Access tokens, refresh tokens, authorization codes and recovery credentials.</li>
+</ul>
+<p>Do not log token values. Do not put secrets in query strings. Avoid storing credentials in local storage or session storage. Use the provider's protected secret storage and the least-privileged server-side configuration available.</p>
+<h3>Session and database security</h3><p>OAuth sign-in proves that a session was established; it does not automatically grant access to every ConfigKit record. Keep RLS enabled on private tables, verify ownership and permissions on server-side operations, and avoid trusting user IDs or role labels supplied by a browser request.</p>
+</section>
+<section class="panel" id="troubleshooting">
+<h2>🧰 11. Troubleshooting — friendly detective checklist</h2>
+<h3>Provider is missing or provider identifier is invalid</h3><p>Confirm that the custom provider was saved and enabled in the correct Supabase project. Check whether the UI expects the full <code>custom:configkit</code> identifier or adds the <code>custom:</code> prefix automatically. Ensure the test page uses the exact configured identifier.</p>
+<h3>Discovery or issuer error</h3><p>Check the provider's official discovery metadata. Confirm the issuer string matches exactly and that the discovery document is reachable and valid. Confirm that authorization, token, user-info and signing-key endpoints are the ones advertised by that provider. Do not invent endpoint URLs.</p>
+<h3>Redirect URI mismatch</h3><p>Identify which hop failed. If the external provider rejects the callback, check the Supabase callback registration. If Supabase rejects the return URL, check the Supabase Auth redirect allow-list and the ConfigKit page's redirect target. Compare the full URL character by character.</p>
+<h3>Invalid client or authentication failure</h3><p>Confirm that the client ID and secret belong to the same provider application and that the client is configured for the expected OIDC flow. If the secret was rotated, update the stored configuration. Never paste the secret into a public test page to debug it.</p>
+<h3>Missing email or profile information</h3><p>Check the scopes requested, the provider's supported claims, consent settings and whether the provider marks the email as verified. Your app should handle missing optional claims gracefully.</p>
+<h3>Sign-in redirects successfully but no session appears</h3><p>Check the callback exchange, browser console for non-secret error details, Supabase Auth logs and whether the redirect URL is allowed. Confirm that the browser returns to the expected page and that the Supabase client is initialized with the correct project configuration.</p>
+<h3>OAuth App Studio says the server is not enabled</h3><p>That is the OAuth Server path, not the Custom OIDC provider path. Check the OAuth Server settings and the Studio's status/discovery panel. A configured custom provider does not automatically enable the OAuth authorization server.</p>
+<h3>Security or RLS errors after successful sign-in</h3><p>Authentication and authorization are separate. Check the user's active session, the app's granted scopes, RLS policies and server-side checks. Do not fix an access-denied result by disabling RLS or granting broad access to every user.</p>
+</section>
+<section class="panel" id="checklist">
+<h2>✅ 12. The ConfigKit VIP completion checklist</h2>
+<ul>
+<li>☐ Confirm which flow you are configuring: OAuth App Studio client registration or Supabase Custom OIDC sign-in.</li>
+<li>☐ Confirm the correct Supabase project is open.</li>
+<li>☐ Confirm the provider identifier is exactly <code>custom:configkit</code> where the full identifier is expected.</li>
+<li>☐ Confirm the issuer matches the provider's published discovery metadata.</li>
+<li>☐ Confirm the provider client ID and secret belong to the correct upstream app.</li>
+<li>☐ Register the Supabase callback at the external identity provider.</li>
+<li>☐ Add the ConfigKit return page to Supabase Auth's allowed redirect URLs.</li>
+<li>☐ Use exact redirect URI matches and HTTPS for production.</li>
+<li>☐ Request only the scopes the app needs.</li>
+<li>☐ Keep secrets, tokens and private keys out of browser code and public repositories.</li>
+<li>☐ Verify session creation and identity claims without displaying tokens.</li>
+<li>☐ Confirm sign-out works.</li>
+<li>☐ Confirm RLS and server-side authorization still protect private data.</li>
+<li>☐ Record the test result and the date, without recording credentials.</li>
+</ul>
+<div class="note success"><strong>VIP finish line:</strong> the integration is complete only after the browser returns to the expected page, Supabase establishes the correct session, the expected identity is available, sign-out works, and private data remains protected.</div>
+</section>
+<section class="panel" id="glossary">
+<h2>📖 13. Tiny glossary</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th>Authorization code</th><td>A short-lived code returned through the redirect and exchanged by the client for tokens.</td></tr>
+<tr><th>Callback / redirect URI</th><td>The exact URL to which an authorization server or identity provider returns the browser.</td></tr>
+<tr><th>Client ID</th><td>The identifier for a registered application.</td></tr>
+<tr><th>Client secret</th><td>A confidential credential for a protected server-side client.</td></tr>
+<tr><th>Discovery</th><td>Provider metadata that publishes supported OIDC endpoints and capabilities.</td></tr>
+<tr><th>Issuer</th><td>The stable identifier of the identity provider, which must match its metadata.</td></tr>
+<tr><th>PKCE</th><td>A proof-key mechanism that protects authorization-code flows, especially for public clients.</td></tr>
+<tr><th>RLS</th><td>Row Level Security: database policies that decide which rows a signed-in user may access.</td></tr>
+<tr><th>Scope</th><td>A named permission or category of information requested by a client.</td></tr>
+<tr><th>Subject (<code>sub</code>)</th><td>The provider's stable identifier for the authenticated user.</td></tr>
+</tbody></table></div>
+</section>
+<section class="panel">
+<h2>🔗 14. Official destinations &amp; next steps</h2>
+<ul>
+<li><a href="oauth-app-studio.html">ConfigKit OAuth App Studio</a> — manage ConfigKit OAuth client registrations.</li>
+<li><a href="oauth-test.html">ConfigKit OAuth Test</a> — run the configured Custom OIDC sign-in check.</li>
+<li><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/providers" target="_blank" rel="noopener">Supabase Auth Providers</a> — manage external sign-in providers.</li>
+<li><a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/oauth-server" target="_blank" rel="noopener">Supabase OAuth Server settings</a> — manage the authorization-server path.</li>
+<li><a href="https://supabase.com/docs/guides/auth">Supabase Auth documentation</a> — official authentication guidance.</li>
+<li><a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core specification</a> — protocol reference.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636: PKCE</a> — proof-key guidance.</li>
+</ul>
+<p class="muted">This guide documents ConfigKit's intended setup and the values used in the current test configuration. Supabase dashboards, provider capabilities and OAuth behavior can change. Always confirm the live provider metadata and current official documentation before production use. A guide or successful save does not certify deployment or end-to-end operation.</p>
+</section>
+</div>
+</div>
+</main>
+<footer><a href="dashboard.html">← Back to ConfigKit</a> · <a href="wiki.html">Wiki</a> · <a href="privacy.html">Privacy</a> · ConfigKit OAuth + Supabase VIP Guide</footer>
+</body>
+</html>
