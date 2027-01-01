@@ -32,4 +32,5 @@ $('snapshot').onclick=async()=>{try{if(!pid)throw Error('Save a project first.')
 async function versions(){if(!pid)return;const {data,error}=await db.from('configkit_photo_studio_versions').select('*').eq('project_id',pid).order('created_at',{ascending:false});if(error)throw error;$('versions').replaceChildren();(data||[]).forEach(v=>{const c=document.createElement('article');c.className='card';const b=document.createElement('b');b.textContent=v.version_name;const p=document.createElement('p');p.textContent=new Date(v.created_at).toLocaleString();const r=document.createElement('button');r.textContent='Restore settings';r.onclick=()=>{const s=v.snapshot_data;apply(s.edits);$('title').value=s.title||$('title').value;$('folder').value=s.folder||$('folder').value;$('tags').value=(s.tags||[]).join(', ');say('Snapshot settings restored. Save project to keep them.')};c.append(b,p,r);$('versions').append(c)})}
 $('refresh').onclick=()=>projects().catch(e=>say(e.message));['searchguest','searchaccount'].forEach(id=>$(id).addEventListener('input',renderFeatures));renderFeatures();draw();init();
 })();
-</script></body></html>
+</script><script src="/studio-export.js" defer></script>
+</body></html>
