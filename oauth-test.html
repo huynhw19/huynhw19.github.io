@@ -2,114 +2,117 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>ConfigKit sign-in test</title>
+<meta name="robots" content="noindex,nofollow"><title>ConfigKit Custom OIDC Test</title>
 <link rel="stylesheet" href="brand.css?v=1"><link rel="icon" href="configkit-favicon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f7f9f6;color:#17231f;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;padding:20px}
-main{width:min(100%,620px);background:#fff;border:1px solid #e2e9e3;border-radius:18px;padding:clamp(22px,5vw,38px);box-shadow:0 12px 36px #17231f0d}
-h1{line-height:1.15}p{color:#627168}.field{display:grid;gap:7px;margin:20px 0}input{font:inherit;padding:12px;border:1px solid #cbd8ce;border-radius:9px;width:100%}button{font:inherit;font-weight:650;padding:12px 18px;border:0;border-radius:9px;background:#226b51;color:#fff;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#status{margin-top:18px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f1;padding:14px;border-radius:10px}.error{color:#a32e2e}.success{color:#17613e}a{color:#226b51}
+main{width:min(100%,650px);background:#fff;border:1px solid #e2e9e3;border-radius:18px;padding:clamp(22px,5vw,38px);box-shadow:0 12px 36px #17231f0d}
+h1{line-height:1.15}p{color:#627168}.pill{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f4ed;color:#174b39;font-size:.8rem;font-weight:800}.steps{background:#f5f8f5;border:1px solid #e2e9e3;border-radius:12px;padding:14px;margin:18px 0}.steps li{margin:5px 0}button{font:inherit;font-weight:700;padding:12px 18px;border:0;border-radius:9px;background:#226b51;color:#fff;cursor:pointer}button.secondary{background:#edf3ee;color:#174b39;border:1px solid #cbd8ce}button:disabled{opacity:.6;cursor:wait}#status{margin-top:18px;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:#f1f5f1}#status.error{background:#fff0f0;color:#a32e2e}#status.success{background:#eaf7ee;color:#17613e}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f1;padding:14px;border-radius:10px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}a{color:#226b51}
 </style>
 </head>
 <body><main>
 <p><a href="/">ConfigKit</a> · Developer test utility</p>
+<span class="pill">CUSTOM OIDC · SUPABASE AUTH</span>
 <h1>Sign in with ConfigKit</h1>
-<p>This is a small public OAuth 2.1 + PKCE test client. It uses no client secret and requests only your basic OpenID Connect identity.</p>
-<section id="start">
-<label class="field">Approved OAuth Client ID
-<input id="clientId" autocomplete="off" placeholder="Paste the Client ID from OAuth Apps"></label>
-<button id="connect" type="button">Continue with ConfigKit</button>
-</section>
-<section id="result" hidden><h2>Identity response</h2><pre id="identity"></pre><button id="again" type="button">Run another test</button></section>
-<p id="status" role="status" aria-live="polite">Register this page as the app's exact HTTPS callback URL: <strong>https://huynhw19.github.io/oauth-test.html</strong></p>
-<p><a href="oauth-app-studio.html">Open OAuth Apps</a> · <a href="oauth-developer-guide.html">Developer guide</a></p>
+<p>This page tests the Custom OpenID Connect provider configured in this Supabase project. Supabase Auth handles the provider redirect, callback, token validation and browser session.</p>
+<div class="steps"><b>Connection being tested</b><ol><li>Supabase Auth provider: <code>custom:configkit</code></li><li>ConfigKit is the external OpenID Connect identity provider.</li><li>After approval, Supabase returns the browser to this page with a Supabase session.</li></ol></div>
+<div class="actions"><button id="connect" type="button">Continue with ConfigKit</button><button id="signout" class="secondary" type="button" hidden>Sign out of test session</button></div>
+<section id="result" hidden><h2>Identity check</h2><pre id="identity"></pre></section>
+<p id="status" role="status" aria-live="polite">Ready. Select Continue with ConfigKit to start the sign-in test.</p>
+<p class="small"><b>Callback URL for this test:</b><br><code>https://huynhw19.github.io/oauth-test.html</code></p>
+<p><a href="oauth-app-studio.html">Open OAuth App Studio</a> · <a href="oauth-developer-guide.html">Developer guide</a> · <a href="https://supabase.com/dashboard/project/gwhqnqzzlgslwgijkkpt/auth/url-configuration" target="_blank" rel="noopener">Supabase URL configuration</a></p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 (() => {
-  const DISCOVERY_URL = 'https://gwhqnqzzlgslwgijkkpt.supabase.co/.well-known/oauth-authorization-server/auth/v1';
-  let oauthConfig = null;
-  async function getOAuthConfig() {
-    if (oauthConfig) return oauthConfig;
-    const response = await fetch(DISCOVERY_URL, {cache:'no-store'});
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error('Supabase OAuth discovery is unavailable (HTTP '+response.status+'). Enable OAuth 2.1 in OAuth App Studio first.');
-    if (!data.authorization_endpoint || !data.token_endpoint) throw new Error('Supabase discovery is missing required OAuth endpoints.');
-    oauthConfig = data;
-    return data;
-  }
+  const SUPABASE_URL = 'https://gwhqnqzzlgslwgijkkpt.supabase.co';
+  // Publishable key: safe for browser use. Database access remains controlled by RLS.
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qf35m_HhuP-QC_lFVlfmWg_VLPoUY7w';
+  const PROVIDER = 'custom:configkit';
   const CALLBACK = 'https://huynhw19.github.io/oauth-test.html';
   const $ = id => document.getElementById(id);
   const status = $('status');
-  const showError = message => { status.className = 'error'; status.textContent = message; };
-  const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const params = new URLSearchParams(location.search);
+  let client;
 
-  async function handleCallback() {
-    const code = params.get('code');
-    if (!code) return;
-    $('start').hidden = true;
-    status.textContent = 'Completing secure sign-in…';
-    try {
-      const state = sessionStorage.getItem('ck_oauth_state');
-      const verifier = sessionStorage.getItem('ck_oauth_verifier');
-      const clientId = sessionStorage.getItem('ck_oauth_client');
-      if (!state || params.get('state') !== state || !verifier || !clientId) throw new Error('OAuth state check failed. Please restart the sign-in test.');
-      const config = await getOAuthConfig();
+  function setStatus(message, kind='') {
+    status.className = kind;
+    status.textContent = message;
+  }
+
+  async function init() {
+    if (!window.supabase?.createClient) throw new Error('Supabase JS could not load. Check your connection and reload.');
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'pkce'}
+    });
+
+    const params = new URLSearchParams(location.search);
+    if (params.has('error')) {
+      const message = params.get('error_description') || params.get('error');
       history.replaceState({}, document.title, CALLBACK);
-      const response = await fetch(config.token_endpoint, {
-        method: 'POST',
-        headers: {'Content-Type':'application/x-www-form-urlencoded'},
-        body: new URLSearchParams({grant_type:'authorization_code',client_id:clientId,redirect_uri:CALLBACK,code,code_verifier:verifier})
-      });
-      const tokens = await response.json();
-      if (!response.ok) throw new Error(tokens.msg || tokens.error_description || tokens.error || 'Token exchange failed.');
-      let identity = {access_token_issued:true, id_token_issued:!!tokens.id_token, refresh_token_issued:!!tokens.refresh_token};
-      if (config.userinfo_endpoint) {
-        const userResponse = await fetch(config.userinfo_endpoint, {headers:{Authorization:'Bearer '+tokens.access_token,Accept:'application/json'}});
-        const userData = await userResponse.json().catch(() => ({}));
-        if (!userResponse.ok) throw new Error(userData.msg || userData.message || 'Could not retrieve the signed-in identity (HTTP '+userResponse.status+').');
-        identity = {userinfo:'success', subject_received:!!userData.sub, email_claim_returned:!!userData.email, profile_claim_returned:!!(userData.name || userData.preferred_username), id_token_issued:!!tokens.id_token, refresh_token_issued:!!tokens.refresh_token};
-      }
-      $('identity').textContent = JSON.stringify(identity, null, 2);
-      $('result').hidden = false;
-      status.className = 'success';
-      status.textContent = 'Success! ConfigKit authenticated this test client.';
-      sessionStorage.removeItem('ck_oauth_state');
-      sessionStorage.removeItem('ck_oauth_verifier');
-      sessionStorage.removeItem('ck_oauth_client');
-      history.replaceState({}, document.title, CALLBACK);
-    } catch (error) {
-      showError(error.message || 'Sign-in could not be completed.');
+      setStatus('Sign-in was not completed: ' + message, 'error');
     }
+
+    // supabase-js detects the callback and exchanges the authorization code.
+    const {data, error} = await client.auth.getSession();
+    if (error) throw error;
+    if (data.session) await showIdentity();
+    else if (!params.has('error')) setStatus('Ready. Select Continue with ConfigKit to start the sign-in test.');
+  }
+
+  async function showIdentity() {
+    setStatus('Checking the Supabase session and user identity…');
+    const {data, error} = await client.auth.getUser();
+    if (error) throw error;
+    const user = data.user;
+    if (!user) throw new Error('Supabase did not return a signed-in user.');
+    const identity = {
+      authentication: 'success',
+      provider: PROVIDER,
+      supabase_user_created_or_found: true,
+      subject_received: !!user.id,
+      email_claim_returned: !!user.email,
+      email_confirmed: !!user.email_confirmed_at,
+      provider_identity_present: Array.isArray(user.identities) && user.identities.some(item => item.provider === PROVIDER || item.provider === 'configkit')
+    };
+    $('identity').textContent = JSON.stringify(identity, null, 2);
+    $('result').hidden = false;
+    $('connect').hidden = true;
+    $('signout').hidden = false;
+    setStatus('Success! ConfigKit authenticated through the Supabase Custom OIDC Provider.', 'success');
+    history.replaceState({}, document.title, CALLBACK);
   }
 
   $('connect').addEventListener('click', async () => {
-    const clientId = $('clientId').value.trim();
-    if (!clientId) { showError('Paste your approved OAuth Client ID first.'); return; }
     $('connect').disabled = true;
-    status.className = '';
-    status.textContent = 'Preparing secure sign-in…';
+    setStatus('Connecting to ConfigKit through Supabase Auth…');
     try {
-      const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
-      const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-      const state = crypto.randomUUID();
-      sessionStorage.setItem('ck_oauth_verifier', verifier);
-      sessionStorage.setItem('ck_oauth_state', state);
-      sessionStorage.setItem('ck_oauth_client', clientId);
-      const config = await getOAuthConfig();
-      const authorize = new URL(config.authorization_endpoint);
-      authorize.search = new URLSearchParams({
-        response_type:'code',client_id:clientId,redirect_uri:CALLBACK,
-        scope:'openid email profile',state,code_challenge:challenge,code_challenge_method:'S256'
-      }).toString();
-      location.assign(authorize.href);
+      if (!client) await init();
+      const {error} = await client.auth.signInWithOAuth({
+        provider: PROVIDER,
+        options: {redirectTo: CALLBACK, scopes:'openid email profile'}
+      });
+      if (error) throw error;
     } catch (error) {
+      setStatus(error.message || 'Could not start the Custom OIDC sign-in.', 'error');
       $('connect').disabled = false;
-      showError(error.message || 'Could not start sign-in.');
     }
   });
-  $('again').addEventListener('click', () => { history.replaceState({},document.title,CALLBACK); $('result').hidden=true; $('start').hidden=false; $('clientId').value=sessionStorage.getItem('ck_oauth_client')||''; status.className=''; status.textContent='Ready for another test.'; });
-  if (params.has('error')) showError(params.get('error_description') || params.get('error'));
-  else handleCallback();
+
+  $('signout').addEventListener('click', async () => {
+    $('signout').disabled = true;
+    const {error} = await client.auth.signOut({scope:'local'});
+    if (error) setStatus(error.message, 'error');
+    else {
+      $('result').hidden = true;
+      $('connect').hidden = false;
+      $('connect').disabled = false;
+      $('signout').hidden = true;
+      setStatus('Signed out of the test session. You can run another test.');
+    }
+    $('signout').disabled = false;
+  });
+
+  init().catch(error => setStatus(error.message || 'The test page could not initialize.', 'error'));
 })();
 </script>
 <script src="/cookie-consent.js?v=global-loader-1" defer></script>
