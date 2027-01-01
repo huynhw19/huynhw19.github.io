@@ -65,7 +65,11 @@
     if (format === "json") content = JSON.stringify({project:base,studio:slug,exportedAt:new Date().toISOString(),content:value},null,2);
     download(base+"."+ext,content,mime[ext] || "text/plain;charset=utf-8");
   });
-  const canvasButton = document.createElement("button");\n  canvasButton.type = "button"; canvasButton.textContent = "Canvas PNG"; canvasButton.hidden = !document.querySelector("canvas");\n  canvasButton.addEventListener("click", () => { const canvas = [...document.querySelectorAll("canvas")].sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0]; if (!canvas) return; canvas.toBlob(blob => { if (blob) download(safe(slug)+"-canvas.png",blob,"image/png"); }); });\n  panel.appendChild(canvasButton);\n  panel.querySelector("[data-snapshot]").addEventListener("click", () => {
+  const canvasButton = document.createElement("button");
+  canvasButton.type = "button"; canvasButton.textContent = "Canvas PNG"; canvasButton.hidden = !document.querySelector("canvas");
+  canvasButton.addEventListener("click", () => { const canvas = [...document.querySelectorAll("canvas")].sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0]; if (!canvas) return; canvas.toBlob(blob => { if (blob) download(safe(slug)+"-canvas.png",blob,"image/png"); }); });
+  panel.appendChild(canvasButton);
+  panel.querySelector("[data-snapshot]").addEventListener("click", () => {
     const html = "<!doctype html>\n"+document.documentElement.outerHTML;
     download(safe(slug)+"-page.html",html,"text/html;charset=utf-8");
   });
