@@ -91,9 +91,9 @@
 <div class="toolbar"><select id="app-filter" style="max-width:210px"><option value="all">All apps</option><option value="studio">Created in OAuth App Studio</option><option value="existing">Existing registrations</option><option value="public">Public clients</option><option value="confidential">Confidential clients</option></select><span class="small muted" id="app-count">Not loaded</span></div>
 <div id="app-list" class="grid"><div class="card muted">Sign in to load your private OAuth apps.</div></div>
 <div id="secret-panel" class="secret hidden" style="margin-top:1rem">
- <h3>Confidential client secret · shown once</h3>
- <p class="small">Copy this value now and store it in your own server-side secret manager. ConfigKit has also stored an encrypted copy in Supabase Vault. This value will not be saved in browser storage or shown again here.</p>
- <div class="toolbar"><input id="created-secret" type="password" readonly autocomplete="off"><button type="button" id="toggle-secret">Show</button><button type="button" id="copy-secret">Copy secret</button></div>
+ <h3>🔐 Confidential client secret · show once</h3>
+ <p class="small">Copy this value now and store it in your own server-side secret manager. ConfigKit has also stored an encrypted copy in Supabase Vault. This value is shown only in this creation session. It cannot be retrieved later from the app list. If lost, rotate the client secret.</p>
+ <div class="toolbar"><input id="created-secret" type="password" readonly autocomplete="off"><button type="button" id="toggle-secret" aria-controls="created-secret" aria-pressed="false">Show client secret</button><button type="button" id="copy-secret">Copy secret</button></div>
  <button type="button" id="dismiss-secret">I have stored the secret</button>
 </div>
 </section>
@@ -309,14 +309,14 @@
    if(form.consent_message.length<20)throw new Error("Consent message must contain at least 20 characters.");
    $("save-app").disabled=true;setStatus("Registering native OAuth client and saving consent metadata…");
    const result=await call("oauth_app_create",form);
-   if(result.client_secret){$("created-secret").value=result.client_secret;show($("secret-panel"),true);$("created-secret").type="password";$("toggle-secret").textContent="Show";}
+   if(result.client_secret){$("created-secret").value=result.client_secret;show($("secret-panel"),true);$("created-secret").type="password";$("toggle-secret").textContent="Show client secret";$("toggle-secret").setAttribute("aria-pressed","false");}
    setStatus("OAuth app created. Client ID: "+result.app.provider_client_id+(result.secret_shown_once?" · confidential secret shown once below.":""));
    resetForm();await loadApps();
   }catch(e){setStatus(e.message,"error");}
   finally{$("save-app").disabled=false;}
  });
  $("clear-form").addEventListener("click",resetForm);$("cancel-edit").addEventListener("click",resetForm);
- $("toggle-secret").addEventListener("click",()=>{$("created-secret").type=$("created-secret").type==="password"?"text":"password";$("toggle-secret").textContent=$("created-secret").type==="password"?"Show":"Hide";});
+ $("toggle-secret").addEventListener("click",()=>{$("created-secret").type=$("created-secret").type==="password"?"text":"password";$("toggle-secret").textContent=$("created-secret").type==="password"?"Show client secret":"Hide client secret";$("toggle-secret").setAttribute("aria-pressed",String($("created-secret").type==="text"));});
  $("copy-secret").addEventListener("click",()=>copy($("created-secret").value).then(()=>setStatus("Confidential client secret copied. Store it securely now.")));
  $("dismiss-secret").addEventListener("click",()=>{$("created-secret").value="";show($("secret-panel"),false);});
  if(!db){$("main").hidden=false;setStatus("ConfigKit authentication is unavailable. Sign in again.","error");document.querySelectorAll("#app-form button,#app-form input,#app-form select,#app-form textarea").forEach(el=>el.disabled=true);return;}
