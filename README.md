@@ -942,3 +942,22 @@ ConfigKit Zoom is a browser-based developer workspace for creating and managing 
 Do not put passwords, API keys, access tokens or other secrets in resource notes, URLs or metadata. ConfigKit Zoom is a resource organiser, not a secrets vault or an external Zoom-meeting integration.
 
 Useful links: [Open Zoom](https://huynhw19.github.io/configkit-zoom.html) · [Dashboard](https://huynhw19.github.io/dashboard.html) · [Wiki guide](https://huynhw19.github.io/wiki.html#configkit-zoom) · [Privacy](https://huynhw19.github.io/privacy.html#configkit-zoom-privacy) · [Terms](https://huynhw19.github.io/terms.html#configkit-zoom-terms) · [Cookie Choices](https://huynhw19.github.io/cookies.html#configkit-zoom-cookies) · [Downloads](https://huynhw19.github.io/downloads.html#configkit-zoom-download) · [Roadmap](https://huynhw19.github.io/roadmap.html#configkit-zoom-roadmap)
+
+
+## 🎆 ConfigKit Year Eve — 31 December 2026
+
+The final day of 2026 was a big creative-building day for ConfigKit. The project work focused on expanding the studio family, connecting related workspaces, and restoring account recognition where two studios had fallen back to Guest mode.
+
+### ✨ Studio-building highlights
+Work during the day included the BAT, Markdown, Video, Photo, HTML and ZIP studio experiences, alongside CSS and XML Studio improvements. Network Studio was also part of the new-work discussion. Game Studio and Console Studio received particular attention, with their account/session initialisation corrected so authenticated members are not incorrectly labelled as guests when the session is available.
+
+### 🛠️ Fixes and quality improvements
+- CSS Studio received a repair after a preview/script issue.
+- XML Studio 2.0 received a repair.
+- Game Studio's catalogue loading and account-state handling were improved.
+- Console Studio's shared authentication loading and account-state handling were aligned with the same safer pattern.
+- The goal was to keep studio navigation connected to existing ConfigKit destinations, including games such as Maze and Flappy Bird.
+
+This recap records the work discussed and source changes made on 31 December. It is not a claim that every idea mentioned, every catalogue entry, or every deployment was independently tested. For current feature availability, open the linked workspace and check its own status.
+
+**A friendly ConfigKit Year message:** one platform, many studios, and plenty of room to learn, experiment and create. Happy ConfigKit Year 2027! 🌈
