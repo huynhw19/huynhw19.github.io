@@ -20,7 +20,8 @@ Welcome to the documentation home for ConfigKit. This index helps readers find t
 | Transfer data between devices or accounts | [Account and Device Transfer](ACCOUNT-TRANSFER.md) |\n| Understand ConfigKit and find its features | [Repository README](../README.md) and [Official Help Centre](https://huynhw19.github.io/wiki.html) |
 | Use the site as a member | [Complete User Guide](https://huynhw19.github.io/complete-guide.html), [Account Guide](https://huynhw19.github.io/account-docs.html) |
 | Build or review Apple configuration profiles | [Mobileconfig beginner guide](https://huynhw19.github.io/mobileconfig-guide.html), [Profile safety](https://huynhw19.github.io/safety.html) |
-| Understand authentication and connected providers | [OAuth provider notes](../OAUTH-PROVIDER.md), [Authentication architecture](CONFIGKIT-AUTHENTICATION.md) |\n| Configure OAuth 2.1, OIDC and Supabase custom providers | [ConfigKit OAuth + Supabase VIP Guide](../oauth-supabase.html), [OAuth provider notes](../OAUTH-PROVIDER.md) || Understand authentication and connected providers | [OAuth provider notes](../OAUTH-PROVIDER.md), [Authentication architecture](CONFIGKIT-AUTHENTICATION.md) |
+| Understand authentication and connected providers | [OAuth provider notes](../OAUTH-PROVIDER.md), [Authentication architecture](CONFIGKIT-AUTHENTICATION.md) |
+| Configure OAuth 2.1, OIDC and Supabase custom providers | [ConfigKit OAuth + Supabase VIP Guide](../oauth-supabase.html), [OAuth provider notes](../OAUTH-PROVIDER.md) |
 | Configure backend services | [Platform guide](../CONFIGKIT-PLATFORM-GUIDE.md), [Supabase migrations](../supabase/migrations/) |
 | Work on coding and creative tools | [Coding Studio guide](CODING-STUDIO.md), [Scratch Project Studio](SCRATCH-PROJECT-STUDIO.md) |
 | Understand Drive and sharing | [ConfigKit Drive](CONFIGKIT-DRIVE.md), [Drive sharing](CONFIGKIT-DRIVE-SHARING.md) |
