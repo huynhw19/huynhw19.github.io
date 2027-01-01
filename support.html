@@ -20,7 +20,7 @@
 (()=>{'use strict';const $=id=>document.getElementById(id),status=$('status'),tickets=$('tickets'),form=$('support-form'),formStatus=$('form-status');
 const config=window.CONFIGKIT_AUTH;if(!config?.supabaseUrl||!config?.supabaseAnonKey||!window.supabase?.createClient){status.textContent='ConfigKit sign-in is not configured.';status.classList.add('error');return}
 const db=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let user=null,rows=[];
+let user=null,rows=[];$('guest-panel').hidden=false;$('app').hidden=true;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 const statusLabel={open:'Open',in_progress:'In progress',waiting_on_user:'Waiting on you',resolved:'Resolved',closed:'Closed'};
@@ -38,7 +38,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();const subject=$('sub
 $('refresh').addEventListener('click',()=>load().catch(e=>{tickets.innerHTML='<div class="empty">Could not load requests: '+esc(e.message)+'</div>'}));
 async function init(){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){$('guest-panel').hidden=false;$('app').hidden=true;status.hidden=true;return}user=data.session.user;await load();$('app').hidden=false;$('guest-panel').hidden=true;status.hidden=true}
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&!session){user=null;$('app').hidden=true;$('guest-panel').hidden=false;message('You are now browsing Support as a guest.')}});
-init().catch(e=>message(e.message||'Could not open support requests. Please check your sign-in and verified-session requirements.',true));
+init().catch(e=>{$('app').hidden=true;$('guest-panel').hidden=false;message('Guest support is available. Your private account request list could not be loaded: '+(e.message||'Please try again later.'),true)});
 })();
 </script>  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
 </body></html>
