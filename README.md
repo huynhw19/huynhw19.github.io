@@ -56,7 +56,7 @@ Build and review Apple configuration profiles, organise your work, explore learn
 | Find guides, tutorials and references | [📚 Resources Library](docs/README.md) |
 | Browse every feature and workspace | [Official Wiki](https://huynhw19.github.io/wiki.html) |
 | Use AI chat, work planning and ideas | [Nova](https://huynhw19.github.io/nova.html) |
-| Manage OAuth apps (authorised owner only) | [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) |
+| Manage OAuth apps (authorised owner only) | [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) |\n| Configure OAuth, OIDC and Supabase sign-in | [OAuth + Supabase VIP Guide](https://huynhw19.github.io/oauth-supabase.html) || Manage OAuth apps (authorised owner only) | [OAuth App Studio](https://huynhw19.github.io/oauth-app-studio.html) |
 | Review privacy, terms and cookie choices | [Trust & policies](#-privacy-accounts-and-trust) |
 | See what's next | [Upgrade roadmap](https://huynhw19.github.io/roadmap.html) |
 | Contribute or report a bug | [Contributing](#-contributing) |
