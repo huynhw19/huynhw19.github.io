@@ -9,13 +9,13 @@
     "json-studio.html":"json","sql-studio.html":"sql","md-studio.html":"md",
     "txt-studio.html":"txt","bat-studio.html":"bat","linux-studio.html":"sh",
     "network-studio.html":"txt","console-studio.html":"txt","website-studio.html":"html",
-    "creative-studio.html":"html","design-studio.html":"html","photo-studio.html":"svg",
+    "creative-studio.html":"html","design-studio.html":"html","photo-studio.html":"txt",
     "video-studio.html":"txt","zip-studio.html":"txt","apk-studio.html":"txt",
     "xapk-studio.html":"txt","exe-studio.html":"txt","msi-studio.html":"txt",
     "dmg-studio.html":"txt","mobileconfig-builder.html":"mobileconfig",
     "webclip-builder.html":"mobileconfig","dns-builder.html":"txt",
     "oauth-app-studio.html":"json","drive-studio.html":"txt","offline-studio.html":"html",
-    "scratch-studio.html":"sb3","game-studio.html":"html","avatar-world-studio.html":"json",
+    "scratch-studio.html":"txt","game-studio.html":"html","avatar-world-studio.html":"json",
     "super-studio.html":"html","tool-studio.html":"txt","matterport-studio.html":"html",
     "youtube-studio.html":"txt","configkit-editor.html":"html",
     "mario-editor.html":"html","mission-editor.html":"html",
@@ -23,7 +23,7 @@
     "ship-destroyer-editor.html":"html","time-machine-editor.html":"html"
   };
   const nativeExt = extMap[path] || "txt";
-  const mime = {py:"text/x-python",js:"text/javascript",html:"text/html",css:"text/css",xml:"application/xml",json:"application/json",sql:"application/sql",md:"text/markdown",txt:"text/plain",bat:"text/plain",sh:"text/x-shellscript",mobileconfig:"application/x-apple-aspen-config",sb3:"application/octet-stream",svg:"image/svg+xml"};
+  const mime = {py:"text/x-python",js:"text/javascript",html:"text/html",css:"text/css",xml:"application/xml",json:"application/json",sql:"application/sql",md:"text/markdown",txt:"text/plain",bat:"text/plain",sh:"text/x-shellscript",mobileconfig:"application/x-apple-aspen-config",};
   const slug = path.replace(/\.html$/,"") || "configkit-project";
   const safe = s => (s || "configkit-project").replace(/[^a-z0-9-_]+/gi,"-").replace(/^-+|-+$/g,"").slice(0,64) || "configkit-project";
   function editorText() {
@@ -59,11 +59,13 @@
     const format = select.value, value = source(), base = safe(slug);
     let ext = format === "native" ? nativeExt : format;
     let content = value;
+    if (format === "native" && ext === "json") { try { JSON.parse(value); } catch (_) { ext = "txt"; } }
+    if (format === "native" && ext === "svg" && !/^\\s*<svg[\\s>]/i.test(value)) ext = "txt";
     if (format === "html") content = "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+base+"</title></head>\n<body><pre>"+value.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre></body></html>";
     if (format === "json") content = JSON.stringify({project:base,studio:slug,exportedAt:new Date().toISOString(),content:value},null,2);
     download(base+"."+ext,content,mime[ext] || "text/plain;charset=utf-8");
   });
-  panel.querySelector("[data-snapshot]").addEventListener("click", () => {
+  const canvasButton = document.createElement("button");\n  canvasButton.type = "button"; canvasButton.textContent = "Canvas PNG"; canvasButton.hidden = !document.querySelector("canvas");\n  canvasButton.addEventListener("click", () => { const canvas = [...document.querySelectorAll("canvas")].sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0]; if (!canvas) return; canvas.toBlob(blob => { if (blob) download(safe(slug)+"-canvas.png",blob,"image/png"); }); });\n  panel.appendChild(canvasButton);\n  panel.querySelector("[data-snapshot]").addEventListener("click", () => {
     const html = "<!doctype html>\n"+document.documentElement.outerHTML;
     download(safe(slug)+"-page.html",html,"text/html;charset=utf-8");
   });
