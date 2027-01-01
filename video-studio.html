@@ -86,4 +86,5 @@ const renderFeatures=()=>{const term=$('feature-search').value.trim().toLowerCas
 ['feature-search','feature-category','feature-filter-status'].forEach(id=>$(id).addEventListener('input',renderFeatures));
 const init=async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){say('Sign in to use your private Movie & Video Studio.');const a=document.createElement('a');a.href='login.html?next=video-studio.html';a.textContent=' Sign in';status.append(a);return}user=data.session.user;app.classList.remove('hidden');say('Signed in. Your projects are private to your account.');await Promise.all([loadProjects(),loadFeatures(),loadPlans()])}catch(e){say('Studio could not start: '+e.message,true)}};init();db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&!session)location.replace('login.html')});
 })();
-</script><script src="/cookie-consent.js?v=global-loader-1" defer></script></body></html>
+</script><script src="/cookie-consent.js?v=global-loader-1" defer></script><script src="/studio-export.js" defer></script>
+</body></html>
