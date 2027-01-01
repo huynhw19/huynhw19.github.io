@@ -52,6 +52,22 @@ Type help to see supported simulator commands.</div><div class="row"><input id="
 <div class="row"><button id="signin" class="gold">Sign in</button><button id="save-project" class="hidden">Save / update project</button><button id="snapshot" class="hidden">Create snapshot</button><button id="refresh-projects" class="hidden">Refresh projects</button></div>
 <label>Project name<input id="project-name" value="My Linux Project"></label><label>Folder / tags<input id="project-meta" value="Linux Projects; linux, starter"></label><div id="projects" class="list"></div><div id="snapshots" class="list"></div>
 </section></div>
+
+<section class="panel" id="linux-creative-lab" style="margin-top:1rem"><h2>🎨 Linux Creative Lab + Real Installer Builder</h2><p class="muted">Create Linux app projects, themes, launchers, shell tools and a downloadable user-level installer script. The studio generates files; it never runs installers on your device.</p>
+<div class="catalogue" id="linux-creative-cards">
+<article class="feature"><strong>🌈 Terminal Art Studio</strong><p>Colourful terminal welcome screen.</p><button data-linux-starter="art">Load starter</button></article>
+<article class="feature"><strong>🧭 App Launcher Maker</strong><p>Create a desktop launcher and install script.</p><button data-linux-starter="launcher">Load starter</button></article>
+<article class="feature"><strong>🗒️ Notes App Project</strong><p>Generate a simple local notes app.</p><button data-linux-starter="notes">Load starter</button></article>
+<article class="feature"><strong>🎨 Theme Pack</strong><p>Create a theme folder and installer.</p><button data-linux-starter="theme">Load starter</button></article>
+<article class="feature"><strong>📦 Project Installer</strong><p>Build a user-local install script.</p><button data-linux-starter="installer">Load starter</button></article>
+<article class="feature"><strong>🧰 Backup Helper</strong><p>Create a friendly project backup helper.</p><button data-linux-starter="backup">Load starter</button></article>
+<article class="feature"><strong>📖 Help Centre Generator</strong><p>Generate a README and help page.</p><button data-linux-starter="help">Load starter</button></article>
+<article class="feature"><strong>🪄 Desktop Project Pack</strong><p>Prepare a project folder and launcher.</p><button data-linux-starter="desktop">Load starter</button></article>
+</div>
+<div class="field-grid"><label>Installer project name<input id="installer-name" value="ConfigKit Creative App"></label><label>Install folder name<input id="installer-folder" value="configkit-creative-app"></label></div>
+<div class="row"><button id="build-installer" class="gold">📦 Build install.sh</button><button id="build-desktop">🖥️ Build .desktop launcher</button><button id="download-project-pack">⬇ Download project files</button></div>
+<div id="installer-status" class="status" aria-live="polite">Installer output will be a real downloadable .sh script, not just a JSON description. It installs into the current user's home directory and does not require sudo.</div>
+</section>
 <section class="panel" style="margin-top:1rem"><h2>✨ Feature catalogue</h2><p class="muted">100 capabilities are available: 50 for guest mode and 50 for account mode.</p><div class="row"><input id="feature-search" placeholder="Search Linux Studio features"><select id="feature-tier" style="max-width:190px"><option value="all">All features</option><option value="guest">Guest features</option><option value="account">Account features</option></select><span id="feature-count" class="muted">100 features</span></div><div id="features" class="catalogue"></div></section>
 </main><footer class="wrap footer">ConfigKit Linux Studio 2.0 · 50 guest + 50 account features · Supabase private projects · Safe virtual shell · Linux file import/export.</footer>
 <script>
@@ -69,7 +85,7 @@ const accountNames=[
 'Snapshot history','Snapshot restore','Snapshot labels','Cloud file workspace','Private shell scripts','Private configuration files','Private JSON settings','Private YAML settings','Private TOML settings','Private desktop entries',
 'Private service definitions','Private log notes','Cloud package manifests','Cloud archive manifests','Cloud binary metadata notes','Project duplicate','Project rename','Project sorting','Recent project tracking','Project timestamps',
 'Version comparison summary','Snapshot export','Project import','Project backup manifest','Cloud save status','Account feature catalogue','Feature search','Feature category filtering','Project validation history','File revision notes',
-'Workspace recovery metadata','Account project privacy','Owner-only project access','Owner-only snapshot access','Cross-device project retrieval','Project folder filtering','Project tag filtering','Project manifest download','Cloud project count','Account workspace dashboard'
+'Workspace recovery metadata','Account project privacy','Owner-only project access','Owner-only snapshot access','Cross-device project retrieval','Project folder filtering','Project tag filtering','Project manifest download','Creative Lab','User-level install.sh builder','Desktop launcher generator','Project pack generator','Terminal art starter','Theme pack starter','Backup helper starter','Notes app starter','Cloud project count','Account workspace dashboard'
 ];
 const descriptions=['Create and edit content in the browser workspace.','Organise project data and keep a private account copy.'];
 const guest=guestNames.map((title,i)=>({id:'guest-'+String(i+1).padStart(2,'0'),tier:'guest',title,category:['Editing','File inspection','Packages & archives','Validation & tools','Workspace'][Math.floor(i/10)],description:descriptions[0],available:true,sort_order:i+1}));
@@ -126,6 +142,30 @@ $('run-script').onclick=()=>{const f=selected();if(!f||f.binary){say('Select an 
 $('clear-terminal').onclick=()=>$('terminal').textContent='Terminal cleared. Type help to continue.';
 $('editor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const a=e.target.selectionStart,b=e.target.selectionEnd;e.target.setRangeText('  ',a,b,'end');e.target.dispatchEvent(new Event('input'))}});
 function projectData(){syncEditor();return{schema:'configkit.linux-project.v1',studio:'ConfigKit Linux Studio',version:'2.0',name:$('project-name').value.trim()||'Linux Project',folder:($('project-meta').value.split(';')[0]||'Linux Projects').trim(),tags:($('project-meta').value.split(';')[1]||'').split(',').map(x=>x.trim()).filter(Boolean),files:[...files.values()].map(f=>({...f})),created_from:'ConfigKit Linux Studio 2.0'}}
+
+const linuxCreative={
+art:{name:'welcome.sh',content:'#!/bin/sh\\nprintf "\\n  ✨ Welcome to ConfigKit Linux Studio! ✨\\n\\n"\\nprintf "  Create · Learn · Build · Connect\\n"\\n'},
+launcher:{name:'launch-configkit.sh',content:'#!/bin/sh\\nprintf "Launching ConfigKit Creative App...\\n"\\n'},
+notes:{name:'notes.sh',content:'#!/bin/sh\\nNOTES_FILE="$HOME/.config/configkit-notes.txt"\\nmkdir -p "$HOME/.config"\\nprintf "ConfigKit Notes\\n" >> "$NOTES_FILE"\\nprintf "Notes file: %s\\n" "$NOTES_FILE"\\n'},
+theme:{name:'theme.conf',content:'[Theme]\\nName=ConfigKit Rainbow\\nAccent=gold\\nBackground=midnight\\n'},
+installer:{name:'hello.sh',content:'#!/bin/sh\\nprintf "Hello from your installed ConfigKit project!\\n"\\n'},
+backup:{name:'backup.sh',content:'#!/bin/sh\\nprintf "Backup helper starter. Choose your project folder before adding backup steps.\\n"\\n'},
+help:{name:'README.md',content:'# ConfigKit Creative Project\\n\\nWelcome! Add your project instructions here.\\n'},
+desktop:{name:'configkit-creative.desktop',content:'[Desktop Entry]\\nType=Application\\nName=ConfigKit Creative App\\nExec=sh -c "echo ConfigKit Creative App"\\nTerminal=true\\n'}
+};
+function linuxShellQuote(s){return "'"+String(s).replace(/'/g,"'\\''")+"'"}
+function linuxProjectName(){return $('installer-name').value.trim()||'ConfigKit Creative App'}
+function linuxFolder(){return ($('installer-folder').value.trim()||'configkit-creative-app').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[-.]+/,'')||'configkit-creative-app'}
+function buildLinuxInstaller(){syncEditor();const project=linuxProjectName(),folder=linuxFolder(),list=[...files.values()].filter(f=>!f.binary);if(!list.length){say('Add at least one text project file first.','warning');return}
+let script='#!/bin/sh\\nset -eu\\n\\n# Generated by ConfigKit Linux Studio. Review before running.\\nAPP_NAME='+linuxShellQuote(project)+'\\nDEST="$HOME/.local/share/'+folder+'"\\nBIN="$HOME/.local/bin"\\n\\nprintf "Installing %s for the current user...\\n" "$APP_NAME"\\nmkdir -p "$DEST" "$BIN"\\n';
+for(const f of list){const name=safeName(f.name).replace(/[^a-zA-Z0-9._-]/g,'_');script+='cat > "$DEST/'+name+'" <<\'CONFIGKIT_FILE_'+name.replace(/[^A-Za-z0-9]/g,'_')+'\'\\n'+String(f.content||'').replace(/\\r/g,'')+'\\nCONFIGKIT_FILE_'+name.replace(/[^A-Za-z0-9]/g,'_')+'\\n';if(['sh','bash'].includes(ext(name)))script+='chmod 700 "$DEST/'+name+'"\\n'}
+script+='\\nprintf "Installed to %s\\n" "$DEST"\\nprintf "No administrator permissions were used.\\n"';
+download(folder+'-install.sh','text/x-shellscript;charset=utf-8',script);$('installer-status').className='status good';$('installer-status').textContent='Created '+folder+'-install.sh with '+list.length+' project file(s). It installs under ~/.local/share/'+folder+' and ~/.local/bin only; inspect the script before running it.'}
+function buildLinuxDesktop(){const name=linuxProjectName(),folder=linuxFolder(),desktop='[Desktop Entry]\\nVersion=1.0\\nType=Application\\nName='+name.replace(/[\\r\\n]/g,' ')+'\\nComment=Created with ConfigKit Linux Studio\\nExec=sh -c "cd \\"$HOME/.local/share/'+folder+'\\" && ./launch-configkit.sh"\\nTerminal=true\\nCategories=Utility;Development;\\n';download(folder+'.desktop','text/plain;charset=utf-8',desktop);$('installer-status').textContent='Created a .desktop launcher file. Review its Exec command and adjust it to your project entry point before installing.'}
+$('linux-creative-cards').onclick=e=>{const b=e.target.closest('[data-linux-starter]');if(!b)return;const item=linuxCreative[b.dataset.linuxStarter];$('filename').value=item.name;$('editor').disabled=false;$('editor').value=item.content.replace(/\\\\n/g,'\\n');addFile(item.name,$('editor').value);$('installer-name').value='ConfigKit '+b.dataset.linuxStarter.charAt(0).toUpperCase()+b.dataset.linuxStarter.slice(1);say('Loaded '+b.dataset.linuxStarter+' creative project. Build an installer when ready.','good')};
+$('build-installer').onclick=buildLinuxInstaller;$('build-desktop').onclick=buildLinuxDesktop;
+$('download-project-pack').onclick=()=>{syncEditor();const data=projectData();download('configkit-linux-project-install-pack.json','application/json',JSON.stringify(data,null,2));buildLinuxInstaller()};
+
 function renderFeatures(){const q=$('feature-search').value.toLowerCase(),tier=$('feature-tier').value;const filtered=allFeatures.filter(f=>(tier==='all'||f.tier===tier)&&(!q||(f.title+' '+f.category+' '+f.description).toLowerCase().includes(q)));const root=$('features');root.replaceChildren();filtered.forEach(f=>{const card=document.createElement('article');card.className='feature';const b=document.createElement('strong');b.textContent=f.title;const sm=document.createElement('small');sm.textContent=f.tier.toUpperCase()+' · '+f.category;const p=document.createElement('div');p.className='muted';p.textContent=f.description;card.append(b,sm,p);root.append(card)});$('feature-count').textContent=filtered.length+' of 100 features shown'}
 $('feature-search').addEventListener('input',renderFeatures);$('feature-tier').addEventListener('change',renderFeatures);renderFeatures();
 async function init(){try{
