@@ -25,7 +25,17 @@ h1{line-height:1.15}p{color:#627168}.field{display:grid;gap:7px;margin:20px 0}in
 </main>
 <script>
 (() => {
-  const AUTH = 'https://gwhqnqzzlgslwgijkkpt.supabase.co/auth/v1/oauth';
+  const DISCOVERY_URL = 'https://gwhqnqzzlgslwgijkkpt.supabase.co/.well-known/oauth-authorization-server/auth/v1';
+  let oauthConfig = null;
+  async function getOAuthConfig() {
+    if (oauthConfig) return oauthConfig;
+    const response = await fetch(DISCOVERY_URL, {cache:'no-store'});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error('Supabase OAuth discovery is unavailable (HTTP '+response.status+'). Enable OAuth 2.1 in OAuth App Studio first.');
+    if (!data.authorization_endpoint || !data.token_endpoint) throw new Error('Supabase discovery is missing required OAuth endpoints.');
+    oauthConfig = data;
+    return data;
+  }
   const CALLBACK = 'https://huynhw19.github.io/oauth-test.html';
   const $ = id => document.getElementById(id);
   const status = $('status');
@@ -43,16 +53,22 @@ h1{line-height:1.15}p{color:#627168}.field{display:grid;gap:7px;margin:20px 0}in
       const verifier = sessionStorage.getItem('ck_oauth_verifier');
       const clientId = sessionStorage.getItem('ck_oauth_client');
       if (!state || params.get('state') !== state || !verifier || !clientId) throw new Error('OAuth state check failed. Please restart the sign-in test.');
-      const response = await fetch(AUTH + '/token', {
+      const config = await getOAuthConfig();
+      history.replaceState({}, document.title, CALLBACK);
+      const response = await fetch(config.token_endpoint, {
         method: 'POST',
         headers: {'Content-Type':'application/x-www-form-urlencoded'},
         body: new URLSearchParams({grant_type:'authorization_code',client_id:clientId,redirect_uri:CALLBACK,code,code_verifier:verifier})
       });
       const tokens = await response.json();
       if (!response.ok) throw new Error(tokens.msg || tokens.error_description || tokens.error || 'Token exchange failed.');
-      const userResponse = await fetch(AUTH + '/userinfo', {headers:{Authorization:'Bearer '+tokens.access_token}});
-      const identity = await userResponse.json();
-      if (!userResponse.ok) throw new Error(identity.msg || identity.message || 'Could not retrieve the signed-in identity.');
+      let identity = {access_token_issued:true, id_token_issued:!!tokens.id_token, refresh_token_issued:!!tokens.refresh_token};
+      if (config.userinfo_endpoint) {
+        const userResponse = await fetch(config.userinfo_endpoint, {headers:{Authorization:'Bearer '+tokens.access_token,Accept:'application/json'}});
+        const userData = await userResponse.json().catch(() => ({}));
+        if (!userResponse.ok) throw new Error(userData.msg || userData.message || 'Could not retrieve the signed-in identity (HTTP '+userResponse.status+').');
+        identity = {userinfo:'success', subject_received:!!userData.sub, email_claim_returned:!!userData.email, profile_claim_returned:!!(userData.name || userData.preferred_username), id_token_issued:!!tokens.id_token, refresh_token_issued:!!tokens.refresh_token};
+      }
       $('identity').textContent = JSON.stringify(identity, null, 2);
       $('result').hidden = false;
       status.className = 'success';
@@ -79,7 +95,8 @@ h1{line-height:1.15}p{color:#627168}.field{display:grid;gap:7px;margin:20px 0}in
       sessionStorage.setItem('ck_oauth_verifier', verifier);
       sessionStorage.setItem('ck_oauth_state', state);
       sessionStorage.setItem('ck_oauth_client', clientId);
-      const authorize = new URL(AUTH + '/authorize');
+      const config = await getOAuthConfig();
+      const authorize = new URL(config.authorization_endpoint);
       authorize.search = new URLSearchParams({
         response_type:'code',client_id:clientId,redirect_uri:CALLBACK,
         scope:'openid email profile',state,code_challenge:challenge,code_challenge_method:'S256'
