@@ -32,4 +32,5 @@ document.getElementById('signout').addEventListener('click',async()=>{await db.a
 (async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){msg('Please sign in to use Tool Studio.',true);return}user=data.session.user;isOwner=user.id===OWNER;document.getElementById('signout').hidden=false;app.classList.remove('hidden');status.classList.add('hidden');await load()})().catch(e=>msg(e.message||'Could not load Tool Studio.',true));
 })();
 </script>  <script src="/cookie-consent.js?v=global-loader-1" defer></script>
+<script src="/studio-export.js" defer></script>
 </body></html>
