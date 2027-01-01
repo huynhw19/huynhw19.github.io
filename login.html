@@ -117,7 +117,7 @@
         <h2 id="account-id-title">Log in with Account ID 🔐</h2>
         <p class="muted">Use your unique ConfigKit Account ID instead of a password. Email verification is followed by your existing authenticator-app check.</p>
         <label for="accountIdInput">ConfigKit Account ID</label>
-        <input id="accountIdInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="CK-1A2B3C4D5E6F" pattern="CK-[A-Fa-f0-9]{12}">
+        <input id="accountIdInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="CK-1A2B3C4D5E6F" pattern="CK-[A-Fa-f0-9]{12}" required>
         <div class="form-actions"><button id="accountIdSendCode" type="button">Send email verification code</button><button id="accountIdPasskey" class="secondary" type="button">Use passkey instead</button></div>
         <div id="accountIdCodePanel" hidden>
           <label for="accountIdCode">Email verification code</label>
@@ -998,11 +998,12 @@
         catch(error){accountIdStatus.textContent=error.message;}finally{accountIdVerifyCode.disabled=false;}
       });
       accountIdPasskey.addEventListener('click',async()=>{
-        if(!accountIdInput.checkValidity()){accountIdInput.focus();accountIdStatus.textContent='Enter your ConfigKit Account ID first.';return;}
+        const enteredAccountId=accountIdInput.value.trim().toUpperCase();
+        if(!/^CK-[A-F0-9]{12}$/.test(enteredAccountId)){accountIdInput.focus();accountIdStatus.textContent='Enter your full ConfigKit Account ID (CK- followed by 12 letters or numbers) first.';return;}
         if(!window.isSecureContext||!navigator.credentials){accountIdStatus.textContent='Passkeys require a supported browser on HTTPS.';return;}
         accountIdPasskey.disabled=true;accountIdStatus.textContent='Waiting for your passkey…';
         try{const {data,error}=await client.auth.signInWithPasskey();if(error)throw error;if(!data.session)throw new Error('Passkey sign-in did not create a session.');
-          const checked=await accountIdAction('check_passkey');if(!checked.ok)throw new Error('Account ID verification failed.');
+          const checked=await accountIdAction('check_passkey');if(!checked.ok)throw new Error(checked.error||'This passkey does not match the Account ID entered.');
           accountIdStatus.textContent='Passkey verified. Signing you in…';await renderSession();
         }catch(error){await client.auth.signOut({scope:'local'});accountIdStatus.textContent=error.message||'Passkey sign-in failed.';}finally{accountIdPasskey.disabled=false;}
       });
