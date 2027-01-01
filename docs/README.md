@@ -465,3 +465,14 @@ The guide collection includes Windows 12, general Windows tips, CMD and Run refe
 ### Privacy and storage summary
 
 Recent-page history is tied to the signed-in account and protected by owner-scoped database policies. Users can inspect, export or clear history in Task Manager. Movie/video project records and planning records are private to the authenticated owner; uploaded media is stored in a private storage bucket. Browser-local fallback and consent preferences are distinct from account-backed records. Optional analytics consent does not control essential authentication or workspace storage.
+
+
+## 🎆 31 December 2026 — ConfigKit Year Eve development recap
+
+The last day of 2026 brought a busy round of studio development and repairs. The work discussed included BAT, Markdown, Video, Photo, HTML and ZIP Studio, plus CSS and XML Studio improvements. Network Studio was included in the new studio planning.
+
+Two important account-state fixes were made:
+- **Game Studio:** improved catalogue loading and session detection so a signed-in member is not incorrectly displayed as a guest.
+- **Console Studio:** aligned its authentication initialisation with the shared ConfigKit auth client and corrected the same signed-in-versus-guest detection issue.
+
+The aim was a more consistent experience across workspaces and clearer connections from Game Studio to existing ConfigKit games. These notes describe the development work; they do not certify deployment or a complete test of every feature. See the [Official Wiki](../wiki.html), [ConfigKit Search](../configkit-search.html) and [Upgrade Roadmap](../roadmap.html) for the wider platform map.
