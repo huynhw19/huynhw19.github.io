@@ -39,4 +39,5 @@ $('test').onclick=()=>{localStorage.setItem('configkit-time-machine-test',JSON.s
 $('publish').onclick=async()=>{const d=data();if(!d.tiles.includes('portal')){$('status').textContent='Add a portal tile before publishing.';return}const btn=$('publish');btn.disabled=true;$('status').textContent='Publishing mission…';try{const payload={title:d.title,description:d.description,mission_data:d,is_public:true,owner_id:user?.id||null};const {data:row,error}=await sb.from('configkit_missions').insert(payload).select('id').single();if(error)throw error;$('status').textContent='🌟 Published! Mission ID: '+row.id+' · Open Public Time Missions to find it.'}catch(e){$('status').textContent='Publish failed: '+e.message}finally{btn.disabled=false}};
 async function load(){try{const {data}=await sb.auth.getUser();user=data.user||null;await auth();const d=JSON.parse(localStorage.getItem('configkit-time-machine-editor')||'null');if(d?.format==='configkit-time-machine-v1'&&Array.isArray(d.tiles)&&d.tiles.length===200){tiles.splice(0,200,...d.tiles);$('title').value=d.title||'My Time Mission';$('description').value=d.description||'';$('era').value=d.era||'egypt'}else starter();draw()}catch(e){starter();draw()}}
 load();
-</script></body></html>
+</script><script src="/studio-export.js" defer></script>
+</body></html>
