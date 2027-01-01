@@ -1657,7 +1657,8 @@
             ["release_notes_reader","📰","Release notes reader","Read the notes for a ConfigKit release."],
             ["feature_suggester","💡","Feature suggester","Suggest a useful ConfigKit feature."]
           ];
-          const {data: earnedRows, error: achievementsError} = await client
+          try {
+            const {data: earnedRows, error: achievementsError} = await client
               .from('user_achievements').select('achievement_key,earned_at').eq('user_id', user.id);
             if (achievementsError) throw achievementsError;
             const earned = new Map((earnedRows || []).map(row => [row.achievement_key, row.earned_at]));
