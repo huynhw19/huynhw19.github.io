@@ -116,7 +116,7 @@ score:'@echo off\\r\\ntitle Friendly Scoreboard\\r\\nset /p PLAYER=Player name: 
 riddle:'@echo off\\r\\ntitle Riddle Room\\r\\necho I have pages but I am not a tree. What am I?\\r\\nset /p ANSWER=Your guess: \\r\\nif /i "%ANSWER%"=="book" goto solved\\r\\necho Good guess! The answer is book.\\r\\ngoto done\\r\\n:solved\\r\\necho Correct! You solved the riddle!\\r\\n:done\\r\\npause',
 space:'@echo off\\r\\ntitle ConfigKit Space Explorer\\r\\necho MISSION LOG: STARLIGHT\\r\\necho Destination: The Rainbow Nebula\\r\\necho Crew status: Ready\\r\\necho Discovery: A new world for creativity!\\r\\necho Mission status: Complete\\r\\npause'
 };
-$('bat-creative-tools').onclick=e=>{const b=e.target.closest('[data-bat-creative]');if(!b)return;const key=b.dataset.batCreative;push();set(batCreative[key].replace(/\\\\r\\\\n/g,'\\r\\n'));$('title').value='Creative '+key.charAt(0).toUpperCase()+key.slice(1);$('bat-creative-status').textContent='Starter loaded. Preview it in the Virtual Terminal; it does not run on Windows.';status('Creative starter loaded: '+key+'.')};
+$('bat-creative-tools').onclick=e=>{const b=e.target.closest('[data-bat-creative]');if(!b)return;const key=b.dataset.batCreative;push();set(batCreative[key].replace(/\\r\\n/g,'\r\n'));$('title').value='Creative '+key.charAt(0).toUpperCase()+key.slice(1);$('bat-creative-status').textContent='Starter loaded. Preview it in the Virtual Terminal; it does not run on Windows.';status('Creative starter loaded: '+key+'.')};
 $('bat-creative-run').onclick=()=>{$('terminal-panel').scrollIntoView({behavior:'smooth',block:'start'});runAll()};
 $('bat-creative-reset').onclick=()=>{$('bat-creative-status').textContent='Choose another starter to begin a new creative project.'};
 
