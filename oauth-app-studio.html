@@ -37,6 +37,7 @@
 <section class="panel" id="app-editor">
 <h2 id="form-title">2. Create an OAuth app</h2>
 <p class="muted" id="form-help">Use exact HTTPS callback URLs. Public clients are recommended for browser and mobile apps; confidential clients are for server-side applications.</p>
+<div class="toolbar"><button id="load-test-config" type="button">🧪 Load ConfigKit test app settings</button><a href="/oauth-test.html" target="_blank" rel="noopener">Open OAuth test page</a></div>
 <div id="edit-notice" class="status warn hidden">Editing consent metadata only. The registered OAuth client name and redirect URIs are fixed by Supabase; create a replacement client to change those values.</div>
 <form id="app-form">
 <div class="field-grid">
@@ -183,6 +184,21 @@
   $("name-field").classList.remove("hidden");$("redirect-field").classList.remove("hidden");$("app-type").disabled=false;
   updatePreview();
  };
+ $("load-test-config").addEventListener("click",()=>{
+  resetForm();
+  $("app-name").value="ConfigKit Supabase OAuth Test";
+  $("app-type").value="public";
+  $("app-redirects").value="https://huynhw19.github.io/oauth-test.html";
+  $("app-description").value="A public PKCE test client for verifying ConfigKit sign-in through Supabase OAuth 2.1.";
+  $("app-homepage").value="https://huynhw19.github.io";
+  $("app-consent").value="This test client verifies secure ConfigKit sign-in using OAuth 2.1 and PKCE. It requests your basic identity only. You can deny access at any time.";
+  $("app-environment").value="development";
+  setSelected("scope",["openid","email","profile"]);
+  setSelected("permission",[]);
+  updatePreview();
+  setStatus("Test app settings loaded. Enable the OAuth server first, then create this public client.");
+  $("app-name").focus();
+ });
  const updatePreview=()=>{
   $("preview-name").textContent=$("app-name").value.trim()||"Your application";
   $("preview-description").textContent=$("app-description").value.trim()||"Application description";
