@@ -791,7 +791,7 @@
       <section class="card" id="achievements" aria-labelledby="achievements-title" style="padding:1.2rem;margin:1rem 0 1.5rem">
         <div class="achievements-summary">
           <div><span class="eyebrow">Your progress</span><h2 id="achievements-title">Achievements</h2><p class="muted">Earn badges as you explore ConfigKit and protect your account. Every achievement rewards 10 ConfigKit Coins.</p></div>
-          <div class="achievement-count" id="achievement-count" aria-live="polite">0 / 20</div>
+          <div class="achievement-count" id="achievement-count" aria-live="polite">0 / 100</div>
         </div>
         <div class="achievement-grid" id="achievement-grid" aria-label="Your achievements">
           <p class="muted">Loading achievements…</p>
@@ -1475,8 +1475,7 @@
           });
           await loadConfigKitCoins();
           const metadata = user.user_metadata || {};
-          const achievementDefinitions = [
-            ['welcome','🎉','Welcome aboard','Create your ConfigKit account.'],
+          const achievementDefinitions = ['welcome','🎉','Welcome aboard','Create your ConfigKit account.'],
             ['profile_complete','🪪','Make it yours','Add a name or profile detail.'],
             ['authenticator','🔐','Authenticator secured','Verify an authenticator app as a second factor.'],
             ['passkey','🗝️','Passkey pioneer','Register and verify a passkey.'],
@@ -1496,8 +1495,87 @@
             ['marketplace_creator','🛍️','Marketplace maker','Publish your first marketplace listing.'],
             ['first_purchase','🧾','First purchase','Complete your first ConfigKit marketplace purchase.'],
             ['prolific_creator','🏆','Prolific creator','Publish three ConfigKit tools.']
-          ];
-          try {
+          ],
+            ["daily_visitor","🌅","Daily explorer","Visit ConfigKit on a new day."],
+            ["week_warrior","📆","Week-long explorer","Visit ConfigKit on seven different days."],
+            ["month_member","🗓️","Monthly regular","Visit ConfigKit on 30 different days."],
+            ["profile_artist","🎨","Profile stylist","Personalise your profile appearance."],
+            ["avatar_creator","🧑‍🎨","Avatar creator","Choose a profile avatar."],
+            ["bio_writer","✍️","Bio storyteller","Write a short profile biography."],
+            ["link_builder","🔗","Link connector","Add a website link to your profile."],
+            ["privacy_guardian","🛡️","Privacy guardian","Review your account privacy settings."],
+            ["security_reviewer","🔎","Security reviewer","Review your account security settings."],
+            ["recovery_ready","🧰","Recovery ready","Set up an available account recovery option."],
+            ["trusted_device","💻","Trusted device","Register a trusted device."],
+            ["login_protector","🔐","Login protector","Enable an additional sign-in protection method."],
+            ["first_note","📝","Note taker","Create your first ConfigKit note."],
+            ["note_collector","📚","Note collector","Save ten ConfigKit notes."],
+            ["first_form","📋","Form maker","Create your first form."],
+            ["form_publisher","📨","Form publisher","Publish or share a form."],
+            ["first_document","📄","Document creator","Create your first document."],
+            ["file_organizer","🗂️","File organizer","Organise files into a folder."],
+            ["first_export","📤","Export explorer","Export a project from a ConfigKit Studio."],
+            ["first_import","📥","Import explorer","Import a supported project file."],
+            ["code_runner","▶️","Code runner","Run your first project in a coding studio."],
+            ["javascript_builder","🟨","JavaScript builder","Create a JavaScript Studio project."],
+            ["python_builder","🐍","Python builder","Create a Python Studio project."],
+            ["html_builder","🌐","Web builder","Create a web project."],
+            ["css_designer","🎨","CSS designer","Customise a project with CSS."],
+            ["game_starter","🕹️","Game starter","Create your first game project."],
+            ["game_tester","🧪","Game tester","Test a game project in its preview."],
+            ["game_finisher","🏁","Game finisher","Complete and save a game project."],
+            ["scratch_creator","🐱","Scratch creator","Create a project in Scratch Studio."],
+            ["console_explorer","⌨️","Console explorer","Run a command in ConfigKit Console Studio."],
+            ["bat_explorer","🪟","BAT Studio explorer","Complete a BAT Studio simulated exercise."],
+            ["linux_explorer","🐧","Linux explorer","Explore a Linux Studio learning activity."],
+            ["network_builder","🛜","Network builder","Create a project in Network Studio."],
+            ["first_snapshot","📸","Snapshot saver","Save your first project snapshot."],
+            ["version_keeper","🕰️","Version keeper","Save five project versions."],
+            ["template_tinkerer","🧩","Template tinkerer","Start a project from a template."],
+            ["creative_streak","✨","Creative streak","Create projects in three different studios."],
+            ["first_tutorial","🎓","Tutorial learner","Complete a ConfigKit tutorial."],
+            ["wiki_reader","📖","Wiki explorer","Read a ConfigKit Wiki article."],
+            ["guide_reader","🧭","Guide explorer","Complete a guide learning section."],
+            ["quiz_starter","❓","Quiz starter","Complete your first learning quiz."],
+            ["quiz_perfect","💯","Perfect score","Earn a perfect score on a learning quiz."],
+            ["quiz_collector","🧠","Quiz collector","Complete ten learning quizzes."],
+            ["book_reader","📚","Book reader","Finish reading a Kids Zone storybook."],
+            ["kids_arcade_player","🎮","Arcade explorer","Complete a Kids Zone arcade challenge."],
+            ["kids_world_explorer","🌈","World explorer","Visit five Kids Zone learning islands."],
+            ["kindness_champion","💛","Kindness champion","Complete a kindness learning activity."],
+            ["science_scout","🔬","Science scout","Complete a science learning activity."],
+            ["maths_star","⭐","Maths star","Complete a maths learning activity."],
+            ["language_learner","🔤","Word wizard","Complete a word learning activity."],
+            ["community_profile","👤","Community profile","Set up your community profile."],
+            ["first_followed","➕","First follow","Follow your first community member."],
+            ["followers_five","👥","Growing circle","Reach five community followers."],
+            ["discussion_helper","💬","Discussion helper","Contribute to five community discussions."],
+            ["helpful_replier","🗨️","Helpful replier","Reply to five community posts."],
+            ["reaction_giver","💚","Positive reaction","React to a community post."],
+            ["group_founder","🏡","Group founder","Create your first ConfigKit group."],
+            ["group_contributor","🤝","Group contributor","Contribute to a group space."],
+            ["group_event_host","🎉","Event host","Create a community group event."],
+            ["resource_sharer","📎","Resource sharer","Share a resource with a group."],
+            ["idea_contributor","💡","Idea contributor","Share an idea with your community."],
+            ["community_reporter","🧭","Community helper","Send a constructive community report."],
+            ["message_friend","💌","Friendly messenger","Exchange messages with a community member."],
+            ["event_creator","📅","Event creator","Publish a community event."],
+            ["event_regular","🎟️","Event regular","Attend three community events."],
+            ["educator_helper","🍎","Learning helper","Share an educational resource."],
+            ["lesson_creator","🧑‍🏫","Lesson creator","Create a learning lesson."],
+            ["slide_designer","🖼️","Slide designer","Create a slideshow."],
+            ["classroom_builder","🏫","Classroom builder","Set up a learning classroom."],
+            ["accessibility_advocate","♿","Accessibility advocate","Explore accessibility options in ConfigKit."],
+            ["theme_collector","🌈","Theme collector","Save three dashboard themes."],
+            ["dashboard_customizer","🛠️","Dashboard customiser","Customise your dashboard."],
+            ["search_sleuth","🔍","Search sleuth","Use ConfigKit search to find a resource."],
+            ["shortcut_master","⚡","Shortcut master","Use a dashboard quick link."],
+            ["oauth_explorer","🔑","OAuth explorer","Explore the ConfigKit OAuth guide."],
+            ["api_document_reader","📘","API explorer","Read a ConfigKit developer guide."],
+            ["open_source_reader","🐙","Open-source explorer","Explore a ConfigKit open-source repository."],
+            ["bug_reporter","🐞","Bug reporter","Submit a helpful bug report."],
+            ["feedback_giver","💬","Feedback giver","Send product feedback."]
+          ];          try {
             const {data: earnedRows, error: achievementsError} = await client
               .from('user_achievements').select('achievement_key,earned_at').eq('user_id', user.id);
             if (achievementsError) throw achievementsError;
