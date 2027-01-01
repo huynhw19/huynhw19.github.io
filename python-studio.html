@@ -1,1 +1,426 @@
 <!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ConfigKit Python Studio — write and run Python in your browser, save local drafts or private cloud projects.">
+<title>ConfigKit Python Studio</title>
+<style>
+:root{color-scheme:light;--ink:#24213a;--muted:#6c687e;--line:#e6e1ef;--paper:#faf8ff;--purple:#6541b8;--gold:#e8b63d;--green:#237451;--red:#a52c39;--shadow:0 12px 32px #30205012}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--purple);text-decoration:none}.wrap{width:min(1200px,calc(100% - 30px));margin:auto}header{background:linear-gradient(110deg,#241344,#6541b8 62%,#b88726);color:white;padding:1rem 0}header .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}header a{color:white;font-weight:800}.hero{padding:1.8rem 0 1rem}.eyebrow{display:inline-block;padding:.25rem .7rem;border-radius:99px;background:#fff0c4;color:#684805;font-size:.8rem;font-weight:900}.hero h1{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.05;margin:.6rem 0}.hero p{color:var(--muted);max-width:850px}.stats{display:flex;gap:.7rem;flex-wrap:wrap}.stat,.panel,.feature{background:white;border:1px solid var(--line);border-radius:1rem;box-shadow:var(--shadow)}.stat{padding:.65rem .9rem}.stat strong{display:block;font-size:1.3rem}.panel{padding:1rem;margin:1rem 0}.toolbar,.actions{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;margin:.7rem 0}.toolbar input,.toolbar select,.field input,.field textarea,.field select{font:inherit;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:white;color:var(--ink);min-width:0}.toolbar input{flex:1;min-width:190px}.field{display:grid;gap:.3rem;margin:.6rem 0}.field label{font-weight:750}.field textarea{width:100%;min-height:370px;resize:vertical;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4}.field input{width:100%}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.editor-wrap{position:relative}.editor-top{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center}.editor-meta{font-size:.82rem;color:var(--muted)}button,.btn{font:inherit;font-weight:750;border:1px solid var(--line);border-radius:.65rem;padding:.62rem .85rem;background:white;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.3rem}button.primary,.btn.primary{background:linear-gradient(115deg,#ffe8a1,#d8a32b);border-color:#bd8b1d;color:#523600;box-shadow:0 5px 12px #c99b3030}button.purple{background:var(--purple);color:white;border-color:var(--purple)}button.danger{color:var(--red)}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}.status{padding:.8rem 1rem;border:1px solid #e3d9f4;background:#f3edff;border-radius:.75rem;margin:.8rem 0;overflow-wrap:anywhere}.status.error{border-color:#efc5c8;background:#fff0f1;color:#8e202d}.status.good{border-color:#bde0cd;background:#eefaf3;color:#1c6841}.console{background:#171522;color:#f4efff;border-radius:.8rem;padding:1rem;min-height:135px;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace}.console.error{color:#ffd1d5}.detail{background:#fff7f7;border:1px solid #efc8cc;color:#76232c;border-radius:.75rem;padding:.8rem;margin:.7rem 0;white-space:pre-wrap;overflow:auto;max-height:300px;font:12px/1.5 ui-monospace,monospace}.feature-grid,.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.65rem}.feature{padding:.8rem;box-shadow:none;min-width:0}.feature strong{display:block}.feature p{margin:.25rem 0;color:var(--muted);font-size:.88rem}.pill{display:inline-block;background:#eee8fb;color:#593b9a;padding:.16rem .5rem;border-radius:99px;font-size:.75rem;font-weight:850}.project{border:1px solid var(--line);border-radius:.8rem;padding:.8rem;background:white;min-width:0}.project strong{overflow-wrap:anywhere}.project p,.muted{color:var(--muted);font-size:.9rem}.hidden{display:none!important}.badge-ok{color:var(--green);font-weight:800}.badge-warn{color:#9a6300;font-weight:800}.split{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}.footer{padding:2rem 0;color:var(--muted)}.runtime{font-size:.85rem;color:var(--muted)}.checkline{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.checkline input{width:auto}@media(max-width:760px){.grid2{grid-template-columns:1fr}.field textarea{min-height:300px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Generated-file preview */
+.preview-modal{position:fixed;inset:0;z-index:9999;background:#171226cc;display:none;align-items:center;justify-content:center;padding:1rem}
+.preview-modal.open{display:flex}
+.preview-dialog{width:min(1100px,100%);max-height:92vh;background:#fff;border-radius:1rem;box-shadow:0 24px 80px #0005;display:flex;flex-direction:column;overflow:hidden}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1.1rem;background:linear-gradient(110deg,#241344,#6541b8 62%,#b88726);color:white}
+.preview-head h2{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.preview-body{padding:1rem;overflow:auto;min-height:180px}
+.preview-slide{background:#fff;border:1px solid #ded8ea;border-radius:.7rem;padding:1.2rem;margin:0 auto 1rem;max-width:850px;min-height:150px;box-shadow:0 5px 18px #30205012}
+.preview-slide h3{margin:.1rem 0 .7rem;color:#51358c}
+.preview-slide p{white-space:pre-wrap;overflow-wrap:anywhere}
+.preview-table-wrap{overflow:auto;max-width:100%}
+.preview-table{border-collapse:collapse;width:100%;font-size:.88rem}
+.preview-table th,.preview-table td{border:1px solid #ded8ea;padding:.45rem .6rem;text-align:left;white-space:pre-wrap;max-width:360px;overflow-wrap:anywhere}
+.preview-table th{background:#eee8fb}
+.preview-frame{width:100%;height:70vh;border:1px solid var(--line);border-radius:.6rem;background:white}
+.preview-image{display:block;max-width:100%;max-height:72vh;margin:auto;object-fit:contain}
+.preview-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f5fb;padding:1rem;border-radius:.6rem;font:13px/1.55 ui-monospace,monospace}
+.preview-note{padding:.7rem .9rem;border-radius:.6rem;background:#fff7df;color:#674d0c;margin-bottom:.8rem}
+@media(max-width:600px){.preview-modal{padding:.35rem}.preview-dialog{max-height:96vh}.preview-body{padding:.65rem}.preview-slide{padding:.8rem}}
+
+</style></head><body>
+<header><div class="wrap top"><a href="index.html">✨ ConfigKit</a><nav><a href="dashboard.html">Dashboard</a> · <a href="wiki.html">Wiki</a> · <a href="login.html">Sign in</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><span class="eyebrow">🐍 GUEST + ACCOUNT WORKSPACE · 100 AVAILABLE FEATURES · 300-SLIDE POWERPOINTS</span><h1>ConfigKit Python Studio</h1><p>Write Python, run it locally in your browser, inspect output and detailed errors, download your source and results, and optionally save private projects to your ConfigKit account.</p><div class="stats"><div class="stat"><strong>50</strong>Guest features available</div><div class="stat"><strong>50</strong>Account features available</div><div class="stat"><strong id="project-count">0</strong>Cloud projects</div><div class="stat"><strong id="runtime-state">Loading</strong>Python runtime</div></div></section>
+<div id="status" class="status" role="status" aria-live="polite">Preparing the browser Python runtime…</div>
+<section class="panel" id="package-panel"><div class="split"><div><h2>📦 Creative Python packages</h2><p class="muted">Install compatible libraries into this browser session when you need them. Packages are installed in Pyodide, not copied into GitHub as executable files.</p></div><span id="package-state" class="pill">Session packages</span></div>
+<div class="toolbar"><select id="package-preset" aria-label="Choose a package"><option value="python-pptx">python-pptx · PowerPoint files</option><option value="pillow">Pillow · image editing</option><option value="matplotlib">Matplotlib · charts</option><option value="numpy">NumPy · numerical tools</option><option value="pandas">Pandas · data tables</option><option value="openpyxl">openpyxl · Excel files</option><option value="scipy">SciPy · scientific computing</option><option value="sympy">SymPy · symbolic mathematics</option><option value="scikit-learn">scikit-learn · machine learning</option><option value="networkx">NetworkX · graph networks</option><option value="beautifulsoup4">Beautiful Soup · HTML parsing</option><option value="lxml">lxml · XML and HTML tools</option><option value="pydantic">Pydantic · data validation</option><option value="pyyaml">PyYAML · YAML files</option><option value="jinja2">Jinja2 · text templates</option><option value="markdown">Markdown · Markdown processing</option><option value="tabulate">tabulate · formatted tables</option><option value="xlsxwriter">XlsxWriter · Excel creation</option><option value="reportlab">ReportLab · PDF generation</option><option value="qrcode">qrcode · QR image creation</option><option value="seaborn">Seaborn · statistical charts</option><option value="plotly">Plotly · interactive charts</option><option value="altair">Altair · declarative charts</option><option value="bokeh">Bokeh · interactive visualisations</option><option value="statsmodels">Statsmodels · statistical models</option><option value="scikit-image">scikit-image · image processing</option><option value="imageio">ImageIO · image reading and writing</option><option value="regex">regex · advanced text matching</option><option value="rich">Rich · formatted terminal output</option><option value="python-dateutil">python-dateutil · date utilities</option><option value="pytz">pytz · timezone support</option><option value="pint">Pint · physical units</option><option value="uncertainties">uncertainties · measurement maths</option><option value="jsonschema">jsonschema · JSON validation</option><option value="attrs">attrs · data classes</option><option value="click">Click · command-line interfaces</option><option value="httpx">HTTPX · HTTP client</option><option value="packaging">packaging · Python package tools</option><option value="faker">Faker · sample data generation</option><option value="humanize">humanize · readable numbers and dates</option><option value="inflect">inflect · word and number inflection</option><option value="more-itertools">more-itertools · extra iteration tools</option><option value="toolz">toolz · functional utilities</option><option value="cachetools">cachetools · caching helpers</option><option value="colorama">colorama · terminal colours</option><option value="tqdm">tqdm · progress bars</option><option value="tenacity">tenacity · retry helpers</option><option value="filelock">filelock · file locking</option><option value="platformdirs">platformdirs · app data folders</option><option value="toml">toml · TOML files</option><option value="tomli">tomli · TOML reader</option><option value="python-slugify">python-slugify · URL-friendly text</option><option value="text-unidecode">text-unidecode · text transliteration</option><option value="marshmallow">marshmallow · data serialization</option><option value="pypdf">pypdf · read and edit PDF files</option><option value="fpdf2">fpdf2 · create PDF documents</option><option value="python-docx">python-docx · Word documents</option><option value="ebooklib">EbookLib · e-book files</option><option value="feedparser">feedparser · RSS and Atom feeds</option><option value="markdownify">markdownify · HTML to Markdown</option><option value="bleach">bleach · HTML sanitising</option><option value="html5lib">html5lib · HTML parsing</option><option value="tinycss2">tinycss2 · CSS parsing</option><option value="cssselect2">cssselect2 · CSS selectors</option><option value="defusedxml">defusedxml · safer XML parsing</option><option value="xmltodict">xmltodict · XML and dictionaries</option><option value="tomlkit">tomlkit · preserve TOML formatting</option><option value="validators">validators · input validation</option><option value="mpmath">mpmath · arbitrary-precision maths</option><option value="symengine">SymEngine · fast symbolic maths</option><option value="pydot">pydot · graph visualisation</option><option value="pyparsing">pyparsing · text grammars</option><option value="cycler">cycler · style cycles for charts</option><option value="fonttools">fonttools · font inspection</option><option value="kiwisolver">kiwisolver · layout solving</option><option value="contourpy">contourpy · contour calculations</option><option value="joblib">joblib · lightweight parallel helpers</option><option value="threadpoolctl">threadpoolctl · thread pool controls</option><option value="patsy">patsy · statistical formulas</option><option value="tzdata">tzdata · timezone database</option><option value="six">six · Python compatibility helpers</option><option value="chardet">chardet · character encoding detection</option><option value="charset-normalizer">charset-normalizer · text encoding detection</option><option value="idna">idna · international domain names</option><option value="certifi">certifi · certificate bundle</option><option value="urllib3">urllib3 · HTTP connection tools</option><option value="typing-extensions">typing-extensions · extra type hints</option><option value="cattrs">cattrs · structured data conversion</option><option value="pygments">Pygments · syntax highlighting</option><option value="pydoc-markdown">pydoc-markdown · documentation helpers</option></select><button id="install-package" class="primary" disabled>⬇ Install selected package</button><button id="install-creative" disabled>✨ Install creative pack</button><button id="install-creative-plus" disabled>🚀 Install extended pack</button></div>
+<div class="toolbar"><input id="custom-package" maxlength="80" placeholder="Optional: package name (e.g. python-pptx)" aria-label="Package name"><button id="install-custom" disabled>Install package</button></div>
+<p class="runtime">Recommended first step: install <strong>python-pptx</strong>, then run <code>from pptx import Presentation</code>. Package installation requires an internet connection and may take a little while. Installed packages are session-only and may need reinstalling after a page reload.</p>
+<div id="package-log" class="console" aria-live="polite">No packages installed in this session yet.</div></section>
+<section class="panel"><div class="split"><h2>🧪 Python workspace</h2><span id="mode-label" class="pill">Guest mode · local workspace</span></div>
+<div class="toolbar"><select id="creative-template" aria-label="Creative project starter"><option value="">Choose a creative starter…</option><option value="pptx">📊 PowerPoint (.pptx) — up to 300 slides</option><option value="poster">🖼️ SVG poster</option><option value="chart">📈 SVG bar chart</option><option value="csv">📋 CSV spreadsheet</option><option value="html">🌐 HTML mini webpage</option><option value="json">🧩 JSON project data</option><option value="markdown">📄 Markdown report</option></select><button id="load-creative" class="purple">✨ Load creative starter</button><label class="checkline" for="pptx-slide-count">PowerPoint slides <input id="pptx-slide-count" type="number" min="1" max="300" step="1" value="300" style="width:100px" aria-label="PowerPoint slide count"></label></div><p class="runtime">PowerPoint starter supports 1–300 slides. The slide count is applied when you load the starter; you can edit <code>SLIDE_COUNT</code> in the generated Python code too.</p>
+<div class="toolbar"><input id="project-title" maxlength="160" value="My Python Project" aria-label="Project title"><select id="sample"><option value="">Load a sample…</option><option value="hello">Hello world</option><option value="loops">Loops and conditions</option><option value="functions">Functions</option><option value="lists">Lists and dictionaries</option><option value="math">Math and statistics</option><option value="json">JSON data</option><option value="errors">Error handling</option><option value="dates">Dates and time</option></select><button id="run" class="primary" disabled>▶ Run Python</button><button id="stop" disabled>■ Stop</button><button id="clear-output">Clear output</button></div>
+<div class="grid2"><div class="editor-wrap"><div class="editor-top"><strong>📝 main.py</strong><span id="source-stats" class="editor-meta">1 line</span></div><div class="field"><textarea id="code" spellcheck="false" aria-label="Python code editor">print("Hello from ConfigKit Python Studio!")</textarea></div><div class="actions"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="copy-code">Copy code</button><button id="download-code">Download .py</button><label class="btn" for="import-file">Import .py</label><input id="import-file" class="hidden" type="file" accept=".py,text/x-python,text/plain"></div></div>
+<div><div class="split"><strong>📟 Results</strong><span id="run-meta" class="editor-meta">No runs yet</span></div><div id="output" class="console" aria-live="polite">Your program output will appear here.</div><div id="error-detail" class="detail hidden"></div>
+<div class="split" style="margin-top:.8rem"><strong>📁 Generated files</strong><span id="generated-count" class="editor-meta">0 files</span></div>
+<div id="generated-files" class="project-grid"><p class="muted">Create a file in Python with open("report.txt", "w") and it will appear here with a download button.</p></div>
+<div class="actions"><button id="download-results">Download results .txt</button><button id="download-report">Download full report</button><button id="copy-results">Copy results</button></div><p class="runtime">Runs in a browser Web Worker using Pyodide. Runs are time-limited; this page does not execute Python on a ConfigKit server.</p></div></div>
+<div class="actions"><button id="save-local">💾 Save local draft</button><button id="restore-local">↶ Restore local draft</button><button id="export-json">Export project JSON</button></div>
+</section>
+<section class="panel" id="account-panel"><div class="split"><div><h2>☁️ Account projects</h2><p class="muted">Sign in to save projects, versions and run summaries privately to Supabase. Guest mode remains available without an account.</p></div><a id="signin" class="btn primary" href="login.html">Sign in for cloud projects →</a></div>
+<div id="account-tools" class="hidden"><div class="toolbar"><input id="project-search" type="search" placeholder="Search your projects…"><select id="project-sort"><option value="updated_at">Recently updated</option><option value="title">Title A–Z</option><option value="created_at">Oldest first</option></select><button id="refresh-projects">↻ Refresh</button></div>
+<div class="field"><label for="project-description">Project description</label><input id="project-description" maxlength="2000" placeholder="What does this project do?"></div><div class="field"><label for="project-tags">Tags (comma separated)</label><input id="project-tags" placeholder="learning, practice, tool"></div><div class="field"><label for="project-folder">Folder label</label><input id="project-folder" value="My Projects"></div><div class="actions"><button id="save-cloud" class="primary">☁️ Save to account</button><button id="save-version">Create version snapshot</button><button id="export-account">Export account workspace</button></div><div id="project-list" class="project-grid"></div>
+<h3>🕘 Saved run history</h3><div id="run-history" class="project-grid"><p class="muted">Run history appears after you run code while signed in.</p></div></div></section>
+<section class="panel"><div class="split"><h2>🟢 Guest feature catalogue</h2><span class="badge-ok">50 available · 0 planned</span></div><p class="muted">These guest tools work in the browser and save drafts locally on this device.</p><div class="toolbar"><input id="guest-search" type="search" placeholder="Search guest features…"><select id="guest-category"><option value="">All categories</option></select></div><div id="guest-count" class="muted">Loading catalogue…</div><div id="guest-features" class="feature-grid"></div></section>
+<section class="panel" id="account-features-panel"><div class="split"><h2>🔐 Account feature catalogue</h2><span id="account-feature-status" class="badge-warn">Sign in to load account features</span></div><p class="muted">50 account-mode features are available when signed in. Cloud features use owner-scoped Supabase access.</p><div id="account-features-wrap" class="hidden"><div class="toolbar"><input id="account-search" type="search" placeholder="Search account features…"><select id="account-category"><option value="">All categories</option></select></div><div id="account-count" class="muted">Loading catalogue…</div><div id="account-features" class="feature-grid"></div></div></section>
+</main>
+<div id="file-preview-modal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="file-preview-title">
+  <div class="preview-dialog">
+    <div class="preview-head">
+      <h2 id="file-preview-title">📄 File preview</h2>
+      <button id="close-file-preview" type="button" aria-label="Close preview">✕ Close</button>
+    </div>
+    <div id="file-preview-body" class="preview-body"></div>
+  </div>
+</div>
+<footer class="wrap footer">ConfigKit Python Studio · Guest drafts stay in your browser · Account projects use Supabase RLS.</footer>
+<script src="auth-config.js?v=python-studio-20261231"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{const $=id=>document.getElementById(id),KEY='configkit-python-studio-draft-v1',HIST='configkit-python-studio-runs-v1';let db=null,user=null,worker=null,ready=false,running=false,activeProject=null,lastResult=null,undoStack=[],redoStack=[],guestRows=[],accountRows=[];
+const status=(msg,type='')=>{$('status').textContent=msg;$('status').className='status'+(type?' '+type:'')};
+const code=()=>$('code').value;
+const setCode=v=>{$('code').value=v;stats()};
+function stats(){const s=code();$('source-stats').textContent=s.split('\n').length+' lines · '+s.length+' characters'}
+function pushUndo(){undoStack.push(code());if(undoStack.length>80)undoStack.shift();redoStack=[]}
+$('code').addEventListener('input',()=>{pushUndo();stats();try{localStorage.setItem(KEY,JSON.stringify({title:$('project-title').value,source_code:code(),saved_at:new Date().toISOString()}))}catch(_){}});
+$('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(code());setCode(undoStack.pop())};
+$('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(code());setCode(redoStack.pop())};
+const samples={
+hello:'print("Hello, ConfigKit!")\nprint("Python is ready.")',
+loops:'for number in range(1, 6):\n    if number % 2 == 0:\n        print(number, "is even")\n    else:\n        print(number, "is odd")',
+functions:'def greet(name):\n    return f"Hello, {name}!"\n\nprint(greet("Python learner"))',
+lists:'colours = ["purple", "gold", "blue"]\nfor index, colour in enumerate(colours, start=1):\n    print(index, colour)\n\nprofile = {"studio": "ConfigKit", "language": "Python"}\nprint(profile)',
+math:'import statistics\nvalues = [4, 8, 15, 16, 23, 42]\nprint("Total:", sum(values))\nprint("Mean:", statistics.mean(values))\nprint("Median:", statistics.median(values))',
+json:'import json\ndata = {"project": "ConfigKit", "features": 50, "ready": True}\nencoded = json.dumps(data, indent=2)\nprint(encoded)\nprint(json.loads(encoded)["project"])',
+errors:'try:\n    result = 10 / 0\nexcept ZeroDivisionError as error:\n    print("Handled safely:", error)',
+dates:'from datetime import datetime, timezone\nnow = datetime.now(timezone.utc)\nprint("UTC:", now.isoformat())'
+};
+$('sample').onchange=e=>{if(samples[e.target.value]){pushUndo();setCode(samples[e.target.value]);e.target.value=''}};
+const creativeTemplates={"pptx":"# Build a real PowerPoint file with up to 300 slides using Python's standard library.\n# Change SLIDE_COUNT to any whole number from 1 to 300.\nimport zipfile\nfrom xml.sax.saxutils import escape\n\nSLIDE_COUNT = 300\nSLIDE_COUNT = max(1, min(300, int(SLIDE_COUNT)))\ntopics = [\n    (\"Welcome to ConfigKit\", \"Create, learn, build and connect.\"),\n    (\"Everyone Belongs\", \"Make every visitor feel welcome and respected.\"),\n    (\"Kind Words Matter\", \"Choose helpful, clear and encouraging language.\"),\n    (\"Creative Freedom\", \"Explore ideas and make something original.\"),\n    (\"Learning Together\", \"Try a small step, review it and keep improving.\"),\n    (\"Build with Python\", \"Use code to solve problems and create useful tools.\"),\n    (\"Make Great Projects\", \"Plan, build, test and share your work.\"),\n    (\"Keep Exploring\", \"Ask questions and stay curious.\"),\n    (\"A Friendly Community\", \"Respect others and share ideas.\"),\n    (\"Keep Creating\", \"Be helpful, be kind and keep building!\")\n]\nslides = [(topics[i % len(topics)][0] + (f\" · Part {i // len(topics) + 1}\" if i >= len(topics) else \"\"),\n           topics[i % len(topics)][1]) for i in range(SLIDE_COUNT)]\n\nP = \"http://schemas.openxmlformats.org/presentationml/2006/main\"\nA = \"http://schemas.openxmlformats.org/drawingml/2006/main\"\nR = \"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"\nPKG = \"http://schemas.openxmlformats.org/package/2006/relationships\"\nCT = \"http://schemas.openxmlformats.org/package/2006/content-types\"\n\ndef shape(text, x, y, cx, cy, size, color, ident):\n    return (f'<p:sp><p:nvSpPr><p:cNvPr id=\"{ident}\" name=\"Text {ident}\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'\n            f'<p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>'\n            f'<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>'\n            f'<p:txBody><a:bodyPr wrap=\"square\" anchor=\"ctr\"/><a:lstStyle/><a:p><a:pPr algn=\"ctr\"/>'\n            f'<a:r><a:rPr lang=\"en-US\" sz=\"{size}\" b=\"1\"><a:solidFill><a:srgbClr val=\"{color}\"/>'\n            f'</a:solidFill><a:latin typeface=\"Aptos\"/></a:rPr><a:t>{escape(text)}</a:t></a:r>'\n            f'<a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp>')\n\ndef slide_xml(title, subtitle, number):\n    return f'''<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<p:sld xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val=\"241344\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>\n<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>\n{shape(\"CONFIGKIT CREATIVE MODE  |  \" + str(number) + \"/\" + str(SLIDE_COUNT), 500000, 500000, 11000000, 500000, 1600, \"FFD45A\", 2)}\n{shape(title, 800000, 2300000, 10500000, 900000, 3400, \"FFFFFF\", 3)}\n{shape(subtitle, 900000, 3700000, 10300000, 1200000, 2100, \"FFD45A\", 4)}\n{shape(\"Kindness  •  Creativity  •  Learning  •  Respect\", 500000, 6000000, 11000000, 400000, 1400, \"FFFFFF\", 5)}\n</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'''\n\ntypes = [f'<Override PartName=\"/ppt/slides/slide{i}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>' for i in range(1, SLIDE_COUNT + 1)]\ncontent_types = f'''<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"{CT}\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/ppt/presentation.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml\"/><Override PartName=\"/ppt/slideMasters/slideMaster1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml\"/><Override PartName=\"/ppt/slideLayouts/slideLayout1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml\"/>{\"\".join(types)}</Types>'''\npresentation = f'''<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><p:presentation xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId{SLIDE_COUNT + 1}\"/></p:sldMasterIdLst><p:sldIdLst>{\"\".join(f'<p:sldId id=\"{255+i}\" r:id=\"rId{i}\"/>' for i in range(1, SLIDE_COUNT + 1))}</p:sldIdLst><p:sldSz cx=\"12192000\" cy=\"6858000\" type=\"wide\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>'''\nfilename = f\"ConfigKit_Creative_{SLIDE_COUNT}_Slides.pptx\"\nwith zipfile.ZipFile(filename, \"w\", zipfile.ZIP_DEFLATED) as z:\n    z.writestr(\"[Content_Types].xml\", content_types)\n    z.writestr(\"_rels/.rels\", f'''<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"{PKG}\"><Relationship Id=\"rId1\" Type=\"{R}/officeDocument\" Target=\"ppt/presentation.xml\"/></Relationships>''')\n    rels = \"\".join(f'<Relationship Id=\"rId{i}\" Type=\"{R}/slide\" Target=\"slides/slide{i}.xml\"/>' for i in range(1, SLIDE_COUNT + 1))\n    rels += f'<Relationship Id=\"rId{SLIDE_COUNT + 1}\" Type=\"{R}/slideMaster\" Target=\"slideMasters/slideMaster1.xml\"/>'\n    z.writestr(\"ppt/_rels/presentation.xml.rels\", f'<Relationships xmlns=\"{PKG}\">{rels}</Relationships>')\n    z.writestr(\"ppt/slideMasters/slideMaster1.xml\", f'<p:sldMaster xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst><p:sldLayoutId id=\"1\" r:id=\"rId1\"/></p:sldLayoutIdLst></p:sldMaster>')\n    z.writestr(\"ppt/slideMasters/_rels/slideMaster1.xml.rels\", f'<Relationships xmlns=\"{PKG}\"><Relationship Id=\"rId1\" Type=\"{R}/slideLayout\" Target=\"../slideLayouts/slideLayout1.xml\"/></Relationships>')\n    z.writestr(\"ppt/slideLayouts/slideLayout1.xml\", f'<p:sldLayout xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\" type=\"blank\" preserve=\"1\"><p:cSld name=\"Blank\"><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>')\n    z.writestr(\"ppt/slideLayouts/_rels/slideLayout1.xml.rels\", f'<Relationships xmlns=\"{PKG}\"><Relationship Id=\"rId1\" Type=\"{R}/slideMaster\" Target=\"../slideMasters/slideMaster1.xml\"/></Relationships>')\n    for i, (title, subtitle) in enumerate(slides, 1):\n        z.writestr(f\"ppt/slides/slide{i}.xml\", slide_xml(title, subtitle, i))\n        z.writestr(f\"ppt/slides/_rels/slide{i}.xml.rels\", f'<Relationships xmlns=\"{PKG}\"><Relationship Id=\"rId1\" Type=\"{R}/slideLayout\" Target=\"../slideLayouts/slideLayout1.xml\"/></Relationships>')\nprint(f\"Created {filename} with {len(slides)} slides.\")","poster":"# Create a downloadable SVG poster using only the Python standard library.\nfrom xml.sax.saxutils import escape\ntitle = \"CREATE SOMETHING AMAZING\"\nsubtitle = \"ConfigKit Creative Mode\"\nmessage = \"Learn • Build • Share • Explore\"\nsvg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1200\" height=\"800\" viewBox=\"0 0 1200 800\">\n<defs><linearGradient id=\"bg\" x2=\"1\" y2=\"1\"><stop stop-color=\"#241344\"/><stop offset=\"1\" stop-color=\"#8054ce\"/></linearGradient></defs>\n<rect width=\"1200\" height=\"800\" rx=\"36\" fill=\"url(#bg)\"/>\n<circle cx=\"1020\" cy=\"150\" r=\"90\" fill=\"#f5c85b\" opacity=\".9\"/>\n<circle cx=\"170\" cy=\"650\" r=\"120\" fill=\"#b99af5\" opacity=\".35\"/>\n<text x=\"600\" y=\"300\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"62\" font-weight=\"bold\" fill=\"#fff\">{escape(title)}</text>\n<text x=\"600\" y=\"410\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"42\" fill=\"#ffd96e\">{escape(subtitle)}</text>\n<text x=\"600\" y=\"540\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"32\" fill=\"#fff\">{escape(message)}</text>\n</svg>'''\nwith open(\"configkit-poster.svg\", \"w\", encoding=\"utf-8\") as file:\n    file.write(svg)\nprint(\"Created configkit-poster.svg\")","chart":"# Create a simple SVG bar chart without installing a charting library.\nfrom xml.sax.saxutils import escape\nlabels = [\"Slides\", \"Posters\", \"Games\", \"Reports\"]\nvalues = [10, 8, 6, 9]\nbars = []\nfor i, (label, value) in enumerate(zip(labels, values)):\n    y = 130 + i * 90\n    bars.append(f'<text x=\"35\" y=\"{y+28}\" font-size=\"22\" fill=\"#241344\">{escape(label)}</text><rect x=\"180\" y=\"{y}\" width=\"{value*65}\" height=\"42\" rx=\"8\" fill=\"#7650c8\"/><text x=\"{195+value*65}\" y=\"{y+28}\" font-size=\"20\" fill=\"#241344\">{value}</text>')\nsvg = '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"560\"><rect width=\"100%\" height=\"100%\" fill=\"#fffaf0\"/><text x=\"35\" y=\"65\" font-size=\"34\" font-weight=\"bold\" fill=\"#241344\">My Creative Projects</text>' + \"\".join(bars) + '</svg>'\nwith open(\"configkit-chart.svg\", \"w\", encoding=\"utf-8\") as file:\n    file.write(svg)\nprint(\"Created configkit-chart.svg\")","csv":"import csv\nrows = [\n    [\"Project\", \"Type\", \"Status\"],\n    [\"Friendly Mode Slides\", \"PowerPoint\", \"Ready\"],\n    [\"Creative Poster\", \"SVG\", \"Ready\"],\n    [\"Python Game\", \"Game\", \"In progress\"]\n]\nwith open(\"configkit-projects.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as file:\n    csv.writer(file).writerows(rows)\nprint(\"Created configkit-projects.csv\")","html":"html = \"\"\"<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">\n<title>My Creative Page</title>\n<style>body{font:18px system-ui;background:#241344;color:white;padding:4rem}h1{color:#ffd96e}main{max-width:700px;margin:auto}</style>\n<main><h1>Hello, Creative World!</h1><p>Built with ConfigKit Python Studio.</p></main>\n</html>\"\"\"\nwith open(\"my-creative-page.html\", \"w\", encoding=\"utf-8\") as file:\n    file.write(html)\nprint(\"Created my-creative-page.html\")","json":"import json\nproject = {\n    \"name\": \"My ConfigKit Creative Project\",\n    \"types\": [\"slides\", \"posters\", \"charts\", \"games\", \"reports\"],\n    \"status\": \"started\",\n    \"creative_mode\": True\n}\nwith open(\"creative-project.json\", \"w\", encoding=\"utf-8\") as file:\n    json.dump(project, file, indent=2)\nprint(\"Created creative-project.json\")","markdown":"report = \"\"\"# My ConfigKit Project\n\n## Goal\nCreate something useful, colourful and fun.\n\n## Project checklist\n- [x] Choose an idea\n- [ ] Build the first version\n- [ ] Review the result\n- [ ] Share the finished project\n\n## Notes\nAdd your ideas here.\n\"\"\"\nwith open(\"creative-project-report.md\", \"w\", encoding=\"utf-8\") as file:\n    file.write(report)\nprint(\"Created creative-project-report.md\")"};
+$('load-creative').onclick=()=>{const key=$('creative-template').value;if(!key||!creativeTemplates[key]){status('Choose a creative starter first.','error');return}pushUndo();let template=creativeTemplates[key];if(key==='pptx'){const raw=Number($('pptx-slide-count').value||300);const requested=Number.isFinite(raw)?raw:300;const count=Math.max(1,Math.min(300,Math.floor(requested)));$('pptx-slide-count').value=String(count);template=template.replace('SLIDE_COUNT = 300','SLIDE_COUNT = '+count)}setCode(template);$('project-title').value=({pptx:'ConfigKit Creative Presentation',poster:'ConfigKit Creative Poster',chart:'Creative Projects Chart',csv:'ConfigKit Projects Spreadsheet',html:'My Creative Webpage',json:'Creative Project Data',markdown:'Creative Project Report'})[key];status('Creative starter loaded. Run it, then download the generated file from Generated Files.','good')};
+function terminate(){if(worker){worker.terminate();worker=null}running=false;$('run').disabled=!ready;$('stop').disabled=true}
+function makeWorker(){
+const source = `
+importScripts('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
+(async()=>{
+  let py;
+  try {
+    py = await loadPyodide();
+    self.postMessage({type:'ready'});
+    self.onmessage = async (event) => {
+      if (event.data.type === 'install') {
+        try {
+          await py.loadPackage('micropip');
+          const packages = event.data.packages || [];
+          const literal = JSON.stringify(packages);
+          await py.runPythonAsync('import micropip\\nawait micropip.install(' + literal + ')');
+          self.postMessage({type:'install-result',packages});
+        } catch (error) {
+          self.postMessage({type:'install-error',packages:event.data.packages||[],error:String(error),stack:error && error.stack ? error.stack : ''});
+        }
+        return;
+      }
+      if (event.data.type !== 'run') return;
+      let out = '', err = '';
+      const root = '/home/pyodide';
+      const before = new Map();
+      const scan = (dir, map) => {
+        for (const name of py.FS.readdir(dir)) {
+          if (name === '.' || name === '..') continue;
+          const path = dir === '/' ? '/' + name : dir + '/' + name;
+          try {
+            const st = py.FS.stat(path);
+            if (py.FS.isDir(st.mode)) { if (name !== '__pycache__') scan(path, map); }
+            else if (py.FS.isFile(st.mode)) map.set(path, py.FS.readFile(path));
+          } catch (_) {}
+        }
+      };
+      try { scan(root, before); } catch (_) {}
+      py.setStdout({batched:value => { out += value + String.fromCharCode(10); }});
+      py.setStderr({batched:value => { err += value + String.fromCharCode(10); }});
+      try {
+        await py.runPythonAsync(event.data.code);
+        const files = [];
+        const walk = (dir) => {
+          for (const name of py.FS.readdir(dir)) {
+            if (name === '.' || name === '..') continue;
+            const path = dir === '/' ? '/' + name : dir + '/' + name;
+            try {
+              const st = py.FS.stat(path);
+              if (py.FS.isDir(st.mode)) { if (name !== '__pycache__') walk(path); }
+              else if (py.FS.isFile(st.mode)) {
+                const bytes = py.FS.readFile(path), prior = before.get(path);
+                let changed = !prior || prior.length !== bytes.length;
+                if (!changed) for (let i=0;i<bytes.length;i++) if (bytes[i] !== prior[i]) { changed=true; break; }
+                if (changed && bytes.length <= 5242880 && files.length < 15) files.push({name:path.slice(root.length+1),bytes:Array.from(bytes)});
+              }
+            } catch (_) {}
+          }
+        };
+        walk(root);
+        self.postMessage({type:'result',stdout:out,stderr:err,files});
+      } catch (error) {
+        self.postMessage({type:'error',stdout:out,stderr:err,error:String(error),stack:error && error.stack ? error.stack : '',name:error && error.name ? error.name : 'PythonError'});
+      }
+    };
+  } catch (error) {
+    self.postMessage({type:'init-error',error:String(error),stack:error && error.stack ? error.stack : ''});
+  }
+})();
+`;
+const blob = new Blob([source], {type:'text/javascript'});
+return new Worker(URL.createObjectURL(blob));
+}
+let installedPackages=new Set();let installing=false;
+function packageMessage(message){$('package-log').textContent=message}
+function installPackages(packages){if(!ready||installing||!packages.length)return;installing=true;$('install-package').disabled=true;$('install-creative').disabled=true;$('install-creative-plus').disabled=true;$('install-custom').disabled=true;$('package-state').textContent='Installing…';packageMessage('Installing: '+packages.join(', ')+'\\nThis can take a moment. Keep this page open.');worker.postMessage({type:'install',packages})}
+$('install-package').onclick=()=>installPackages([$('package-preset').value]);
+$('install-creative').onclick=()=>installPackages(['python-pptx','pillow','matplotlib','numpy','pandas','openpyxl','scipy','sympy','scikit-learn','networkx','plotly','altair','bokeh','statsmodels','scikit-image','imageio','regex','rich','python-dateutil','pytz','pint','uncertainties','jsonschema','attrs','click','packaging']);
+$('install-creative-plus').onclick=()=>installPackages(['faker','humanize','inflect','more-itertools','toolz','cachetools','colorama','tqdm','tenacity','filelock','platformdirs','toml','tomli','python-slugify','text-unidecode','marshmallow','pypdf','fpdf2','python-docx','ebooklib','feedparser','markdownify','bleach','html5lib','tinycss2','cssselect2','defusedxml','xmltodict','tomlkit','validators']);
+$('install-creative-plus').insertAdjacentHTML('afterend','<button id="install-toolkit-pack">🧰 Install toolkit pack 2</button>');
+$('install-toolkit-pack').onclick=()=>installPackages(['mpmath','symengine','pydot','pyparsing','cycler','fonttools','kiwisolver','contourpy','joblib','threadpoolctl','patsy','tzdata','six','chardet','charset-normalizer','idna','certifi','urllib3','typing-extensions','cattrs','pygments']);
+$('install-custom').onclick=()=>{const name=$('custom-package').value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(name)){packageMessage('Enter one valid package name using letters, numbers, dots, underscores or hyphens.');return}installPackages([name])};
+function initRuntime(){try{worker=makeWorker();worker.onmessage=e=>{const m=e.data;if(m.type==='ready'){ready=true;$('runtime-state').textContent='Ready';$('run').disabled=false;$('install-package').disabled=false;$('install-creative').disabled=false;$('install-creative-plus').disabled=false;$('install-custom').disabled=false;status('Python runtime ready. Your code runs locally in this browser.','good')}else if(m.type==='install-result'){installing=false;m.packages.forEach(p=>installedPackages.add(p));$('package-state').textContent=installedPackages.size+' installed';$('install-package').disabled=false;$('install-creative').disabled=false;$('install-custom').disabled=false;packageMessage('Installed successfully: '+m.packages.join(', ')+'\\nTry importing the package in the editor.');status('Package installation completed.','good')}else if(m.type==='install-error'){installing=false;$('package-state').textContent='Install failed';$('install-package').disabled=false;$('install-creative').disabled=false;$('install-custom').disabled=false;packageMessage('Could not install '+m.packages.join(', ')+':\\n'+m.error+'\\n'+(m.stack||'')+'\\nCheck package compatibility with Pyodide 0.27.7 and your internet connection.');status('Package installation failed. See the package log for details.','error')}else if(m.type==='init-error'){ready=false;$('runtime-state').textContent='Unavailable';status('Python runtime could not start. Check the detailed runtime error below.','error');showError(m.error+'\n'+m.stack)}else if(m.type==='result'||m.type==='error'){const elapsed=Date.now()-(lastResult?.started||Date.now());lastResult={...m,duration:elapsed,started:lastResult?.started};running=false;$('run').disabled=false;$('stop').disabled=true;renderResult(m,elapsed);saveRun(m.type==='result'?'success':'error',m.stdout||'',(m.stderr||'')+(m.error?'\n'+m.error+'\n'+(m.stack||''):''),elapsed,m.name||'');}};worker.onerror=e=>{const detail=(e.message||'Unknown browser worker error')+'\\nFile: '+(e.filename||'unknown')+'\\nLine: '+(e.lineno||'?')+':'+(e.colno||'?');status('Python worker failed: '+(e.message||'Unknown error'),'error');showError(detail);terminate()};worker.onmessageerror=e=>{status('The Python worker message could not be read. Restart the page and try again.','error');showError('Worker message decoding failed.');terminate()}}catch(e){status('Could not create a browser worker: '+e.message,'error');showError(e.stack||String(e))}}
+function showError(t){$('error-detail').textContent=t;$('error-detail').classList.remove('hidden')}
+
+let generatedFiles=[];
+function renderGeneratedFiles(files){
+  generatedFiles=files||[];
+  const root=$('generated-files');
+  root.replaceChildren();
+  $('generated-count').textContent=generatedFiles.length+' files';
+  if(!generatedFiles.length){
+    const p=document.createElement('p');
+    p.className='muted';
+    p.textContent='No new files detected. Try open("report.txt", "w") in your Python program.';
+    root.append(p);
+    return;
+  }
+  generatedFiles.forEach((f,index)=>{
+    const card=document.createElement('article');
+    card.className='project';
+    const title=document.createElement('strong');
+    title.textContent=f.name;
+    const detail=document.createElement('p');
+    detail.textContent=f.bytes.length.toLocaleString()+' bytes';
+    const actions=document.createElement('div');
+    actions.className='actions';
+    const preview=document.createElement('button');
+    preview.className='purple';
+    preview.textContent='👁 Preview';
+    preview.onclick=()=>previewGeneratedFile(index);
+    const button=document.createElement('button');
+    button.className='primary';
+    button.textContent='⬇ Download file';
+    button.onclick=()=>download(f.name.split('/').pop()||'generated-file.bin','application/octet-stream',new Uint8Array(f.bytes));
+    actions.append(preview,button);
+    card.append(title,detail,actions);
+    root.append(card);
+  });
+}
+const previewModal=$('file-preview-modal');
+const previewBody=$('file-preview-body');
+function closePreview(){
+  previewModal.classList.remove('open');
+  previewBody.replaceChildren();
+}
+$('close-file-preview').onclick=closePreview;
+previewModal.addEventListener('click',e=>{if(e.target===previewModal)closePreview()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&previewModal.classList.contains('open'))closePreview()});
+function openPreview(title){
+  $('file-preview-title').textContent='👁 '+title;
+  previewBody.replaceChildren();
+  previewModal.classList.add('open');
+}
+function addPreviewNote(message){
+  const note=document.createElement('div');
+  note.className='preview-note';
+  note.textContent=message;
+  previewBody.append(note);
+}
+function addPreviewText(text){
+  const pre=document.createElement('pre');
+  pre.className='preview-text';
+  pre.textContent=text;
+  previewBody.append(pre);
+}
+function loadPreviewLibrary(url,globalName){
+  return new Promise((resolve,reject)=>{
+    if(window[globalName]){resolve(window[globalName]);return}
+    const existing=document.querySelector('script[data-preview-lib="'+globalName+'"]');
+    if(existing){
+      existing.addEventListener('load',()=>resolve(window[globalName]),{once:true});
+      existing.addEventListener('error',()=>reject(new Error('Could not load preview library.')),{once:true});
+      return;
+    }
+    const script=document.createElement('script');
+    script.src=url;
+    script.async=true;
+    script.dataset.previewLib=globalName;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error('Preview library loaded but was unavailable.'));
+    script.onerror=()=>reject(new Error('Preview library could not be loaded. Check your internet connection.'));
+    document.head.append(script);
+  });
+}
+function xmlText(xmlString){
+  const xml=new DOMParser().parseFromString(xmlString,'application/xml');
+  if(xml.querySelector('parsererror'))return '';
+  return Array.from(xml.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main','t')).map(n=>n.textContent||'').join(' ');
+}
+async function previewPowerPoint(file){
+  addPreviewNote('Slide-content preview: text is extracted from each slide. Complex layouts, animations, fonts and embedded media may look different from PowerPoint.');
+  const JSZip=await loadPreviewLibrary('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','JSZip');
+  const zip=await JSZip.loadAsync(new Uint8Array(file.bytes));
+  const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>{
+    const na=Number(a.match(/slide(\d+)/)[1]),nb=Number(b.match(/slide(\d+)/)[1]);return na-nb;
+  });
+  if(!names.length)throw new Error('No PowerPoint slides were found in this file.');
+  const heading=document.createElement('p');
+  heading.className='muted';
+  heading.textContent=names.length+' slides found';
+  previewBody.append(heading);
+  for(let i=0;i<names.length;i++){
+    const xml=await zip.files[names[i]].async('string');
+    const content=xmlText(xml);
+    const card=document.createElement('section');
+    card.className='preview-slide';
+    const h=document.createElement('h3');
+    h.textContent='Slide '+(i+1);
+    const p=document.createElement('p');
+    p.textContent=content||'(No extractable text on this slide. It may contain images or shapes.)';
+    card.append(h,p);
+    previewBody.append(card);
+  }
+}
+async function previewSpreadsheet(file){
+  addPreviewNote('Spreadsheet preview is read-only. Showing up to 100 rows and 20 columns per worksheet.');
+  const XLSX=await loadPreviewLibrary('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');
+  const workbook=XLSX.read(new Uint8Array(file.bytes),{type:'array'});
+  workbook.SheetNames.forEach(name=>{
+    const heading=document.createElement('h3');
+    heading.textContent=name;
+    previewBody.append(heading);
+    const rows=XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,defval:'',blankrows:false}).slice(0,100).map(row=>row.slice(0,20));
+    const wrap=document.createElement('div');
+    wrap.className='preview-table-wrap';
+    const table=document.createElement('table');
+    table.className='preview-table';
+    rows.forEach((row,ri)=>{
+      const tr=document.createElement('tr');
+      row.forEach(value=>{
+        const cell=document.createElement(ri===0?'th':'td');
+        cell.textContent=String(value);
+        tr.append(cell);
+      });
+      table.append(tr);
+    });
+    wrap.append(table);
+    previewBody.append(wrap);
+  });
+}
+function parseCSV(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1];
+    if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}
+    else if(ch==='"'){quoted=!quoted}
+    else if(ch===','&&!quoted){row.push(cell);cell=''}
+    else if((ch==='\n'||ch==='\r')&&!quoted){
+      if(ch==='\r'&&next==='\n')i++;
+      row.push(cell);rows.push(row);row=[];cell='';
+    }else cell+=ch;
+  }
+  if(cell.length||row.length){row.push(cell);rows.push(row)}
+  return rows;
+}
+function showTable(rows){
+  const wrap=document.createElement('div');wrap.className='preview-table-wrap';
+  const table=document.createElement('table');table.className='preview-table';
+  rows.slice(0,100).forEach((row,ri)=>{
+    const tr=document.createElement('tr');
+    row.slice(0,20).forEach(value=>{
+      const cell=document.createElement(ri===0?'th':'td');
+      cell.textContent=String(value??'');tr.append(cell);
+    });
+    table.append(tr);
+  });
+  wrap.append(table);previewBody.append(wrap);
+}
+async function previewGeneratedFile(index){
+  const file=generatedFiles[index];
+  if(!file)return;
+  const name=file.name.split('/').pop()||file.name;
+  const ext=name.includes('.')?name.split('.').pop().toLowerCase():'';
+  const bytes=new Uint8Array(file.bytes);
+  const blob=new Blob([bytes]);
+  openPreview(name);
+  try{
+    if(ext==='pptx'){
+      await previewPowerPoint(file);
+    }else if(ext==='xlsx'||ext==='xls'){
+      await previewSpreadsheet(file);
+    }else if(ext==='csv'||ext==='tsv'){
+      addPreviewNote('Table preview · showing up to 100 rows and 20 columns.');
+      showTable(parseCSV(new TextDecoder().decode(bytes),ext==='tsv'?'\t':','));
+    }else if(['png','jpg','jpeg','gif','webp','bmp'].includes(ext)){
+      const img=document.createElement('img');img.className='preview-image';
+      img.alt='Preview of '+name;img.src=URL.createObjectURL(blob);
+      previewBody.append(img);
+    }else if(ext==='svg'){
+      const frame=document.createElement('iframe');frame.className='preview-frame';
+      frame.title='SVG preview';frame.setAttribute('sandbox','');
+      frame.src=URL.createObjectURL(blob);previewBody.append(frame);
+    }else if(ext==='html'||ext==='htm'){
+      addPreviewNote('HTML is displayed in a sandboxed preview. Scripts and external navigation are restricted.');
+      const frame=document.createElement('iframe');frame.className='preview-frame';
+      frame.title='HTML preview';frame.setAttribute('sandbox','allow-forms');
+      frame.src=URL.createObjectURL(blob);previewBody.append(frame);
+    }else if(ext==='pdf'){
+      const frame=document.createElement('iframe');frame.className='preview-frame';
+      frame.title='PDF preview';frame.src=URL.createObjectURL(blob);
+      previewBody.append(frame);
+    }else if(['txt','py','md','json','xml','yaml','yml','log','ini','toml'].includes(ext)){
+      let textValue=new TextDecoder().decode(bytes);
+      if(ext==='json'){try{textValue=JSON.stringify(JSON.parse(textValue),null,2)}catch(_){}}
+      addPreviewText(textValue);
+    }else if(['mp3','wav','ogg','m4a'].includes(ext)){
+      const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(blob);audio.style.width='100%';previewBody.append(audio);
+    }else if(['mp4','webm','mov'].includes(ext)){
+      const video=document.createElement('video');video.controls=true;video.src=URL.createObjectURL(blob);video.style.width='100%';previewBody.append(video);
+    }else{
+      addPreviewNote('A built-in preview is not available for this file type yet. You can still download it.');
+      addPreviewText('File: '+name+'\nSize: '+bytes.length.toLocaleString()+' bytes\nType: '+(ext||'unknown'));
+    }
+  }catch(error){
+    previewBody.replaceChildren();
+    addPreviewNote('Preview could not be generated: '+error.message);
+    const p=document.createElement('p');p.textContent='The original file is unchanged. Use Download file to save it.';previewBody.append(p);
+  }
+}
+
+function renderResult(m,ms){renderGeneratedFiles(m.files||[]);const text=(m.stdout||'')+(m.stderr?'\\n[stderr]\\n'+m.stderr:'');$('output').textContent=text.trimEnd()||'(No output)';$('output').classList.toggle('error',m.type==='error');$('run-meta').textContent=(m.type==='result'?'Completed':'Error')+' · '+ms+' ms';if(m.type==='error'){const details=(m.error||'Python execution failed')+'\n\n'+(m.stack||'')+'\n\nStandard error:\n'+(m.stderr||'(none)');showError(details);status('Python raised an error. Review the traceback and line details below.','error')}else{$('error-detail').classList.add('hidden');status('Program completed successfully in '+ms+' ms.','good')}}
+$('run').onclick=()=>{if(!ready||running)return;running=true;$('run').disabled=true;$('stop').disabled=false;$('output').textContent='Running Python…';$('error-detail').classList.add('hidden');lastResult={started:Date.now()};worker.postMessage({type:'run',code:code()});window.__ckPyTimer=setTimeout(()=>{if(running){showError('Execution exceeded the 20-second time limit. The worker was stopped to keep the page responsive.');$('output').textContent='Execution timed out.';$('run-meta').textContent='Timed out';status('Execution stopped after the time limit.','error');saveRun('timeout','','Execution exceeded 8 seconds.',8000,'TimeoutError');terminate();initRuntime()}},20000)};
+$('stop').onclick=()=>{if(!running)return;showError('Execution was stopped by the user.');$('output').textContent='Execution stopped.';status('Run stopped.','error');terminate();initRuntime()};
+$('clear-output').onclick=()=>{$('output').textContent='Your program output will appear here.';$('error-detail').classList.add('hidden');$('run-meta').textContent='Output cleared';renderGeneratedFiles([])};
+function download(name,type,data){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const safeName=()=>($('project-title').value.trim()||'python-project').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'').slice(0,80)||'python-project';
+$('download-code').onclick=()=>download(safeName()+'.py','text/x-python;charset=utf-8',code());
+$('download-results').onclick=()=>download(safeName()+'-results.txt','text/plain;charset=utf-8',$('output').textContent+'\n\n'+$('error-detail').textContent);
+$('download-report').onclick=()=>download(safeName()+'-report.txt','text/plain;charset=utf-8','CONFIGKIT PYTHON STUDIO REPORT\n'+new Date().toISOString()+'\nProject: '+$('project-title').value+'\n\n--- SOURCE ---\n'+code()+'\n\n--- OUTPUT ---\n'+$('output').textContent+'\n\n--- ERROR DETAILS ---\n'+$('error-detail').textContent);
+$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(code());status('Code copied to clipboard.','good')}catch(e){status('Clipboard unavailable: '+e.message,'error')}};
+$('copy-results').onclick=async()=>{try{await navigator.clipboard.writeText($('output').textContent+'\n'+$('error-detail').textContent);status('Results copied.','good')}catch(e){status('Clipboard unavailable: '+e.message,'error')}};
+$('import-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const t=await f.text();pushUndo();setCode(t);$('project-title').value=f.name.replace(/\.py$/i,'');status('Imported '+f.name+'.','good')}catch(err){status('Could not read file: '+err.message,'error')}e.target.value=''};
+$('save-local').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify({title:$('project-title').value,source_code:code(),saved_at:new Date().toISOString()}));status('Local draft saved in this browser.','good')}catch(e){status('Local save failed: '+e.message,'error')}};
+$('restore-local').onclick=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d){status('No local draft was found.','error');return}pushUndo();$('project-title').value=d.title||'Restored project';setCode(d.source_code||'');status('Local draft restored.','good')}catch(e){status('Could not restore draft: '+e.message,'error')}};
+$('export-json').onclick=()=>download(safeName()+'.json','application/json',JSON.stringify({title:$('project-title').value,source_code:code(),description:$('project-description')?.value||'',exported_at:new Date().toISOString()},null,2));
+$('save-cloud').onclick=saveCloud;$('refresh-projects').onclick=loadProjects;$('save-version').onclick=saveVersion;$('export-account').onclick=exportAccount;
+$('project-search').oninput=renderProjects;$('project-sort').onchange=renderProjects;
+async function setupAuth(){const cfg=window.CONFIGKIT_AUTH;if(!cfg?.supabaseUrl||!cfg?.supabaseAnonKey||!window.supabase?.createClient){status('Supabase client configuration is unavailable. Guest mode still works.','error');return}try{db=cfg.getClient?cfg.getClient():window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);const {data,error}=await db.auth.getUser();if(error)throw error;user=data.user&&!data.user.is_anonymous?data.user:null;setAccountMode();db.auth.onAuthStateChange((_event,session)=>{user=session?.user&&!session.user.is_anonymous?session.user:null;setAccountMode()})}catch(e){status('Account connection detail: '+(e.message||String(e))+' Guest mode is still ready.','error')}}
+function setAccountMode(){const on=!!user;$('account-tools').classList.toggle('hidden',!on);$('account-features-wrap').classList.toggle('hidden',!on);$('signin').classList.toggle('hidden',on);$('mode-label').textContent=on?'Account mode · cloud projects enabled':'Guest mode · local workspace';$('account-feature-status').textContent=on?'50 available · 0 planned':'Sign in to load account features';$('account-feature-status').className=on?'badge-ok':'badge-warn';if(on){loadProjects();loadAccountFeatures()}else{$('project-list').replaceChildren();$('run-history').textContent='Sign in to view saved run history.';$('project-count').textContent='0'}}
+async function saveCloud(){if(!user||!db)return;const row={user_id:user.id,title:$('project-title').value.trim()||'Untitled Python project',description:$('project-description').value,source_code:code(),tags:$('project-tags').value.split(',').map(s=>s.trim()).filter(Boolean),folder:$('project-folder').value.trim()||'My Projects',status:'active',updated_at:new Date().toISOString()};try{let q;if(activeProject)q=db.from('configkit_python_studio_projects').update(row).eq('id',activeProject).eq('user_id',user.id).select().single();else q=db.from('configkit_python_studio_projects').insert(row).select().single();const {data,error}=await q;if(error)throw error;activeProject=data.id;status('Saved to your private ConfigKit account.','good');loadProjects()}catch(e){status('Cloud save failed: '+e.message+' ('+(e.code||'no code')+'). Your source remains in the editor; save a local draft or export JSON.','error')}}
+async function loadProjects(){if(!user||!db)return;try{const sort=$('project-sort').value;const {data,error}=await db.from('configkit_python_studio_projects').select('*').eq('user_id',user.id).order(sort,{ascending:sort==='title'});if(error)throw error;window.__ckPythonProjects=data||[];$('project-count').textContent=String(data?.length||0);renderProjects()}catch(e){status('Could not load cloud projects: '+e.message+' ('+(e.code||'no code')+').','error')}}
+function renderProjects(){const root=$('project-list');root.replaceChildren();const q=$('project-search').value.toLowerCase();const rows=(window.__ckPythonProjects||[]).filter(p=>(p.title+' '+p.description+' '+(p.tags||[]).join(' ')).toLowerCase().includes(q));if(!rows.length){root.textContent='No saved projects found yet.';return}rows.forEach(p=>{const card=document.createElement('article');card.className='project';const title=document.createElement('strong');title.textContent=p.title;const desc=document.createElement('p');desc.textContent=(p.description||'No description')+' · '+new Date(p.updated_at).toLocaleString();const open=document.createElement('button');open.textContent='Open';open.onclick=()=>{activeProject=p.id;$('project-title').value=p.title;$('project-description').value=p.description||'';$('project-tags').value=(p.tags||[]).join(', ');$('project-folder').value=p.folder||'My Projects';setCode(p.source_code||'');status('Opened '+p.title+'.','good')};const duplicate=document.createElement('button');duplicate.textContent='Duplicate';duplicate.onclick=()=>{activeProject=null;$('project-title').value=p.title+' copy';setCode(p.source_code||'');saveCloud()};const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=async()=>{if(!confirm('Delete '+p.title+' from your account?'))return;const {error}=await db.from('configkit_python_studio_projects').delete().eq('id',p.id).eq('user_id',user.id);if(error)status('Delete failed: '+error.message,'error');else{if(activeProject===p.id)activeProject=null;loadProjects()}};card.append(title,desc,open,duplicate,del);root.append(card)})}
+async function saveVersion(){if(!user||!activeProject){status('Save the project first, then create a version snapshot.','error');return}const label=prompt('Snapshot name','Version '+new Date().toLocaleString());if(!label)return;const {error}=await db.from('configkit_python_studio_versions').insert({user_id:user.id,project_id:activeProject,label,source_code:code()});if(error)status('Snapshot failed: '+error.message,'error');else status('Version snapshot saved.','good')}
+async function saveRun(state,stdout,stderr,ms,errorType){if(!user||!db)return;try{const {error}=await db.from('configkit_python_studio_runs').insert({user_id:user.id,project_id:activeProject,project_title:$('project-title').value,status:state,stdout:String(stdout).slice(0,12000),stderr:String(stderr).slice(0,12000),duration_ms:Math.round(ms),error_type:errorType});if(error)throw error;loadRunHistory()}catch(e){console.info('Python run history could not be saved:',e.message)}}
+async function loadRunHistory(){if(!user||!db)return;const {data,error}=await db.from('configkit_python_studio_runs').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);if(error){$('run-history').textContent='Run history error: '+error.message;return}const root=$('run-history');root.replaceChildren();(data||[]).forEach(r=>{const c=document.createElement('article');c.className='project';const b=document.createElement('strong');b.textContent=r.project_title+' · '+r.status;const p=document.createElement('p');p.textContent=new Date(r.created_at).toLocaleString()+' · '+r.duration_ms+' ms';const v=document.createElement('button');v.textContent='View output';v.onclick=()=>{ $('output').textContent=r.stdout||'(No saved output)';showError(r.stderr||'No error details saved.');$('run-meta').textContent='Saved run · '+r.status};c.append(b,p,v);root.append(c)});if(!data?.length)root.textContent='No saved runs yet.'}
+async function loadAccountFeatures(){try{const {data,error}=await db.from('configkit_python_studio_account_features').select('feature_number,category,name,description,implementation_status').eq('is_active',true).order('feature_number');if(error)throw error;accountRows=data||[];renderFeatures('account')}catch(e){$('account-feature-status').textContent='Feature catalogue error: '+e.message;$('account-feature-status').className='badge-warn'}}
+function renderFeatureList(rows,kind){const root=$(kind+'-features'),search=$(kind+'-search').value.toLowerCase(),cat=$(kind+'-category').value;root.replaceChildren();const filtered=rows.filter(f=>(!cat||f.category===cat)&&(f.name+' '+f.description+' '+f.category).toLowerCase().includes(search));filtered.forEach(f=>{const el=document.createElement('article');el.className='feature';const b=document.createElement('strong');b.textContent=f.feature_number+'. '+f.name;const p=document.createElement('p');p.textContent=f.description;const tag=document.createElement('span');tag.className='pill';tag.textContent='AVAILABLE';el.append(b,p,tag);root.append(el)});$(kind+'-count').textContent=filtered.length+' of '+rows.length+' features shown · '+rows.length+' available · 0 planned'}
+function setupFeatureFilters(rows,kind){const cats=[...new Set(rows.map(f=>f.category))].sort();$(kind+'-category').replaceChildren(new Option('All categories',''),...cats.map(c=>new Option(c,c)));$(kind+'-search').oninput=()=>renderFeatureList(rows,kind);$(kind+'-category').onchange=()=>renderFeatureList(rows,kind);renderFeatureList(rows,kind)}
+async function loadGuestFeatures(){try{const {data,error}=await db.from('configkit_python_studio_guest_features').select('feature_number,category,name,description,implementation_status').eq('is_active',true).order('feature_number');if(error)throw error;guestRows=data||[];setupFeatureFilters(guestRows,'guest')}catch(e){$('guest-count').textContent='Could not load feature catalogue: '+e.message+' · 50 browser features are included in this workspace.'}}
+async function exportAccount(){if(!user)return;const projects=window.__ckPythonProjects||[];download('configkit-python-account-backup.json','application/json',JSON.stringify({exported_at:new Date().toISOString(),projects},null,2))}
+async function boot(){stats();initRuntime();await setupAuth();if(db)await loadGuestFeatures();else{$('guest-count').textContent='Feature catalogue connection unavailable; editor remains usable.'}if(localStorage.getItem(KEY))status('A local draft exists. Choose Restore local draft to reopen it.','good')}
+boot();
+})();
+</script><script src="/studio-export.js" defer></script>
+<script src="python-studio-upgrade.js" defer></script>
+<script src="python-studio-exe-builder.js" defer></script>
+</body></html>
