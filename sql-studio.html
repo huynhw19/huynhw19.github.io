@@ -216,4 +216,5 @@
   (async()=>{try{if(!config.getClient)throw new Error("ConfigKit authentication is not ready.");state.db=config.getClient();const {data,error}=await state.db.auth.getUser();if(error)throw error;state.user=data.user;if(!state.user||state.user.id!==OWNER_ID){$("owner-label").textContent="Access denied";status("This page is restricted to the verified ConfigKit owner.","error");return;}$("owner-label").textContent="Owner verified";$("app").classList.remove("hidden");restore();renderTabs();loadTab();historyRender();updateMode();await Promise.all([loadSaved(),loadSchema()]);refreshMigrations();status("SQL Studio is ready. Read mode is selected by default.");}catch(e){$("owner-label").textContent="Not verified";status(e.message||"Could not verify owner access.","error");}})();
 })();
 </script>
+<script src="/studio-export.js" defer></script>
 </body></html>
