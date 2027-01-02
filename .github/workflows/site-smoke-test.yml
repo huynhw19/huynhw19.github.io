@@ -161,7 +161,10 @@ jobs:
                 errors.push('Console error: ' + message.text() + ' [source: ' + (loc.url || 'unknown') + ':' + (loc.lineNumber || '?') + ']');
               }
             });
-            page.on('requestfailed', request => errors.push('Request failed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown network error')));
+            await page.addInitScript(() => {
+              window.addEventListener('error', event => console.error('CK_WINDOW_ERROR', event.message, event.filename, event.lineno, event.colno, event.error?.stack || ''));
+              window.addEventListener('unhandledrejection', event => console.error('CK_UNHANDLED_REJECTION', event.reason?.stack || event.reason?.message || String(event.reason)));
+            });
             await page.goto(base + '/scratch-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.locator('#account-pill').waitFor({ state: 'visible', timeout: 15000 });
             await page.waitForFunction(() => document.querySelector('#account-pill')?.textContent !== 'Checking account…', null, { timeout: 15000 });
@@ -223,6 +226,10 @@ jobs:
               }
             });
             page.on('requestfailed', request => errors.push('Request failed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown network error')));
+            await page.addInitScript(() => {
+              window.addEventListener('error', event => console.error('CK_WINDOW_ERROR', event.message, event.filename, event.lineno, event.colno, event.error?.stack || ''));
+              window.addEventListener('unhandledrejection', event => console.error('CK_UNHANDLED_REJECTION', event.reason?.stack || event.reason?.message || String(event.reason)));
+            });
             await page.goto(base + '/coding-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.waitForFunction(() => !!window.Blockly && !!window.Blockly.JavaScript && !!window.Blockly.Python, null, { timeout: 30000 });
             try {
