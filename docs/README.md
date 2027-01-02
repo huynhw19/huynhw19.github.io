@@ -477,3 +477,25 @@ Two important account-state fixes were made:
 - **Console Studio:** aligned its authentication initialisation with the shared ConfigKit auth client and corrected the same signed-in-versus-guest detection issue.
 
 The aim was a more consistent experience across workspaces and clearer connections from Game Studio to existing ConfigKit games. These notes describe the development work; they do not certify deployment or a complete test of every feature. See the [Official Wiki](../wiki.html), [ConfigKit Search](../configkit-search.html) and [Upgrade Roadmap](../roadmap.html) for the wider platform map.
+
+
+## January 2027 workspace notes
+
+### ConfigKit Everyday
+- Page: [everyday.html](https://huynhw19.github.io/everyday.html)
+- Account-based productivity workspace with task management, personal notes, habit check-ins and a focus timer.
+- Includes a searchable catalogue of 150 entries across 15 categories.
+- Uses the existing Supabase tables `configkit_tasks`, `configkit_notes`, `habits` and `habit_entries`; successful cloud access depends on compatible columns and RLS policies.
+
+### ConfigKit Agent
+- Page: [agent.html](https://huynhw19.github.io/agent.html)
+- Account-gated AI chat, conversation history, search, export and a 150-entry catalogue across 15 categories.
+- Reuses `nova_conversations` and `nova_messages` for conversation records and calls the `mobileconfig-ai` Edge Function for responses.
+- GitHub actions are reached through the existing Nova GitHub workspace; no independent Agent GitHub authorisation is created.
+- AI responses depend on the configured Edge Function and provider. Treat generated content as suggestions and keep secrets and sensitive data out of prompts.
+
+### Recent maintenance
+- Planner gained List/Board views, workflow columns, due-date/priority filters, sorting and category filtering.
+- Python Studio's feature-catalogue setup now calls the existing filter/list renderer instead of the undefined `renderFeatures` function.
+
+These notes describe committed source changes, not a claim that every live backend operation or deployment has been independently tested.
