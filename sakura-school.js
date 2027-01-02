@@ -268,7 +268,7 @@ dialogueText.textContent='Hi! I’m '+(npc.display_name||'a Sakura student')+'. 
 }
 dialogueChoices.replaceChildren();
 [['Say hello','hello'],['Ask about school','school'],['Ask for a recommendation','recommend'],['Goodbye','goodbye']].forEach(([label,key])=>{
-const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.style.cssText='padding:8px 10px;font-size:.88rem';
+const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.dialogueChoice=key;b.textContent=label;b.style.cssText='padding:8px 10px;font-size:.88rem';
 b.addEventListener('click',()=>{openNpcConversation(npc,key);if(key==='goodbye'){const close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Close';close.addEventListener('click',()=>{dialoguePanel.style.display='none';talkingNpc=null});dialogueChoices.replaceChildren(close)}});
 dialogueChoices.append(b);
 });
