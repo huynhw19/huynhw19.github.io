@@ -1075,11 +1075,11 @@ jobs:
             await talkButton.click();
             const dialogue = page.locator('#sakura3DWorld section[aria-live="polite"]');
             await dialogue.waitFor({state:'visible',timeout:5000});
-            const schoolButton=dialogue.locator('button').filter({hasText:'Ask about school'});
+            const schoolButton=dialogue.locator('button[data-dialogue-choice="school"]');
             await schoolButton.waitFor({state:'visible',timeout:5000});
             await schoolButton.click();
             await dialogue.locator('p').filter({hasText:'classrooms'}).waitFor({state:'visible',timeout:8000}).catch(async()=>errors.push('NPC conversation did not respond to the school question. Dialogue: '+(await dialogue.innerText().catch(()=>'not visible'))));
-            await dialogue.locator('button').filter({hasText:'Goodbye'}).click();
+            await dialogue.locator('button[data-dialogue-choice="goodbye"]').click();
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
             await page.locator('.prop-choice[data-kind="flower"]').click();
