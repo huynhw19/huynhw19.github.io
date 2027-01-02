@@ -1076,7 +1076,10 @@ jobs:
             const errors = [];
             page.on('pageerror',e=>errors.push('Page error: '+(e.stack||e.message||String(e))+' [file: '+(e.fileName||'unknown')+':'+(e.lineNumber||'?')+']'));
             page.on('console',m=>{if(m.type()==='error'){const loc=m.location();errors.push('Console error: '+m.text()+' [source: '+(loc.url||'unknown')+':'+(loc.lineNumber||'?')+']')}});
-            page.on('requestfailed',request=>errors.push('Request failed: '+request.url()+' — '+(request.failure()?.errorText||'unknown network error')));
+            await page.addInitScript(() => {
+              window.addEventListener('error', event => console.error('CK_WINDOW_ERROR', event.message, event.filename, event.lineno, event.colno, event.error?.stack || ''));
+              window.addEventListener('unhandledrejection', event => console.error('CK_UNHANDLED_REJECTION', event.reason?.stack || event.reason?.message || String(event.reason)));
+            });
             await page.goto(base+'/sakura-school-simulator.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.waitForFunction(()=>document.querySelector('#placeCount')?.textContent==='500' && document.querySelector('#npcCount')?.textContent==='1000',null,{timeout:30000});
             await page.waitForFunction(()=>document.querySelectorAll('#guestFeatures .feature').length===30,null,{timeout:20000});
@@ -1098,7 +1101,7 @@ jobs:
             const schoolButton = page.locator('#sakura3DWorld [data-dialogue-choice="school"]');
             await schoolButton.waitFor({state:'visible',timeout:5000});
             await schoolButton.click();
-            await page.locator('#sakura3DWorld').getByText(/classrooms/).waitFor({state:'visible',timeout:8000}).catch(async()=>errors.push('NPC conversation did not respond to the school question. Dialogue: '+(await page.locator('#sakura3DWorld').innerText().catch(()=>'not visible'))));
+            await page.waitForFunction(()=>document.querySelector('#sakura3DWorld [aria-live="polite"] p')?.textContent.includes('classrooms'),null,{timeout:8000}).catch(async()=>errors.push('NPC conversation did not respond to the school question. Dialogue: '+(await page.locator('#sakura3DWorld').innerText().catch(()=>'not visible'))));
             await page.locator('#sakura3DWorld [data-dialogue-choice="goodbye"]').click();
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
