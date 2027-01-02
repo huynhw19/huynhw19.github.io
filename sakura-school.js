@@ -249,7 +249,7 @@ const dialoguePanel=document.createElement('section');dialoguePanel.setAttribute
 const dialogueTitle=document.createElement('h3');dialogueTitle.style.cssText='margin:0 0 6px;font-size:1.05rem';
 const dialogueText=document.createElement('p');dialogueText.style.cssText='margin:0 0 10px';
 const dialogueChoices=document.createElement('div');dialogueChoices.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
-dialoguePanel.append(dialogueTitle,dialogueText,dialogueChoices);viewport.append(dialoguePanel);
+dialoguePanel.append(dialogueTitle,dialogueText,dialogueChoices);viewport.append(dialoguePanel);['pointerdown','pointerup','click'].forEach(type=>dialoguePanel.addEventListener(type,event=>event.stopPropagation()));
 let talkingNpc=null;
 function openNpcConversation(npc,reply){
 talkingNpc=npc;dialoguePanel.style.display='block';
