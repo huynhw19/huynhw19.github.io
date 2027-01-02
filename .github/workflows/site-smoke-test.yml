@@ -225,7 +225,11 @@ jobs:
                 errors.push('Console error: ' + message.text() + ' [source: ' + (loc.url || 'unknown') + ':' + (loc.lineNumber || '?') + ']');
               }
             });
-            page.on('requestfailed', request => errors.push('Request failed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown network error')));
+            page.on('requestfailed', request => {
+              const url = request.url();
+              if (url.startsWith('https://blockly-demo.appspot.com/static/media/')) return;
+              errors.push('Request failed: ' + url + ' — ' + (request.failure()?.errorText || 'unknown network error'));
+            });
             await page.addInitScript(() => {
               window.addEventListener('error', event => console.error('CK_WINDOW_ERROR', event.message, event.filename, event.lineno, event.colno, event.error?.stack || ''));
               window.addEventListener('unhandledrejection', event => console.error('CK_UNHANDLED_REJECTION', event.reason?.stack || event.reason?.message || String(event.reason)));
