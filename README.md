@@ -992,3 +992,24 @@ ConfigKit's free-first approach does **not** include payment processing or live 
 
 This is a product boundary, not a temporary integration placeholder: ConfigKit finance tools should remain useful without connecting to anyone's real bank account or handling payments.
 
+
+
+## ✨ New workspaces and productivity upgrades · 2 January 2027
+
+### ConfigKit Everyday
+[Open ConfigKit Everyday](https://huynhw19.github.io/everyday.html) · [Dashboard](https://huynhw19.github.io/dashboard.html)
+
+ConfigKit Everyday is an account-based personal productivity workspace with a searchable catalogue of 150 entries across 15 categories. Its implemented tools include task creation and completion, personal notes, habit tracking with daily check-ins, and a focus timer. The page uses the existing Supabase tables `configkit_tasks`, `configkit_notes`, `habits` and `habit_entries`. Actual access to saved records depends on the deployed schema and Row Level Security policies.
+
+### ConfigKit Agent
+[Open ConfigKit Agent](https://huynhw19.github.io/agent.html) · [Dashboard](https://huynhw19.github.io/dashboard.html)
+
+ConfigKit Agent provides an account-gated AI chat workspace, conversation history, chat search, export, new-chat controls and a searchable 150-entry catalogue across 15 categories. Conversation storage reuses the existing `nova_conversations` and `nova_messages` tables. AI replies are requested through the existing `mobileconfig-ai` Supabase Edge Function. Its GitHub tools link to the existing Nova GitHub workspace; Agent does not create a separate GitHub authorisation. AI availability depends on server-side function and provider configuration. Do not enter passwords, tokens, recovery codes or sensitive personal information into AI chats.
+
+### Planner and Python Studio updates
+
+The Planner now includes List and Board views, workflow columns, due-date and priority filters, sorting and category filtering. Python Studio's feature catalogue setup was corrected to call its existing filter/list renderer rather than the undefined `renderFeatures` function.
+
+### Free-first and security boundary
+
+These workspaces do not introduce a user-facing API-key requirement or a payment/bank integration. ConfigKit does not ask users to enter bank credentials, card details or private provider keys in these tools. Never put service-role keys, private API keys or OAuth client secrets in public browser code.
