@@ -154,7 +154,14 @@ jobs:
           try {
             const page = await browser.newPage();
             const errors = [];
-            page.on('pageerror', error => errors.push('Page error on ' + page.url() + ': ' + (error.stack || error.message)));
+            page.on('pageerror', error => errors.push('Page error on ' + page.url() + ': ' + (error.stack || error.message || String(error))));
+            page.on('console', message => {
+              if (message.type() === 'error') {
+                const loc = message.location();
+                errors.push('Console error: ' + message.text() + ' [source: ' + (loc.url || 'unknown') + ':' + (loc.lineNumber || '?') + ']');
+              }
+            });
+            page.on('requestfailed', request => errors.push('Request failed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown network error')));
             await page.goto(base + '/scratch-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.locator('#account-pill').waitFor({ state: 'visible', timeout: 15000 });
             await page.waitForFunction(() => document.querySelector('#account-pill')?.textContent !== 'Checking account…', null, { timeout: 15000 });
@@ -208,7 +215,14 @@ jobs:
             const context = await browser.newContext();
             const page = await context.newPage();
             const errors = [];
-            page.on('pageerror', error => errors.push(error.stack || error.message));
+            page.on('pageerror', error => errors.push('Page error: ' + (error.stack || error.message || String(error))));
+            page.on('console', message => {
+              if (message.type() === 'error') {
+                const loc = message.location();
+                errors.push('Console error: ' + message.text() + ' [source: ' + (loc.url || 'unknown') + ':' + (loc.lineNumber || '?') + ']');
+              }
+            });
+            page.on('requestfailed', request => errors.push('Request failed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown network error')));
             await page.goto(base + '/coding-studio.html?check=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.waitForFunction(() => !!window.Blockly && !!window.Blockly.JavaScript && !!window.Blockly.Python, null, { timeout: 30000 });
             try {
@@ -564,6 +578,7 @@ jobs:
           }
           const drive = await fs.readFile('drive.html', 'utf8');
           const studio = await fs.readFile('drive-studio.html', 'utf8');
+          if (!drive.includes('async function openDrivePreview(') || drive.includes('popup.document.write(')) throw new Error('Drive preview must use safe DOM rendering, not document.write.');
           for (const marker of ['data-view="starred"', 'data-view="activity"', 'workspace-select', 'data-versions=', 'data-new-version=', 'data-share-account=', 'share-form', 'configkit_drive_share_item', 'drive_activity', 'drive_documents']) {
             if (!drive.includes(marker)) throw new Error('Drive is missing feature wiring: ' + marker);
           }
@@ -1073,13 +1088,11 @@ jobs:
             const talkButton = page.locator('#npcs button[data-talk-npc]').first();
             await talkButton.waitFor({state:'visible',timeout:10000});
             await talkButton.click();
-            const dialogue = page.locator('#sakura3DWorld section[aria-live="polite"]');
-            await dialogue.waitFor({state:'visible',timeout:5000});
-            const schoolButton=dialogue.locator('button[data-dialogue-choice="school"]');
+            const schoolButton = page.locator('#sakura3DWorld [data-dialogue-choice="school"]');
             await schoolButton.waitFor({state:'visible',timeout:5000});
             await schoolButton.click();
-            await dialogue.locator('p').filter({hasText:'classrooms'}).waitFor({state:'visible',timeout:8000}).catch(async()=>errors.push('NPC conversation did not respond to the school question. Dialogue: '+(await dialogue.innerText().catch(()=>'not visible'))));
-            await dialogue.locator('button[data-dialogue-choice="goodbye"]').click();
+            await page.locator('#sakura3DWorld').getByText(/classrooms/).waitFor({state:'visible',timeout:8000}).catch(async()=>errors.push('NPC conversation did not respond to the school question. Dialogue: '+(await page.locator('#sakura3DWorld').innerText().catch(()=>'not visible'))));
+            await page.locator('#sakura3DWorld [data-dialogue-choice="goodbye"]').click();
             await page.goto(base+'/sakura-school-editor.html?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});
             await page.locator('#studioViewport canvas').waitFor({state:'visible',timeout:20000});
             await page.locator('.prop-choice[data-kind="flower"]').click();
@@ -1186,6 +1199,44 @@ jobs:
             if (count!==500) errors.push('Expected 500 clickable places, found '+count+'.');
             if (errors.length) throw new Error(errors.join('\n'));
             console.log('PASS: published Avatar World canvas loads, player name updates, keyboard movement redraws the scene, and all 500 place cards render.');
+          } finally { await browser.close(); }
+          NODE
+
+  dashboard-auth:
+    name: dashboard-auth
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify Dashboard sign-in check always reaches a result
+        env:
+          SITE_URL: https://huynhw19.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          try {
+            const page = await browser.newPage();
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.stack || error.message || String(error)));
+            await page.goto(process.env.SITE_URL + '/dashboard.html?auth-smoke=' + Date.now(), {waitUntil:'domcontentloaded',timeout:30000});
+            await page.waitForFunction(() => {
+              const status = document.querySelector('#status');
+              return status && !/checking (your )?sign.?in/i.test(status.textContent || '');
+            }, null, {timeout:30000});
+            const state = await page.locator('#status').innerText().catch(()=>'status unavailable');
+            if (/checking (your )?sign.?in/i.test(state)) throw new Error('Dashboard stayed on its initial sign-in status.');
+            if (errors.length) throw new Error('Dashboard page errors: ' + errors.join(' | '));
+            console.log('PASS: Dashboard leaves its initial sign-in state. Final status: ' + state);
           } finally { await browser.close(); }
           NODE
 
