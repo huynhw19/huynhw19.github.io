@@ -770,19 +770,30 @@ window.CONFIGKIT_AUTH.getClient = (options = {}) => {
     sdk.createClient = wrappedCreateClient;
   };
 
-  let sdkRef = window.supabase;
-  try {
-    Object.defineProperty(window, 'supabase', {
-      configurable: true,
-      get: () => sdkRef,
-      set: value => {
-        sdkRef = value;
-        installGuard(value);
-      }
-    });
-    installGuard(sdkRef);
-  } catch (error) {
-    console.error('Could not initialize the recovery-code redirect guard.', error);
+  const existingDescriptor = Object.getOwnPropertyDescriptor(window, 'supabase');
+  if (existingDescriptor && !existingDescriptor.configurable) {
+    // Some pages or SDK loaders may already have defined the global as
+    // non-configurable. Install the client wrapper without redefining it.
+    installGuard(window.supabase);
+  } else {
+    let sdkRef = window.supabase;
+    try {
+      Object.defineProperty(window, 'supabase', {
+        configurable: true,
+        get: () => sdkRef,
+        set: value => {
+          sdkRef = value;
+          installGuard(value);
+        }
+      });
+      installGuard(sdkRef);
+    } catch (error) {
+      // A concurrent SDK assignment may have locked the property between
+      // the descriptor check and defineProperty. The existing client can
+      // still be guarded directly.
+      installGuard(window.supabase);
+      console.warn('Using the existing Supabase client for the recovery-code redirect guard.', error);
+    }
   }
 })();
 
