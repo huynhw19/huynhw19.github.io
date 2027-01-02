@@ -962,3 +962,33 @@ Work during the day included the BAT, Markdown, Video, Photo, HTML and ZIP studi
 This recap records the work discussed and source changes made on 31 December. It is not a claim that every idea mentioned, every catalogue entry, or every deployment was independently tested. For current feature availability, open the linked workspace and check its own status.
 
 **A friendly ConfigKit Year message:** one platform, many studios, and plenty of room to learn, experiment and create. Happy ConfigKit Year 2027! 🌈
+
+---
+
+## ✨ Latest ConfigKit update — 2 January 2027
+
+### 🗓️ Daily Planner upgrade
+
+The [ConfigKit Daily Planner](https://huynhw19.github.io/planner.html) now includes a choice of **List** and **Board** views, with board columns for To do, In progress, Completed and Cancelled. Smart filters help organise items by due date and priority, while sorting and category filters make larger plans easier to navigate. Existing task, event, reminder, goal, habit and notes workflows remain part of the planner.
+
+### 🐍 Python Studio catalogue repair
+
+The [ConfigKit Python Studio](https://huynhw19.github.io/python-studio.html) feature catalogue loading path was corrected to use the existing feature-list renderer and filter setup. This fixes the reported `renderFeatures` undefined-variable error in the account feature catalogue.
+
+### 🚗 Drive Studio, dashboard and quality work
+
+The [ConfigKit Drive](https://huynhw19.github.io/drive.html) preview path and the [main Dashboard](https://huynhw19.github.io/dashboard.html) sign-in initialisation received fixes during this update cycle. The Drive preview uses safer DOM-based rendering rather than writing preview content directly into a popup document. Dashboard authentication is initialised without leaving the page indefinitely on its sign-in loading message.
+
+The repository's smoke-test workflow was also updated during the repair cycle. Treat a workflow as fully verified only when its final run reports success; an individual passing job or a deployment job alone is not proof that every check passed.
+
+### 💳 Finance features: sample data only
+
+ConfigKit's free-first approach does **not** include payment processing or live bank-account connections. Finance-planning features should use clearly labelled fictional sample accounts and sample transactions only.
+
+- No payment processor, checkout, card collection or bank transfer functionality.
+- No live bank API keys, bank credentials, account tokens or real transaction imports.
+- No requirement for a credit card, phone number or paid API subscription.
+- Keep sample data clearly marked as fictional, and do not enter real banking or payment details.
+
+This is a product boundary, not a temporary integration placeholder: ConfigKit finance tools should remain useful without connecting to anyone's real bank account or handling payments.
+
